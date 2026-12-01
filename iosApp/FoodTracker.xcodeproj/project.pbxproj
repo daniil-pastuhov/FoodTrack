@@ -12,6 +12,7 @@
 		9044149CB0C630612871E53D /* StapleRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4494ACC776FA5812E0E326E /* StapleRecord.swift */; };
 		C90C8B49A438031EDD09D837 /* StapleRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4494ACC776FA5812E0E326E /* StapleRecord.swift */; };
 		BE48032C275A2BDFE5E8B443 /* StaplesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E95C8D3D4D3348ABE88C292 /* StaplesView.swift */; };
+		4E1A7C2B9D3F5A6E8B0C1D21 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1A7C2B9D3F5A6E8B0C1D22 /* HelpView.swift */; };
 		49EC1642A70BBBA187CDD961 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = B57A120172E7E297EF9CE625 /* GoogleSignInSwift */; };
 		C4A08131025712F70D97E3A3 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 38D906412AD359372AB3FD9F /* GoogleSignIn */; };
 		4E0F844EA39A9EABDBEB3299 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 96764280BE35138D366540C0 /* FirebaseAppCheck */; };
@@ -195,6 +196,7 @@
 		A2EE8F0D49F05DD88911E9CC /* Staple.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Staple.swift; sourceTree = "<group>"; };
 		C4494ACC776FA5812E0E326E /* StapleRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StapleRecord.swift; sourceTree = "<group>"; };
 		8E95C8D3D4D3348ABE88C292 /* StaplesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaplesView.swift; sourceTree = "<group>"; };
+		4E1A7C2B9D3F5A6E8B0C1D22 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		99ADD03720EF74D5011F5B9C /* Recipes.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Recipes.storekit; sourceTree = "<group>"; };
 		73AC4A4D9C4B693BC1B357CF /* RecipeMenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeMenuView.swift"; sourceTree = "<group>"; };
 		F2AAB2CFADAA81AB2EF51044 /* RecipePictureViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipePictureViews.swift"; sourceTree = "<group>"; };
@@ -434,6 +436,7 @@
 				E262F7E355D522F4D6D65C04 /* SettingsView.swift */,
 				6B102148F4E1D8FF58A6B369 /* CategorySettingsView.swift */,
 				8E95C8D3D4D3348ABE88C292 /* StaplesView.swift */,
+				4E1A7C2B9D3F5A6E8B0C1D22 /* HelpView.swift */,
 				32F5E332BCAB482A98210E13 /* ShoppingListView.swift */,
 				1025C863D9DEB8A7DEBBB78D /* ShoppingSectionList.swift */,
 				A726EFC379384BEA96DED5C8 /* RootTabView.swift */,
@@ -980,6 +983,7 @@
 				333BD43AE5A4BDA48CD004F6 /* CategoryPreferenceRecord.swift in Sources */,
 				625E9325BA2904F65F1624C1 /* CategorySettingsView.swift in Sources */,
 				BE48032C275A2BDFE5E8B443 /* StaplesView.swift in Sources */,
+				4E1A7C2B9D3F5A6E8B0C1D21 /* HelpView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

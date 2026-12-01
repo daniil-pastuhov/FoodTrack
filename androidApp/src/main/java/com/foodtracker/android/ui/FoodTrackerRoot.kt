@@ -86,6 +86,7 @@ import com.foodtracker.android.ui.screens.RecipeScreen
 import com.foodtracker.android.ui.screens.RecipeSettingsScreen
 import com.foodtracker.android.ui.screens.TasteProfileScreen
 import com.foodtracker.android.ui.screens.SavedRecipesScreen
+import com.foodtracker.android.ui.screens.HelpScreen
 import com.foodtracker.android.ui.screens.StaplesScreen
 import com.foodtracker.staples.currentStapleKeys
 import com.foodtracker.staples.StaplePresets
@@ -822,6 +823,7 @@ fun FoodTrackerRoot(
                                             currentScreen = LarderRoute.Staples
                                         },
                                         stapleCount = stapleCount,
+                                        onOpenHelp = { currentScreen = LarderRoute.Help },
                                         onExportBackup = onExportBackup,
                                         pantryItemCount = { stateHolder.uiState.value.items.size },
                                         onImportBackup = onImportBackup,
@@ -957,6 +959,10 @@ fun FoodTrackerRoot(
                                         stateHolder = stateHolder,
                                         onNavigateBack = { currentScreen = LarderRoute.Settings }
                                     )
+                                }
+
+                                LarderRoute.Help -> {
+                                    HelpScreen(onBack = { currentScreen = LarderRoute.Settings })
                                 }
 
                                 LarderRoute.Staples -> {

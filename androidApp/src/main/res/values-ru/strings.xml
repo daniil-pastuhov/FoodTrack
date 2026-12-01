@@ -1552,4 +1552,40 @@
     <string name="recipe_report_unknown">На этот рецепт больше нельзя пожаловаться.</string>
     <string name="recipe_image_unavailable">Сейчас картинки сделать нельзя. Искры не списаны.</string>
     <!-- /Recipe: pictures and reports -->
+
+    <!-- Settings › How it works: the static help page (HelpScreen). -->
+    <string name="help_settings_group">Справка</string>
+    <string name="help_title">Как это работает</string>
+    <string name="help_settings_desc">Что делает каждый режим сканера, когда приходят напоминания, как устроены рецепты и что происходит с вашими данными.</string>
+    <string name="help_settings_summary">Сканер, напоминания, рецепты</string>
+    <string name="help_adding_header">Добавление продуктов</string>
+    <string name="help_adding_intro">Откройте сканер и выберите один из этих режимов.</string>
+    <string name="help_barcode_body">Отсканируйте штрихкод, и название с картинкой заполнятся сами, если продукт есть в Open Food Facts. Дата на упаковке, попавшая в кадр, считывается тут же.</string>
+    <string name="help_date_body">Наведите камеру на дату на упаковке, и она считается сама. Проверьте её перед сохранением.</string>
+    <string name="help_photo_body">Сфотографируйте продукт: снимок станет его картинкой, а приложение предложит варианты названия.</string>
+    <string name="help_batch_body">Для целого пакета покупок: сканируйте продукты один за другим, и дата на упаковке считывается вместе со штрихкодом. Проверьте список и нажмите «Добавить все».</string>
+    <string name="help_receipt_body">Сфотографируйте кассовый чек, чтобы сразу получить список всех продуктов из него. Даты в нём примерные, поэтому проверьте их, прежде чем нажать «Добавить все».</string>
+    <string name="help_by_hand_title">Вручную</string>
+    <string name="help_by_hand_body">Название и дату всегда можно ввести самому, а всё, что заполнил сканер, исправить перед сохранением.</string>
+    <string name="help_dates_header">Даты и напоминания</string>
+    <string name="help_reminders_title">Напоминания</string>
+    <string name="help_reminders_body">По умолчанию напоминание приходит в 09:00 за день до даты. Время, число дней или сводку вместо отдельных напоминаний можно выбрать в разделе «Настройки › Уведомления».</string>
+    <string name="help_soon_title">Скоро истекает</string>
+    <string name="help_soon_body">Продукты, у которых дата уже близко, помечаются как «скоро истекает». Сколько это дней, вы выбираете в настройках.</string>
+    <string name="help_use_one_title">Использовать одну штуку</string>
+    <string name="help_use_one_body">Уменьшает количество на одну штуку. Когда вы используете последнюю, продукт пропадает из запасов, а если он отмечен как «Обязательный продукт», попадает в список покупок.</string>
+    <string name="help_shopping_header">Список покупок и базовые продукты</string>
+    <string name="help_shopping_title">Список покупок</string>
+    <string name="help_shopping_body">Добавляйте позиции вручную или из рецепта. Обязательный продукт добавится сам, когда вы используете последнюю штуку. Если включены напоминания о покупках, список появится, когда вы остановитесь у сохранённого магазина.</string>
+    <string name="help_staples_body">То, что всегда есть дома, например соль и масло. Они хранятся отдельно от запасов и без дат. Рецепты могут их использовать. Нажмите «Закончилось», чтобы добавить продукт в список покупок.</string>
+    <string name="help_recipes_header">Рецепты</string>
+    <string name="help_recipes_intro">На вкладке «Рецепт» отметьте то, что хотите израсходовать, и получите рецепт на основе этого.</string>
+    <string name="help_recipe_prompt_body">Бесплатно. Отправляет готовый запрос в ИИ-приложение, которым вы уже пользуетесь.</string>
+    <string name="help_recipe_device_title">На этом устройстве</string>
+    <string name="help_recipe_device_body">Бесплатно, на устройствах со своей моделью ИИ. Ничего никуда не отправляется.</string>
+    <string name="help_recipe_packs_title">Пакеты искр</string>
+    <string name="help_recipe_packs_body">Там, где доступны пакеты искр, рецепт пишет наш сервер и списывает искры из вашего пакета.</string>
+    <string name="help_recipes_more">Подробнее о каждом способе: «Настройки рецептов › Как работают рецепты».</string>
+    <string name="help_data_header">Ваши данные</string>
+    <string name="help_data_sent">При сканировании штрихкода продукт ищется в Open Food Facts. Рецепт из пакета искр отправляет на наш сервер отмеченные продукты, настройки рецептов, базовые продукты и аллергены.</string>
 </resources>

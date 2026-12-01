@@ -23,6 +23,9 @@ sealed interface LarderRoute {
     /** Settings › Staples, also opened from the Recipe form's staples line. */
     data object Staples : LarderRoute
 
+    /** Settings › How it works: the static help page. */
+    data object Help : LarderRoute
+
     /** A saved recipe or menu, by its saved row's id. */
     data class RecipeResult(val savedId: String) : LarderRoute
 

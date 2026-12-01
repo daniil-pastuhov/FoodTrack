@@ -813,3 +813,41 @@ public enum L10n {
         String.localizedStringWithFormat(NSLocalizedString("clear_data_dialog_count", comment: ""), count)
     }
 }
+
+// Settings › How it works (HelpView)
+extension L10n {
+    static var helpSettingsGroup: String { NSLocalizedString("help_settings_group", comment: "") }
+    static var helpTitle: String { NSLocalizedString("help_title", comment: "") }
+    static var helpSettingsDesc: String { NSLocalizedString("help_settings_desc", comment: "") }
+    static var helpSettingsSummary: String { NSLocalizedString("help_settings_summary", comment: "") }
+    static var helpAddingHeader: String { NSLocalizedString("help_adding_header", comment: "") }
+    static var helpAddingIntro: String { NSLocalizedString("help_adding_intro", comment: "") }
+    static var helpBarcodeBody: String { NSLocalizedString("help_barcode_body", comment: "") }
+    static var helpDateBody: String { NSLocalizedString("help_date_body", comment: "") }
+    static var helpPhotoBody: String { NSLocalizedString("help_photo_body", comment: "") }
+    static var helpBatchBody: String { NSLocalizedString("help_batch_body", comment: "") }
+    static var helpReceiptBody: String { NSLocalizedString("help_receipt_body", comment: "") }
+    static var helpByHandTitle: String { NSLocalizedString("help_by_hand_title", comment: "") }
+    static var helpByHandBody: String { NSLocalizedString("help_by_hand_body", comment: "") }
+    static var helpDatesHeader: String { NSLocalizedString("help_dates_header", comment: "") }
+    static var helpRemindersTitle: String { NSLocalizedString("help_reminders_title", comment: "") }
+    static var helpRemindersBody: String { NSLocalizedString("help_reminders_body", comment: "") }
+    static var helpSoonTitle: String { NSLocalizedString("help_soon_title", comment: "") }
+    static var helpSoonBody: String { NSLocalizedString("help_soon_body", comment: "") }
+    static var helpUseOneTitle: String { NSLocalizedString("help_use_one_title", comment: "") }
+    static var helpUseOneBody: String { NSLocalizedString("help_use_one_body", comment: "") }
+    static var helpShoppingHeader: String { NSLocalizedString("help_shopping_header", comment: "") }
+    static var helpShoppingTitle: String { NSLocalizedString("help_shopping_title", comment: "") }
+    static var helpShoppingBody: String { NSLocalizedString("help_shopping_body", comment: "") }
+    static var helpStaplesBody: String { NSLocalizedString("help_staples_body", comment: "") }
+    static var helpRecipesHeader: String { NSLocalizedString("help_recipes_header", comment: "") }
+    static var helpRecipesIntro: String { NSLocalizedString("help_recipes_intro", comment: "") }
+    static var helpRecipePromptBody: String { NSLocalizedString("help_recipe_prompt_body", comment: "") }
+    static var helpRecipeDeviceTitle: String { NSLocalizedString("help_recipe_device_title", comment: "") }
+    static var helpRecipeDeviceBody: String { NSLocalizedString("help_recipe_device_body", comment: "") }
+    static var helpRecipePacksTitle: String { NSLocalizedString("help_recipe_packs_title", comment: "") }
+    static var helpRecipePacksBody: String { NSLocalizedString("help_recipe_packs_body", comment: "") }
+    static var helpRecipesMore: String { NSLocalizedString("help_recipes_more", comment: "") }
+    static var helpDataHeader: String { NSLocalizedString("help_data_header", comment: "") }
+    static var helpDataSent: String { NSLocalizedString("help_data_sent", comment: "") }
+}

@@ -1466,4 +1466,40 @@
     <string name="recipe_report_unknown">Cette recette ne peut plus être signalée.</string>
     <string name="recipe_image_unavailable">Les images ne peuvent pas être créées pour le moment. Aucune étincelle n\'a été décomptée.</string>
     <!-- /Recipe: pictures and reports -->
+
+    <!-- Settings › How it works: the static help page (HelpScreen). -->
+    <string name="help_settings_group">Aide</string>
+    <string name="help_title">Comment ça marche</string>
+    <string name="help_settings_desc">Ce que fait chaque mode du scanner, quand arrivent les rappels, et comment fonctionnent les recettes et vos données.</string>
+    <string name="help_settings_summary">Scanner, rappels, recettes</string>
+    <string name="help_adding_header">Ajouter des aliments</string>
+    <string name="help_adding_intro">Ouvrez le scanner et choisissez l\'un de ces modes.</string>
+    <string name="help_barcode_body">Scannez le code-barres d\'un produit pour remplir son nom et son image, si Open Food Facts le connaît. Une date imprimée visible est lue en même temps.</string>
+    <string name="help_date_body">Pointez l\'appareil photo vers la date imprimée et elle est lue pour vous. Vérifiez-la avant d\'enregistrer.</string>
+    <string name="help_photo_body">Prenez une photo du produit pour en faire son image et obtenir des suggestions de nom.</string>
+    <string name="help_batch_body">Pour tout un sac de courses, scannez un produit après l\'autre et chaque date imprimée est lue avec son code-barres. Vérifiez la liste, puis touchez Tout ajouter.</string>
+    <string name="help_receipt_body">Prenez en photo un ticket de caisse pour lister tous ses produits d\'un coup. Les dates ne sont que des estimations, vérifiez-les donc avant de toucher Tout ajouter.</string>
+    <string name="help_by_hand_title">À la main</string>
+    <string name="help_by_hand_body">Vous pouvez toujours saisir vous-même le nom et la date, et modifier ce qu\'un scan a rempli avant d\'enregistrer.</string>
+    <string name="help_dates_header">Dates et rappels</string>
+    <string name="help_reminders_title">Rappels</string>
+    <string name="help_reminders_body">Par défaut, un rappel arrive à 09:00 la veille de la date d\'un produit. Vous pouvez changer l\'heure et le nombre de jours avant, ou recevoir plutôt un résumé, dans Réglages › Notifications.</string>
+    <string name="help_soon_title">Bientôt périmés</string>
+    <string name="help_soon_body">Les produits proches de leur date sont marqués comme bientôt périmés. Vous choisissez le nombre de jours dans Réglages.</string>
+    <string name="help_use_one_title">En utiliser un</string>
+    <string name="help_use_one_body">Retire un à la quantité d\'un produit. Quand vous utilisez le dernier, le produit quitte votre garde-manger, et s\'il est marqué Produit essentiel, il va sur votre liste de courses.</string>
+    <string name="help_shopping_header">Liste de courses et produits de base</string>
+    <string name="help_shopping_title">Liste de courses</string>
+    <string name="help_shopping_body">Ajoutez des articles à la main ou depuis une recette. Un produit essentiel s\'ajoute tout seul quand vous utilisez le dernier. Avec les rappels de courses activés, votre liste s\'affiche quand vous vous arrêtez dans un magasin enregistré.</string>
+    <string name="help_staples_body">Les produits de base que vous avez toujours, comme le sel et l\'huile, à part de votre garde-manger et sans date. Les recettes peuvent les utiliser. Touchez Épuisé pour en mettre un sur votre liste de courses.</string>
+    <string name="help_recipes_header">Recettes</string>
+    <string name="help_recipes_intro">Dans l\'onglet Recette, cochez ce que vous voulez finir et obtenez une recette construite autour.</string>
+    <string name="help_recipe_prompt_body">Gratuit. Envoie un prompt prêt à l\'emploi vers une appli d\'IA que vous utilisez déjà.</string>
+    <string name="help_recipe_device_title">Sur cet appareil</string>
+    <string name="help_recipe_device_body">Gratuit, sur les appareils dotés de leur propre modèle d\'IA. Rien n\'est envoyé nulle part.</string>
+    <string name="help_recipe_packs_title">Packs d\'étincelles</string>
+    <string name="help_recipe_packs_body">Là où des packs d\'étincelles sont proposés, notre serveur écrit la recette et prend des étincelles dans votre pack.</string>
+    <string name="help_recipes_more">Réglages des recettes › Comment fonctionnent les recettes explique chaque façon de faire.</string>
+    <string name="help_data_header">Vos données</string>
+    <string name="help_data_sent">Quand vous scannez un code-barres, le produit est recherché sur Open Food Facts. Une recette d\'un pack d\'étincelles envoie à notre serveur les produits cochés, vos réglages de recettes, vos produits de base et vos allergènes.</string>
 </resources>

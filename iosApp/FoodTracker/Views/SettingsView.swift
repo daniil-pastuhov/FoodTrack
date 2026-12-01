@@ -43,6 +43,7 @@ public struct SettingsView: View {
     @State private var section: SettingsSection = .notifications
     @State private var showCategories = false
     @State private var showStaples = false
+    @State private var showHelp = false
     @State private var newLocationText: String = ""
     @State private var newLocationError: String?
     @State private var newAllergenText: String = ""
@@ -99,6 +100,9 @@ public struct SettingsView: View {
             }
             .navigationDestination(isPresented: $showStaples) {
                 StaplesView(viewModel: viewModel)
+            }
+            .navigationDestination(isPresented: $showHelp) {
+                HelpView()
             }
             .larderDialog(
                 L10n.clearDataDialogTitle,
@@ -183,6 +187,8 @@ public struct SettingsView: View {
                 appearanceRows
                 groupTitle(L10n.settingsSectionData)
                 dataRows
+                groupTitle(L10n.helpSettingsGroup)
+                helpRows
             }
             .larderList()
         }
@@ -266,6 +272,16 @@ public struct SettingsView: View {
             .padding(.top, LarderSpace.s4)
             LarderGroup {
                 sectionRow(.data, icon: .archive, value: L10n.settingsDataSummary)
+            }
+            .padding(.top, LarderSpace.s4)
+            LarderGroup {
+                SectionRow(
+                    icon: .info,
+                    title: L10n.helpTitle,
+                    value: L10n.helpSettingsSummary,
+                    isSelected: false,
+                    showsChevron: true
+                ) { showHelp = true }
             }
             .padding(.top, LarderSpace.s4)
         }
@@ -996,6 +1012,33 @@ public struct SettingsView: View {
             LarderButton(L10n.settingsClearDataButton, icon: .trash2, variant: .dangerText, fullWidth: true) {
                 showClearConfirm = true
             }
+        }
+    }
+
+    // MARK: Help
+
+    /// The way to How it works (`HelpView`), a static page; the last thing in Settings.
+    private var helpRows: some View {
+        cardRow(.only) {
+            description(L10n.helpSettingsDesc)
+            Button {
+                showHelp = true
+            } label: {
+                HStack(spacing: LarderSpace.s3) {
+                    LarderIcon(.info)
+                    Text(L10n.helpTitle)
+                        .larderFont(.body)
+                        .foregroundStyle(LarderColor.onSurface)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    LarderIcon(.chevronRight)
+                }
+                .foregroundStyle(LarderColor.onSurfaceVariant)
+                .padding(.horizontal, LarderSpace.s3)
+                .frame(minHeight: LarderSize.control)
+                .background(LarderColor.surfaceContainer, in: RoundedRectangle(cornerRadius: LarderRadius.md))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
     }
 

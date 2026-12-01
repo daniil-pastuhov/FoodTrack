@@ -156,7 +156,9 @@ fun SettingsScreen(
     /** Opens Staples (after Categories in "Your kitchen"). */
     onManageStaples: () -> Unit = {},
     /** How many staples there are, for the expanded list's value. */
-    stapleCount: Int = 0
+    stapleCount: Int = 0,
+    /** Opens How it works (HelpScreen), the last row. */
+    onOpenHelp: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val snackbars = LocalLarderSnackbars.current
@@ -402,6 +404,7 @@ fun SettingsScreen(
                     onManageCategories = onManageCategories,
                     onManageStaples = onManageStaples,
                     stapleCount = stapleCount,
+                    onOpenHelp = onOpenHelp,
                     modifier = Modifier
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = LarderSpace.s4)
@@ -467,6 +470,8 @@ fun SettingsScreen(
                     AppearanceContent()
                     GroupTitle(stringResource(R.string.settings_section_data))
                     DataContent()
+                    GroupTitle(stringResource(R.string.help_settings_group))
+                    HelpSection(onOpenHelp)
                 }
             }
         }
@@ -504,7 +509,8 @@ private fun SectionList(
     onManageCategories: () -> Unit,
     modifier: Modifier = Modifier,
     onManageStaples: () -> Unit = {},
-    stapleCount: Int = 0
+    stapleCount: Int = 0,
+    onOpenHelp: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -589,6 +595,17 @@ private fun SectionList(
         Spacer(Modifier.height(LarderSpace.s4))
         LarderGroup {
             Entry(SettingsSection.Data, LarderIcons.Archive, stringResource(R.string.settings_data_summary))
+        }
+        Spacer(Modifier.height(LarderSpace.s4))
+        LarderGroup {
+            SectionRow(
+                icon = LarderIcons.Info,
+                title = stringResource(R.string.help_title),
+                value = stringResource(R.string.help_settings_summary),
+                selected = false,
+                onClick = onOpenHelp,
+                showsChevron = true
+            )
         }
     }
 }
@@ -1243,6 +1260,20 @@ private fun StaplesSection(onManageStaples: () -> Unit) {
     }
 }
 
+/** The way to How it works (HelpScreen), a static page; the last thing in Settings. */
+@Composable
+private fun HelpSection(onOpenHelp: () -> Unit) {
+    SectionCard(title = null, icon = null) {
+        SectionDescription(stringResource(R.string.help_settings_desc))
+        ValueRow(
+            icon = LarderIcons.Info,
+            title = stringResource(R.string.help_title),
+            onClick = onOpenHelp,
+            showsChevron = true
+        )
+    }
+}
+
 /** Empty by default: this is a safety feature for the people who need it, not a nag for everyone. */
 @Composable
 private fun AllergensSection(
@@ -1440,6 +1471,12 @@ internal fun AllergensSectionPreview() = LarderPreview {
 @Composable
 internal fun DataSectionPreview() = LarderPreview {
     DataSection({}, {}, {})
+}
+
+@PreviewLightDark
+@Composable
+internal fun HelpSectionPreview() = LarderPreview {
+    HelpSection({})
 }
 
 @PreviewLightDark

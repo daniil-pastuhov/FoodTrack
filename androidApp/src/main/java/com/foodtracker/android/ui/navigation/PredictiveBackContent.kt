@@ -177,7 +177,7 @@ fun larderBackTarget(
 ): LarderRoute? =
     when (route) {
         is LarderRoute.Scanner, is LarderRoute.AddItem -> scanReturn
-        LarderRoute.Categories -> LarderRoute.Settings
+        LarderRoute.Categories, LarderRoute.Help -> LarderRoute.Settings
         // Settings, or the Recipe form when its staples line opened it.
         LarderRoute.Staples -> staplesReturn
         is LarderRoute.RecipeResult -> recipeResultReturn
