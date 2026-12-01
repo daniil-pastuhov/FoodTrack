@@ -15,7 +15,7 @@ BestBefore is an expiry date tracker and food inventory for your fridge, freezer
 
 <b>Shop smarter</b>
 • Essentials you use up go straight onto your shopping list
-• Share the list as text or a QR code
+• Share your grocery list as text or a QR code
 • Optional: get your shopping list when you arrive at a shop you've saved
 
 <b>Cook what's expiring</b>
@@ -33,4 +33,4 @@ BestBefore is an expiry date tracker and food inventory for your fridge, freezer
 • A recipe from a pack sends the items you tick, your recipe settings and your allergens to our server. The free ways send nothing to us
 • Available in English, Russian, Norwegian, Spanish, German, French, Swedish and Danish
 
-Waste less food, save money and always know what you have at home.
+Waste less food, save money on groceries and always know what you have at home.

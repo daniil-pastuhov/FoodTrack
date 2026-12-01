@@ -15,7 +15,7 @@ BestBefore is an expiration date tracker and food inventory for your fridge, fre
 
 <b>Shop smarter</b>
 • Essentials you use up go straight onto your shopping list
-• Share the list as text or a QR code
+• Share your grocery list as text or a QR code
 • Optional: get your shopping list when you arrive at a store you've saved
 
 <b>Cook what's expiring</b>
