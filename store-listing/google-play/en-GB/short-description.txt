@@ -1,1 +1,1 @@
-Scan food, track expiry dates and cook what's about to go off with AI recipes.
+Scan groceries, track expiry dates and turn what's expiring into AI recipes.
