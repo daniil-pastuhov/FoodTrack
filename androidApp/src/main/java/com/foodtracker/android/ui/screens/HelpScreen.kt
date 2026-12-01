@@ -98,6 +98,12 @@ private val HelpSections = listOf(
  */
 @Composable
 fun HelpScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    HelpPage(HelpSections, onBack, modifier)
+}
+
+/** The page with [sections] of it: all of them on screen, a part in each preview. */
+@Composable
+private fun HelpPage(sections: List<HelpSection>, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Scaffold(
         topBar = { LarderTopBar(title = stringResource(R.string.help_title), onBack = onBack) },
         modifier = modifier.fillMaxSize()
@@ -116,7 +122,7 @@ fun HelpScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     .fillMaxWidth()
                     .padding(bottom = LarderSpace.s8)
             ) {
-                HelpSections.forEachIndexed { index, section -> HelpSectionView(section, first = index == 0) }
+                sections.forEach { section -> HelpSectionView(section, first = section == HelpSections.first()) }
             }
         }
     }
@@ -162,11 +168,22 @@ private fun HelpSectionView(section: HelpSection, first: Boolean) {
     }
 }
 
-/** The whole page at once, tall enough to show every section. */
-@Preview(heightDp = 2400)
+/*
+ * The page in two previews of normal height, which together show every section: one at 2400dp
+ * ran out of memory in CI's screenshot job. Split by HelpSections' order: adding food and dates,
+ * then the rest.
+ */
+@Preview(heightDp = 1200)
 @Composable
-internal fun HelpScreenPreview() = LarderTheme(darkTheme = isSystemInDarkTheme()) {
+internal fun HelpScreenAddingPreview() = HelpPagePreview(HelpSections.take(2))
+
+@Preview(heightDp = 1000)
+@Composable
+internal fun HelpScreenRestPreview() = HelpPagePreview(HelpSections.drop(2))
+
+@Composable
+private fun HelpPagePreview(sections: List<HelpSection>) = LarderTheme(darkTheme = isSystemInDarkTheme()) {
     Surface(color = MaterialTheme.colorScheme.background) {
-        HelpScreen(onBack = {})
+        HelpPage(sections, onBack = {})
     }
 }
