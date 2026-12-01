@@ -1377,4 +1377,40 @@
     <string name="recipe_report_unknown">Denne opskrift kan ikke længere rapporteres.</string>
     <string name="recipe_image_unavailable">Billeder kan ikke laves lige nu. Der er ikke trukket nogen gnister.</string>
     <!-- /Recipe: pictures and reports -->
+
+    <!-- Settings › How it works: the static help page (HelpScreen). -->
+    <string name="help_settings_group">Hjælp</string>
+    <string name="help_title">Sådan virker det</string>
+    <string name="help_settings_desc">Hvad hver scannertilstand gør, hvornår påmindelser kommer, og hvordan opskrifter og dine data virker.</string>
+    <string name="help_settings_summary">Scanner, påmindelser, opskrifter</string>
+    <string name="help_adding_header">Tilføj mad</string>
+    <string name="help_adding_intro">Åbn scanneren, og vælg en af disse tilstande.</string>
+    <string name="help_barcode_body">Scan en vares stregkode, så udfyldes navn og billede, når Open Food Facts kender den. En trykt dato i billedet læses samtidig.</string>
+    <string name="help_date_body">Ret kameraet mod den trykte dato, så læses den for dig. Tjek den, før du gemmer.</string>
+    <string name="help_photo_body">Tag et billede af varen for at bruge det som varens billede og få forslag til navne.</string>
+    <string name="help_batch_body">Til en hel pose indkøb: scan den ene vare efter den anden, så læses hver trykt dato sammen med stregkoden. Tjek listen, og tryk så på Tilføj alle.</string>
+    <string name="help_receipt_body">Tag et billede af en kvittering for at få alle varerne på den på en liste med det samme. Datoerne er kun skøn, så tjek dem, før du trykker på Tilføj alle.</string>
+    <string name="help_by_hand_title">I hånden</string>
+    <string name="help_by_hand_body">Du kan altid selv skrive navn og dato og ændre alt, hvad en scanning udfyldte, før du gemmer.</string>
+    <string name="help_dates_header">Datoer og påmindelser</string>
+    <string name="help_reminders_title">Påmindelser</string>
+    <string name="help_reminders_body">Som standard kommer en påmindelse kl. 09:00 dagen før en vares dato. Du kan ændre tidspunktet og hvor mange dage før, eller få en oversigt i stedet, under Indstillinger › Notifikationer.</string>
+    <string name="help_soon_title">Udløber snart</string>
+    <string name="help_soon_body">Varer tæt på deres dato markeres som udløber snart. Hvor mange dage det er, vælger du i Indstillinger.</string>
+    <string name="help_use_one_title">Brug én</string>
+    <string name="help_use_one_body">Trækker én fra en vares antal. Når du bruger den sidste, forsvinder varen fra dit forråd, og er den markeret som »Basisvare«, kommer den på din indkøbsliste.</string>
+    <string name="help_shopping_header">Indkøbsliste og basisvarer</string>
+    <string name="help_shopping_title">Indkøbsliste</string>
+    <string name="help_shopping_body">Tilføj ting i hånden eller fra en opskrift. En vare markeret som »Basisvare« tilføjer sig selv, når du bruger den sidste. Med indkøbspåmindelser slået til vises din liste, når du stopper ved en gemt butik.</string>
+    <string name="help_staples_body">Basisvarer, du altid har, som salt og olie, holdt adskilt fra dit forråd og uden datoer. Opskrifter må bruge dem. Tryk på Løbet tør for at sætte en på din indkøbsliste.</string>
+    <string name="help_recipes_header">Opskrifter</string>
+    <string name="help_recipes_intro">På fanen Opskrift sætter du flueben ved det, du vil bruge op, og får en opskrift bygget op omkring det.</string>
+    <string name="help_recipe_prompt_body">Gratis. Sender en færdig prompt til en AI-app, du allerede bruger.</string>
+    <string name="help_recipe_device_title">På denne enhed</string>
+    <string name="help_recipe_device_body">Gratis, på enheder med deres egen AI-model. Intet sendes nogen steder hen.</string>
+    <string name="help_recipe_packs_title">Gnistpakker</string>
+    <string name="help_recipe_packs_body">Hvor gnistpakker tilbydes, skriver vores server opskriften og trækker gnister fra din pakke.</string>
+    <string name="help_recipes_more">Opskriftsindstillinger › Sådan virker opskrifter forklarer hver måde.</string>
+    <string name="help_data_header">Dine data</string>
+    <string name="help_data_sent">Når du scanner en stregkode, slås varen op hos Open Food Facts. En opskrift fra en gnistpakke sender de varer, du sætter flueben ved, dine opskriftsindstillinger, basisvarer og allergener til vores server.</string>
 </resources>

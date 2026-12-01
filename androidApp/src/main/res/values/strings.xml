@@ -1383,4 +1383,40 @@
     <string name="recipe_report_unknown">This recipe can\'t be reported any more.</string>
     <string name="recipe_image_unavailable">Pictures can\'t be made right now. No sparks were taken.</string>
     <!-- /Recipe: pictures and reports -->
+
+    <!-- Settings › How it works: the static help page (HelpScreen). -->
+    <string name="help_settings_group">Help</string>
+    <string name="help_title">How it works</string>
+    <string name="help_settings_desc">What each scanner mode does, when reminders come, and how recipes and your data work.</string>
+    <string name="help_settings_summary">Scanner, reminders, recipes</string>
+    <string name="help_adding_header">Adding food</string>
+    <string name="help_adding_intro">Open the scanner and choose one of these modes.</string>
+    <string name="help_barcode_body">Scan a product\'s barcode and its name and picture are filled in when Open Food Facts knows it. A printed date in view is read at the same time.</string>
+    <string name="help_date_body">Point the camera at the printed date and it is read for you. Check it before you save.</string>
+    <string name="help_photo_body">Take a picture of the product to use as its picture and to get name suggestions.</string>
+    <string name="help_batch_body">For a whole bag of shopping: scan one product after another and each printed date is read alongside its barcode. Check the list, then tap Add all.</string>
+    <string name="help_receipt_body">Take a picture of a till receipt to list every product on it at once. Its dates are only estimates, so check them before you tap Add all.</string>
+    <string name="help_by_hand_title">By hand</string>
+    <string name="help_by_hand_body">You can always type a name and date yourself, and change anything a scan filled in before you save.</string>
+    <string name="help_dates_header">Dates and reminders</string>
+    <string name="help_reminders_title">Reminders</string>
+    <string name="help_reminders_body">By default a reminder comes at 09:00 the day before an item\'s date. You can change the time and how many days before, or get a summary instead, in Settings › Notifications.</string>
+    <string name="help_soon_title">Expiring soon</string>
+    <string name="help_soon_body">Items close to their date are marked as expiring soon. You choose how many days that means in Settings.</string>
+    <string name="help_use_one_title">Use one</string>
+    <string name="help_use_one_body">Takes one off an item\'s quantity. When you use the last one, the item leaves your pantry, and if it is marked Essential item, it goes onto your shopping list.</string>
+    <string name="help_shopping_header">Shopping list and staples</string>
+    <string name="help_shopping_title">Shopping list</string>
+    <string name="help_shopping_body">Add things by hand or from a recipe. An essential item adds itself when you use the last one. With Shopping reminders on, your list shows up when you stop at a saved shop.</string>
+    <string name="help_staples_body">Basics you always have, like salt and oil, kept apart from your pantry and without dates. Recipes may use them. Tap Ran out to put one on your shopping list.</string>
+    <string name="help_recipes_header">Recipes</string>
+    <string name="help_recipes_intro">On the Recipe tab, tick what you want to use up and get a recipe built around it.</string>
+    <string name="help_recipe_prompt_body">Free. Sends a ready-made prompt to an AI app you already use.</string>
+    <string name="help_recipe_device_title">On this device</string>
+    <string name="help_recipe_device_body">Free, on devices with their own AI model. Nothing is sent anywhere.</string>
+    <string name="help_recipe_packs_title">Spark packs</string>
+    <string name="help_recipe_packs_body">Where spark packs are offered, our server writes the recipe and takes sparks from your pack.</string>
+    <string name="help_recipes_more">Recipe settings › How recipes work explains each way.</string>
+    <string name="help_data_header">Your data</string>
+    <string name="help_data_sent">Scanning a barcode looks the product up on Open Food Facts. A recipe from a spark pack sends the items you tick, your recipe settings, staples and allergens to our server.</string>
 </resources>

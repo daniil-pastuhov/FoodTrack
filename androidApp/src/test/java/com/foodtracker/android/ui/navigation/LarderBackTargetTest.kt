@@ -38,6 +38,7 @@ class LarderBackTargetTest {
     @Test
     fun pushedScreensGoToTheirParent() {
         assertEquals(LarderRoute.Settings, target(LarderRoute.Categories))
+        assertEquals(LarderRoute.Settings, target(LarderRoute.Help))
         assertEquals(LarderRoute.Settings, target(LarderRoute.Staples))
         assertEquals(LarderRoute.Recipe, target(LarderRoute.Staples, staplesReturn = LarderRoute.Recipe))
         assertEquals(LarderRoute.Recipe, target(LarderRoute.SavedRecipes))
