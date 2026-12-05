@@ -1,0 +1,5 @@
+• Den nye Oppskrifter-fanen samler alle oppskriftene dine, med søk og forslag til hva du kan lage av det du har
+• Beskriv hva du vil ha: si med egne ord hva du har lyst til å lage
+• Skriv ned dine egne oppskrifter og se hvilke ingredienser du allerede har
+• Lagrede oppskrifter varsler nå om varer i spiskammeret som har gått ut på dato
+• Butikkpåminnelsene er fjernet, så appen bruker ikke lenger posisjonen din

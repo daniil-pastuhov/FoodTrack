@@ -1,0 +1,5 @@
+• La nueva pestaña Recetas reúne todas tus recetas, con búsqueda e ideas para cocinar con lo que tienes
+• Describe lo que quieres: cuenta con tus propias palabras qué se te antoja cocinar
+• Anota tus propias recetas y ve qué ingredientes ya tienes en casa
+• Las recetas guardadas ahora te avisan de los productos de tu despensa que ya vencieron
+• Quitamos los recordatorios en tiendas, así que la app ya no usa tu ubicación

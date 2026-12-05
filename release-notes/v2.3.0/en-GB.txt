@@ -1,0 +1,5 @@
+• The new Recipes tab keeps all your recipes in one place, with search and ideas for cooking with what you have
+• Describe what you want: say in your own words what you'd like to cook
+• Write down your own recipes and see which ingredients you already have
+• Saved recipes now warn you about items in your pantry that are past their date
+• Shop reminders have been removed, so the app no longer uses your location

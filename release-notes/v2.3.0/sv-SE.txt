@@ -1,0 +1,5 @@
+• Den nya fliken Recept samlar alla dina recept, med sökning och idéer på vad du kan laga av det du har
+• Beskriv vad du vill ha: berätta med egna ord vad du vill laga
+• Skriv ner dina egna recept och se vilka ingredienser du redan har
+• Sparade recept varnar nu för varor i skafferiet som har passerat datumet
+• Butikspåminnelserna är borttagna, så appen använder inte längre din plats
