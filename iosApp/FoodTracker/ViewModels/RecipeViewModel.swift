@@ -1660,7 +1660,7 @@ final class RecipeViewModel: ObservableObject {
         let recipe = OwnRecipeText.recipe(name: name, meal: meal, text: text, edits: edits, tidied: tidied)
         let existing = id.flatMap(savedRecipe(id:))
         let entry = SavedRecipe(
-            id: existing?.id ?? UUID().uuidString,
+            id: existing?.id ?? id ?? UUID().uuidString,
             createdAt: existing?.createdAt ?? Date(),
             content: .recipe(recipe),
             isFavorite: existing?.isFavorite ?? false
@@ -1913,12 +1913,13 @@ final class RecipeViewModel: ObservableObject {
             (recipe("Overnight oats with berries", 5, .breakfast), false),
         ]
         var ids: [String] = []
+        // Fixed ids: launching the demo again replaces these rows instead of adding more.
         for (offset, row) in rows.enumerated() {
-            let entry = SavedRecipe(createdAt: now.addingTimeInterval(Double(offset - rows.count) * 3600), content: .recipe(row.0), isFavorite: row.1)
+            let entry = SavedRecipe(id: "demo-saved-\(offset)", createdAt: now.addingTimeInterval(Double(offset - rows.count) * 3600), content: .recipe(row.0), isFavorite: row.1)
             savedStore.save(entry)
             ids.append(entry.id)
         }
-        _ = saveDemoMenu()
+        _ = saveDemoMenu(id: "demo-saved-menu")
         saved = savedStore.all()
         if let newest = ids.last { updateOptions { $0.unreadSaved.insert(newest) } }
     }
@@ -1966,7 +1967,8 @@ final class RecipeViewModel: ObservableObject {
     @discardableResult
     func saveDemoOwnRecipe(tidied: Bool) -> String {
         ownStructure = tidied ? OwnRecipeStructure(text: Self.demoOwnText, recipe: Self.demoOwnStructure) : nil
-        return saveOwnRecipe(id: nil, name: Self.demoOwnName, meal: .dinner, text: Self.demoOwnText, edits: OwnIngredientEdits())
+        // A fixed id, so a repeated demo launch replaces it (`saveOwnRecipe` keeps an id it is given).
+        return saveOwnRecipe(id: "demo-own-recipe", name: Self.demoOwnName, meal: .dinner, text: Self.demoOwnText, edits: OwnIngredientEdits())
     }
 
     /// `-demoRoute ownRecipeReview`: the editor with the demo text, and "Check the result" over it.
@@ -2009,7 +2011,7 @@ final class RecipeViewModel: ObservableObject {
 
     /// `-demoRoute recipeMenu`: a menu as the server would write one, of the form's days and
     /// courses (`-demoRecipeDays`, `-demoRecipeCourses`), saved; `given` as for `saveDemoRecipe`.
-    func saveDemoMenu(_ given: RecipeMenu? = nil) -> String {
+    func saveDemoMenu(_ given: RecipeMenu? = nil, id: String = UUID().uuidString) -> String {
         func dish(_ title: String, _ minutes: Int) -> Recipe {
             Recipe(
                 title: title,
@@ -2039,7 +2041,7 @@ final class RecipeViewModel: ObservableObject {
         var menu = given ?? RecipeMenu(days: days)
         // As from our server, so its foot offers the report in a demo.
         menu.requestId = menu.requestId ?? UUID().uuidString.lowercased()
-        let entry = SavedRecipe(content: .menu(menu))
+        let entry = SavedRecipe(id: id, content: .menu(menu))
         savedStore.save(entry)
         saved = savedStore.all()
         return entry.id

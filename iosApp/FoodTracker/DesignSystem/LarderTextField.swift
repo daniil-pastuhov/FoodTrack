@@ -117,6 +117,7 @@ struct LarderTextField: View {
     private let message: LarderFieldMessage?
     private let count: String?
     private let axis: Axis
+    private let minLines: Int?
     private let onEditingEnded: (() -> Void)?
     private let focusesOnAppear: Bool
 
@@ -134,6 +135,8 @@ struct LarderTextField: View {
         message: LarderFieldMessage? = nil,
         count: String? = nil,
         axis: Axis = .horizontal,
+        /// A vertical field's starting height in lines; it still grows with the text.
+        minLines: Int? = nil,
         /// Takes focus, and so the keyboard, as soon as it shows: for a field the person opened
         /// on purpose, such as search.
         focusesOnAppear: Bool = false,
@@ -147,6 +150,7 @@ struct LarderTextField: View {
         self.message = message
         self.count = count
         self.axis = axis
+        self.minLines = minLines
         self.onEditingEnded = onEditingEnded
         self.focusesOnAppear = focusesOnAppear
     }
@@ -167,6 +171,7 @@ struct LarderTextField: View {
                 prompt: Text(placeholder).foregroundStyle(LarderColor.onSurfaceVariant),
                 axis: axis
             )
+            .lineLimit(minLines.map { $0... } ?? 1...)
             .larderFont(.body)
             .focused($isFocused)
             .padding(.vertical, LarderSpace.s3)
