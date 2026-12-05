@@ -519,8 +519,8 @@ export interface NameRejection {
 }
 
 export function isNameRejection(details: unknown): details is NameRejection {
-  return typeof details === "object" && details !== null && typeof (details as NameRejection).rule === "string"
-    && typeof (details as NameRejection).field === "string";
+  return typeof details === "object" && details !== null && (details as NameRejection).reason === "INVALID_REQUEST"
+    && typeof (details as NameRejection).rule === "string" && typeof (details as NameRejection).field === "string";
 }
 
 export function isSuspiciousRejection(details: unknown): boolean {

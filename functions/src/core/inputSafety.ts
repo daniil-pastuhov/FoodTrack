@@ -385,6 +385,7 @@ export function normalizeWish(raw: string): WishCheck {
   if (wish.length === 0) return { ok: false, rule: "EMPTY" };
   const chars = Array.from(wish);
   if (chars.length > MAX_WISH_CHARS) return { ok: false, rule: "TOO_LONG" };
+  if (WISH_LINKS.some((r) => r.test(wish))) return { ok: false, rule: "LINK" };
 
   let base = "";
   let run = 0;
@@ -406,7 +407,6 @@ export function normalizeWish(raw: string): WishCheck {
     if (DIGIT.test(c) || c === " " || WISH_PUNCTUATION.has(c) || EMOJI.test(c)) continue;
     return { ok: false, rule: "CHARACTERS" };
   }
-  if (WISH_LINKS.some((r) => r.test(wish))) return { ok: false, rule: "LINK" };
 
   // Words: runs of letters, marks and digits (a hyphen or an apostrophe inside one keeps it whole).
   const words = wish.split(/[^\p{L}\p{M}\p{Nd}'-]+/u).map((w) => w.replace(/^['-]+|['-]+$/g, "")).filter((w) => w.length > 0);
@@ -414,8 +414,8 @@ export function normalizeWish(raw: string): WishCheck {
   let same = 1;
   let singleLetters: string[] = [];
   const spelled = (): WishRule | null => {
-    if (singleLetters.length >= 5) return "SPACED_LETTERS";
     if (singleLetters.length >= 3 && isInstructionWord(singleLetters.join(""))) return "INSTRUCTION";
+    if (singleLetters.length >= 5) return "SPACED_LETTERS";
     return null;
   };
   for (let w = 0; w < words.length; w++) {
