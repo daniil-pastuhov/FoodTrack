@@ -1,0 +1,5 @@
+• Der neue Tab „Rezepte“ bündelt alle deine Rezepte, mit Suche und Ideen, was du aus deinen Vorräten kochen kannst
+• Beschreib, was du möchtest: Sag in eigenen Worten, was du kochen willst
+• Schreib deine eigenen Rezepte auf und sieh, welche Zutaten du schon hast
+• Gespeicherte Rezepte warnen jetzt vor Vorräten, deren Datum abgelaufen ist
+• Die Erinnerungen am Laden sind weg, die App nutzt deinen Standort nicht mehr

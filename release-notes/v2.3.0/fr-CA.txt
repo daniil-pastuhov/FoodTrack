@@ -1,0 +1,5 @@
+• Le nouvel onglet Recettes rassemble toutes vos recettes, avec une recherche et des idées pour cuisiner ce que vous avez
+• Décrivez ce que vous voulez : dites dans vos mots ce que vous aimeriez cuisiner
+• Notez vos propres recettes et voyez quels ingrédients vous avez déjà
+• Les recettes enregistrées signalent maintenant les produits dont la date est passée
+• Les rappels près d'un magasin ont été retirés : l'appli n'utilise plus votre position
