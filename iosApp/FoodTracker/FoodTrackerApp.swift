@@ -21,6 +21,7 @@ struct FoodTrackerApp: App {
         // Debug, through the FirebaseCrashlyticsCollectionEnabled Info.plist key.
         FirebaseBootstrap.configure()
         LarderTheme.applyGlobalAppearance()
+        RetiredStoreReminders.clear()
     }
 
     var body: some Scene {
@@ -31,10 +32,6 @@ struct FoodTrackerApp: App {
                 .preferredColorScheme(settingsStore.settings.theme.colorScheme)
                 .onAppear {
                     IOSNotificationManager.shared.configure()
-                    // Re-asserted on every start rather than only when Settings changes: region
-                    // monitoring is an OS-level registration that outlives the process, and
-                    // permission can be revoked from Settings between runs.
-                    StoreGeofenceManager.shared.sync(settings: settingsStore.settings)
                 }
                 .onOpenURL { url in
                     // Google sign-in's redirect, where the SDK needs one.

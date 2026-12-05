@@ -95,7 +95,7 @@
 		A1C0DE5501B24A7E9F3C0013 /* NameSimilarity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE5501B24A7E9F3C0012 /* NameSimilarity.swift */; };
 		A1C0DE5501B24A7E9F3C0014 /* ReceiptParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE5501B24A7E9F3C0010 /* ReceiptParser.swift */; };
 		A1C0DE5501B24A7E9F3C0015 /* NameSimilarity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE5501B24A7E9F3C0012 /* NameSimilarity.swift */; };
-		A1C0DE5501B24A7E9F3C0021 /* StoreGeofenceManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE5501B24A7E9F3C0020 /* StoreGeofenceManager.swift */; };
+		A1C0DE5501B24A7E9F3C0021 /* RetiredStoreReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE5501B24A7E9F3C0020 /* RetiredStoreReminders.swift */; };
 		A1F10C0B7E3D4C5F9B2A6E01 /* HomeSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F10C0B7E3D4C5F9B2A6E02 /* HomeSummary.swift */; };
 		A1F10C0B7E3D4C5F9B2A6D01 /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F10C0B7E3D4C5F9B2A6D02 /* FlowLayout.swift */; };
 		B079A629A81449CB9E79EB97 /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A726EFC379384BEA96DED5C8 /* RootTabView.swift */; };
@@ -258,7 +258,7 @@
 		A1C0DE5501B24A7E9F3C0001 /* PantryDirectActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PantryDirectActions.swift; sourceTree = "<group>"; };
 		A1C0DE5501B24A7E9F3C0010 /* ReceiptParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptParser.swift; sourceTree = "<group>"; };
 		A1C0DE5501B24A7E9F3C0012 /* NameSimilarity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NameSimilarity.swift; sourceTree = "<group>"; };
-		A1C0DE5501B24A7E9F3C0020 /* StoreGeofenceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreGeofenceManager.swift; sourceTree = "<group>"; };
+		A1C0DE5501B24A7E9F3C0020 /* RetiredStoreReminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetiredStoreReminders.swift; sourceTree = "<group>"; };
 		A1F10C0B7E3D4C5F9B2A6E02 /* HomeSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSummary.swift; sourceTree = "<group>"; };
 		A1F10C0B7E3D4C5F9B2A6D02 /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
 		A726EFC379384BEA96DED5C8 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
@@ -532,7 +532,7 @@
 		A1C0DE5501B24A7E9F3C0022 /* Location */ = {
 			isa = PBXGroup;
 			children = (
-				A1C0DE5501B24A7E9F3C0020 /* StoreGeofenceManager.swift */,
+				A1C0DE5501B24A7E9F3C0020 /* RetiredStoreReminders.swift */,
 			);
 			path = Location;
 			sourceTree = "<group>";
@@ -963,7 +963,7 @@
 				6A2C4E1B8D3F507A9C1E2B4D /* ShoppingListMatcher.swift in Sources */,
 				86790CDA9E81A2653D490787 /* AppGroup.swift in Sources */,
 				FE7B16743512870CBA9C7C8D /* AppRouter.swift in Sources */,
-				A1C0DE5501B24A7E9F3C0021 /* StoreGeofenceManager.swift in Sources */,
+				A1C0DE5501B24A7E9F3C0021 /* RetiredStoreReminders.swift in Sources */,
 				A1C0DE5501B24A7E9F3C0013 /* NameSimilarity.swift in Sources */,
 				A1C0DE5501B24A7E9F3C0011 /* ReceiptParser.swift in Sources */,
 				A1C0DE5501B24A7E9F3C0002 /* PantryDirectActions.swift in Sources */,

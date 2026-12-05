@@ -352,14 +352,6 @@
 "settings_add_allergen_placeholder" = "t.ex. mjölk, gluten, nötter";
 "settings_add_allergen" = "Lägg till";
 
-"settings_section_stores" = "Inköpspåminnelser";
-"settings_store_reminders_enabled" = "Påminn mig nära en butik";
-"settings_store_reminders_desc" = "Visar din inköpslista när du stannar vid en av dina sparade butiker. Använder din plats i bakgrunden; BestBefore skickar den inte till oss och delar den inte med någon.";
-"settings_add_store_placeholder" = "Namnge butiken";
-"settings_add_store" = "Spara min nuvarande plats";
-"settings_store_location_failed" = "Kunde inte hämta din plats. Kontrollera platsbehörigheten och försök igen utomhus.";
-"store_reminder_title_named_format" = "Du är på %@";
-
 /* Scanner mode workflow */
 "date_captured_title" = "Utgångsdatum avläst";
 "scan_again_button" = "Skanna igen";
@@ -1010,7 +1002,7 @@
 "help_use_one_body" = "Drar av en från en varas antal. När du använder den sista försvinner varan ur skafferiet, och är den markerad som ”Basvara” hamnar den på inköpslistan.";
 "help_shopping_header" = "Inköpslista och basvaror";
 "help_shopping_title" = "Inköpslista";
-"help_shopping_body" = "Lägg till saker för hand eller från ett recept. En vara markerad som ”Basvara” lägger till sig själv när du använder den sista. Med inköpspåminnelser på visas listan när du stannar vid en sparad butik.";
+"help_shopping_body" = "Lägg till saker för hand eller från ett recept. En vara markerad som ”Basvara” lägger till sig själv när du använder den sista.";
 "help_staples_body" = "Basvaror du alltid har, som salt och olja, skilda från skafferiet och utan datum. Recept får använda dem. Tryck på Slut för att sätta en på inköpslistan.";
 "help_recipes_header" = "Recept";
 "help_recipes_intro" = "På fliken Recept bockar du för det du vill göra av med och får ett recept byggt kring det.";

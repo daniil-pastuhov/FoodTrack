@@ -293,8 +293,9 @@ private struct WireSettings: Codable {
     let sortOption: String
     /// Optional so a backup from before these existed still decodes.
     let allergens: [String]?
-    let stores: [StorePlace]?
-    let storeRemindersEnabled: Bool?
+    // A backup from 2.2.4 or older (either platform) may also carry `stores` and
+    // `storeRemindersEnabled`, from the retired "Remind me near a shop" feature. Unknown keys
+    // are ignored by the decoder, so such a file restores everything else as before.
 
     init(from settings: AppSettings) {
         notifications = settings.notifications
@@ -306,8 +307,6 @@ private struct WireSettings: Codable {
         theme = WireSettings.themeNames[settings.theme] ?? "SYSTEM"
         sortOption = WireSettings.sortNames[settings.sortOption] ?? "EXPIRY_DATE"
         allergens = settings.allergens.sorted()
-        stores = settings.stores
-        storeRemindersEnabled = settings.storeRemindersEnabled
     }
 
     var asSettings: AppSettings {
@@ -320,9 +319,7 @@ private struct WireSettings: Codable {
             lastUsedStorageLocation: lastUsedStorageLocation,
             theme: WireSettings.themeNames.first { $0.value == theme }?.key ?? .system,
             sortOption: WireSettings.sortNames.first { $0.value == sortOption }?.key ?? .expiryDate,
-            allergens: Set(allergens ?? []),
-            stores: stores ?? [],
-            storeRemindersEnabled: storeRemindersEnabled ?? false
+            allergens: Set(allergens ?? [])
         )
     }
 

@@ -352,14 +352,6 @@
 "settings_add_allergen_placeholder" = "e.g. milk, gluten, nuts";
 "settings_add_allergen" = "Add";
 
-"settings_section_stores" = "Shopping reminders";
-"settings_store_reminders_enabled" = "Remind me near a shop";
-"settings_store_reminders_desc" = "Shows your shopping list when you stop at one of your saved shops. Uses your location in the background; BestBefore doesn't send it to us or share it with anyone.";
-"settings_add_store_placeholder" = "Name this shop";
-"settings_add_store" = "Save my current location";
-"settings_store_location_failed" = "Couldn't get your location. Check location permission and try again outdoors.";
-"store_reminder_title_named_format" = "You're at %@";
-
 /* Scanner mode workflow */
 "date_captured_title" = "Expiry date read";
 "scan_again_button" = "Scan again";
@@ -1010,7 +1002,7 @@
 "help_use_one_body" = "Takes one off an item's quantity. When you use the last one, the item leaves your pantry, and if it is marked Essential item, it goes onto your shopping list.";
 "help_shopping_header" = "Shopping list and staples";
 "help_shopping_title" = "Shopping list";
-"help_shopping_body" = "Add things by hand or from a recipe. An essential item adds itself when you use the last one. With Shopping reminders on, your list shows up when you stop at a saved shop.";
+"help_shopping_body" = "Add things by hand or from a recipe. An essential item adds itself when you use the last one.";
 "help_staples_body" = "Basics you always have, like salt and oil, kept apart from your pantry and without dates. Recipes may use them. Tap Ran out to put one on your shopping list.";
 "help_recipes_header" = "Recipes";
 "help_recipes_intro" = "On the Recipe tab, tick what you want to use up and get a recipe built around it.";
