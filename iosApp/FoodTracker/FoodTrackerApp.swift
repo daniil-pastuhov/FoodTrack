@@ -21,7 +21,6 @@ struct FoodTrackerApp: App {
         // Debug, through the FirebaseCrashlyticsCollectionEnabled Info.plist key.
         FirebaseBootstrap.configure()
         LarderTheme.applyGlobalAppearance()
-        RetiredStoreReminders.clear()
     }
 
     var body: some Scene {
