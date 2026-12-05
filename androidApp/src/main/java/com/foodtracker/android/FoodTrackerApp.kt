@@ -37,6 +37,8 @@ class FoodTrackerApp : Application(), ImageLoaderFactory {
         registerActivityLifecycleCallbacks(com.foodtracker.android.recipe.paid.CurrentActivity)
         // Create notification channel for expiry alerts
         com.foodtracker.android.notification.NotificationHelper.createNotificationChannel(this)
+        // What the removed shop reminders left behind on an upgraded phone.
+        com.foodtracker.android.notification.RetiredStoreReminders.clearOnce(this)
 
         startKoin {
             androidContext(this@FoodTrackerApp)

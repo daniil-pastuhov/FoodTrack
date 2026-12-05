@@ -47,7 +47,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foodtracker.android.R
-import com.foodtracker.android.location.StoreGeofenceManager
 import com.foodtracker.android.camera.CameraScanMode
 import com.foodtracker.android.ui.components.ProductDetailActions
 import com.foodtracker.android.ui.components.ProductDetailPane
@@ -118,7 +117,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
-import com.foodtracker.android.ui.components.BackgroundLocationDisclosureDialog
 
 /** Sends a fresh install to [LarderRoute.Onboarding]. The same switch as iOS's
  *  `showOnboardingOnFirstRun`. */
@@ -163,8 +161,6 @@ private fun confirmationMessage(context: Context, confirmation: HomeConfirmation
  *
  * [currentScreenState] is owned by MainActivity rather than `remember`ed here so an incoming
  * intent (widget tap, launcher shortcut) can navigate even while the activity is running.
- * [onAddCurrentLocationAsStore] stays on the activity because it drives activity-registered
- * permission launchers.
  */
 @Composable
 fun FoodTrackerRoot(
@@ -172,12 +168,7 @@ fun FoodTrackerRoot(
     recipeStateHolder: RecipeStateHolder,
     /** The rating prompt's hooks; null in previews and tests, where nothing is reported. */
     reviewPrompter: ReviewPrompter? = null,
-    currentScreenState: MutableState<LarderRoute>,
-    onAddCurrentLocationAsStore: (label: String, onResolved: (latitude: Double?, longitude: Double?) -> Unit) -> Unit,
-    /** Set by the activity when it is about to ask for background location; see
-     *  [BackgroundLocationDisclosureDialog]. */
-    backgroundLocationDisclosureState: MutableState<Boolean> = remember { mutableStateOf(false) },
-    onBackgroundLocationDisclosureAccepted: () -> Unit = {}
+    currentScreenState: MutableState<LarderRoute>
 ) {
     val context = LocalContext.current
     // Collect only the slices this root scope actually reads, rather than the whole
@@ -238,15 +229,6 @@ fun FoodTrackerRoot(
     }
 
     LarderTheme(darkTheme = darkTheme) {
-        if (backgroundLocationDisclosureState.value) {
-            BackgroundLocationDisclosureDialog(
-                onContinue = {
-                    backgroundLocationDisclosureState.value = false
-                    onBackgroundLocationDisclosureAccepted()
-                },
-                onDismiss = { backgroundLocationDisclosureState.value = false }
-            )
-        }
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
@@ -789,15 +771,9 @@ fun FoodTrackerRoot(
                                 LarderRoute.Settings -> {
                                     SettingsScreen(
                                         settings = settings,
-                                        onAddCurrentLocationAsStore = onAddCurrentLocationAsStore,
                                         onSave = { newSettings ->
                                             val notificationsChanged = newSettings.notifications != settings.notifications
-                                            val storesChanged = newSettings.stores != settings.stores ||
-                                                    newSettings.storeRemindersEnabled != settings.storeRemindersEnabled
                                             stateHolder.updateSettings(newSettings)
-                                            if (storesChanged) {
-                                                StoreGeofenceManager.sync(context, newSettings)
-                                            }
                                             if (notificationsChanged) {
                                                 com.foodtracker.android.notification.NotificationHelper.rescheduleAll(
                                                     context,

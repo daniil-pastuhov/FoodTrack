@@ -2,7 +2,6 @@ package com.foodtracker.android.ui.screens
 
 import com.foodtracker.model.AppSettings
 import com.foodtracker.model.DefaultStorageLocations
-import com.foodtracker.model.StorePlace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -136,34 +135,6 @@ class SettingsLogicTest {
     @Test
     fun `a blank allergen is ignored`() {
         assertEquals(emptySet<String>(), emptySet<String>().addingAllergen("   "))
-    }
-
-    private fun store(label: String, id: String = "same") = StorePlace(id, label, 1.0, 2.0)
-
-    @Test
-    fun `removing a shop leaves others with the same id alone`() {
-        val settings = AppSettings(stores = listOf(store("A"), store("B")))
-        val (removed, shop) = settings.removingStore(0)!!
-        assertEquals(listOf(store("B")), removed.stores)
-        assertEquals(store("A"), shop)
-    }
-
-    @Test
-    fun `removing a shop that isn't there does nothing`() {
-        assertNull(AppSettings().removingStore(0))
-    }
-
-    @Test
-    fun `undoing a shop removal puts it back in its place`() {
-        val settings = AppSettings(stores = listOf(store("A"), store("B"), store("C")))
-        val (removed, shop) = settings.removingStore(1)!!
-        assertEquals(settings.stores, removed.restoringStore(shop, 1).stores)
-    }
-
-    @Test
-    fun `undoing a shop removal lands at the end when the list has since shrunk`() {
-        val settings = AppSettings(stores = listOf(store("A")))
-        assertEquals(listOf("A", "B"), settings.restoringStore(store("B"), 4).stores.map { it.label })
     }
 
     @Test
