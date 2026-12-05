@@ -489,30 +489,6 @@
     <string name="clear_data_dialog_title">Effacer tout le garde-manger ?</string>
     <string name="clear_data_dialog_message">Tous les produits de votre garde-manger seront supprimés et les rappels prévus annulés. Cette action est irréversible.</string>
     <string name="clear_data_confirm">Tout effacer</string>
-    <string name="settings_section_stores">Rappels de courses</string>
-    <string name="settings_store_reminders_enabled">Me prévenir près d\'un magasin</string>
-    <string name="settings_store_reminders_desc">Affiche votre liste de courses quand vous vous arrêtez dans un de vos magasins enregistrés. Utilise votre position en arrière-plan ; BestBefore ne nous l\'envoie pas et ne la partage avec personne.</string>
-    <string name="settings_add_store_placeholder">Nom du magasin</string>
-    <string name="settings_add_store">Enregistrer ma position actuelle</string>
-    <string name="settings_remove_store_content_description">Retirer le magasin</string>
-    <string name="settings_store_location_failed">Impossible d\'obtenir votre position. Vérifiez l\'autorisation de localisation et réessayez à l\'extérieur.</string>
-    <string name="background_location_disclosure_title">Utiliser votre position en arrière-plan ?</string>
-    <string name="background_location_disclosure_message">BestBefore utilise votre position pour afficher votre liste de courses quand vous arrivez dans un magasin enregistré, même lorsque l\'appli est fermée ou inutilisée.\n\nVotre position n\'est utilisée que sur ce téléphone : BestBefore ne nous l\'envoie pas et ne la partage avec personne.\n\nSur l\'écran suivant, choisissez « Toujours autoriser ».</string>
-    <string name="background_location_disclosure_continue">Continuer</string>
-    <string name="background_location_disclosure_not_now">Plus tard</string>
-    <string name="store_reminder_channel_name">Rappels de courses</string>
-    <string name="store_reminder_channel_desc">Votre liste de courses, quand vous êtes dans un magasin enregistré</string>
-    <string name="store_reminder_title_named_format">Vous êtes à %1$s</string>
-    <plurals name="store_reminder_title_format">
-        <item quantity="one">%1$d article à acheter</item>
-        <item quantity="many">%1$d articles à acheter</item>
-        <item quantity="other">%1$d articles à acheter</item>
-    </plurals>
-    <plurals name="store_reminder_more_format">
-        <item quantity="one">+%1$d autre</item>
-        <item quantity="many">+%1$d autres</item>
-        <item quantity="other">+%1$d autres</item>
-    </plurals>
 
     <string name="date_captured_title">Date de péremption lue</string>
     <string name="scan_again_button">Scanner à nouveau</string>
@@ -1491,7 +1467,7 @@
     <string name="help_use_one_body">Retire un à la quantité d\'un produit. Quand vous utilisez le dernier, le produit quitte votre garde-manger, et s\'il est marqué Produit essentiel, il va sur votre liste de courses.</string>
     <string name="help_shopping_header">Liste de courses et produits de base</string>
     <string name="help_shopping_title">Liste de courses</string>
-    <string name="help_shopping_body">Ajoutez des articles à la main ou depuis une recette. Un produit essentiel s\'ajoute tout seul quand vous utilisez le dernier. Avec les rappels de courses activés, votre liste s\'affiche quand vous vous arrêtez dans un magasin enregistré.</string>
+    <string name="help_shopping_body">Ajoutez des articles à la main ou depuis une recette. Un produit essentiel s\'ajoute tout seul quand vous utilisez le dernier.</string>
     <string name="help_staples_body">Les produits de base que vous avez toujours, comme le sel et l\'huile, à part de votre garde-manger et sans date. Les recettes peuvent les utiliser. Touchez Épuisé pour en mettre un sur votre liste de courses.</string>
     <string name="help_recipes_header">Recettes</string>
     <string name="help_recipes_intro">Dans l\'onglet Recettes, touchez Créer une nouvelle recette, cochez ce que vous voulez finir et obtenez une recette construite autour.</string>

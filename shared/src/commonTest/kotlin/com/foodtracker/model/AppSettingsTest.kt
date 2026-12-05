@@ -33,14 +33,6 @@ class AppSettingsTest {
     }
 
     @Test
-    fun testStoreRemindersAreOffAndEmptyByDefault() {
-        // Arming them is what gates asking for background location, so nothing here may be on
-        // out of the box.
-        assertEquals(false, AppSettings().storeRemindersEnabled)
-        assertEquals(emptyList(), AppSettings().stores)
-    }
-
-    @Test
     fun testSettingsSavedBeforeOnboardingExistedReadAsNotCompleted() {
         val saved = Json.decodeFromString<AppSettings>("""{"expiringSoonDays":5}""")
 
@@ -56,31 +48,19 @@ class AppSettingsTest {
     }
 
     @Test
-    fun testStoresSurviveASerializationRoundTrip() {
-        val withStores = settings.copy(
-            storeRemindersEnabled = true,
-            stores = listOf(
-                StorePlace(id = "s1", label = "Rema", latitude = 59.91, longitude = 10.75),
-                StorePlace(id = "s2", label = "Kiwi", latitude = 59.92, longitude = 10.76, radiusMeters = 220.0)
-            )
-        )
+    fun testSettingsSavedWithTheRemovedShopRemindersStillLoad() {
+        // Settings are persisted as JSON in prefs, and an install that used the shop reminders
+        // has their fields in it (2.2.4 and older). They must be skipped, never reset
+        // the rest of the settings to defaults.
+        val legacy = """{"expiringSoonDays":5,"defaultStorageLocation":"Fridge","onboardingCompleted":true,""" +
+            """"stores":[{"id":"s1","label":"Rema","latitude":59.91,"longitude":10.75,"radiusMeters":150.0}],""" +
+            """"storeRemindersEnabled":true}"""
 
-        val decoded = Json.decodeFromString<AppSettings>(Json.encodeToString(withStores))
-
-        assertEquals(withStores, decoded)
-    }
-
-    @Test
-    fun testSettingsStoredBeforeStoresExistedStillDecode() {
-        // Settings are persisted as JSON in prefs/UserDefaults, so an install that predates this
-        // feature must keep loading rather than resetting to defaults.
-        val legacy = """{"expiringSoonDays":5,"defaultStorageLocation":"Fridge"}"""
-
-        val decoded = Json.decodeFromString<AppSettings>(legacy)
+        val decoded = AppSettingsJson.decodeFromString<AppSettings>(legacy)
 
         assertEquals(5, decoded.expiringSoonDays)
         assertEquals("Fridge", decoded.defaultStorageLocation)
-        assertEquals(emptyList(), decoded.stores)
-        assertEquals(false, decoded.storeRemindersEnabled)
+        assertEquals(true, decoded.onboardingCompleted)
+        assertEquals(false, "stores" in AppSettingsJson.encodeToString(decoded))
     }
 }

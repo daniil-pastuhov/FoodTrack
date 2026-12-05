@@ -127,7 +127,7 @@ URL changes are released "with your next app version", and only while a version 
 
 | Tempting type | Answer | Why |
 |---|---|---|
-| Location (Precise, Coarse) | not collected | Shop reminders use on-device region monitoring (`Location/StoreGeofenceManager.swift`); the shops' positions stay in the app's local store and are never sent. Our server does not use the IP address for location (see judgement calls). |
+| Location (Precise, Coarse) | not collected | The app requests no location permission and reads no position. Our server does not use the IP address for location (see judgement calls). |
 | Photos or Videos | not collected | Product photos and scans stay on the phone; text recognition (Apple Vision) runs on the device. Open Food Facts product images are downloaded, never uploaded. A recipe's pictures (when shipped) are made by our server's model and sent to the phone, not taken from the person, so they are not their photos; they are declared with the recipe under Other User Content. Reports carry no picture from the person either. |
 | Name from Apple | not asked | Sign in with Apple requests `.email` only. (Name is still ticked, for Google sign-ins.) |
 | Payment Info | not collected | Apple takes the payment; the app and server see only the signed transaction. |

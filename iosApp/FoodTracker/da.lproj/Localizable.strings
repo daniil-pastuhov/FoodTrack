@@ -352,14 +352,6 @@
 "settings_add_allergen_placeholder" = "fx mælk, gluten, nødder";
 "settings_add_allergen" = "Tilføj";
 
-"settings_section_stores" = "Indkøbspåmindelser";
-"settings_store_reminders_enabled" = "Påmind mig nær en butik";
-"settings_store_reminders_desc" = "Viser din indkøbsliste, når du stopper ved en af dine gemte butikker. Bruger din placering i baggrunden; BestBefore sender den ikke til os og deler den ikke med nogen.";
-"settings_add_store_placeholder" = "Giv butikken et navn";
-"settings_add_store" = "Gem min nuværende placering";
-"settings_store_location_failed" = "Din placering kunne ikke findes. Tjek tilladelsen til placering, og prøv igen udendørs.";
-"store_reminder_title_named_format" = "Du er i %@";
-
 /* Scanner mode workflow */
 "date_captured_title" = "Holdbarhedsdato læst";
 "scan_again_button" = "Scan igen";
@@ -1010,7 +1002,7 @@
 "help_use_one_body" = "Trækker én fra en vares antal. Når du bruger den sidste, forsvinder varen fra dit forråd, og er den markeret som »Basisvare«, kommer den på din indkøbsliste.";
 "help_shopping_header" = "Indkøbsliste og basisvarer";
 "help_shopping_title" = "Indkøbsliste";
-"help_shopping_body" = "Tilføj ting i hånden eller fra en opskrift. En vare markeret som »Basisvare« tilføjer sig selv, når du bruger den sidste. Med indkøbspåmindelser slået til vises din liste, når du stopper ved en gemt butik.";
+"help_shopping_body" = "Tilføj ting i hånden eller fra en opskrift. En vare markeret som »Basisvare« tilføjer sig selv, når du bruger den sidste.";
 "help_staples_body" = "Basisvarer, du altid har, som salt og olie, holdt adskilt fra dit forråd og uden datoer. Opskrifter må bruge dem. Tryk på Løbet tør for at sætte en på din indkøbsliste.";
 "help_recipes_header" = "Opskrifter";
 "help_recipes_intro" = "På fanen Opskrifter vælger du Lav en ny opskrift, sætter flueben ved det, du vil bruge op, og får en opskrift bygget op omkring det.";

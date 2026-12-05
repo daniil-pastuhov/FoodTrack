@@ -222,7 +222,6 @@ dependencies {
 
     implementation(libs.zxing.core)
 
-    implementation(libs.play.services.location)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)

@@ -469,28 +469,6 @@
     <string name="clear_data_dialog_title">Slet alle data i forrådet?</string>
     <string name="clear_data_dialog_message">Alle varer fjernes fra dit forråd, og alle planlagte påmindelser annulleres. Det kan ikke fortrydes.</string>
     <string name="clear_data_confirm">Slet alle data</string>
-    <string name="settings_section_stores">Indkøbspåmindelser</string>
-    <string name="settings_store_reminders_enabled">Påmind mig nær en butik</string>
-    <string name="settings_store_reminders_desc">Viser din indkøbsliste, når du stopper ved en af dine gemte butikker. Bruger din placering i baggrunden; BestBefore sender den ikke til os og deler den ikke med nogen.</string>
-    <string name="settings_add_store_placeholder">Giv butikken et navn</string>
-    <string name="settings_add_store">Gem min nuværende placering</string>
-    <string name="settings_remove_store_content_description">Fjern butik</string>
-    <string name="settings_store_location_failed">Din placering kunne ikke findes. Tjek tilladelsen til placering, og prøv igen udendørs.</string>
-    <string name="background_location_disclosure_title">Bruge din placering i baggrunden?</string>
-    <string name="background_location_disclosure_message">BestBefore bruger din placering til at vise din indkøbsliste, når du kommer til en butik, du har gemt, også når appen er lukket eller ikke er i brug.\n\nDin placering bruges kun på denne telefon: BestBefore sender den ikke til os og deler den ikke med nogen.\n\nVælg »Tillad altid« på næste skærm.</string>
-    <string name="background_location_disclosure_continue">Fortsæt</string>
-    <string name="background_location_disclosure_not_now">Ikke nu</string>
-    <string name="store_reminder_channel_name">Indkøbspåmindelser</string>
-    <string name="store_reminder_channel_desc">Din indkøbsliste, når du er i en butik, du har gemt</string>
-    <string name="store_reminder_title_named_format">Du er i %1$s</string>
-    <plurals name="store_reminder_title_format">
-        <item quantity="one">%1$d ting at købe</item>
-        <item quantity="other">%1$d ting at købe</item>
-    </plurals>
-    <plurals name="store_reminder_more_format">
-        <item quantity="one">+%1$d mere</item>
-        <item quantity="other">+%1$d mere</item>
-    </plurals>
 
     <string name="date_captured_title">Holdbarhedsdato læst</string>
     <string name="scan_again_button">Scan igen</string>
@@ -1402,7 +1380,7 @@
     <string name="help_use_one_body">Trækker én fra en vares antal. Når du bruger den sidste, forsvinder varen fra dit forråd, og er den markeret som »Basisvare«, kommer den på din indkøbsliste.</string>
     <string name="help_shopping_header">Indkøbsliste og basisvarer</string>
     <string name="help_shopping_title">Indkøbsliste</string>
-    <string name="help_shopping_body">Tilføj ting i hånden eller fra en opskrift. En vare markeret som »Basisvare« tilføjer sig selv, når du bruger den sidste. Med indkøbspåmindelser slået til vises din liste, når du stopper ved en gemt butik.</string>
+    <string name="help_shopping_body">Tilføj ting i hånden eller fra en opskrift. En vare markeret som »Basisvare« tilføjer sig selv, når du bruger den sidste.</string>
     <string name="help_staples_body">Basisvarer, du altid har, som salt og olie, holdt adskilt fra dit forråd og uden datoer. Opskrifter må bruge dem. Tryk på Løbet tør for at sætte en på din indkøbsliste.</string>
     <string name="help_recipes_header">Opskrifter</string>
     <string name="help_recipes_intro">På fanen Opskrifter vælger du Lav en ny opskrift, sætter flueben ved det, du vil bruge op, og får en opskrift bygget op omkring det.</string>

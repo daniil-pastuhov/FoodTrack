@@ -364,9 +364,9 @@ internal fun LarderGroupPreview() = LarderPreview {
 @Composable
 internal fun LarderCardPreview() = LarderPreview {
     LarderCard(Modifier.fillMaxWidth()) {
-        Text("Shopping reminders", style = MaterialTheme.typography.titleLarge)
+        Text("Expiring soon", style = MaterialTheme.typography.titleLarge)
         Text(
-            "Shows your list when you stop at a shop you saved.",
+            "Items this close to their date are marked on Home.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = LarderSpace.s1)

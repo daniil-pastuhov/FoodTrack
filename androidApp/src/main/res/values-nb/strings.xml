@@ -464,28 +464,6 @@
     <string name="clear_data_dialog_title">Tømme alle data i matskapet?</string>
     <string name="clear_data_dialog_message">Dette fjerner alle varer fra matskapet og avbryter alle ventende utløpspåminnelser. Dette kan ikke angres.</string>
     <string name="clear_data_confirm">Tøm data</string>
-    <string name="settings_section_stores">Handlepåminnelser</string>
-    <string name="settings_store_reminders_enabled">Minn meg på nær en butikk</string>
-    <string name="settings_store_reminders_desc">Viser handlelisten når du stopper ved en lagret butikk. Bruker posisjonen din i bakgrunnen; Matvakt sender den ikke til oss og deler den ikke med noen.</string>
-    <string name="settings_add_store_placeholder">Navn på butikken</string>
-    <string name="settings_add_store">Lagre posisjonen min</string>
-    <string name="settings_remove_store_content_description">Fjern butikk</string>
-    <string name="settings_store_location_failed">Fant ikke posisjonen din. Sjekk posisjonstillatelsen og prøv igjen utendørs.</string>
-    <string name="background_location_disclosure_title">Bruke posisjonen din i bakgrunnen?</string>
-    <string name="background_location_disclosure_message">Matvakt bruker posisjonen din til å vise handlelisten når du kommer til en butikk du har lagret, også når appen er lukket eller ikke er i bruk.\n\nPosisjonen brukes bare på denne telefonen: Matvakt sender den ikke til oss og deler den ikke med noen.\n\nPå neste skjerm velger du «Tillat hele tiden».</string>
-    <string name="background_location_disclosure_continue">Fortsett</string>
-    <string name="background_location_disclosure_not_now">Ikke nå</string>
-    <string name="store_reminder_channel_name">Handlepåminnelser</string>
-    <string name="store_reminder_channel_desc">Handlelisten din, når du er i en butikk du har lagret</string>
-    <string name="store_reminder_title_named_format">Du er på %1$s</string>
-    <plurals name="store_reminder_title_format">
-        <item quantity="one">%1$d ting å kjøpe</item>
-        <item quantity="other">%1$d ting å kjøpe</item>
-    </plurals>
-    <plurals name="store_reminder_more_format">
-        <item quantity="one">+%1$d til</item>
-        <item quantity="other">+%1$d til</item>
-    </plurals>
 
     <string name="date_captured_title">Dato lest av</string>
     <string name="scan_again_button">Skann på nytt</string>
@@ -1395,7 +1373,7 @@
     <string name="help_use_one_body">Trekker én fra antallet. Når du bruker den siste, forsvinner varen fra matskapet, og er den merket som Nødvendig vare, havner den på handlelisten.</string>
     <string name="help_shopping_header">Handleliste og basisvarer</string>
     <string name="help_shopping_title">Handleliste</string>
-    <string name="help_shopping_body">Legg til ting for hånd eller fra en oppskrift. En nødvendig vare legger seg til selv når du bruker den siste. Med handlepåminnelser på vises listen når du stopper ved en lagret butikk.</string>
+    <string name="help_shopping_body">Legg til ting for hånd eller fra en oppskrift. En nødvendig vare legger seg til selv når du bruker den siste.</string>
     <string name="help_staples_body">Basisvarer du alltid har, som salt og olje, holdt utenfor matskapet og uten datoer. Oppskrifter kan bruke dem. Trykk på Gått tom for å sette en på handlelisten.</string>
     <string name="help_recipes_header">Oppskrifter</string>
     <string name="help_recipes_intro">I Oppskrifter-fanen velger du Lag en ny oppskrift, krysser av det du vil bruke opp, og får en oppskrift bygd rundt det.</string>

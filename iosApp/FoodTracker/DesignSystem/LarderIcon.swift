@@ -59,7 +59,6 @@ enum LarderIconName: String, CaseIterable {
     case lightbulb
     case listChecks = "list-checks"
     case listPlus = "list-plus"
-    case mapPin = "map-pin"
     case milk
     case minus
     case package
@@ -83,7 +82,6 @@ enum LarderIconName: String, CaseIterable {
     case star
     /// `star` filled: a favourite that is on. Not a Lucide icon of its own.
     case starFilled = "star-filled"
-    case store
     case ticket
     case timer
     case trash2 = "trash-2"

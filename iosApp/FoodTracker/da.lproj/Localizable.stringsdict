@@ -82,38 +82,6 @@
             <string>%d varer tilføjet fra kvitteringen. Tjek dem nedenfor</string>
         </dict>
     </dict>
-    <key>store_reminder_title_format</key>
-    <dict>
-        <key>NSStringLocalizedFormatKey</key>
-        <string>%#@items@</string>
-        <key>items</key>
-        <dict>
-            <key>NSStringFormatSpecTypeKey</key>
-            <string>NSStringPluralRuleType</string>
-            <key>NSStringFormatValueTypeKey</key>
-            <string>d</string>
-            <key>one</key>
-            <string>%d ting at købe</string>
-            <key>other</key>
-            <string>%d ting at købe</string>
-        </dict>
-    </dict>
-    <key>store_reminder_more_format</key>
-    <dict>
-        <key>NSStringLocalizedFormatKey</key>
-        <string>%#@items@</string>
-        <key>items</key>
-        <dict>
-            <key>NSStringFormatSpecTypeKey</key>
-            <string>NSStringPluralRuleType</string>
-            <key>NSStringFormatValueTypeKey</key>
-            <string>d</string>
-            <key>one</key>
-            <string>+%d mere</string>
-            <key>other</key>
-            <string>+%d mere</string>
-        </dict>
-    </dict>
     <key>notif_digest_title_format</key>
     <dict>
         <key>NSStringLocalizedFormatKey</key>

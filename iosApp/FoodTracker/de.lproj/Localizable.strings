@@ -352,14 +352,6 @@
 "settings_add_allergen_placeholder" = "z. B. Milch, Gluten, Nüsse";
 "settings_add_allergen" = "Hinzufügen";
 
-"settings_section_stores" = "Einkaufserinnerungen";
-"settings_store_reminders_enabled" = "In der Nähe eines Geschäfts erinnern";
-"settings_store_reminders_desc" = "Zeigt deine Einkaufsliste, wenn du bei einem deiner gespeicherten Geschäfte bist. Nutzt deinen Standort im Hintergrund; BestBefore sendet ihn nicht an uns und gibt ihn an niemanden weiter.";
-"settings_add_store_placeholder" = "Name des Geschäfts";
-"settings_add_store" = "Aktuellen Standort speichern";
-"settings_store_location_failed" = "Standort konnte nicht ermittelt werden. Prüfe die Standortberechtigung und versuch es im Freien noch einmal.";
-"store_reminder_title_named_format" = "Du bist bei %@";
-
 /* Scanner mode workflow */
 "date_captured_title" = "Ablaufdatum gelesen";
 "scan_again_button" = "Erneut scannen";
@@ -1010,7 +1002,7 @@
 "help_use_one_body" = "Zieht eins von der Menge eines Artikels ab. Wenn du das letzte verbrauchst, verschwindet der Artikel aus deinem Vorrat, und ist er als Basisartikel markiert, kommt er auf deine Einkaufsliste.";
 "help_shopping_header" = "Einkaufsliste und Grundzutaten";
 "help_shopping_title" = "Einkaufsliste";
-"help_shopping_body" = "Füge Dinge von Hand oder aus einem Rezept hinzu. Ein Basisartikel kommt von selbst dazu, wenn du das letzte verbrauchst. Mit Einkaufserinnerungen erscheint deine Liste, wenn du an einem gespeicherten Geschäft anhältst.";
+"help_shopping_body" = "Füge Dinge von Hand oder aus einem Rezept hinzu. Ein Basisartikel kommt von selbst dazu, wenn du das letzte verbrauchst.";
 "help_staples_body" = "Grundzutaten, die du immer hast, wie Salz und Öl, getrennt von deinem Vorrat und ohne Datum. Rezepte dürfen sie verwenden. Tippe auf Aufgebraucht, um eine auf deine Einkaufsliste zu setzen.";
 "help_recipes_header" = "Rezepte";
 "help_recipes_intro" = "Tippe im Tab Rezepte auf Neues Rezept erstellen, hake an, was du aufbrauchen willst, und bekomme ein Rezept, das darauf aufbaut.";

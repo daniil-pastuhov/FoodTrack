@@ -504,32 +504,6 @@
     <string name="clear_data_dialog_title">Очистить все данные кладовой?</string>
     <string name="clear_data_dialog_message">Это удалит все продукты из кладовой и отменит все ожидающие напоминания о сроке годности. Это действие необратимо.</string>
     <string name="clear_data_confirm">Очистить данные</string>
-    <string name="settings_section_stores">Напоминания о покупках</string>
-    <string name="settings_store_reminders_enabled">Напоминать рядом с магазином</string>
-    <string name="settings_store_reminders_desc">Показывает список покупок, когда вы останавливаетесь у сохранённого магазина. Использует геопозицию в фоне; Срокоед не отправляет её нам и никому не передаёт.</string>
-    <string name="settings_add_store_placeholder">Название магазина</string>
-    <string name="settings_add_store">Сохранить текущее место</string>
-    <string name="settings_remove_store_content_description">Удалить магазин</string>
-    <string name="settings_store_location_failed">Не удалось определить местоположение. Проверьте разрешение и попробуйте на улице.</string>
-    <string name="background_location_disclosure_title">Использовать местоположение в фоне?</string>
-    <string name="background_location_disclosure_message">Срокоед использует ваше местоположение, чтобы показать список покупок, когда вы приходите в сохранённый магазин, даже когда приложение закрыто или не используется.\n\nМестоположение используется только на этом телефоне: Срокоед не отправляет его нам и никому не передаёт.\n\nНа следующем экране выберите «Разрешить в любом режиме».</string>
-    <string name="background_location_disclosure_continue">Продолжить</string>
-    <string name="background_location_disclosure_not_now">Не сейчас</string>
-    <string name="store_reminder_channel_name">Напоминания о покупках</string>
-    <string name="store_reminder_channel_desc">Список покупок, когда вы в сохранённом магазине</string>
-    <string name="store_reminder_title_named_format">Вы в «%1$s»</string>
-    <plurals name="store_reminder_title_format">
-        <item quantity="one">%1$d товар в списке</item>
-        <item quantity="few">%1$d товара в списке</item>
-        <item quantity="many">%1$d товаров в списке</item>
-        <item quantity="other">%1$d товара в списке</item>
-    </plurals>
-    <plurals name="store_reminder_more_format">
-        <item quantity="one">и ещё %1$d</item>
-        <item quantity="few">и ещё %1$d</item>
-        <item quantity="many">и ещё %1$d</item>
-        <item quantity="other">и ещё %1$d</item>
-    </plurals>
 
     <string name="date_captured_title">Дата распознана</string>
     <string name="scan_again_button">Сканировать снова</string>
@@ -1577,7 +1551,7 @@
     <string name="help_use_one_body">Уменьшает количество на одну штуку. Когда вы используете последнюю, продукт пропадает из запасов, а если он отмечен как «Обязательный продукт», попадает в список покупок.</string>
     <string name="help_shopping_header">Список покупок и базовые продукты</string>
     <string name="help_shopping_title">Список покупок</string>
-    <string name="help_shopping_body">Добавляйте позиции вручную или из рецепта. Обязательный продукт добавится сам, когда вы используете последнюю штуку. Если включены напоминания о покупках, список появится, когда вы остановитесь у сохранённого магазина.</string>
+    <string name="help_shopping_body">Добавляйте позиции вручную или из рецепта. Обязательный продукт добавится сам, когда вы используете последнюю штуку.</string>
     <string name="help_staples_body">То, что всегда есть дома, например соль и масло. Они хранятся отдельно от запасов и без дат. Рецепты могут их использовать. Нажмите «Закончилось», чтобы добавить продукт в список покупок.</string>
     <string name="help_recipes_header">Рецепты</string>
     <string name="help_recipes_intro">На вкладке «Рецепты» нажмите «Создать новый рецепт», отметьте то, что хотите израсходовать, и получите рецепт на основе этого.</string>

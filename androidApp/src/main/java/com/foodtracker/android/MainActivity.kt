@@ -1,20 +1,14 @@
 package com.foodtracker.android
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
-import com.foodtracker.android.location.StoreGeofenceManager
 import com.foodtracker.android.ui.FoodTrackerRoot
 import com.foodtracker.android.ui.navigation.AddItemMode
 import com.foodtracker.android.ui.navigation.LarderRoute
@@ -59,8 +53,6 @@ import com.foodtracker.review.ReviewPrompter
 import com.foodtracker.viewmodel.PantryStateHolder
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
@@ -79,32 +71,6 @@ class MainActivity : ComponentActivity() {
     /** Debug demo launches only: the own-recipe editor's draft (`demoRoute ownRecipe`). */
     private val ownRecipeDemoState = mutableStateOf<com.foodtracker.android.ui.screens.OwnRecipeDemo?>(null)
 
-    /** Held while the location permission dialog is up, so the Settings screen's spinner is
-     *  always answered — whichever way the user decides. */
-    private var pendingLocationResult: ((Double?, Double?) -> Unit)? = null
-
-    private val locationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-            val callback = pendingLocationResult ?: return@registerForActivityResult
-            pendingLocationResult = null
-            if (granted.values.any { it }) {
-                requestCurrentLocation(callback)
-            } else {
-                reviewPrompter.onProblemShown()
-                callback(null, null)
-            }
-        }
-
-    /** Escalation to "allow all the time", asked for only after a shop has been saved. Its
-     *  result needs no handling: the geofences are registered either way, and without it they
-     *  simply stop firing once the app is closed. */
-    private val backgroundLocationPermissionLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
-
-    /** Whether the in-app disclosure that has to come before the background location request
-     *  is showing (see BackgroundLocationDisclosureDialog). */
-    private val backgroundLocationDisclosureState = mutableStateOf(false)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Only on a genuine first launch. When the system recreates the activity (rotation, a
@@ -116,11 +82,8 @@ class MainActivity : ComponentActivity() {
             if (isDebuggable()) loadDemoFromIntent(intent)
             applyScreenFromIntent(intent)
         }
-        // Re-asserted on every start rather than only when Settings changes: geofences are
-        // OS-level registrations that can be dropped underneath the app (a reboot clears them
-        // all), and permission can be revoked from system settings between runs.
-        StoreGeofenceManager.sync(this, stateHolder.uiState.value.settings)
-        // Likewise the reminder alarms, which a force-stop clears as well as a reboot.
+        // Set again on every first launch: a force-stop clears the reminder alarms as well as a
+        // reboot.
         if (savedInstanceState == null) {
             lifecycleScope.launch(Dispatchers.IO) {
                 NotificationHelper.restoreReminders(applicationContext, pantryRepository)
@@ -135,11 +98,6 @@ class MainActivity : ComponentActivity() {
                 recipeStateHolder = recipeStateHolder,
                 reviewPrompter = reviewPrompter,
                 currentScreenState = currentScreenState,
-                onAddCurrentLocationAsStore = ::resolveCurrentLocation,
-                backgroundLocationDisclosureState = backgroundLocationDisclosureState,
-                onBackgroundLocationDisclosureAccepted = {
-                    backgroundLocationPermissionLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                },
                 ownRecipeDemo = ownRecipeDemoState.value
             )
         }
@@ -670,68 +628,6 @@ class MainActivity : ComponentActivity() {
         recipeStateHolder.selectItems(ids)
         currentScreenState.value = LarderRoute.RecipeForm
         return true
-    }
-
-    /**
-     * Resolves the device's current position so Settings can save it as a store, asking for
-     * location permission first if it hasn't been granted.
-     *
-     * Asks for **while-in-use** only. Background location is what makes the geofence fire with
-     * the app closed, but requesting it up front is the single most common cause of both a
-     * denial and a store-review rejection; it is escalated separately, once the user has the
-     * feature switched on and a shop saved (see [promptForBackgroundLocationIfNeeded]).
-     *
-     * [onResolved] is always called exactly once — with nulls when permission was refused or no
-     * fix arrived — so the Settings screen never leaves its spinner running.
-     */
-    private fun resolveCurrentLocation(
-        @Suppress("UNUSED_PARAMETER") label: String,
-        onResolved: (latitude: Double?, longitude: Double?) -> Unit
-    ) {
-        if (!StoreGeofenceManager.hasLocationPermission(this)) {
-            pendingLocationResult = onResolved
-            locationPermissionLauncher.launch(
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-            )
-            return
-        }
-        requestCurrentLocation(onResolved)
-    }
-
-    @SuppressLint("MissingPermission") // Callers check via StoreGeofenceManager.hasLocationPermission.
-    private fun requestCurrentLocation(onResolved: (Double?, Double?) -> Unit) {
-        // getCurrentLocation rather than lastLocation: the cached fix can be hours old and
-        // somewhere else entirely, and saving *that* as a shop would put the geofence in the
-        // wrong place with no sign anything went wrong.
-        LocationServices.getFusedLocationProviderClient(this)
-            .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-            .addOnSuccessListener { location ->
-                if (location == null) {
-                    onResolved(null, null)
-                } else {
-                    onResolved(location.latitude, location.longitude)
-                    promptForBackgroundLocationIfNeeded()
-                }
-            }
-            .addOnFailureListener { onResolved(null, null) }
-    }
-
-    /**
-     * Asks for background location, but only after a shop has actually been saved — at which
-     * point the permission dialog's "Allow all the time" has an obvious purpose the user has
-     * just demonstrated wanting. The system request itself comes after the in-app disclosure
-     * Google Play requires, and only if the user continues past it.
-     *
-     * Skipped below API 29, where background location isn't a separate grant.
-     */
-    private fun promptForBackgroundLocationIfNeeded() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        val granted = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_BACKGROUND_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        if (granted) return
-        backgroundLocationDisclosureState.value = true
     }
 
     companion object {

@@ -92,42 +92,6 @@
 			<string>Se han añadido %d productos del ticket. Revísalos abajo</string>
 		</dict>
 	</dict>
-	<key>store_reminder_title_format</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@items@</string>
-		<key>items</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>%d cosa que comprar</string>
-			<key>many</key>
-			<string>%d cosas que comprar</string>
-			<key>other</key>
-			<string>%d cosas que comprar</string>
-		</dict>
-	</dict>
-	<key>store_reminder_more_format</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@items@</string>
-		<key>items</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>d</string>
-			<key>one</key>
-			<string>%d más</string>
-			<key>many</key>
-			<string>%d más</string>
-			<key>other</key>
-			<string>%d más</string>
-		</dict>
-	</dict>
 	<key>notif_digest_title_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

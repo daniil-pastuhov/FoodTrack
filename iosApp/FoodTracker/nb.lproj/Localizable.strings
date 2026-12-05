@@ -352,14 +352,6 @@
 "settings_add_allergen_placeholder" = "f.eks. melk, gluten, nøtter";
 "settings_add_allergen" = "Legg til";
 
-"settings_section_stores" = "Handlepåminnelser";
-"settings_store_reminders_enabled" = "Minn meg på nær en butikk";
-"settings_store_reminders_desc" = "Viser handlelisten når du stopper ved en lagret butikk. Bruker posisjonen din i bakgrunnen; Matvakt sender den ikke til oss og deler den ikke med noen.";
-"settings_add_store_placeholder" = "Navn på butikken";
-"settings_add_store" = "Lagre posisjonen min";
-"settings_store_location_failed" = "Fant ikke posisjonen din. Sjekk posisjonstillatelsen og prøv igjen utendørs.";
-"store_reminder_title_named_format" = "Du er på %@";
-
 /* Scanner mode workflow */
 "date_captured_title" = "Dato lest av";
 "scan_again_button" = "Skann på nytt";
@@ -1010,7 +1002,7 @@
 "help_use_one_body" = "Trekker én fra antallet. Når du bruker den siste, forsvinner varen fra matskapet, og er den merket som Nødvendig vare, havner den på handlelisten.";
 "help_shopping_header" = "Handleliste og basisvarer";
 "help_shopping_title" = "Handleliste";
-"help_shopping_body" = "Legg til ting for hånd eller fra en oppskrift. En nødvendig vare legger seg til selv når du bruker den siste. Med handlepåminnelser på vises listen når du stopper ved en lagret butikk.";
+"help_shopping_body" = "Legg til ting for hånd eller fra en oppskrift. En nødvendig vare legger seg til selv når du bruker den siste.";
 "help_staples_body" = "Basisvarer du alltid har, som salt og olje, holdt utenfor matskapet og uten datoer. Oppskrifter kan bruke dem. Trykk på Gått tom for å sette en på handlelisten.";
 "help_recipes_header" = "Oppskrifter";
 "help_recipes_intro" = "I Oppskrifter-fanen velger du Lag en ny oppskrift, krysser av det du vil bruke opp, og får en oppskrift bygd rundt det.";
