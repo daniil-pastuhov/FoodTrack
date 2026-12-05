@@ -173,16 +173,25 @@ fun larderBackTarget(
     route: LarderRoute,
     scanReturn: LarderRoute,
     recipeResultReturn: LarderRoute,
-    staplesReturn: LarderRoute = LarderRoute.Settings
+    staplesReturn: LarderRoute = LarderRoute.Settings,
+    /** The Recipes tab, or "Describe what you want" when its Change opened the form. */
+    formReturn: LarderRoute = LarderRoute.Recipe,
+    /** The Recipes tab, the form or "Describe what you want", whichever opened Recipe settings. */
+    recipeSettingsReturn: LarderRoute = LarderRoute.Recipe,
+    /** The Recipes tab, or the own recipe's page when Edit opened the editor. */
+    ownRecipeReturn: LarderRoute = LarderRoute.Recipe
 ): LarderRoute? =
     when (route) {
         is LarderRoute.Scanner, is LarderRoute.AddItem -> scanReturn
         LarderRoute.Categories, LarderRoute.Help -> LarderRoute.Settings
-        // Settings, or the Recipe form when its staples line opened it.
+        // Settings, or the Recipe form (or the wish screen) when its staples line opened it.
         LarderRoute.Staples -> staplesReturn
         is LarderRoute.RecipeResult -> recipeResultReturn
         is LarderRoute.MenuDish -> LarderRoute.RecipeResult(route.savedId)
-        LarderRoute.SavedRecipes, LarderRoute.RecipeSettings -> LarderRoute.Recipe
+        LarderRoute.RecipeForm -> formReturn
+        LarderRoute.RecipeWish -> LarderRoute.Recipe
+        is LarderRoute.OwnRecipe -> ownRecipeReturn
+        LarderRoute.RecipeSettings -> recipeSettingsReturn
         LarderRoute.TasteProfile -> LarderRoute.RecipeSettings
         LarderRoute.Settings, LarderRoute.Recipe, LarderRoute.Shopping -> LarderRoute.Home
         is LarderRoute.ProductDetail, LarderRoute.Home, LarderRoute.Onboarding -> null

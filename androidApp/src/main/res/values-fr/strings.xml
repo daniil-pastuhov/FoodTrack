@@ -7,7 +7,7 @@
     <string name="scan_content_description">Scanner</string>
 
     <string name="nav_label_home">Accueil</string>
-    <string name="nav_label_recipe">Recette</string>
+    <string name="nav_label_recipe">Recettes</string>
     <string name="nav_label_shopping_list">Courses</string>
     <string name="nav_label_settings">Réglages</string>
 
@@ -1493,7 +1493,7 @@
     <string name="help_shopping_body">Ajoutez des articles à la main ou depuis une recette. Un produit essentiel s\'ajoute tout seul quand vous utilisez le dernier. Avec les rappels de courses activés, votre liste s\'affiche quand vous vous arrêtez dans un magasin enregistré.</string>
     <string name="help_staples_body">Les produits de base que vous avez toujours, comme le sel et l\'huile, à part de votre garde-manger et sans date. Les recettes peuvent les utiliser. Touchez Épuisé pour en mettre un sur votre liste de courses.</string>
     <string name="help_recipes_header">Recettes</string>
-    <string name="help_recipes_intro">Dans l\'onglet Recette, cochez ce que vous voulez finir et obtenez une recette construite autour.</string>
+    <string name="help_recipes_intro">Dans l\'onglet Recettes, touchez Créer une nouvelle recette, cochez ce que vous voulez finir et obtenez une recette construite autour.</string>
     <string name="help_recipe_prompt_body">Gratuit. Envoie un prompt prêt à l\'emploi vers une appli d\'IA que vous utilisez déjà.</string>
     <string name="help_recipe_device_title">Sur cet appareil</string>
     <string name="help_recipe_device_body">Gratuit, sur les appareils dotés de leur propre modèle d\'IA. Rien n\'est envoyé nulle part.</string>
@@ -1502,4 +1502,69 @@
     <string name="help_recipes_more">Réglages des recettes › Comment fonctionnent les recettes explique chaque façon de faire.</string>
     <string name="help_data_header">Vos données</string>
     <string name="help_data_sent">Quand vous scannez un code-barres, le produit est recherché sur Open Food Facts. Une recette d\'un pack d\'étincelles envoie à notre serveur les produits cochés, vos réglages de recettes, vos produits de base et vos allergènes.</string>
+    <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
+    <string name="recipes_create">Créer une nouvelle recette</string>
+    <string name="recipes_suggest_title">Cuisinez avec ce que vous avez</string>
+    <string name="recipes_suggest_body">Vos recettes enregistrées qui utilisent des aliments que vous avez</string>
+    <string name="recipes_all_title">Toutes les recettes</string>
+    <string name="recipes_search_hint">Rechercher par nom ou ingrédient</string>
+    <string name="recipes_search_clear">Effacer la recherche</string>
+    <string name="recipes_search_none">Aucune recette ne correspond</string>
+    <string name="recipes_item_status">%1$s : %2$s</string>
+    <string name="recipe_saved_tab_own">Les vôtres</string>
+    <string name="recipe_own_fact">La vôtre</string>
+    <string name="recipe_new_title">Nouvelle recette</string>
+    <string name="recipe_new_pantry_title">Cuisiner avec mes provisions</string>
+    <string name="recipe_new_pantry_body">Cochez ce qu\'il faut finir et nous écrivons une recette autour.</string>
+    <string name="recipe_new_wish_title">Décrivez ce qui vous ferait envie</string>
+    <string name="recipe_new_wish_body">Avec vos mots : « quelque chose de chaud, sans four ».</string>
+    <string name="recipe_new_own_title">Noter la mienne</string>
+    <string name="recipe_new_own_body">Tapez ou collez une recette que vous connaissez déjà.</string>
+    <string name="recipe_wish_label">Ce qui vous ferait envie</string>
+    <string name="recipe_wish_placeholder">Quelque chose de chaud, sans four, un peu épicé</string>
+    <string name="recipe_wish_cooking_with">Avec : %1$s</string>
+    <string name="recipe_wish_change">Modifier</string>
+    <string name="recipe_wish_needed">Dites d\'abord ce qui vous ferait envie.</string>
+    <string name="recipe_wish_server_note">Votre description est envoyée à notre serveur avec cette demande.</string>
+    <string name="recipe_wish_refused">Nous ne pouvons pas utiliser cette description. Essayez de le dire autrement.</string>
+    <string name="recipe_prompt_wish">Ce qui me ferait envie : %1$s</string>
+    <string name="own_recipe_title">Votre recette</string>
+    <string name="own_recipe_save">Enregistrer</string>
+    <string name="own_recipe_name">Nom</string>
+    <string name="own_recipe_meal">Repas (facultatif)</string>
+    <string name="own_recipe_text">La recette, avec vos mots</string>
+    <string name="own_recipe_text_hint">Les ingrédients, puis les étapes. Collez-la d\'où vous voulez.</string>
+    <string name="own_recipe_found_title">Ingrédients trouvés</string>
+    <string name="own_recipe_found_body">Cette recette est proposée quand vous avez ceci chez vous. Touchez-en un pour le retirer.</string>
+    <string name="own_recipe_found_none">Aucun pour l\'instant. Ajoutez les principaux pour que la recette soit proposée.</string>
+    <string name="own_recipe_add">Ajouter</string>
+    <string name="own_recipe_add_hint">Un ingrédient</string>
+    <string name="own_recipe_remove">Retirer %1$s</string>
+    <string name="own_recipe_free">Vos recettes restent sur cet appareil et ne prennent aucune étincelle.</string>
+    <string name="own_recipe_tidy_title">Ranger en ingrédients et étapes</string>
+    <string name="own_recipe_tidy_body">Rien ne quitte cet appareil.</string>
+    <string name="own_recipe_tidy_writing">Rangement sur cet appareil…</string>
+    <string name="own_recipe_tidy_failed">Impossible de la ranger. Votre texte reste tel quel.</string>
+    <string name="own_recipe_review_title">Vérifiez le résultat</string>
+    <string name="own_recipe_review_note">Rangé sur cet appareil à partir de votre texte. Vérifiez les quantités et les étapes avant d\'enregistrer.</string>
+    <string name="own_recipe_edit">Modifier</string>
+    <string name="own_recipe_save_recipe">Enregistrer la recette</string>
+    <string name="own_recipe_keep_text">Garder mon texte tel quel</string>
+    <string name="own_recipe_see_text">Voir mon texte tel quel</string>
+    <string name="own_recipe_hide_text">Masquer mon texte</string>
+    <string name="own_recipe_text_header">Votre texte</string>
+    <string name="own_recipe_ingredients_header">Ingrédients</string>
+    <string name="own_recipe_at_home">Chez vous</string>
+    <plurals name="recipes_saved_count">
+        <item quantity="one">%1$d enregistrée</item>
+        <item quantity="other">%1$d enregistrées</item>
+    </plurals>
+    <plurals name="recipes_at_home">
+        <item quantity="one">%1$d ingrédient sur %2$d chez vous</item>
+        <item quantity="other">%1$d ingrédients sur %2$d chez vous</item>
+    </plurals>
+    <plurals name="own_recipe_at_home_count">
+        <item quantity="one">%1$d sur %2$d chez vous</item>
+        <item quantity="other">%1$d sur %2$d chez vous</item>
+    </plurals>
 </resources>

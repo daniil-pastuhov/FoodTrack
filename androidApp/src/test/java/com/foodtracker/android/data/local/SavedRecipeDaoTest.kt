@@ -69,6 +69,24 @@ class SavedRecipeDaoTest {
         assertEquals("Spinach toast", row.title)
     }
 
+    /** The person's own recipe (2026-12-05): a row like any other, its text in the payload, no
+     *  schema change. */
+    @Test
+    fun anOwnRecipeRoundTripsWithItsText() = runTest {
+        val own = com.foodtracker.recipe.ownRecipeOf(
+            "Gran's leek pie",
+            null,
+            "- 3 leeks\n- 250 g flour",
+            com.foodtracker.recipe.OwnIngredientEdits(added = listOf("Thyme"))
+        )
+        val saved = SavedRecipe.of("o1", own, 2_000L)
+        repo.save(saved)
+
+        assertEquals(listOf(saved), repo.getAllFlow().first())
+        assertEquals("own", db.savedRecipeDao().getById("o1")!!.source)
+        assertEquals(listOf("Leeks", "Flour", "Thyme"), repo.getAllFlow().first().single().recipe!!.own!!.ingredients)
+    }
+
     @Test
     fun aMenuIsOneRow() = runTest {
         val menu = Menu(

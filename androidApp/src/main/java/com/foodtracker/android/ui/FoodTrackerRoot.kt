@@ -85,7 +85,9 @@ import com.foodtracker.android.ui.screens.RecipeResultScreen
 import com.foodtracker.android.ui.screens.RecipeScreen
 import com.foodtracker.android.ui.screens.RecipeSettingsScreen
 import com.foodtracker.android.ui.screens.TasteProfileScreen
-import com.foodtracker.android.ui.screens.SavedRecipesScreen
+import com.foodtracker.android.ui.screens.RecipesScreen
+import com.foodtracker.android.ui.screens.RecipeWishScreen
+import com.foodtracker.android.ui.screens.OwnRecipeScreen
 import com.foodtracker.android.ui.screens.HelpScreen
 import com.foodtracker.android.ui.screens.StaplesScreen
 import com.foodtracker.staples.currentStapleKeys
@@ -177,7 +179,9 @@ fun FoodTrackerRoot(
     /** Set by the activity when it is about to ask for background location; see
      *  [BackgroundLocationDisclosureDialog]. */
     backgroundLocationDisclosureState: MutableState<Boolean> = remember { mutableStateOf(false) },
-    onBackgroundLocationDisclosureAccepted: () -> Unit = {}
+    onBackgroundLocationDisclosureAccepted: () -> Unit = {},
+    /** Debug demo launches only: the own-recipe editor's starting draft. */
+    ownRecipeDemo: com.foodtracker.android.ui.screens.OwnRecipeDemo? = null
 ) {
     val context = LocalContext.current
     // Collect only the slices this root scope actually reads, rather than the whole
@@ -281,10 +285,16 @@ fun FoodTrackerRoot(
             // item, so leaving Home with a pane open doesn't pop a sheet up on the next tab.
             var homePaneItemId by remember { mutableStateOf<String?>(null) }
             var remindersCalloutDismissed by rememberSaveable { mutableStateOf(false) }
-            // Where a recipe's page goes back to: the Recipe tab, or Saved recipes.
+            // Where a recipe's page goes back to: the Recipes tab, the form or the wish screen.
             var recipeResultReturn by remember { mutableStateOf<LarderRoute>(LarderRoute.Recipe) }
-            // Where Staples goes back to: Settings, or the Recipe form's staples line.
+            // Where Staples goes back to: Settings, or the Recipe form's (or wish screen's) staples line.
             var staplesReturn by remember { mutableStateOf<LarderRoute>(LarderRoute.Settings) }
+            // Where the Recipe form goes back to: the Recipes tab, or "Describe what you want".
+            var formReturn by remember { mutableStateOf<LarderRoute>(LarderRoute.Recipe) }
+            // Where Recipe settings goes back to: whichever recipe screen opened it.
+            var recipeSettingsReturn by remember { mutableStateOf<LarderRoute>(LarderRoute.Recipe) }
+            // Where the own-recipe editor goes back to: the Recipes tab, or the page Edit was on.
+            var ownRecipeReturn by remember { mutableStateOf<LarderRoute>(LarderRoute.Recipe) }
             val expanded = isExpanded()
             val openPrefilledItem: (ItemPrefill) -> Unit = { prefill ->
                 currentScreen = LarderRoute.AddItem(AddItemMode.Prefilled(prefill))
@@ -378,11 +388,30 @@ fun FoodTrackerRoot(
                         currentScreen = route
                     }
                     is LarderRoute.RecipeResult -> {
-                        if (currentScreen !is LarderRoute.RecipeResult && currentScreen !is LarderRoute.MenuDish) recipeResultReturn = currentScreen
+                        if (currentScreen !is LarderRoute.RecipeResult && currentScreen !is LarderRoute.MenuDish && currentScreen !is LarderRoute.OwnRecipe) {
+                            recipeResultReturn = currentScreen
+                        }
                         currentScreen = route
                     }
                     LarderRoute.Staples -> {
-                        staplesReturn = if (currentScreen == LarderRoute.Recipe) LarderRoute.Recipe else LarderRoute.Settings
+                        staplesReturn = if (currentScreen == LarderRoute.RecipeForm || currentScreen == LarderRoute.RecipeWish) currentScreen else LarderRoute.Settings
+                        currentScreen = route
+                    }
+                    LarderRoute.RecipeForm -> {
+                        formReturn = if (currentScreen == LarderRoute.RecipeWish) LarderRoute.RecipeWish else LarderRoute.Recipe
+                        currentScreen = route
+                    }
+                    LarderRoute.RecipeSettings -> {
+                        if (currentScreen != LarderRoute.TasteProfile) {
+                            recipeSettingsReturn = when (currentScreen) {
+                                LarderRoute.RecipeForm, LarderRoute.RecipeWish -> currentScreen
+                                else -> LarderRoute.Recipe
+                            }
+                        }
+                        currentScreen = route
+                    }
+                    is LarderRoute.OwnRecipe -> {
+                        ownRecipeReturn = if (currentScreen is LarderRoute.RecipeResult) currentScreen else LarderRoute.Recipe
                         currentScreen = route
                     }
                     else -> currentScreen = route
@@ -637,10 +666,12 @@ fun FoodTrackerRoot(
                     }
                 }
             }
-            // Home's multi-select and the digest's Recipe ideas: the Recipe tab with those ticked.
+            // Home's multi-select and the digest's Recipe ideas: the Recipe form with those ticked,
+            // over the Recipes tab.
             val openRecipeWith: (Set<String>) -> Unit = { ids ->
                 recipeStateHolder.selectItems(ids)
-                currentScreen = LarderRoute.Recipe
+                formReturn = LarderRoute.Recipe
+                currentScreen = LarderRoute.RecipeForm
             }
             val onDeleteSavedRecipe: (String) -> Unit = { id ->
                 recipeStateHolder.deleteSaved(id) { removed ->
@@ -682,7 +713,7 @@ fun FoodTrackerRoot(
 
             // System Back from the current screen when no screen handles it itself; see
             // PredictiveBackContent, which previews larderBackTarget's screen during the swipe.
-            val backTarget = larderBackTarget(currentScreen, scanReturnScreen, recipeResultReturn, staplesReturn)
+            val backTarget = larderBackTarget(currentScreen, scanReturnScreen, recipeResultReturn, staplesReturn, formReturn, recipeSettingsReturn, ownRecipeReturn)
             val onSystemBack: () -> Unit = {
                 when (val screen = currentScreen) {
                     is LarderRoute.Scanner -> navigateBackFromScanner()
@@ -696,7 +727,7 @@ fun FoodTrackerRoot(
                         recipeStateHolder.closeTasteQuiz()
                         currentScreen = LarderRoute.RecipeSettings
                     }
-                    else -> larderBackTarget(screen, scanReturnScreen, recipeResultReturn, staplesReturn)?.let { currentScreen = it }
+                    else -> larderBackTarget(screen, scanReturnScreen, recipeResultReturn, staplesReturn, formReturn, recipeSettingsReturn, ownRecipeReturn)?.let { currentScreen = it }
                 }
             }
 
@@ -770,9 +801,42 @@ fun FoodTrackerRoot(
                                     )
                                 }
                                 LarderRoute.Recipe -> {
+                                    RecipesScreen(
+                                        stateHolder = recipeStateHolder,
+                                        bottomOverlayClearance = clearance.content,
+                                        onDelete = onDeleteSavedRecipe,
+                                        onDeleteSelected = onDeleteSavedRecipes
+                                    )
+                                }
+                                // Pushed from the Recipes tab: no pill, so only the system bar to clear.
+                                LarderRoute.RecipeForm -> {
                                     RecipeScreen(
                                         stateHolder = recipeStateHolder,
-                                        bottomOverlayClearance = clearance.content
+                                        bottomOverlayClearance = navBarInset + LarderSpace.s4,
+                                        onBack = { currentScreen = formReturn }
+                                    )
+                                }
+                                LarderRoute.RecipeWish -> {
+                                    RecipeWishScreen(
+                                        stateHolder = recipeStateHolder,
+                                        bottomClearance = navBarInset + LarderSpace.s4,
+                                        onBack = { currentScreen = LarderRoute.Recipe }
+                                    )
+                                }
+                                is LarderRoute.OwnRecipe -> {
+                                    OwnRecipeScreen(
+                                        stateHolder = recipeStateHolder,
+                                        savedId = route.savedId,
+                                        bottomClearance = navBarInset + LarderSpace.s4,
+                                        onBack = { currentScreen = ownRecipeReturn },
+                                        onSaved = { id ->
+                                            // A new one opens on its own page, over the Recipes tab;
+                                            // an edited one goes back to its page as it was.
+                                            if (route.savedId == null) recipeResultReturn = LarderRoute.Recipe
+                                            currentScreen = LarderRoute.RecipeResult(id)
+                                        },
+                                        demoDraft = ownRecipeDemo?.draft,
+                                        demoReview = ownRecipeDemo?.review == true
                                     )
                                 }
                                 LarderRoute.Shopping -> {
@@ -982,7 +1046,8 @@ fun FoodTrackerRoot(
                                             onDeleteSavedRecipe(id)
                                         },
                                         onOpenDish = { day, course -> currentScreen = LarderRoute.MenuDish(route.savedId, day, course) },
-                                        shopping = recipeShopping
+                                        shopping = recipeShopping,
+                                        onEditOwn = { id -> navigate(LarderRoute.OwnRecipe(id)) }
                                     )
                                 }
 
@@ -997,19 +1062,10 @@ fun FoodTrackerRoot(
                                     )
                                 }
 
-                                LarderRoute.SavedRecipes -> {
-                                    SavedRecipesScreen(
-                                        stateHolder = recipeStateHolder,
-                                        onBack = { currentScreen = LarderRoute.Recipe },
-                                        onDelete = onDeleteSavedRecipe,
-                                        onDeleteSelected = onDeleteSavedRecipes
-                                    )
-                                }
-
                                 LarderRoute.RecipeSettings -> {
                                     RecipeSettingsScreen(
                                         stateHolder = recipeStateHolder,
-                                        onBack = { currentScreen = LarderRoute.Recipe },
+                                        onBack = { currentScreen = recipeSettingsReturn },
                                         onOpenTaste = { currentScreen = LarderRoute.TasteProfile }
                                     )
                                 }

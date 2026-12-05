@@ -65,6 +65,18 @@ import com.foodtracker.recipe.PastDateItem
 import com.foodtracker.recipe.MenuDay
 import com.foodtracker.recipe.PictureNotice
 import com.foodtracker.recipe.ReportFoot
+import com.foodtracker.recipe.RecipeAtHome
+import com.foodtracker.recipe.HomeItem
+import com.foodtracker.recipe.namesMatch
+import com.foodtracker.recipe.recipeAtHome
+import com.foodtracker.android.ui.design.LarderButton
+import com.foodtracker.android.ui.design.LarderButtonStyle
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import com.foodtracker.util.DateUtils
@@ -174,12 +186,21 @@ fun RecipeResultScreen(
     onBack: () -> Unit,
     onDelete: (String) -> Unit,
     onOpenDish: (day: Int, course: Int) -> Unit = { _, _ -> },
-    shopping: RecipeShoppingActions = RecipeShoppingActions()
+    shopping: RecipeShoppingActions = RecipeShoppingActions(),
+    /** The person's own recipe: Edit reopens the editor. */
+    onEditOwn: (String) -> Unit = {}
 ) {
     val state by stateHolder.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val saved = state.saved.firstOrNull { it.id == savedId }
-    val recipe = saved?.recipe
+    val stored = saved?.recipe
+    // The person's own: which ingredients are at home is worked out live from the pantry.
+    val ownAtHome = remember(stored, state.homeItems, state.stapleMatchNames) {
+        stored?.takeIf { it.source == RecipeSource.OWN }?.let { recipeAtHome(it, state.homeItems, state.stapleMatchNames) }
+    }
+    val recipe = remember(stored, state.homeItems) {
+        if (stored?.source == RecipeSource.OWN) stored.withPantryMarks(state.homeItems) else stored
+    }
     val menu = saved?.menu
     val today = DateUtils.today()
     // Opened, so no longer new in Saved recipes (also once it arrives, if it was still loading).
@@ -192,6 +213,13 @@ fun RecipeResultScreen(
                 title = stringResource(if (menu != null) R.string.recipe_menu_bar_title else R.string.recipe_result_title),
                 onBack = onBack,
                 actions = {
+                    if (saved != null && recipe?.source == RecipeSource.OWN) {
+                        LarderIconButton(
+                            icon = LarderIcons.Pencil,
+                            contentDescription = stringResource(R.string.own_recipe_edit),
+                            onClick = { onEditOwn(savedId) }
+                        )
+                    }
                     if (saved != null) {
                         LarderFavouriteButton(
                             favourite = saved.favorite,
@@ -230,7 +258,8 @@ fun RecipeResultScreen(
                         pictures = rememberRecipePictures(savedId, recipe),
                         notice = state.pictureNotices[savedId],
                         report = saved?.let(state::reportFoot) ?: ReportFoot.HIDDEN,
-                        onReport = { stateHolder.openReport(savedId) }
+                        onReport = { stateHolder.openReport(savedId) },
+                        atHome = ownAtHome
                     )
                 }
                 menu != null -> MenuDocument(menu, today, onOpenDish, shopping, report = saved?.let(state::reportFoot) ?: ReportFoot.HIDDEN, onReport = { stateHolder.openReport(savedId) })
@@ -383,9 +412,16 @@ internal fun RecipeDocument(
     /** Pictures asked for and not made: only on the result that has just arrived. */
     notice: PictureNotice? = null,
     report: ReportFoot = ReportFoot.HIDDEN,
-    onReport: () -> Unit = {}
+    onReport: () -> Unit = {},
+    /** The person's own recipe: how much of it is at home ("2 of 5 at home"). */
+    atHome: RecipeAtHome? = null,
+    /** Above the title: the review's note. */
+    topContent: (@Composable ColumnScope.() -> Unit)? = null,
+    /** At the very end: the review's buttons. */
+    endContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val resources = LocalContext.current.resources
+    val own = recipe.source == RecipeSource.OWN
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -394,6 +430,7 @@ internal fun RecipeDocument(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(top = LarderSpace.s2, bottom = LarderSpace.s8)) {
+            topContent?.invoke(this)
             // The dish's picture above the title, with what it is said under it, always.
             pictures.dish?.let { dish ->
                 RecipePictureImage(dish, stringResource(R.string.recipe_image_desc, recipe.title))
@@ -422,12 +459,22 @@ internal fun RecipeDocument(
                 horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2),
                 verticalArrangement = Arrangement.spacedBy(LarderSpace.s2)
             ) {
+                // The person's own: said so, and how much is at home; time and servings only when
+                // the text gave them, never a difficulty nobody chose.
+                if (own) {
+                    RecipeFact(LarderIcons.Pencil, stringResource(R.string.recipe_own_fact))
+                    atHome?.takeIf { it.total > 0 }?.let {
+                        RecipeFact(LarderIcons.House, pluralStringResource(R.plurals.own_recipe_at_home_count, it.total, it.matched, it.total))
+                    }
+                }
                 if (recipe.minutes > 0) RecipeFact(LarderIcons.Timer, recipeDurationLabel(resources, recipe.minutes))
-                RecipeFact(
-                    LarderIcons.Users,
-                    pluralStringResource(R.plurals.recipe_servings_count, recipe.servings, recipe.servings)
-                )
-                RecipeFact(LarderIcons.Gauge, recipeDifficultyLabel(resources, recipe.difficulty))
+                if (!own || recipe.servings > 0) {
+                    RecipeFact(
+                        LarderIcons.Users,
+                        pluralStringResource(R.plurals.recipe_servings_count, recipe.servings, recipe.servings)
+                    )
+                }
+                if (!own) RecipeFact(LarderIcons.Gauge, recipeDifficultyLabel(resources, recipe.difficulty))
                 // Never mistaken for one from our server: the phone's model is the weaker writer.
                 if (recipe.source == RecipeSource.DEVICE && !partOfMenu) {
                     RecipeFact(LarderIcons.Smartphone, stringResource(R.string.recipe_saved_from_phone))
@@ -438,6 +485,15 @@ internal fun RecipeDocument(
             }
             // Above the ingredients, never in a footer: seen as the recipe opens.
             PastDateCallout(recipe.pastDate, Modifier.padding(top = LarderSpace.s4))
+
+            // The person's own recipe, kept as written: the text is the recipe.
+            val ownText = recipe.own?.text
+            if (recipe.isOwnText && ownText != null) {
+                SectionHeader(stringResource(R.string.own_recipe_text_header))
+                OwnTextBlock(ownText)
+                endContent?.invoke(this)
+                return@Column
+            }
 
             SectionHeader(stringResource(R.string.recipe_ingredients))
             LarderGroup {
@@ -496,6 +552,18 @@ internal fun RecipeDocument(
                 )
             }
 
+            // A tidied own recipe keeps the text it came from, one tap away.
+            if (own && ownText != null) {
+                var showText by rememberSaveable { mutableStateOf(false) }
+                LarderButton(
+                    text = stringResource(if (showText) R.string.own_recipe_hide_text else R.string.own_recipe_see_text),
+                    onClick = { showText = !showText },
+                    style = LarderButtonStyle.Text,
+                    modifier = Modifier.padding(top = LarderSpace.s4)
+                )
+                if (showText) OwnTextBlock(ownText)
+            }
+
             // A dish says which menu it is part of; a recipe from the phone's model, under its chip,
             // that nothing was sent. A server-written recipe has no source line.
             val footer = when {
@@ -524,7 +592,24 @@ internal fun RecipeDocument(
             }
             // At the very end of every result our server wrote.
             ReportFootRow(report, menu = false, onReport = onReport, modifier = Modifier.padding(top = LarderSpace.s6))
+            endContent?.invoke(this)
         }
+    }
+}
+
+/** The person's own text, as written, on a quiet card; selectable, so it can be copied. */
+@Composable
+private fun OwnTextBlock(text: String) {
+    SelectionContainer {
+        Text(
+            text = text,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainer, RoundedCornerShape(LarderRadius.md))
+                .padding(LarderSpace.s4),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
@@ -792,4 +877,51 @@ internal fun MenuDocumentReportPreview() = LarderTheme {
         listOf(MenuDay(date = today, uses = listOf("bread"), courses = listOf(MenuCourse(MenuCourseKind.MAIN, previewRecipe.copy(source = RecipeSource.SERVER)))))
     )
     Surface(color = MaterialTheme.colorScheme.background) { MenuDocument(menu, today, onOpenDish = { _, _ -> }, report = ReportFoot.AVAILABLE) }
+}
+
+/** The person's own recipe with its ingredients marked "In your pantry" from the pantry as it is
+ *  now ([namesMatch]); nothing about it is stored. */
+internal fun Recipe.withPantryMarks(items: List<HomeItem>): Recipe =
+    copy(ingredients = ingredients.map { ingredient -> ingredient.copy(fromPantry = items.any { namesMatch(ingredient.name, it.name) }) })
+
+private val previewOwnText = "Gran's leek pie\n\nIngredients:\n3 leeks, sliced\n250 g flour\n125 g cold butter\n2 eggs\n200 ml cream\n\n1. Rub the butter into the flour, add a splash of water, chill.\n2. Soften the leeks in a knob of butter.\n3. Roll out, fill with leeks, eggs and cream, bake 35 min at 190 °C."
+
+/** The person's own recipe as they wrote it: the text is the recipe. */
+@PreviewLightDark
+@Composable
+internal fun OwnRecipeTextPreview() = LarderTheme {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        RecipeDocument(
+            com.foodtracker.recipe.ownRecipeOf("Gran's leek pie", com.foodtracker.recipe.RecipeMealType.DINNER, previewOwnText, com.foodtracker.recipe.OwnIngredientEdits()),
+            atHome = RecipeAtHome(2, 5, null)
+        )
+    }
+}
+
+/** A tidied own recipe: ingredients and steps, "Your own", what is at home, and the text below. */
+@PreviewLightDark
+@Composable
+internal fun OwnRecipeTidiedPreview() = LarderTheme {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        val tidied = Recipe(
+            title = "",
+            servings = 4,
+            ingredients = listOf(
+                RecipeIngredient("3", "leeks, sliced", fromPantry = true),
+                RecipeIngredient("250 g", "flour"),
+                RecipeIngredient("125 g", "cold butter", fromPantry = true),
+                RecipeIngredient("2", "eggs"),
+                RecipeIngredient("200 ml", "cream")
+            ),
+            steps = listOf(
+                "Rub the butter into the flour, add a splash of water, chill.",
+                "Soften the leeks in a knob of butter.",
+                "Roll out, fill with leeks, eggs and cream, bake 35 min at 190 °C."
+            )
+        )
+        RecipeDocument(
+            com.foodtracker.recipe.ownRecipeOf("Gran's leek pie", null, previewOwnText, com.foodtracker.recipe.OwnIngredientEdits(), tidied),
+            atHome = RecipeAtHome(2, 5, null)
+        )
+    }
 }

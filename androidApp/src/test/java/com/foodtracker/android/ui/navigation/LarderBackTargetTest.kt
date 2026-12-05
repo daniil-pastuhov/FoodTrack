@@ -10,8 +10,11 @@ class LarderBackTargetTest {
         route: LarderRoute,
         scanReturn: LarderRoute = LarderRoute.Home,
         recipeReturn: LarderRoute = LarderRoute.Recipe,
-        staplesReturn: LarderRoute = LarderRoute.Settings
-    ) = larderBackTarget(route, scanReturn, recipeReturn, staplesReturn)
+        staplesReturn: LarderRoute = LarderRoute.Settings,
+        formReturn: LarderRoute = LarderRoute.Recipe,
+        settingsReturn: LarderRoute = LarderRoute.Recipe,
+        ownReturn: LarderRoute = LarderRoute.Recipe
+    ) = larderBackTarget(route, scanReturn, recipeReturn, staplesReturn, formReturn, settingsReturn, ownReturn)
 
     @Test
     fun rootsLeaveBackToTheSystem() {
@@ -40,12 +43,23 @@ class LarderBackTargetTest {
         assertEquals(LarderRoute.Settings, target(LarderRoute.Categories))
         assertEquals(LarderRoute.Settings, target(LarderRoute.Help))
         assertEquals(LarderRoute.Settings, target(LarderRoute.Staples))
-        assertEquals(LarderRoute.Recipe, target(LarderRoute.Staples, staplesReturn = LarderRoute.Recipe))
-        assertEquals(LarderRoute.Recipe, target(LarderRoute.SavedRecipes))
+        assertEquals(LarderRoute.RecipeForm, target(LarderRoute.Staples, staplesReturn = LarderRoute.RecipeForm))
         assertEquals(LarderRoute.Recipe, target(LarderRoute.RecipeSettings))
+        assertEquals(LarderRoute.RecipeForm, target(LarderRoute.RecipeSettings, settingsReturn = LarderRoute.RecipeForm))
         assertEquals(LarderRoute.RecipeSettings, target(LarderRoute.TasteProfile))
-        assertEquals(LarderRoute.SavedRecipes, target(LarderRoute.RecipeResult("r1"), recipeReturn = LarderRoute.SavedRecipes))
+        assertEquals(LarderRoute.RecipeForm, target(LarderRoute.RecipeResult("r1"), recipeReturn = LarderRoute.RecipeForm))
         assertEquals(LarderRoute.Recipe, target(LarderRoute.RecipeResult("r1")))
         assertEquals(LarderRoute.RecipeResult("m1"), target(LarderRoute.MenuDish("m1", day = 1, course = 0)))
+    }
+
+    @Test
+    fun theRecipesTabsPushedScreensGoBackWhereTheyCameFrom() {
+        // The form: the Recipes tab, or "Describe what you want" when its Change opened it.
+        assertEquals(LarderRoute.Recipe, target(LarderRoute.RecipeForm))
+        assertEquals(LarderRoute.RecipeWish, target(LarderRoute.RecipeForm, formReturn = LarderRoute.RecipeWish))
+        assertEquals(LarderRoute.Recipe, target(LarderRoute.RecipeWish))
+        // The editor: the Recipes tab for a new one, the recipe's page for Edit.
+        assertEquals(LarderRoute.Recipe, target(LarderRoute.OwnRecipe()))
+        assertEquals(LarderRoute.RecipeResult("o1"), target(LarderRoute.OwnRecipe("o1"), ownReturn = LarderRoute.RecipeResult("o1")))
     }
 }

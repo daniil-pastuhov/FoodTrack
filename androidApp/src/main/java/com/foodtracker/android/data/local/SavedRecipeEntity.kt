@@ -57,4 +57,5 @@ private val RecipeSource.wireName: String
     get() = when (this) {
         RecipeSource.SERVER -> "server"
         RecipeSource.DEVICE -> "device"
+        RecipeSource.OWN -> "own"
     }

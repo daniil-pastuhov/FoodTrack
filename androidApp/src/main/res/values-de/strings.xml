@@ -7,7 +7,7 @@
     <string name="scan_content_description">Scannen</string>
 
     <string name="nav_label_home">Start</string>
-    <string name="nav_label_recipe">Rezept</string>
+    <string name="nav_label_recipe">Rezepte</string>
     <string name="nav_label_shopping_list">Einkauf</string>
     <string name="nav_label_settings">Einstellungen</string>
 
@@ -1403,7 +1403,7 @@
     <string name="help_shopping_body">Füge Dinge von Hand oder aus einem Rezept hinzu. Ein Basisartikel kommt von selbst dazu, wenn du das letzte verbrauchst. Mit Einkaufserinnerungen erscheint deine Liste, wenn du an einem gespeicherten Geschäft anhältst.</string>
     <string name="help_staples_body">Grundzutaten, die du immer hast, wie Salz und Öl, getrennt von deinem Vorrat und ohne Datum. Rezepte dürfen sie verwenden. Tippe auf Aufgebraucht, um eine auf deine Einkaufsliste zu setzen.</string>
     <string name="help_recipes_header">Rezepte</string>
-    <string name="help_recipes_intro">Hake im Tab Rezept an, was du aufbrauchen willst, und bekomme ein Rezept, das darauf aufbaut.</string>
+    <string name="help_recipes_intro">Tippe im Tab Rezepte auf Neues Rezept erstellen, hake an, was du aufbrauchen willst, und bekomme ein Rezept, das darauf aufbaut.</string>
     <string name="help_recipe_prompt_body">Kostenlos. Schickt einen fertigen Prompt an eine KI-App, die du schon nutzt.</string>
     <string name="help_recipe_device_title">Auf diesem Gerät</string>
     <string name="help_recipe_device_body">Kostenlos, auf Geräten mit eigenem KI-Modell. Es wird nichts gesendet.</string>
@@ -1412,4 +1412,69 @@
     <string name="help_recipes_more">Rezepteinstellungen › So funktionieren Rezepte erklärt jeden Weg.</string>
     <string name="help_data_header">Deine Daten</string>
     <string name="help_data_sent">Beim Scannen eines Barcodes wird das Produkt bei Open Food Facts nachgeschlagen. Ein Rezept aus einem Funkenpaket sendet die angehakten Artikel, deine Rezepteinstellungen, Grundzutaten und Allergene an unseren Server.</string>
+    <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
+    <string name="recipes_create">Neues Rezept erstellen</string>
+    <string name="recipes_suggest_title">Koch mit dem, was da ist</string>
+    <string name="recipes_suggest_body">Deine gespeicherten Rezepte mit Lebensmitteln aus deinem Vorrat</string>
+    <string name="recipes_all_title">Alle Rezepte</string>
+    <string name="recipes_search_hint">Nach Name oder Zutat suchen</string>
+    <string name="recipes_search_clear">Suche löschen</string>
+    <string name="recipes_search_none">Keine passenden Rezepte</string>
+    <string name="recipes_item_status">%1$s: %2$s</string>
+    <string name="recipe_saved_tab_own">Eigene</string>
+    <string name="recipe_own_fact">Dein eigenes</string>
+    <string name="recipe_new_title">Neues Rezept</string>
+    <string name="recipe_new_pantry_title">Aus meinem Vorrat kochen</string>
+    <string name="recipe_new_pantry_body">Hake an, was weg muss, und wir schreiben ein Rezept darum herum.</string>
+    <string name="recipe_new_wish_title">Beschreib, worauf du Lust hast</string>
+    <string name="recipe_new_wish_body">In deinen Worten: „etwas Warmes, ohne Ofen“.</string>
+    <string name="recipe_new_own_title">Mein eigenes aufschreiben</string>
+    <string name="recipe_new_own_body">Tipp oder füg ein Rezept ein, das du schon kennst.</string>
+    <string name="recipe_wish_label">Worauf du Lust hast</string>
+    <string name="recipe_wish_placeholder">Etwas Warmes, ohne Ofen, ein bisschen scharf</string>
+    <string name="recipe_wish_cooking_with">Gekocht wird mit: %1$s</string>
+    <string name="recipe_wish_change">Ändern</string>
+    <string name="recipe_wish_needed">Sag zuerst, worauf du Lust hast.</string>
+    <string name="recipe_wish_server_note">Deine Beschreibung wird mit dieser Anfrage an unseren Server gesendet.</string>
+    <string name="recipe_wish_refused">Diese Beschreibung können wir nicht verwenden. Versuch es anders zu sagen.</string>
+    <string name="recipe_prompt_wish">Worauf ich Lust habe: %1$s</string>
+    <string name="own_recipe_title">Dein eigenes Rezept</string>
+    <string name="own_recipe_save">Speichern</string>
+    <string name="own_recipe_name">Name</string>
+    <string name="own_recipe_meal">Mahlzeit (optional)</string>
+    <string name="own_recipe_text">Das Rezept, in deinen Worten</string>
+    <string name="own_recipe_text_hint">Zutaten, dann die Schritte. Von überall einfügbar.</string>
+    <string name="own_recipe_found_title">Gefundene Zutaten</string>
+    <string name="own_recipe_found_body">Das Rezept wird vorgeschlagen, wenn du das zu Hause hast. Tippe zum Entfernen.</string>
+    <string name="own_recipe_found_none">Noch keine gefunden. Füg die wichtigsten hinzu, damit es vorgeschlagen werden kann.</string>
+    <string name="own_recipe_add">Hinzufügen</string>
+    <string name="own_recipe_add_hint">Eine Zutat</string>
+    <string name="own_recipe_remove">%1$s entfernen</string>
+    <string name="own_recipe_free">Deine eigenen Rezepte bleiben auf diesem Gerät und kosten keine Funken.</string>
+    <string name="own_recipe_tidy_title">In Zutaten und Schritte ordnen</string>
+    <string name="own_recipe_tidy_body">Nichts verlässt dieses Gerät.</string>
+    <string name="own_recipe_tidy_writing">Wird auf diesem Gerät geordnet …</string>
+    <string name="own_recipe_tidy_failed">Das ließ sich nicht ordnen. Dein Text bleibt, wie er ist.</string>
+    <string name="own_recipe_review_title">Prüf das Ergebnis</string>
+    <string name="own_recipe_review_note">Auf diesem Gerät aus deinem Text geordnet. Prüf Mengen und Schritte vor dem Speichern.</string>
+    <string name="own_recipe_edit">Bearbeiten</string>
+    <string name="own_recipe_save_recipe">Rezept speichern</string>
+    <string name="own_recipe_keep_text">Meinen Text so lassen</string>
+    <string name="own_recipe_see_text">Meinen Text ansehen</string>
+    <string name="own_recipe_hide_text">Meinen Text ausblenden</string>
+    <string name="own_recipe_text_header">Dein Text</string>
+    <string name="own_recipe_ingredients_header">Zutaten</string>
+    <string name="own_recipe_at_home">Zu Hause</string>
+    <plurals name="recipes_saved_count">
+        <item quantity="one">%1$d gespeichert</item>
+        <item quantity="other">%1$d gespeichert</item>
+    </plurals>
+    <plurals name="recipes_at_home">
+        <item quantity="one">%1$d von %2$d Zutat zu Hause</item>
+        <item quantity="other">%1$d von %2$d Zutaten zu Hause</item>
+    </plurals>
+    <plurals name="own_recipe_at_home_count">
+        <item quantity="one">%1$d von %2$d zu Hause</item>
+        <item quantity="other">%1$d von %2$d zu Hause</item>
+    </plurals>
 </resources>

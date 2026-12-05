@@ -76,6 +76,9 @@ class MainActivity : ComponentActivity() {
     // not just on a cold start.
     private val currentScreenState = mutableStateOf<LarderRoute>(LarderRoute.Home)
 
+    /** Debug demo launches only: the own-recipe editor's draft (`demoRoute ownRecipe`). */
+    private val ownRecipeDemoState = mutableStateOf<com.foodtracker.android.ui.screens.OwnRecipeDemo?>(null)
+
     /** Held while the location permission dialog is up, so the Settings screen's spinner is
      *  always answered — whichever way the user decides. */
     private var pendingLocationResult: ((Double?, Double?) -> Unit)? = null
@@ -136,7 +139,8 @@ class MainActivity : ComponentActivity() {
                 backgroundLocationDisclosureState = backgroundLocationDisclosureState,
                 onBackgroundLocationDisclosureAccepted = {
                     backgroundLocationPermissionLauncher.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
-                }
+                },
+                ownRecipeDemo = ownRecipeDemoState.value
             )
         }
     }
@@ -168,6 +172,12 @@ class MainActivity : ComponentActivity() {
      * Recipe tab with the same setup (the header's dot). Nothing is asked of the server.
      *
      * `--es demoRoute staples` opens Settings › Staples (with `demoBackup` for its staples).
+     *
+     * The Recipes tab (2026-12-05): `--es demoRoute recipes` (or its old name `savedRecipes`),
+     * `recipesEmpty` (nothing saved: the choices inline), `recipeNew` (the "New recipe" sheet),
+     * `ownRecipe` / `ownRecipeReview` (the editor with a sample, or "Check the result"), and
+     * `recipeWish` with `--es demoWish <text>` ("Describe what you want"). `--es demoTab recipe`
+     * opens the Recipes tab, or the Recipe form over it when the form's demo extras are given.
      */
     private fun loadDemoFromIntent(intent: Intent) {
         // A rating prompt, or the Recipe introduction, must never appear in a store screenshot.
@@ -209,7 +219,9 @@ class MainActivity : ComponentActivity() {
             tab.startsWith("edit:") ->
                 currentScreenState.value = LarderRoute.AddItem(AddItemMode.Edit(tab.removePrefix("edit:")))
             tab == "home" -> currentScreenState.value = LarderRoute.Home
-            tab == "recipe" -> currentScreenState.value = LarderRoute.Recipe
+            // The Recipes tab; with the form's own demo extras (credits, mode, state...), the
+            // Recipe form over it, as the store screenshots have it.
+            tab == "recipe" -> currentScreenState.value = if (recipeDemoOf(intent) != null) LarderRoute.RecipeForm else LarderRoute.Recipe
             tab == "shopping" -> currentScreenState.value = LarderRoute.Shopping
             tab == "settings" -> currentScreenState.value = LarderRoute.Settings
         }
@@ -258,8 +270,35 @@ class MainActivity : ComponentActivity() {
             }
             "recipeSettings", "tastePromo", "tasteQuiz" -> openTasteDemo(intent, route)
             "tasteRecipe" -> openTasteDemo(intent, "recipe")
-            // Saved recipes (iOS `-demoRoute savedRecipes`): what earlier demo launches saved.
-            "savedRecipes" -> currentScreenState.value = LarderRoute.SavedRecipes
+            // The Recipes tab: what earlier demo launches saved. `savedRecipes` (iOS `-demoRoute
+            // savedRecipes`) is kept as its old name.
+            "recipes", "savedRecipes" -> currentScreenState.value = LarderRoute.Recipe
+            // The Recipes tab with nothing saved: the "New recipe" choices inline. Shown only; the
+            // saved rows stay in the database.
+            "recipesEmpty" -> lifecycleScope.launch {
+                recipeStateHolder.uiState.first { it.savedLoaded }
+                recipeStateHolder.showSavedDemo(emptyList())
+                currentScreenState.value = LarderRoute.Recipe
+            }
+            // The Recipes tab with its "New recipe" sheet open.
+            "recipeNew" -> {
+                currentScreenState.value = LarderRoute.Recipe
+                recipeStateHolder.openNewRecipe()
+            }
+            // "Your own recipe" with a sample draft; `ownRecipeReview` with "Check the result" open
+            // over a sample tidied recipe (no model asked).
+            "ownRecipe", "ownRecipeReview" -> {
+                val draft = com.foodtracker.android.ui.screens.previewOwnDraft
+                val review = route == "ownRecipeReview"
+                if (review) recipeStateHolder.showOwnTidyDemo(draft.text, com.foodtracker.android.ui.screens.previewOwnTidied)
+                ownRecipeDemoState.value = com.foodtracker.android.ui.screens.OwnRecipeDemo(draft, review)
+                currentScreenState.value = LarderRoute.OwnRecipe()
+            }
+            // "Describe what you want", with `--es demoWish <text>` typed in.
+            "recipeWish" -> {
+                intent.getStringExtra(EXTRA_DEMO_WISH)?.let(recipeStateHolder::setWish)
+                currentScreenState.value = LarderRoute.RecipeWish
+            }
             // Settings › Staples, going back to Settings (iOS `-demoRoute staples`).
             "staples" -> currentScreenState.value = LarderRoute.Staples
             "scan" -> {
@@ -628,7 +667,7 @@ class MainActivity : ComponentActivity() {
         val ids = intent.getStringArrayListExtra(EXTRA_RECIPE_FOR_IDS) ?: return false
         intent.removeExtra(EXTRA_RECIPE_FOR_IDS)
         recipeStateHolder.selectItems(ids)
-        currentScreenState.value = LarderRoute.Recipe
+        currentScreenState.value = LarderRoute.RecipeForm
         return true
     }
 
@@ -719,6 +758,7 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_DEMO_RECIPE_PICTURE_LEVEL = "demoRecipePictureLevel"
         private const val EXTRA_DEMO_RECIPE_PICTURE_SHEET = "demoRecipePictureSheet"
         private const val EXTRA_DEMO_REPORT = "demoReport"
+        private const val EXTRA_DEMO_WISH = "demoWish"
         private const val DEMO_REQUEST_ID = "demo-request"
 
         /** The recipe's and the menu's own demo request ids, so reporting one doesn't mark the other. */
