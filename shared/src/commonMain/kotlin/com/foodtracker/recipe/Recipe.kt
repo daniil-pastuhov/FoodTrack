@@ -23,8 +23,29 @@ import kotlinx.serialization.json.JsonPrimitive
 @Serializable
 enum class RecipeSource {
     @SerialName("server") SERVER,
-    @SerialName("device") DEVICE
+    @SerialName("device") DEVICE,
+
+    /** The person's own recipe, typed or pasted in the app ([OwnRecipeText]): never written by a
+     *  model (a tidied one was only restructured on this device). */
+    @SerialName("own") OWN
 }
+
+/**
+ * Local only: what makes a saved recipe the person's own ([Recipe.own]). [text] is the recipe as
+ * they wrote it, always kept: the source of truth. [ingredients] is "Ingredients found" as they
+ * left it (what the recipe is suggested for while it is not tidied); [removed] and [added] are the
+ * person's changes to what [findOwnIngredients] found, kept so editing the text later doesn't bring
+ * a removed name back. [tidied]: the recipe's ingredients and steps were restructured from [text]
+ * by the phone's model and checked by the person. Never sent anywhere.
+ */
+@Serializable
+data class OwnRecipeText(
+    val text: String,
+    val ingredients: List<String> = emptyList(),
+    val removed: List<String> = emptyList(),
+    val added: List<String> = emptyList(),
+    val tidied: Boolean = false
+)
 
 @Serializable
 data class RecipeIngredient(
@@ -82,11 +103,19 @@ data class Recipe(
      *  set by the app for the phone's model ([recipeMealOf]). Null for a menu's dishes, rows saved
      *  before it, and a reply without one; "any" or a value this version doesn't know reads as null. */
     @Serializable(with = RecipeMealFieldSerializer::class)
-    val meal: RecipeMealType? = null
+    val meal: RecipeMealType? = null,
+    /** Local only: set on the person's own recipes ([RecipeSource.OWN]), null on every written
+     *  one. Never read from a reply or a model's text ([withoutLocalFields]). */
+    val own: OwnRecipeText? = null
 ) {
     /** The same recipe with nothing local a reply or a model's text could have carried: no request
-     *  id and no pictures. Applied to everything that arrives before the app sets its own. */
-    fun withoutLocalFields(): Recipe = if (requestId == null && picture == null && stepPictures.isEmpty()) this else copy(requestId = null, picture = null, stepPictures = emptyList())
+     *  id, no pictures, no own text. Applied to everything that arrives before the app sets its own. */
+    fun withoutLocalFields(): Recipe =
+        if (requestId == null && picture == null && stepPictures.isEmpty() && own == null) this
+        else copy(requestId = null, picture = null, stepPictures = emptyList(), own = null)
+
+    /** The person's own recipe, not (or no longer) tidied: shown as their text. */
+    val isOwnText: Boolean get() = own != null && !own.tidied
 
     /** Whether it has any picture kept with it: the report sheet's picture reason. */
     val hasPictures: Boolean get() = picture != null || stepPictures.isNotEmpty()

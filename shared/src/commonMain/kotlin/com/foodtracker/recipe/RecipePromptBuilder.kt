@@ -58,7 +58,10 @@ data class RecipePromptStrings(
     val pastDateNote: ((count: Int) -> String)? = null,
     /** Heads the staples' section: "I always have these basics at home too. Use any of them if
      *  the recipe needs them; none of them has to be used:". Null leaves the section out. */
-    val staplesIntro: String? = null
+    val staplesIntro: String? = null,
+    /** "What I'd like: %1$s", given the wish from "Describe what you want" ([wireWish]). Null
+     *  leaves it out. */
+    val wish: ((String) -> String)? = null
 )
 
 /**
@@ -84,7 +87,9 @@ fun buildRecipePrompt(
     otherItems: List<PantryItem> = emptyList(),
     config: RecipeConfig? = null,
     allergens: Collection<String> = emptyList(),
-    staples: List<String> = emptyList()
+    staples: List<String> = emptyList(),
+    /** "Describe what you want"'s wish ([wireWish]): one line after the items, before the rest. */
+    wish: String? = null
 ): String {
     val lines = items
         .sortedBy { it.daysRemaining(today) }
@@ -101,6 +106,12 @@ fun buildRecipePrompt(
     val pastDate = items.count { it.daysRemaining(today) < 0 }
     if (pastDate > 0 && strings.pastDateNote != null) {
         prompt.append("\n\n").append(strings.pastDateNote.invoke(pastDate))
+    }
+
+    // A wish, never a rule: right after what to use, so the items stay first.
+    val wished = wish?.let(::wireWish)
+    if (wished != null && strings.wish != null) {
+        prompt.append("\n\n").append(strings.wish.invoke(wished))
     }
 
     if (otherItems.isNotEmpty()) {

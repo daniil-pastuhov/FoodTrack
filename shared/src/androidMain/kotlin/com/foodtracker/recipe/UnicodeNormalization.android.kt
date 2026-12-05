@@ -4,6 +4,8 @@ import java.text.Normalizer
 
 internal actual fun normalizeNfkc(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFKC)
 
+internal actual fun normalizeNfkd(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFKD)
+
 internal actual fun wireCategory(codePoint: Int): WireCategory = when (Character.getType(codePoint).toByte()) {
     Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER,
     Character.MODIFIER_LETTER, Character.OTHER_LETTER -> WireCategory.LETTER

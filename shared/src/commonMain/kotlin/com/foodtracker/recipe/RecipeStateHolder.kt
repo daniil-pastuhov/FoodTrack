@@ -142,6 +142,10 @@ sealed interface RecipeEvent {
     /** IMAGE_UNAVAILABLE: the server doesn't make the pictures asked for right now. Nothing was
      *  taken; the costs are asked for again (the level goes), and the next tap is a new request. */
     data object PicturesUnavailable : RecipeEvent
+
+    /** WISH_REFUSED: the server won't use the description from "Describe what you want". Nothing
+     *  was taken; another description is a new request. */
+    data object WishRefused : RecipeEvent
 }
 
 /** A way to get a recipe from the form, each one its own button: a tap on one never falls back
@@ -261,7 +265,17 @@ data class RecipeUiState(
     /** The report sheet on screen; null when it isn't. */
     val report: ReportSheet? = null,
     /** A report was just received by the server: the snackbar, once ([RecipeStateHolder.consumeReportSent]). */
-    val reportSent: Boolean = false
+    val reportSent: Boolean = false,
+    /** "Describe what you want"'s draft ([wishInput]): kept while the app runs, never stored, never
+     *  in a config, a backup or a saved recipe. */
+    val wish: String = "",
+    /** This state is "Describe what you want"'s (a copy the screen makes, single recipe): the server
+     *  is offered only when it reads a wish ([PaidUiState.takesWish]). Never set on the tab's own state. */
+    val forWish: Boolean = false,
+    /** The Recipes screen's "New recipe" sheet is open. */
+    val newRecipeSheet: Boolean = false,
+    /** "Tidy into ingredients and steps" on the own-recipe editor; null when not asked. */
+    val ownTidy: OwnTidy? = null
 ) {
     /** The language recipes are written in. */
     val language: String = config.language ?: appLanguage
@@ -417,7 +431,7 @@ data class RecipeUiState(
 
     /** Whether the server can be asked now: a pack with enough left, nothing in the way. */
     val canGenerateOnServer: Boolean
-        get() = paid.available && paid.issue != ServerIssue.PAUSED && (paid.balance ?: 0) >= baseServerCost
+        get() = paid.available && paid.issue != ServerIssue.PAUSED && (paid.balance ?: 0) >= baseServerCost && (!forWish || paid.takesWish)
 
     /** The form's Pictures row ([pictureChoice]): only while the server is the primary of a single
      *  recipe, says `acceptsRecipeImage` and prices a level. */
@@ -429,6 +443,19 @@ data class RecipeUiState(
             paid.balance ?: 0,
             serverPrimary = mode == RecipeMode.RECIPE && actions.primary == RecipeAction.SERVER
         )
+
+    /** The pantry as the Recipes screen's index reads it ([HomeItem]). */
+    val homeItems: List<HomeItem> by lazy { rows.map { HomeItem(it.id, it.item.name, it.daysRemaining) } }
+
+    /** Every name the person's staples answer to: never counted as "at home" ([recipeAtHome]). */
+    val stapleMatchNames: List<String> by lazy { staples.flatMap { com.foodtracker.staples.matchKeys(it) }.distinct() }
+
+    /** "Cook with what you have" ([recipeSuggestions]): live with the pantry and the saved list. */
+    val suggestions: List<RecipeSuggestion> by lazy { recipeSuggestions(saved, homeItems, stapleMatchNames) }
+
+    /** "Tidy into ingredients and steps" is offered exactly where the phone's own model is ready for
+     *  the recipe language (the on-device route's own rule, [onDeviceRoute]). */
+    val ownTidyAvailable: Boolean get() = onDeviceRoute == OnDeviceRoute.READY
 
     /** What [saved]'s foot shows for reporting ([reportFoot]). */
     fun reportFoot(saved: SavedRecipe): ReportFoot =
@@ -788,13 +815,16 @@ class RecipeStateHolder(
 
     /** Writes a recipe with the phone's own model from the ticked items. Saved when it arrives,
      *  then [RecipeEvent.Written]; [RecipeEvent.Failed] when the model fails twice over. */
-    fun generateOnDevice() {
+    fun generateOnDevice(wish: String? = null) {
         val state = _uiState.value
         if (state.isBusy || state.selectedRows.isEmpty() || state.onDeviceRoute != OnDeviceRoute.READY) return
+        // A wish only from "Describe what you want", where it is never empty.
+        val wished = wish?.let(::wireWish)
+        if (wish != null && wished == null) return
         val items = state.selectedRows.map { RecipePromptItem(it.item.name, it.daysRemaining) }
         val optional = if (state.options.sendAllItems) state.otherRows.map { RecipePromptItem(it.item.name, it.daysRemaining) } else emptyList()
         val staples = state.stapleNames
-        val prompt = buildOnDeviceRecipePrompt(items, state.config, state.language, state.allergens, optional, staples)
+        val prompt = buildOnDeviceRecipePrompt(items, state.config, state.language, state.allergens, optional, staples, wished)
         val names = (items + optional).map { it.name }
         _uiState.update { it.copy(isWriting = true, event = null) }
         // Started lazily so writingJob is set before the body can run and report.
@@ -856,6 +886,103 @@ class RecipeStateHolder(
     /** Asks the server for a recipe, or a menu in [RecipeMode.MENU], from the ticked items. The
      *  count changes only when the answer arrives. */
     fun generateOnServer() = paid.generate()
+
+    /** "Describe what you want"'s server route: one recipe with [wish] ([wireWish]); only to a server
+     *  that reads it ([PaidUiState.takesWish]), otherwise nothing is sent. */
+    fun generateOnServer(wish: String) {
+        paid.generate(wireWish(wish) ?: return)
+    }
+
+    // --- Describe what you want (RecipeWish.kt) ----------------------------------------------
+
+    /** The wish as typed ([wishInput]). */
+    fun setWish(raw: String) {
+        val kept = wishInput(raw)
+        if (kept != _uiState.value.wish) _uiState.update { it.copy(wish = kept) }
+    }
+
+    // --- Recipes screen and own recipes (RecipeIndex.kt, OwnRecipe.kt) -----------------------
+
+    /** "Create a new recipe": the "New recipe" sheet. */
+    fun openNewRecipe() {
+        _uiState.update { it.copy(newRecipeSheet = true) }
+    }
+
+    fun dismissNewRecipe() {
+        _uiState.update { it.copy(newRecipeSheet = false) }
+    }
+
+    private var tidyJob: Job? = null
+
+    /**
+     * "Tidy into ingredients and steps": the phone's own model restructures [text], extraction only
+     * ([buildOwnTidyPrompt], checked by [parseOwnTidyReply]); one more try when the reply can't be
+     * used. Nothing leaves the device. Only where [RecipeUiState.ownTidyAvailable].
+     */
+    fun tidyOwnRecipe(text: String) {
+        val state = _uiState.value
+        if (!state.ownTidyAvailable || text.isBlank() || state.ownTidy is OwnTidy.Writing) return
+        val kept = text.trim()
+        if (codePointCount(kept) > OWN_TIDY_TEXT_MAX) {
+            _uiState.update { it.copy(ownTidy = OwnTidy.Failed(kept)) }
+            return
+        }
+        _uiState.update { it.copy(ownTidy = OwnTidy.Writing(kept)) }
+        tidyJob?.cancel()
+        tidyJob = coroutineScope.launch {
+            val prompt = buildOwnTidyPrompt(kept)
+            suspend fun once(): Recipe? = try {
+                parseOwnTidyReply(onDeviceModel.generate(prompt), kept)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            val recipe = once() ?: once()
+            _uiState.update { s ->
+                if ((s.ownTidy as? OwnTidy.Writing)?.text != kept) s
+                else s.copy(ownTidy = if (recipe != null) OwnTidy.Ready(kept, recipe) else OwnTidy.Failed(kept))
+            }
+        }
+    }
+
+    /** Leaves the tidied structure ("Keep my text as written", a text changed after it, the editor
+     *  closed), or stops one being written. */
+    fun clearOwnTidy() {
+        tidyJob?.cancel()
+        tidyJob = null
+        if (_uiState.value.ownTidy != null) _uiState.update { it.copy(ownTidy = null) }
+    }
+
+    /** Debug demo launches only: the saved list as [saved], shown without touching the database
+     *  (the next change to it brings the real list back). */
+    fun showSavedDemo(saved: List<SavedRecipe>) {
+        _uiState.update { it.copy(saved = saved, savedLoaded = true) }
+    }
+
+    /** Debug demo launches only: [recipe] as tidied from [text], without the model. */
+    fun showOwnTidyDemo(text: String, recipe: Recipe) {
+        _uiState.update { it.copy(ownTidy = OwnTidy.Ready(text.trim(), recipe)) }
+    }
+
+    /**
+     * Saves the person's own recipe ([ownRecipeOf]) and returns its id: a new row, or [existingId]
+     * changed in place (its date, favourite and place in the list kept). Never unread, never a
+     * "just written" moment, never sent anywhere.
+     */
+    fun saveOwnRecipe(existingId: String?, name: String, meal: RecipeMealType?, text: String, edits: OwnIngredientEdits, tidied: Recipe?): String? {
+        if (!canSaveOwnRecipe(name, text)) return null
+        val recipe = ownRecipeOf(name, meal, text, edits, tidied)
+        val existing = existingId?.let(::savedRecipe)
+        val saved = if (existing != null) {
+            existing.copy(title = recipe.title, source = RecipeSource.OWN, recipe = recipe)
+        } else {
+            SavedRecipe.of(newId(), recipe, nowMillis())
+        }
+        _uiState.update { state -> state.copy(saved = listOf(saved) + state.saved.filterNot { it.id == saved.id }, ownTidy = null) }
+        coroutineScope.launch { savedRecipeRepository.save(saved) }
+        return saved.id
+    }
 
     /** The offline callout's Try again: sends the unanswered request again with its own id, or
      *  asks for the count. */
@@ -1187,6 +1314,15 @@ private data class PantryInputs(
     val staples: List<Staple>,
     val shoppingNames: List<String>
 )
+
+/** "Tidy into ingredients and steps" for [text] (trimmed): being written, failed, or [recipe] to check. */
+sealed interface OwnTidy {
+    val text: String
+
+    data class Writing(override val text: String) : OwnTidy
+    data class Failed(override val text: String) : OwnTidy
+    data class Ready(override val text: String, val recipe: Recipe) : OwnTidy
+}
 
 /** The taste quiz screen's content ([RecipeStateHolder.openTasteQuiz]). */
 sealed interface TasteQuizScreen {

@@ -2,6 +2,7 @@ package com.foodtracker.recipe
 
 import platform.Foundation.NSString
 import platform.Foundation.create
+import platform.Foundation.decomposedStringWithCompatibilityMapping
 import platform.Foundation.precomposedStringWithCompatibilityMapping
 
 // Not used by the iOS app (it doesn't link `shared`, and has its own cleaner in RecipeWire.swift);
@@ -10,6 +11,9 @@ import platform.Foundation.precomposedStringWithCompatibilityMapping
 
 internal actual fun normalizeNfkc(text: String): String =
     NSString.create(string = text).precomposedStringWithCompatibilityMapping
+
+internal actual fun normalizeNfkd(text: String): String =
+    NSString.create(string = text).decomposedStringWithCompatibilityMapping
 
 internal actual fun wireCategory(codePoint: Int): WireCategory {
     if (codePoint >= 0x10000) {
