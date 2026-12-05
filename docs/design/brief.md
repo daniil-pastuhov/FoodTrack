@@ -44,10 +44,9 @@ Artifacts: options https://claude.ai/artifact/TeLu92BMaS1QDhDVj98fPw · design h
 | Onboarding | First run (new) | Get to a first item | Welcome, then notification and camera rationale; the app has no onboarding today |
 | System | Widgets | Glance | Expiring, Shopping list, Overview |
 | System | Notifications | Act on a reminder | Used it / Tomorrow / Remove / Recipe ideas |
-| System | Background location disclosure | Consent | Store arrival reminders |
 
 ## State plan
-Pantry data is local, so list screens have no loading, refresh or network error states. Barcode lookup, product images and shop location touch the outside world, and so does the Recipe tab when a recipe is written by our server, a pack is bought or someone signs in. Those have loading, offline and failure states.
+Pantry data is local, so list screens have no loading, refresh or network error states. Barcode lookup and product images touch the outside world, and so does the Recipe tab when a recipe is written by our server, a pack is bought or someone signs in. Those have loading, offline and failure states.
 
 | Screen | States (tier) |
 |---|---|
@@ -62,10 +61,10 @@ Pantry data is local, so list screens have no loading, refresh or network error 
 | Buying recipes (`recipe/buy/…`) | packs · choice · verifying · bought (T3) · not-added (T4) · pending (T4) · store-error (T4) · not-available (App Check refused, nothing charged; T4, no Try again) · rejected (T6) |
 | Recipe settings (`recipe/options/…`) | default · time-any, time-range, time-at-least, time-single (handles together) · meal-one, meal-several, diet-one, diet-several · send-all · consent-on, consent-off · intro · on-phone · delete-device (T6), delete-device-none (T6), delete-waits (inline, button off), device-deleted (T3) · signed-in · language · sign-out (T6) · delete (T6) · link-taken (T6) · account-error (T3) |
 | Shopping | Loaded with sections · Empty · Add with did-you-mean · Item ticked · Section menu, rename, delete section (T6) · Move to section · Share · QR code · List too long for QR (T4) · Import · Import results (T3) · Long list |
-| Settings | Default · Notifications blocked (T4) · Reminder styles · Locations editing · Allergens · Shops: permission disclosure (T6), location failed (T3) · Backup: export success or failure (T3), restore choice (T6), bad file (T3) · Clear all data (T6) |
+| Settings | Default · Notifications blocked (T4) · Reminder styles · Locations editing · Allergens · Backup: export success or failure (T3), restore choice (T6), bad file (T3) · Clear all data (T6) |
 | Categories | Loaded · Empty · Rename · Shelf life dialog, out of range (T1) · Reordering |
 | Widgets | Expiring, Shopping, Overview, each with content and empty, small and medium, light and dark |
-| Notifications | Per item · Summary · Shop arrival, each with actions |
+| Notifications | Per item · Summary, each with actions |
 
 Tablet and foldable: Home, Recipe and Shopping get list-detail or two-pane layouts with the same floating pill as phones. The rest use a centred column.
 
@@ -183,6 +182,7 @@ Removing one item, marking used or tossed, and removing from a queue are reversi
   (10) Report: a quiet text button with a flag at the very end of every result our server wrote (saved ones too, also after our server's 7-day copy has expired: the report then goes with the generation id but without that copy), never beside Add to shopping list or in the top bar; a dish of a menu reports that dish. Sheet: four single-choice reasons (offensive or inappropriate; unsafe food advice; a picture is wrong or offensive, only when there are pictures; something else), a note of up to 500 characters, one plain sentence of what is sent ("We get your reason and note, tied to this recipe, so we can look into it." / "…this menu…"), Cancel / Send report; T1 when no reason; sending; failed (T3, kept, Try again; offline included); sent (snackbar "Thanks. We'll look at it.", the foot becomes "You've reported this" on this device). Shown only where our server says `acceptsReports` (beside every balance) and an account exists, so installs without the paid route have none. Our server keeps a snapshot of what was reported for a configured time (proposed 90 days). A report never goes to a model, never changes a balance, promises nothing, and counts as a problem moment for the rating prompt.
   Strings for all of this are in the apps in all eight languages (Android and iOS `recipe_image_*`, `recipe_writing_server_image(s)_body` / iOS `…_message`, `recipe_report_*`); no code uses them yet · proposals
 - 2026-11-22 · **Decided by the owner today**: the unit people buy is renamed from "recipe" to "spark" (plural "sparks") in all user-facing text, on both platforms, the stores' product names and the store listings. One spark is one recipe written by our server; a recipe with pictures or a menu set takes more ("A recipe with a picture of the dish, made by AI, takes 2 sparks", "A menu takes 5 sparks"). Why: with the unit called a recipe, lines like "takes 2 recipes" for one recipe, or "Couldn't make a recipe from these items. It used 1 recipe", were unclear. "Recipe" now means only the dish or text that is written (Saved recipes, Recipe settings, "Couldn't write the recipe", "Recipes from packs are paused" as the route's name); balances, costs, pack sizes and what is taken, refunded, owed or lost are sparks ("12 sparks left", "No sparks were taken", "Buy sparks", "See spark packs"). The unit is explained where packs are introduced (the Buy sheet: "One spark is one recipe written by our server"; How recipes work: "Packs hold sparks: a recipe takes 1 spark..."). The free-recipes offers still promise recipes ("Sign in and get 3 free recipes"), a promise in recipes being clearer; what lands in the balance is sparks ("3 free sparks added"). Never a credit or token, as before. Supersedes the 2026-11-13 line "The unit people buy is called a recipe". Words only: no new glyph or layout. · owner decision
+- 2026-12-05 · **Decided by the owner today**: the shop reminders (the shopping list on arriving at a saved shop) are removed from both apps, with every location permission, their Settings section, notification and the Android background location disclosure; the apps ask for no location at all · owner decision
 ## Options history
 - Round 1: A Larder, B Enamel, C Preserves → A Larder chosen by the user, the closest fit to warm and calm
 
@@ -203,9 +203,7 @@ Removing one item, marking used or tossed, and removing from a queue are reversi
 - App bug found: a reminder snoozed past its date says "expires today" on both platforms (notificationCopy and expiryContent treat daysRemaining <= 0 as today).
 - iOS widget tick is a bare checkmark with a hit area under 44pt, and VoiceOver reads "Bought" on every row; the design draws a ring.
 - iOS Overview has no small size, so a labelled tile stands in. iOS large widgets are not drawn.
-- Shop arrival notifications have no actions on either platform; drawn as tap only.
 - Settings: restore asks for the mode before reading the file; validating on pick would be better. Today's order kept.
-- Settings: declining the location disclosure means shop reminders only work with the app open; a T4 callout needs new copy.
 - Settings: new Russian strings on the page are drafts, not reviewed copy.
 - Widget tick: ic_widget_check.xml is a ring with a check, while `.tick` off is an empty ring. Align one to the other.
 - Shopping: adding a name already on the list does nothing visible; a T3 message would help, not designed yet.
