@@ -67,7 +67,9 @@ fun buildOnDeviceRecipePrompt(
     languageCode: String,
     allergens: Collection<String>,
     optional: List<RecipePromptItem> = emptyList(),
-    staples: List<String> = emptyList()
+    staples: List<String> = emptyList(),
+    /** "Describe what you want"'s wish ([wireWish]): a soft line after the items; null for the form. */
+    wish: String? = null
 ): String {
     val normalized = config.normalized()
     fun line(item: RecipePromptItem) = "- ${cutName(item.name.trim())} (${dayPhrase(item.daysRemaining)})"
@@ -136,6 +138,7 @@ fun buildOnDeviceRecipePrompt(
         }
         append("\n")
         append(lines)
+        wish?.let(::wireWish)?.let { append("\n\n").append(onDeviceWishLine(it)) }
         if (extra.isNotEmpty()) {
             append("\n\nI also have these at home. Use any of them only where it helps the dish; none is needed:\n")
             append(extra.joinToString("\n", transform = ::line))

@@ -7,7 +7,7 @@
     <string name="scan_content_description">Escanear</string>
 
     <string name="nav_label_home">Inicio</string>
-    <string name="nav_label_recipe">Receta</string>
+    <string name="nav_label_recipe">Recetas</string>
     <string name="nav_label_shopping_list">Compras</string>
     <string name="nav_label_settings">Ajustes</string>
 
@@ -743,7 +743,8 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Qué cocinar</string>
-    <string name="recipe_saved_action">Recetas guardadas</string>
+    <string name="recipes_title">Recetas</string>
+    <string name="recipe_saved_action">Recetas</string>
     <string name="recipe_settings_action">Ajustes de recetas</string>
     <string name="recipe_cook_with">Cocinar con</string>
     <string name="recipe_add_other">Añadir otros productos</string>
@@ -974,13 +975,13 @@
     </plurals>
     <string name="recipe_menu_short_none">No te quedan chispas.</string>
     <string name="recipe_writing_server_title">Escribiendo tu receta</string>
-    <string name="recipe_writing_server_body">Unos segundos. Puedes salir de esta pantalla; la receta estará en Recetas guardadas.</string>
+    <string name="recipe_writing_server_body">Unos segundos. Puedes salir de esta pantalla; la receta estará en la pestaña Recetas.</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Planificando un día</item>
         <item quantity="many">Planificando %1$d días</item>
         <item quantity="other">Planificando %1$d días</item>
     </plurals>
-    <string name="recipe_writing_menu_body">Puede tardar hasta dos minutos. Puedes salir de esta pantalla; el menú estará en Recetas guardadas.</string>
+    <string name="recipe_writing_menu_body">Puede tardar hasta dos minutos. Puedes salir de esta pantalla; el menú estará en la pestaña Recetas.</string>
     <string name="recipe_offline_title">Sin conexión</string>
     <string name="recipe_offline_body">Las recetas de tu paquete necesitan internet. Las opciones gratuitas de abajo siguen funcionando.</string>
     <string name="recipe_failed_server">No se ha podido escribir la receta. No se ha descontado ninguna chispa.</string>
@@ -1124,7 +1125,7 @@
     <string name="recipe_account_busy">Todavía se está escribiendo una receta. Vuelve a intentarlo en un momento.</string>
     <string name="recipe_account_action_failed">No se ha podido conectar con nuestro servidor. No se ha cambiado nada.</string>
     <string name="recipe_writing_busy_title">Nuestro servidor está saturado</string>
-    <string name="recipe_writing_busy_body">Lo volvemos a intentar en un momento. Puedes salir de esta pantalla; lo que llegue estará en Recetas guardadas.</string>
+    <string name="recipe_writing_busy_body">Lo volvemos a intentar en un momento. Puedes salir de esta pantalla; lo que llegue estará en la pestaña Recetas.</string>
     <string name="recipe_busy_title">Nuestro servidor está saturado</string>
     <string name="recipe_busy_body">Tu solicitud se conserva y aún puede escribirse. Vuelve a intentarlo en un minuto para recibirla. Las opciones gratuitas de abajo siguen funcionando.</string>
     <string name="recipe_elsewhere_title">Una compra pertenece a otra cuenta</string>
@@ -1144,8 +1145,8 @@
         <item quantity="many">Este dispositivo debía %1$d chispas tras un reembolso de la tienda. Se han descontado de tu cuenta.</item>
         <item quantity="other">Este dispositivo debía %1$d chispas tras un reembolso de la tienda. Se han descontado de tu cuenta.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">Una receta que pediste antes ya está lista. Está en Recetas guardadas.</string>
-    <string name="recipe_earlier_menu_saved">Un menú que pediste antes ya está listo. Está en Recetas guardadas.</string>
+    <string name="recipe_earlier_recipe_saved">Una receta que pediste antes ya está lista. Está en la pestaña Recetas.</string>
+    <string name="recipe_earlier_menu_saved">Un menú que pediste antes ya está listo. Está en la pestaña Recetas.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">No se ha podido crear una receta que pediste antes. Se ha descontado %1$d chispa, porque el intento nos costó igualmente.</item>
         <item quantity="many">No se ha podido crear una receta que pediste antes. Se han descontado %1$d chispas, porque el intento nos costó igualmente.</item>
@@ -1407,8 +1408,8 @@
     <string name="recipe_image_short_steps">Tienes %1$s: basta para la imagen del plato, no para los pasos.</string>
     <string name="recipe_image_with">Con imagen del plato</string>
     <string name="recipe_image_with_steps">Con imágenes del plato y de los pasos</string>
-    <string name="recipe_writing_server_image_body">Hasta un minuto con imagen. Puedes salir de esta pantalla; la receta estará en Recetas guardadas.</string>
-    <string name="recipe_writing_server_images_body">Hasta dos minutos con imágenes de los pasos. Puedes salir de esta pantalla; la receta estará en Recetas guardadas.</string>
+    <string name="recipe_writing_server_image_body">Hasta un minuto con imagen. Puedes salir de esta pantalla; la receta estará en la pestaña Recetas.</string>
+    <string name="recipe_writing_server_images_body">Hasta dos minutos con imágenes de los pasos. Puedes salir de esta pantalla; la receta estará en la pestaña Recetas.</string>
     <string name="recipe_image_caption">Imagen creada con IA. Tu plato puede verse diferente.</string>
     <string name="recipe_image_steps_caption">Las imágenes de los pasos están creadas con IA. Lo tuyo puede verse diferente.</string>
     <string name="recipe_image_desc">Imagen de %1$s, creada con IA</string>
@@ -1468,7 +1469,7 @@
     <string name="help_shopping_body">Añade cosas a mano o desde una receta. Un producto imprescindible se añade solo cuando usas el último.</string>
     <string name="help_staples_body">Lo básico que siempre tienes, como sal y aceite, aparte de tu despensa y sin fechas. Las recetas pueden usarlo. Toca Se acabó para ponerlo en tu lista de compras.</string>
     <string name="help_recipes_header">Recetas</string>
-    <string name="help_recipes_intro">En la pestaña Receta, marca lo que quieres gastar y recibe una receta pensada para ello.</string>
+    <string name="help_recipes_intro">En la pestaña Recetas, elige Crear una receta nueva, marca lo que quieres gastar y recibe una receta pensada para ello.</string>
     <string name="help_recipe_prompt_body">Gratis. Envía un prompt ya preparado a una app de IA que ya usas.</string>
     <string name="help_recipe_device_title">En este dispositivo</string>
     <string name="help_recipe_device_body">Gratis, en dispositivos con su propio modelo de IA. No se envía nada a ningún sitio.</string>
@@ -1477,4 +1478,69 @@
     <string name="help_recipes_more">Ajustes de recetas › Cómo funcionan las recetas explica cada forma.</string>
     <string name="help_data_header">Tus datos</string>
     <string name="help_data_sent">Al escanear un código de barras, el producto se busca en Open Food Facts. Una receta de un paquete de chispas envía a nuestro servidor los productos que marcas, tus ajustes de recetas, tus básicos y tus alérgenos.</string>
+    <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
+    <string name="recipes_create">Crear una receta nueva</string>
+    <string name="recipes_suggest_title">Cocina con lo que tienes</string>
+    <string name="recipes_suggest_body">Tus recetas guardadas que usan comida de tu despensa</string>
+    <string name="recipes_all_title">Todas las recetas</string>
+    <string name="recipes_search_hint">Busca por nombre o ingrediente</string>
+    <string name="recipes_search_clear">Borrar búsqueda</string>
+    <string name="recipes_search_none">Ninguna receta coincide</string>
+    <string name="recipes_item_status">%1$s: %2$s</string>
+    <string name="recipe_saved_tab_own">Tuyas</string>
+    <string name="recipe_own_fact">Tuya</string>
+    <string name="recipe_new_title">Receta nueva</string>
+    <string name="recipe_new_pantry_title">Cocinar con mi despensa</string>
+    <string name="recipe_new_pantry_body">Marca la comida que quieres gastar y escribimos una receta con ella.</string>
+    <string name="recipe_new_wish_title">Describe lo que te apetece</string>
+    <string name="recipe_new_wish_body">Dilo con tus palabras: «algo caliente, sin horno».</string>
+    <string name="recipe_new_own_title">Anotar una mía</string>
+    <string name="recipe_new_own_body">Escribe o pega una receta que ya conoces.</string>
+    <string name="recipe_wish_label">Lo que te apetece</string>
+    <string name="recipe_wish_placeholder">Algo caliente, sin horno, un poco picante</string>
+    <string name="recipe_wish_cooking_with">Cocinando con: %1$s</string>
+    <string name="recipe_wish_change">Cambiar</string>
+    <string name="recipe_wish_needed">Primero di lo que te apetece.</string>
+    <string name="recipe_wish_server_note">Tu descripción se envía a nuestro servidor con esta petición.</string>
+    <string name="recipe_wish_refused">No podemos usar esa descripción. Prueba a decirlo de otra forma.</string>
+    <string name="recipe_prompt_wish">Lo que me apetece: %1$s</string>
+    <string name="own_recipe_title">Tu propia receta</string>
+    <string name="own_recipe_save">Guardar</string>
+    <string name="own_recipe_name">Nombre</string>
+    <string name="own_recipe_meal">Comida (opcional)</string>
+    <string name="own_recipe_text">La receta, con tus palabras</string>
+    <string name="own_recipe_text_hint">Ingredientes y luego los pasos. Pégala desde donde sea.</string>
+    <string name="own_recipe_found_title">Ingredientes encontrados</string>
+    <string name="own_recipe_found_body">Esta receta se sugiere cuando tienes esto en casa. Toca uno para quitarlo.</string>
+    <string name="own_recipe_found_none">Aún no hay ninguno. Añade los principales para que se pueda sugerir.</string>
+    <string name="own_recipe_add">Añadir</string>
+    <string name="own_recipe_add_hint">Un ingrediente</string>
+    <string name="own_recipe_remove">Quitar %1$s</string>
+    <string name="own_recipe_free">Tus recetas se quedan en este dispositivo y no gastan chispas.</string>
+    <string name="own_recipe_tidy_title">Ordenar en ingredientes y pasos</string>
+    <string name="own_recipe_tidy_body">Nada sale de este dispositivo.</string>
+    <string name="own_recipe_tidy_writing">Ordenando en este dispositivo…</string>
+    <string name="own_recipe_tidy_failed">No se pudo ordenar. Tu texto se queda tal cual.</string>
+    <string name="own_recipe_review_title">Revisa el resultado</string>
+    <string name="own_recipe_review_note">Ordenado en este dispositivo a partir de tu texto. Revisa las cantidades y los pasos antes de guardar.</string>
+    <string name="own_recipe_edit">Editar</string>
+    <string name="own_recipe_save_recipe">Guardar receta</string>
+    <string name="own_recipe_keep_text">Dejar mi texto tal cual</string>
+    <string name="own_recipe_see_text">Ver mi texto tal cual</string>
+    <string name="own_recipe_hide_text">Ocultar mi texto</string>
+    <string name="own_recipe_text_header">Tu texto</string>
+    <string name="own_recipe_ingredients_header">Ingredientes</string>
+    <string name="own_recipe_at_home">En casa</string>
+    <plurals name="recipes_saved_count">
+        <item quantity="one">%1$d guardada</item>
+        <item quantity="other">%1$d guardadas</item>
+    </plurals>
+    <plurals name="recipes_at_home">
+        <item quantity="one">%1$d de %2$d ingrediente en casa</item>
+        <item quantity="other">%1$d de %2$d ingredientes en casa</item>
+    </plurals>
+    <plurals name="own_recipe_at_home_count">
+        <item quantity="one">%1$d de %2$d en casa</item>
+        <item quantity="other">%1$d de %2$d en casa</item>
+    </plurals>
 </resources>

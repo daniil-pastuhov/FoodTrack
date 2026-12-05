@@ -5,7 +5,8 @@ package com.foodtracker.recipe
  * `Recipe/RecipeWire.swift` (checked by `iosApp/RecipeConfigCheck/check.sh`).
  *
  * Tabs: [SavedTab.All] first (everything), then one per meal in [RECIPE_MEAL_CHOICES] order while a
- * saved recipe has that meal ([Recipe.meal]), then [SavedTab.Menus] while a menu is saved. A recipe
+ * saved recipe has that meal ([Recipe.meal]), then [SavedTab.Own] while one of the person's own
+ * recipes is saved ([RecipeSource.OWN], 2026-12-05), then [SavedTab.Menus] while a menu is saved. A recipe
  * without a meal (older rows, a reply without one) is only under All. The row is shown only when
  * there is more than All ([showsSavedTabs]).
  *
@@ -24,6 +25,11 @@ sealed interface SavedTab {
         override val key: String get() = meal.name.lowercase()
     }
 
+    /** The person's own recipes ([RecipeSource.OWN]), whatever their meal. */
+    data object Own : SavedTab {
+        override val key: String get() = "own"
+    }
+
     data object Menus : SavedTab {
         override val key: String get() = "menus"
     }
@@ -32,6 +38,7 @@ sealed interface SavedTab {
 /** The tab [key] names, or [SavedTab.All] for one that names none. */
 fun savedTabOf(key: String?): SavedTab = when (key) {
     SavedTab.Menus.key -> SavedTab.Menus
+    SavedTab.Own.key -> SavedTab.Own
     else -> recipeMealOfWire(key)?.let { SavedTab.Meal(it) } ?: SavedTab.All
 }
 
@@ -41,6 +48,7 @@ fun savedTabs(saved: List<SavedRecipe>): List<SavedTab> {
     return buildList {
         add(SavedTab.All)
         RECIPE_MEAL_CHOICES.filter { it in meals }.forEach { add(SavedTab.Meal(it)) }
+        if (saved.any { it.source == RecipeSource.OWN && it.kind == SavedRecipeKind.RECIPE }) add(SavedTab.Own)
         if (saved.any { it.kind == SavedRecipeKind.MENU }) add(SavedTab.Menus)
     }
 }
@@ -55,6 +63,7 @@ fun savedTabOrAll(selected: SavedTab, tabs: List<SavedTab>): SavedTab = if (sele
 fun savedRowsFor(saved: List<SavedRecipe>, tab: SavedTab): List<SavedRecipe> = when (tab) {
     SavedTab.All -> saved
     is SavedTab.Meal -> saved.filter { it.meal == tab.meal }
+    SavedTab.Own -> saved.filter { it.source == RecipeSource.OWN && it.kind == SavedRecipeKind.RECIPE }
     SavedTab.Menus -> saved.filter { it.kind == SavedRecipeKind.MENU }
 }
 

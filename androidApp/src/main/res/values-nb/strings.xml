@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Matvakt</string>
     <string name="nav_label_home">Hjem</string>
-    <string name="nav_label_recipe">Oppskrift</string>
+    <string name="nav_label_recipe">Oppskrifter</string>
     <string name="nav_label_shopping_list">Handleliste</string>
     <string name="nav_label_settings">Innstillinger</string>
     <string name="app_subtitle">Sporing av matvarer og utløpsdatoer</string>
@@ -707,7 +707,8 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Hva skal vi lage</string>
-    <string name="recipe_saved_action">Lagrede oppskrifter</string>
+    <string name="recipes_title">Oppskrifter</string>
+    <string name="recipe_saved_action">Oppskrifter</string>
     <string name="recipe_settings_action">Oppskriftsinnstillinger</string>
     <string name="recipe_cook_with">Lag mat med</string>
     <string name="recipe_add_other">Legg til andre varer</string>
@@ -921,12 +922,12 @@
     </plurals>
     <string name="recipe_menu_short_none">Du har ingen gnister igjen.</string>
     <string name="recipe_writing_server_title">Skriver oppskriften din</string>
-    <string name="recipe_writing_server_body">Noen sekunder. Du kan gå fra denne skjermen; oppskriften havner i Lagrede oppskrifter.</string>
+    <string name="recipe_writing_server_body">Noen sekunder. Du kan gå fra denne skjermen; oppskriften havner i Oppskrifter-fanen.</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Planlegger én dag</item>
         <item quantity="other">Planlegger %1$d dager</item>
     </plurals>
-    <string name="recipe_writing_menu_body">Dette kan ta opptil to minutter. Du kan gå fra denne skjermen; menyen havner i Lagrede oppskrifter.</string>
+    <string name="recipe_writing_menu_body">Dette kan ta opptil to minutter. Du kan gå fra denne skjermen; menyen havner i Oppskrifter-fanen.</string>
     <string name="recipe_offline_title">Ingen tilkobling</string>
     <string name="recipe_offline_body">Oppskrifter fra pakken trenger internett. De gratis valgene nedenfor virker fortsatt.</string>
     <string name="recipe_failed_server">Kunne ikke skrive oppskriften. Ingen gnister ble trukket.</string>
@@ -1055,7 +1056,7 @@
     <string name="recipe_account_busy">En oppskrift skrives fortsatt. Prøv igjen om et øyeblikk.</string>
     <string name="recipe_account_action_failed">Fikk ikke kontakt med serveren vår. Ingenting ble endret.</string>
     <string name="recipe_writing_busy_title">Serveren vår er opptatt</string>
-    <string name="recipe_writing_busy_body">Vi prøver igjen om et øyeblikk. Du kan gå fra denne skjermen; det som kommer, havner i Lagrede oppskrifter.</string>
+    <string name="recipe_writing_busy_body">Vi prøver igjen om et øyeblikk. Du kan gå fra denne skjermen; det som kommer, havner i Oppskrifter-fanen.</string>
     <string name="recipe_busy_title">Serveren vår er opptatt</string>
     <string name="recipe_busy_body">Forespørselen er tatt vare på og kan fortsatt bli skrevet. Prøv igjen om et minutt for å hente den. De gratis valgene nedenfor virker fortsatt.</string>
     <string name="recipe_elsewhere_title">Et kjøp hører til en annen konto</string>
@@ -1072,8 +1073,8 @@
         <item quantity="one">Denne enheten skyldte %1$d gnist etter en refusjon i butikken. Den ble trukket fra kontoen din.</item>
         <item quantity="other">Denne enheten skyldte %1$d gnister etter en refusjon i butikken. De ble trukket fra kontoen din.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">En oppskrift du ba om tidligere, er klar. Den ligger i Lagrede oppskrifter.</string>
-    <string name="recipe_earlier_menu_saved">En meny du ba om tidligere, er klar. Den ligger i Lagrede oppskrifter.</string>
+    <string name="recipe_earlier_recipe_saved">En oppskrift du ba om tidligere, er klar. Den ligger i Oppskrifter-fanen.</string>
+    <string name="recipe_earlier_menu_saved">En meny du ba om tidligere, er klar. Den ligger i Oppskrifter-fanen.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">En oppskrift du ba om tidligere, kunne ikke lages. Det brukte %1$d gnist, fordi forsøket likevel kostet oss å kjøre.</item>
         <item quantity="other">En oppskrift du ba om tidligere, kunne ikke lages. Det brukte %1$d gnister, fordi forsøket likevel kostet oss å kjøre.</item>
@@ -1314,8 +1315,8 @@
     <string name="recipe_image_short_steps">Du har %1$s igjen: nok til et bilde av retten, ikke trinnene.</string>
     <string name="recipe_image_with">Med bilde av retten</string>
     <string name="recipe_image_with_steps">Med bilder av retten og trinnene</string>
-    <string name="recipe_writing_server_image_body">Opptil ett minutt med bilde. Du kan gå fra denne skjermen; oppskriften havner i Lagrede oppskrifter.</string>
-    <string name="recipe_writing_server_images_body">Opptil to minutter med bilder av trinnene. Du kan gå fra denne skjermen; oppskriften havner i Lagrede oppskrifter.</string>
+    <string name="recipe_writing_server_image_body">Opptil ett minutt med bilde. Du kan gå fra denne skjermen; oppskriften havner i Oppskrifter-fanen.</string>
+    <string name="recipe_writing_server_images_body">Opptil to minutter med bilder av trinnene. Du kan gå fra denne skjermen; oppskriften havner i Oppskrifter-fanen.</string>
     <string name="recipe_image_caption">Bildet er laget av KI. Retten din kan se annerledes ut.</string>
     <string name="recipe_image_steps_caption">Trinnbildene er laget av KI. Ditt kan se annerledes ut.</string>
     <string name="recipe_image_desc">Bilde av %1$s, laget av KI</string>
@@ -1375,7 +1376,7 @@
     <string name="help_shopping_body">Legg til ting for hånd eller fra en oppskrift. En nødvendig vare legger seg til selv når du bruker den siste.</string>
     <string name="help_staples_body">Basisvarer du alltid har, som salt og olje, holdt utenfor matskapet og uten datoer. Oppskrifter kan bruke dem. Trykk på Gått tom for å sette en på handlelisten.</string>
     <string name="help_recipes_header">Oppskrifter</string>
-    <string name="help_recipes_intro">I Oppskrift-fanen krysser du av det du vil bruke opp, og får en oppskrift bygd rundt det.</string>
+    <string name="help_recipes_intro">I Oppskrifter-fanen velger du Lag en ny oppskrift, krysser av det du vil bruke opp, og får en oppskrift bygd rundt det.</string>
     <string name="help_recipe_prompt_body">Gratis. Sender en ferdig ledetekst til en KI-app du allerede bruker.</string>
     <string name="help_recipe_device_title">På denne enheten</string>
     <string name="help_recipe_device_body">Gratis, på enheter med egen KI-modell. Ingenting sendes noe sted.</string>
@@ -1384,4 +1385,69 @@
     <string name="help_recipes_more">Oppskriftsinnstillinger › Slik fungerer oppskriftene forklarer hver måte.</string>
     <string name="help_data_header">Dataene dine</string>
     <string name="help_data_sent">Når du skanner en strekkode, slås varen opp i Open Food Facts. En oppskrift fra en gnistpakke sender varene du krysser av, oppskriftsinnstillingene, basisvarene og allergenene dine til serveren vår.</string>
+    <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
+    <string name="recipes_create">Lag en ny oppskrift</string>
+    <string name="recipes_suggest_title">Lag mat av det du har</string>
+    <string name="recipes_suggest_body">Lagrede oppskrifter som bruker mat du har i matskapet</string>
+    <string name="recipes_all_title">Alle oppskrifter</string>
+    <string name="recipes_search_hint">Søk etter navn eller ingrediens</string>
+    <string name="recipes_search_clear">Tøm søket</string>
+    <string name="recipes_search_none">Ingen oppskrifter passer</string>
+    <string name="recipes_item_status">%1$s: %2$s</string>
+    <string name="recipe_saved_tab_own">Dine egne</string>
+    <string name="recipe_own_fact">Din egen</string>
+    <string name="recipe_new_title">Ny oppskrift</string>
+    <string name="recipe_new_pantry_title">Lag mat fra matskapet</string>
+    <string name="recipe_new_pantry_body">Kryss av maten som skal brukes opp, så skriver vi en oppskrift rundt den.</string>
+    <string name="recipe_new_wish_title">Beskriv hva du vil ha</string>
+    <string name="recipe_new_wish_body">Si det med dine egne ord: «noe varmt, uten ovn».</string>
+    <string name="recipe_new_own_title">Skriv ned min egen</string>
+    <string name="recipe_new_own_body">Skriv eller lim inn en oppskrift du allerede kan.</string>
+    <string name="recipe_wish_label">Hva du har lyst på</string>
+    <string name="recipe_wish_placeholder">Noe varmt, uten ovn, litt sterkt</string>
+    <string name="recipe_wish_cooking_with">Lager mat med: %1$s</string>
+    <string name="recipe_wish_change">Endre</string>
+    <string name="recipe_wish_needed">Si først hva du har lyst på.</string>
+    <string name="recipe_wish_server_note">Beskrivelsen din sendes til serveren vår sammen med denne forespørselen.</string>
+    <string name="recipe_wish_refused">Vi kan ikke bruke den beskrivelsen. Prøv å si det på en annen måte.</string>
+    <string name="recipe_prompt_wish">Det jeg har lyst på: %1$s</string>
+    <string name="own_recipe_title">Din egen oppskrift</string>
+    <string name="own_recipe_save">Lagre</string>
+    <string name="own_recipe_name">Navn</string>
+    <string name="own_recipe_meal">Måltid (valgfritt)</string>
+    <string name="own_recipe_text">Oppskriften, med dine egne ord</string>
+    <string name="own_recipe_text_hint">Ingredienser, så trinnene. Lim inn fra hvor som helst.</string>
+    <string name="own_recipe_found_title">Ingredienser funnet</string>
+    <string name="own_recipe_found_body">Oppskriften foreslås når du har disse hjemme. Trykk på en for å fjerne den.</string>
+    <string name="own_recipe_found_none">Ingen funnet ennå. Legg til de viktigste, så kan oppskriften foreslås.</string>
+    <string name="own_recipe_add">Legg til</string>
+    <string name="own_recipe_add_hint">En ingrediens</string>
+    <string name="own_recipe_remove">Fjern %1$s</string>
+    <string name="own_recipe_free">Dine egne oppskrifter blir på denne enheten og bruker ingen gnister.</string>
+    <string name="own_recipe_tidy_title">Ordne i ingredienser og trinn</string>
+    <string name="own_recipe_tidy_body">Ingenting forlater denne enheten.</string>
+    <string name="own_recipe_tidy_writing">Ordner på denne enheten …</string>
+    <string name="own_recipe_tidy_failed">Klarte ikke å ordne denne. Teksten din beholdes slik den er.</string>
+    <string name="own_recipe_review_title">Sjekk resultatet</string>
+    <string name="own_recipe_review_note">Ordnet på denne enheten fra teksten din. Sjekk mengder og trinn før du lagrer.</string>
+    <string name="own_recipe_edit">Rediger</string>
+    <string name="own_recipe_save_recipe">Lagre oppskriften</string>
+    <string name="own_recipe_keep_text">Behold teksten min slik den er</string>
+    <string name="own_recipe_see_text">Se teksten min slik den er</string>
+    <string name="own_recipe_hide_text">Skjul teksten min</string>
+    <string name="own_recipe_text_header">Teksten din</string>
+    <string name="own_recipe_ingredients_header">Ingredienser</string>
+    <string name="own_recipe_at_home">Hjemme</string>
+    <plurals name="recipes_saved_count">
+        <item quantity="one">%1$d lagret</item>
+        <item quantity="other">%1$d lagret</item>
+    </plurals>
+    <plurals name="recipes_at_home">
+        <item quantity="one">%1$d av %2$d ingrediens hjemme</item>
+        <item quantity="other">%1$d av %2$d ingredienser hjemme</item>
+    </plurals>
+    <plurals name="own_recipe_at_home_count">
+        <item quantity="one">%1$d av %2$d hjemme</item>
+        <item quantity="other">%1$d av %2$d hjemme</item>
+    </plurals>
 </resources>

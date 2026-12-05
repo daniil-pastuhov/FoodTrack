@@ -131,6 +131,10 @@ android {
         // So Robolectric resolves real strings and plurals per locale (see NotificationCopyTest).
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // The tablet previews render at 2255 x 3245 px, and the UI screenshot diff's compare
+            // mode holds the base image, the new render and the diff at once: the default heap
+            // ran out on CI (OutOfMemoryError in RecipeTabTabletPreview_NIGHT).
+            it.maxHeapSize = "2g"
             // Names the directory the JVM performance tests write their numbers into, so a
             // "before" and an "after" run don't overwrite each other:
             //   ./gradlew :androidApp:testDebugUnitTest -Pperf.label=baseline

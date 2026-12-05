@@ -140,7 +140,8 @@ internal fun recipePrimary(state: RecipeUiState): RecipePrimary = when (state.ac
 @Composable
 fun RecipeScreen(
     stateHolder: RecipeStateHolder,
-    bottomOverlayClearance: Dp
+    bottomOverlayClearance: Dp,
+    onBack: () -> Unit = {}
 ) {
     val state by stateHolder.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -150,9 +151,9 @@ fun RecipeScreen(
     val tryAgain = stringResource(R.string.recipe_try_again)
     val copiedMessage = stringResource(R.string.recipe_prompt_copied)
 
-    // The model can finish downloading, or the app's language change, while the tab is away.
+    // The model can finish downloading, or the app's language change, while the form is away.
     // While it is on screen and the app in front, a result that arrives opens; otherwise it waits
-    // in Saved recipes as unread.
+    // on the Recipes screen as unread.
     LifecycleResumeEffect(stateHolder) {
         stateHolder.refresh()
         // Only here, where the tab itself shows: the free recipes' offer is never asked at launch.
@@ -167,6 +168,82 @@ fun RecipeScreen(
     LaunchedEffect(stateHolder) {
         if (stateHolder.onTabShown()) reviewPrompter?.onOnboardingShown()
     }
+    RecipeEventEffect(
+        state = state,
+        stateHolder = stateHolder,
+        onRetryDevice = stateHolder::generateAgainOnDevice,
+        onRetryServer = stateHolder::generateAgainOnServer
+    )
+
+    fun prompt(): String = buildRecipePrompt(
+        context,
+        state.selectedRows.map { it.item },
+        state.config,
+        state.allergens,
+        // "Send all products": the rest of the pantry, as items the recipe may use as well.
+        otherItems = if (state.options.sendAllItems) state.otherRows.map { it.item } else emptyList(),
+        // The person's staples, always: names only, never one on the shopping list.
+        staples = state.stapleNames
+    )
+
+    RecipeTabContent(
+        state = state,
+        bottomOverlayClearance = bottomOverlayClearance,
+        onBack = onBack,
+        actions = RecipeTabActions(
+            onToggle = stateHolder::toggleItem,
+            onConfigChange = stateHolder::updateConfig,
+            onMode = stateHolder::setMode,
+            onCourses = stateHolder::setCourses,
+            onDays = stateHolder::setDays,
+            onGenerateServer = stateHolder::generateOnServer,
+            onRetryServer = stateHolder::retryServer,
+            onRetryPurchases = stateHolder::retryPurchases,
+            onBuy = stateHolder::openPacks,
+            onGenerateOnDevice = stateHolder::generateOnDevice,
+            onStop = stateHolder::stopWriting,
+            onShare = { shareRecipePrompt(context, prompt()) },
+            onCopy = {
+                copyRecipePrompt(context, prompt())
+                // Android 13 and up confirm a copy themselves.
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) snackbars.show(copiedMessage, null, null)
+            },
+            onOpenSettings = { navigator.navigate(LarderRoute.RecipeSettings) },
+            onScan = { navigator.navigate(LarderRoute.Scanner()) },
+            onWelcome = stateHolder::openWelcome,
+            onOpenPictures = stateHolder::openPictures,
+            onPictureLevel = stateHolder::setPictureLevel,
+            onDismissPictures = stateHolder::dismissPictures
+        )
+    )
+
+    RecipePaidOverlays(state, stateHolder)
+
+    if (state.intro == RecipeIntro.FIRST_OPEN) {
+        RecipeIntroSheet(state, onDismiss = stateHolder::dismissIntro, onPacks = stateHolder::introToPacks, onWelcome = stateHolder::introToWelcome)
+    }
+}
+
+/**
+ * What the Recipe form and "Describe what you want" do with the tab's one-off events: open a
+ * written recipe, or say what went wrong in a snackbar, with Try again through [onRetryDevice] /
+ * [onRetryServer] (the wish screen's carry its wish). Also reports them to the rating prompt.
+ */
+@Composable
+internal fun RecipeEventEffect(
+    state: RecipeUiState,
+    stateHolder: RecipeStateHolder,
+    onRetryDevice: () -> Unit,
+    onRetryServer: () -> Unit
+) {
+    val context = LocalContext.current
+    val navigator = LocalLarderNavigator.current
+    val snackbars = LocalLarderSnackbars.current
+    val resources = context.resources
+    val tryAgain = stringResource(R.string.recipe_try_again)
+    val reviewPrompter = LocalReviewPrompter.current
+    val retryDevice by rememberUpdatedState(onRetryDevice)
+    val retryServer by rememberUpdatedState(onRetryServer)
     val event = state.event
     LaunchedEffect(event) {
         // A recipe that just arrived arms the rating prompt for when it is left; anything that
@@ -176,7 +253,7 @@ fun RecipeScreen(
             is RecipeEvent.Written -> {
                 stateHolder.consumeEvent()
                 val saved = stateHolder.savedRecipe(event.savedId)
-                navigator.navigate(LarderRoute.RecipeResult(event.savedId))
+                navigator.navigate(LarderRoute.RecipeResult(event.savedId, justWritten = true))
                 if (event.leftOut.isNotEmpty()) {
                     // What it was written without matters more than the count, which the
                     // account card shows anyway.
@@ -193,7 +270,7 @@ fun RecipeScreen(
                 stateHolder.consumeEvent()
                 val text = if (event.menu) R.string.recipe_earlier_menu_saved else R.string.recipe_earlier_recipe_saved
                 snackbars.show(resources.getString(text), resources.getString(R.string.recipe_saved_action)) {
-                    navigator.navigate(LarderRoute.SavedRecipes)
+                    navigator.navigate(LarderRoute.Recipe)
                 }
             }
             is RecipeEvent.IngredientNotSent -> {
@@ -248,12 +325,12 @@ fun RecipeScreen(
             }
             RecipeEvent.Failed -> {
                 stateHolder.consumeEvent()
-                snackbars.show(resources.getString(R.string.recipe_failed_phone), tryAgain) { stateHolder.generateOnDevice() }
+                snackbars.show(resources.getString(R.string.recipe_failed_phone), tryAgain) { retryDevice() }
             }
             RecipeEvent.ServerFailed -> {
                 stateHolder.consumeEvent()
-                val failed = if (state.mode == RecipeMode.MENU) R.string.recipe_failed_server_menu else R.string.recipe_failed_server
-                snackbars.show(resources.getString(failed), tryAgain) { stateHolder.generateOnServer() }
+                val failed = if (state.mode == RecipeMode.MENU && stateHolder.lastServerWish == null) R.string.recipe_failed_server_menu else R.string.recipe_failed_server
+                snackbars.show(resources.getString(failed), tryAgain) { retryServer() }
             }
             RecipeEvent.ServerFailedLater -> {
                 stateHolder.consumeEvent()
@@ -277,7 +354,7 @@ fun RecipeScreen(
             }
             is RecipeEvent.ServerRefused -> {
                 stateHolder.consumeEvent()
-                val refused = if (state.mode == RecipeMode.MENU) R.plurals.recipe_refused_menu else R.plurals.recipe_refused
+                val refused = if (state.mode == RecipeMode.MENU && stateHolder.lastServerWish == null) R.plurals.recipe_refused_menu else R.plurals.recipe_refused
                 snackbars.show(resources.getQuantityString(refused, event.taken, event.taken), null, null)
             }
             // The level isn't made now; the refreshed costs hide it, so the next tap is plain.
@@ -285,57 +362,56 @@ fun RecipeScreen(
                 stateHolder.consumeEvent()
                 snackbars.show(resources.getString(R.string.recipe_image_unavailable), null, null)
             }
+            // "Describe what you want": the words, not the route. Nothing was taken; the screen
+            // and the wish stay for another try, which is a new request.
+            RecipeEvent.WishRefused -> {
+                stateHolder.consumeEvent()
+                snackbars.show(resources.getString(R.string.recipe_wish_refused), null, null)
+            }
             null -> Unit
         }
     }
 
-    fun prompt(): String = buildRecipePrompt(
-        context,
-        state.selectedRows.map { it.item },
-        state.config,
-        state.allergens,
-        // "Send all products": the rest of the pantry, as items the recipe may use as well.
-        otherItems = if (state.options.sendAllItems) state.otherRows.map { it.item } else emptyList(),
-        // The person's staples, always: names only, never one on the shopping list.
-        staples = state.stapleNames
-    )
+}
 
-    RecipeTabContent(
-        state = state,
-        bottomOverlayClearance = bottomOverlayClearance,
-        actions = RecipeTabActions(
-            onToggle = stateHolder::toggleItem,
-            onConfigChange = stateHolder::updateConfig,
-            onMode = stateHolder::setMode,
-            onCourses = stateHolder::setCourses,
-            onDays = stateHolder::setDays,
-            onGenerateServer = stateHolder::generateOnServer,
-            onRetryServer = stateHolder::retryServer,
-            onRetryPurchases = stateHolder::retryPurchases,
-            onBuy = stateHolder::openPacks,
-            onGenerateOnDevice = stateHolder::generateOnDevice,
-            onStop = stateHolder::stopWriting,
-            onShare = { shareRecipePrompt(context, prompt()) },
-            onCopy = {
-                copyRecipePrompt(context, prompt())
-                // Android 13 and up confirm a copy themselves.
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) snackbars.show(copiedMessage, null, null)
-            },
-            onOpenSaved = { navigator.navigate(LarderRoute.SavedRecipes) },
-            onOpenSettings = { navigator.navigate(LarderRoute.RecipeSettings) },
-            onScan = { navigator.navigate(LarderRoute.Scanner()) },
-            onWelcome = stateHolder::openWelcome,
-            onOpenPictures = stateHolder::openPictures,
-            onPictureLevel = stateHolder::setPictureLevel,
-            onDismissPictures = stateHolder::dismissPictures
+/** The form's writing screens, for "Describe what you want", which writes the same way: shows the
+ *  one that applies and returns true, or returns false while nothing is being written. */
+@Composable
+internal fun RecipeWritingState(state: RecipeUiState, bottom: Dp, onStop: () -> Unit): Boolean {
+    val paid = state.paid
+    when {
+        state.isWriting -> Writing(
+            title = stringResource(R.string.recipe_writing_phone_title),
+            body = stringResource(R.string.recipe_writing_phone_body) + " " + stringResource(R.string.recipe_on_device_weak),
+            bottom = bottom,
+            onStop = onStop
         )
-    )
-
-    RecipePaidOverlays(state, stateHolder)
-
-    if (state.intro == RecipeIntro.FIRST_OPEN) {
-        RecipeIntroSheet(state, onDismiss = stateHolder::dismissIntro, onPacks = stateHolder::introToPacks, onWelcome = stateHolder::introToWelcome)
+        // Every server instance busy: the app asks again by itself. Calm, not an error.
+        paid.writing != null && paid.serverBusy -> Writing(
+            title = stringResource(R.string.recipe_writing_busy_title),
+            body = stringResource(R.string.recipe_writing_busy_body),
+            bottom = bottom
+        )
+        paid.writing == RecipeMode.MENU -> Writing(
+            title = pluralStringResource(R.plurals.recipe_writing_menu_title, paid.writingDays, paid.writingDays),
+            body = stringResource(R.string.recipe_writing_menu_body),
+            bottom = bottom
+        )
+        // No Stop for the server: the server goes on with a request once it has it.
+        paid.writing == RecipeMode.RECIPE -> Writing(
+            title = stringResource(R.string.recipe_writing_server_title),
+            body = stringResource(
+                when (paid.writingPictures) {
+                    PictureLevel.NONE -> R.string.recipe_writing_server_body
+                    PictureLevel.DISH -> R.string.recipe_writing_server_image_body
+                    PictureLevel.STEPS -> R.string.recipe_writing_server_images_body
+                }
+            ),
+            bottom = bottom
+        )
+        else -> return false
     }
+    return true
 }
 
 internal class RecipeTabActions(
@@ -352,7 +428,6 @@ internal class RecipeTabActions(
     val onStop: () -> Unit = {},
     val onShare: () -> Unit = {},
     val onCopy: () -> Unit = {},
-    val onOpenSaved: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onScan: () -> Unit = {},
     /** The free recipes' offer: the sign-in sheet, or the claim when signed in. */
@@ -367,7 +442,9 @@ internal class RecipeTabActions(
 internal fun RecipeTabContent(
     state: RecipeUiState,
     bottomOverlayClearance: Dp,
-    actions: RecipeTabActions
+    actions: RecipeTabActions,
+    /** The form is pushed from the Recipes screen: a back arrow in its header. */
+    onBack: (() -> Unit)? = null
 ) {
     val expanded = isExpanded()
     var showingOthers by remember { mutableStateOf(false) }
@@ -381,10 +458,9 @@ internal fun RecipeTabContent(
                     if (paid.available) {
                         RecipeBalanceChip(paid.balance ?: 0, onClick = if (paid.canBuy) actions.onBuy else null)
                     }
-                    // Only once something is saved; it follows the saved list as it changes.
-                    if (state.hasSaved) SavedButton(state.unreadCount, actions.onOpenSaved)
                     SettingsButton(state.tasteBadge, actions.onOpenSettings)
-                }
+                },
+                onBack = onBack
             )
             when {
                 state.isLoading -> Unit
@@ -458,7 +534,7 @@ internal fun RecipeTabContent(
 /** The header's way to Recipe settings, with a dot while the taste profile has questions not
  *  yet been through ([com.foodtracker.recipe.RecipeUiState.tasteBadge]); its label says so. */
 @Composable
-private fun SettingsButton(badge: Boolean, onClick: () -> Unit) {
+internal fun SettingsButton(badge: Boolean, onClick: () -> Unit) {
     Box {
         LarderIconButton(
             icon = LarderIcons.SlidersHorizontal,
@@ -473,33 +549,6 @@ private fun SettingsButton(badge: Boolean, onClick: () -> Unit) {
             // Centred where the Saved recipes count's corner sits: 7 from the top, 5 from the end
             // for the 14dp ring (the 10dp dot 9 from the top and 7 from the end).
             TasteDot(Modifier.align(Alignment.TopEnd).offset(x = (-5).dp, y = 7.dp).clearAndSetSemantics { })
-        }
-    }
-}
-
-/** The header's way to Saved recipes, with a count of the ones not opened yet. */
-@Composable
-private fun SavedButton(unread: Int, onClick: () -> Unit) {
-    Box {
-        LarderIconButton(
-            icon = LarderIcons.Bookmark,
-            contentDescription = if (unread > 0) {
-                pluralStringResource(R.plurals.recipe_saved_unread_action, unread, unread)
-            } else {
-                stringResource(R.string.recipe_saved_action)
-            },
-            onClick = onClick
-        )
-        if (unread > 0) {
-            // Said by the button's own description, with the real number.
-            LarderBadge(
-                count = unread,
-                compact = true,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = (-4).dp, y = 6.dp)
-                    .clearAndSetSemantics { }
-            )
         }
     }
 }
@@ -596,7 +645,7 @@ private fun ModeSwitch(state: RecipeUiState, actions: RecipeTabActions) {
 
 /** The lasting conditions (T4) at the top of the form, most pressing first. */
 @Composable
-private fun RecipeCallouts(state: RecipeUiState, actions: RecipeTabActions) {
+internal fun RecipeCallouts(state: RecipeUiState, actions: RecipeTabActions) {
     val paid = state.paid
     if (paid.available) {
         if (paid.unconfirmedRecipes > 0) {
@@ -829,12 +878,20 @@ private fun QuickForm(state: RecipeUiState, actions: RecipeTabActions) {
  * and so do the rows that need ticked items; Buy and the offer stay usable.
  */
 @Composable
-private fun ColumnScope.RouteActions(state: RecipeUiState, actions: RecipeTabActions) {
+internal fun ColumnScope.RouteActions(
+    state: RecipeUiState,
+    actions: RecipeTabActions,
+    /** Another reason the routes are off, said where the tick hint goes ("Describe what you
+     *  want": "Say what you'd like first."); null on the form. */
+    blockedHint: String? = null,
+    /** A line under the server's primary ("Describe what you want"'s privacy line); null on the form. */
+    serverCaption: String? = null
+) {
     val paid = state.paid
-    val nothingTicked = state.selectedIds.isEmpty()
+    val nothingTicked = state.selectedIds.isEmpty() || blockedHint != null
     Column(modifier = Modifier.fillMaxWidth().padding(top = LarderSpace.s2)) {
         if (nothingTicked) {
-            RecipeHint(stringResource(R.string.recipe_tick_hint))
+            RecipeHint(if (state.selectedIds.isEmpty()) stringResource(R.string.recipe_tick_hint) else blockedHint.orEmpty())
             Spacer(Modifier.height(LarderSpace.s2))
         }
         if (state.mode == RecipeMode.MENU) {
@@ -846,6 +903,7 @@ private fun ColumnScope.RouteActions(state: RecipeUiState, actions: RecipeTabAct
         when (primary) {
             RecipePrimary.OnDevice -> PrimaryCaption(stringResource(R.string.recipe_on_device_caption))
             RecipePrimary.Share -> PrimaryCaption(stringResource(R.string.recipe_share_caption))
+            RecipePrimary.Server -> serverCaption?.let { PrimaryCaption(it) }
             else -> Unit
         }
         val ways = state.actions.secondary.mapNotNull { action ->
@@ -965,7 +1023,7 @@ private fun OtherWayRow(way: OtherWay, ticked: Boolean, tiles: Boolean, actions:
 
 /** "Free · [rest]", "Free" in the accent colour and bold so it is found at a glance. */
 @Composable
-private fun freeLine(free: String, rest: String?): AnnotatedString {
+internal fun freeLine(free: String, rest: String?): AnnotatedString {
     val accent = MaterialTheme.colorScheme.primary
     return buildAnnotatedString {
         withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = accent)) { append(free) }
@@ -1101,7 +1159,7 @@ private fun BuyOrBlocked(paid: PaidUiState, actions: RecipeTabActions, style: La
 /** The icon tiles of "Other ways" rows: dropped with large text (font scale 1.5 and over, or 1.3
  *  and over under 360dp wide), so titles keep their room. */
 @Composable
-private fun otherWayTiles(): Boolean {
+internal fun otherWayTiles(): Boolean {
     val fontScale = LocalDensity.current.fontScale
     val width = LocalConfiguration.current.screenWidthDp
     return !(fontScale >= 1.5f || (fontScale >= 1.3f && width < 360))
@@ -1189,7 +1247,7 @@ private fun RecipeHint(text: String) {
 /** The only loading state outside the scanner. [onStop] only for the phone's own model:
  *  nothing was paid, so nothing is lost by stopping. */
 @Composable
-private fun Writing(title: String, body: String, bottom: Dp, onStop: (() -> Unit)? = null) {
+internal fun Writing(title: String, body: String, bottom: Dp, onStop: (() -> Unit)? = null) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1314,7 +1372,8 @@ private val previewStaples = listOf("salt", "black_pepper", "olive_oil", "garlic
 @Composable
 private fun RecipeTabPreview(state: RecipeUiState) = LarderTheme {
     Surface(color = MaterialTheme.colorScheme.background) {
-        RecipeTabContent(state, 120.dp, RecipeTabActions())
+        // Pushed from the Recipes screen: a back arrow before the brand.
+        RecipeTabContent(state, 120.dp, RecipeTabActions(), onBack = {})
     }
 }
 

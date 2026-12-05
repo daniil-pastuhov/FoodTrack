@@ -1,0 +1,1060 @@
+{
+  "_about": "Shared test table for the Recipes screen's pure rules (shared/src/commonMain/kotlin/com/foodtracker/recipe/RecipeIndex.kt, OwnRecipe.kt, RecipeWish.kt; iOS Recipe/RecipeLibrary.swift). Android: RecipesHomeFixtureTest (./gradlew :shared:testAndroidHostTest); iOS: iosApp/RecipeConfigCheck/check.sh. A rule change changes both and this table.",
+  "fold": [
+    {
+      "in": "Crème fraîche",
+      "out": "creme fraiche"
+    },
+    {
+      "in": "  BABY  Potatoes!! ",
+      "out": "baby potatoes"
+    },
+    {
+      "in": "Ёжик",
+      "out": "ежик"
+    },
+    {
+      "in": "Gräddfil 10%",
+      "out": "graddfil 10"
+    },
+    {
+      "in": "Rødløk",
+      "out": "rødløk"
+    },
+    {
+      "in": "Jalapeño-Chili",
+      "out": "jalapeno chili"
+    },
+    {
+      "in": "",
+      "out": ""
+    }
+  ],
+  "namesMatch": [
+    {
+      "ingredient": "Leeks",
+      "item": "Leek",
+      "match": true
+    },
+    {
+      "ingredient": "potatoes",
+      "item": "Baby potatoes",
+      "match": true
+    },
+    {
+      "ingredient": "Baby spinach",
+      "item": "Spinach",
+      "match": true
+    },
+    {
+      "ingredient": "tomato",
+      "item": "Cherry tomatoes",
+      "match": true
+    },
+    {
+      "ingredient": "Berries",
+      "item": "Berry mix",
+      "match": true
+    },
+    {
+      "ingredient": "crème fraîche",
+      "item": "Creme Fraiche 30%",
+      "match": true
+    },
+    {
+      "ingredient": "Tomaten",
+      "item": "Tomate",
+      "match": true
+    },
+    {
+      "ingredient": "Zwiebeln",
+      "item": "Rote Zwiebel",
+      "match": true
+    },
+    {
+      "ingredient": "tomater",
+      "item": "Tomat",
+      "match": true
+    },
+    {
+      "ingredient": "яйца",
+      "item": "Яйцо куриное",
+      "match": true
+    },
+    {
+      "ingredient": "Помидоры",
+      "item": "помидор",
+      "match": true
+    },
+    {
+      "ingredient": "poireaux",
+      "item": "Poireau",
+      "match": true
+    },
+    {
+      "ingredient": "Limones",
+      "item": "Limón",
+      "match": true
+    },
+    {
+      "ingredient": "Chicken",
+      "item": "Chick peas",
+      "match": false
+    },
+    {
+      "ingredient": "Milk",
+      "item": "Oat milk 1L",
+      "match": true
+    },
+    {
+      "ingredient": "Cream",
+      "item": "Ice cream",
+      "match": true
+    },
+    {
+      "ingredient": "Cheddar",
+      "item": "Mozzarella",
+      "match": false
+    },
+    {
+      "ingredient": "Pear",
+      "item": "Peas",
+      "match": false
+    },
+    {
+      "ingredient": "500 g",
+      "item": "Flour",
+      "match": false
+    },
+    {
+      "ingredient": "Salt and pepper",
+      "item": "Salt",
+      "match": true
+    },
+    {
+      "ingredient": "LEEKS",
+      "item": "leek",
+      "match": true
+    },
+    {
+      "ingredient": "Rødløk",
+      "item": "rodlok",
+      "match": false
+    },
+    {
+      "ingredient": "Помидоры",
+      "item": "помидор",
+      "match": true
+    },
+    {
+      "ingredient": "Zwiebeln",
+      "item": "Zwiebel",
+      "match": true
+    },
+    {
+      "ingredient": "🍅",
+      "item": "🍅",
+      "match": false
+    },
+    {
+      "ingredient": "Ost",
+      "item": "Ostehøvel",
+      "match": false
+    },
+    {
+      "ingredient": "بصل",
+      "item": "بصل",
+      "match": true
+    },
+    {
+      "ingredient": "",
+      "item": "Leeks",
+      "match": false
+    }
+  ],
+  "findIngredients": [
+    {
+      "name": "heading block",
+      "text": "Leek soup\n\nIngredients:\n2 leeks, sliced\n500 g potatoes\n1 onion, finely chopped\n200 ml cream\nSalt, pepper\n\nMethod:\n1. Fry the onion.\n2. Add the rest.",
+      "found": [
+        "Leeks",
+        "Potatoes",
+        "Onion",
+        "Cream",
+        "Salt",
+        "Pepper"
+      ]
+    },
+    {
+      "name": "heading with items on its line",
+      "text": "Ingredients: leeks, cream; butter\nCook it all.",
+      "found": [
+        "Leeks",
+        "Cream",
+        "Butter"
+      ]
+    },
+    {
+      "name": "bullets without a heading",
+      "text": "My pancakes\n- 2 eggs\n- 3 dl milk\n• 1 cup of flour\nWhisk and fry.",
+      "found": [
+        "Eggs",
+        "Milk",
+        "Flour"
+      ]
+    },
+    {
+      "name": "numbered steps are not ingredients",
+      "text": "1. Boil the water.\n2. Add pasta.\n200 g pasta",
+      "found": [
+        "Pasta"
+      ]
+    },
+    {
+      "name": "leading block",
+      "text": "Carrots\nOnion\nButter\n\nFry everything slowly for ten minutes and serve.",
+      "found": [
+        "Carrots",
+        "Onion",
+        "Butter"
+      ]
+    },
+    {
+      "name": "German",
+      "text": "Zutaten:\n2 Zwiebeln, gehackt\n1 EL Butter\n200 g Champignons\n\nZubereitung:\nAlles anbraten.",
+      "found": [
+        "Zwiebeln",
+        "Butter",
+        "Champignons"
+      ]
+    },
+    {
+      "name": "Russian",
+      "text": "Ингредиенты:\n3 яйца\n200 мл молока\nсоль по вкусу\n\nПриготовление:\nВзбить и пожарить.",
+      "found": [
+        "Яйца",
+        "Молока",
+        "Соль"
+      ]
+    },
+    {
+      "name": "trailing amount and parentheses",
+      "text": "Ingredients\nFlour 200 g\nSugar (caster) 50 g\nButter 2",
+      "found": [
+        "Flour",
+        "Sugar",
+        "Butter"
+      ]
+    },
+    {
+      "name": "plain prose finds nothing",
+      "text": "Just fry whatever is left in the fridge with some rice until it smells good.",
+      "found": []
+    },
+    {
+      "name": "empty",
+      "text": "",
+      "found": []
+    },
+    {
+      "name": "only symbols",
+      "text": "- - -\n***\n12 34",
+      "found": []
+    },
+    {
+      "name": "windows line breaks under a heading",
+      "text": "Ingredients:\r\n2 leeks\r\n200 ml cream\r\n\r\nMethod:\r\n1. Fry.",
+      "found": [
+        "Leeks",
+        "Cream"
+      ]
+    },
+    {
+      "name": "windows line breaks, a block of short lines",
+      "text": "Leeks\r\nCream\r\nButter",
+      "found": [
+        "Leeks",
+        "Cream",
+        "Butter"
+      ]
+    },
+    {
+      "name": "old Mac line breaks",
+      "text": "- leeks\r- cream",
+      "found": [
+        "Leeks",
+        "Cream"
+      ]
+    },
+    {
+      "name": "empty",
+      "text": "",
+      "found": []
+    },
+    {
+      "name": "only whitespace",
+      "text": "   \n\t \n \r\n ",
+      "found": []
+    },
+    {
+      "name": "only bullets and numbers",
+      "text": "-\n•\n*\n1.\n(\n½",
+      "found": []
+    },
+    {
+      "name": "a control character",
+      "text": "- leeks\u0000\n- cream",
+      "found": [
+        "Leeks",
+        "Cream"
+      ]
+    },
+    {
+      "name": "one very long word",
+      "text": "- aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "found": [
+        "Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ]
+    },
+    {
+      "name": "a very long line",
+      "text": "- leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek leek",
+      "found": []
+    },
+    {
+      "name": "emoji",
+      "text": "- 🍅 tomatoes\n- 2 🧀 cheese",
+      "found": [
+        "🍅 tomatoes",
+        "🧀 cheese"
+      ]
+    },
+    {
+      "name": "right to left",
+      "text": "- 2 بصل\n- طماطم\n- 3 עגבניות",
+      "found": [
+        "بصل",
+        "طماطم",
+        "עגבניות"
+      ]
+    },
+    {
+      "name": "mixed scripts",
+      "text": "- 200 g сыр cheddar\n- Ost 2 stk",
+      "found": [
+        "Сыр cheddar",
+        "Ost"
+      ]
+    },
+    {
+      "name": "English amounts and units",
+      "text": "1 1/2 cups of flour\n2 tbsp butter\n½ tsp salt\n3 cloves garlic",
+      "found": [
+        "Flour",
+        "Butter",
+        "Salt",
+        "Garlic"
+      ]
+    },
+    {
+      "name": "Russian amounts and units",
+      "text": "Ингредиенты:\n2 ст. л. сахара\n300 г муки\n1 шт. лук",
+      "found": [
+        "Сахара",
+        "Муки",
+        "Лук"
+      ]
+    },
+    {
+      "name": "German amounts and units",
+      "text": "Zutaten:\n2 EL Öl\n1 Prise Salz\n3 Zehen Knoblauch",
+      "found": [
+        "Öl",
+        "Salz",
+        "Knoblauch"
+      ]
+    },
+    {
+      "name": "French amounts and units",
+      "text": "Ingrédients :\n2 cuillères d'huile\n200 g de farine\n1 gousse d'ail",
+      "found": [
+        "Huile",
+        "Farine",
+        "Ail"
+      ]
+    },
+    {
+      "name": "Spanish amounts and units",
+      "text": "Ingredientes:\n2 cucharadas de aceite\n1 pizca de sal\n3 dientes de ajo",
+      "found": [
+        "Aceite",
+        "Sal",
+        "Ajo"
+      ]
+    },
+    {
+      "name": "Norwegian amounts and units",
+      "text": "Ingredienser:\n2 ss olje\n1 klype salt\n3 fedd hvitløk",
+      "found": [
+        "Olje",
+        "Salt",
+        "Hvitløk"
+      ]
+    },
+    {
+      "name": "Swedish amounts and units",
+      "text": "Ingredienser:\n2 msk olja\n1 krm salt\n3 klyftor vitlök",
+      "found": [
+        "Olja",
+        "Salt",
+        "Vitlök"
+      ]
+    },
+    {
+      "name": "Danish amounts and units",
+      "text": "Ingredienser:\n2 spsk olie\n1 tsk salt\n3 fed hvidløg",
+      "found": [
+        "Olie",
+        "Salt",
+        "Hvidløg"
+      ]
+    }
+  ],
+  "ownEdits": [
+    {
+      "text": "- 2 leeks\n- cream\n- butter",
+      "steps": [
+        [
+          "remove",
+          "Cream"
+        ],
+        [
+          "add",
+          "Bacon"
+        ]
+      ],
+      "ingredients": [
+        "Leeks",
+        "Butter",
+        "Bacon"
+      ]
+    },
+    {
+      "text": "- 2 leeks\n- cream",
+      "steps": [
+        [
+          "remove",
+          "Cream"
+        ],
+        [
+          "add",
+          "cream"
+        ]
+      ],
+      "ingredients": [
+        "Leeks",
+        "Cream"
+      ]
+    },
+    {
+      "text": "- 2 leeks\n- cream",
+      "steps": [
+        [
+          "add",
+          "Bacon"
+        ],
+        [
+          "remove",
+          "Bacon"
+        ]
+      ],
+      "ingredients": [
+        "Leeks",
+        "Cream"
+      ]
+    },
+    {
+      "text": "- 2 leeks\n- cream\n- butter",
+      "steps": [
+        [
+          "remove",
+          "Butter"
+        ]
+      ],
+      "laterText": "- 2 leeks\n- butter\n- thyme",
+      "ingredients": [
+        "Leeks",
+        "Thyme"
+      ]
+    }
+  ],
+  "suggestions": {
+    "items": [
+      {
+        "id": "p1",
+        "name": "Leeks",
+        "days": 1
+      },
+      {
+        "id": "p2",
+        "name": "Baby potatoes",
+        "days": 4
+      },
+      {
+        "id": "p3",
+        "name": "Double cream",
+        "days": -2
+      },
+      {
+        "id": "p4",
+        "name": "Eggs",
+        "days": 10
+      },
+      {
+        "id": "p5",
+        "name": "Salt",
+        "days": 300
+      }
+    ],
+    "staples": [
+      "Salt",
+      "Olive oil"
+    ],
+    "saved": [
+      {
+        "id": "soup",
+        "title": "Leek and potato soup",
+        "createdAt": 5,
+        "ingredients": [
+          {
+            "name": "Leeks"
+          },
+          {
+            "name": "Potatoes"
+          },
+          {
+            "name": "Water"
+          },
+          {
+            "name": "Salt"
+          }
+        ]
+      },
+      {
+        "id": "cream",
+        "title": "Creamy pasta",
+        "createdAt": 4,
+        "ingredients": [
+          {
+            "name": "Cream"
+          },
+          {
+            "name": "Pasta"
+          },
+          {
+            "name": "Olive oil",
+            "staple": true
+          }
+        ]
+      },
+      {
+        "id": "omelette",
+        "title": "Omelette",
+        "createdAt": 3,
+        "favorite": true,
+        "ingredients": [
+          {
+            "name": "Eggs"
+          },
+          {
+            "name": "Cheese"
+          }
+        ]
+      },
+      {
+        "id": "eggs2",
+        "title": "Boiled eggs",
+        "createdAt": 6,
+        "ingredients": [
+          {
+            "name": "Eggs"
+          },
+          {
+            "name": "Salt"
+          }
+        ]
+      },
+      {
+        "id": "own",
+        "title": "Gran's leek pie",
+        "createdAt": 2,
+        "own": {
+          "text": "- leeks\n- flour",
+          "ingredients": [
+            "Leeks",
+            "Flour"
+          ]
+        }
+      },
+      {
+        "id": "none",
+        "title": "Lemon tart",
+        "createdAt": 1,
+        "ingredients": [
+          {
+            "name": "Lemons"
+          },
+          {
+            "name": "Sugar"
+          }
+        ]
+      },
+      {
+        "id": "menu",
+        "title": "Menu",
+        "createdAt": 7,
+        "menu": true
+      }
+    ],
+    "expected": [
+      {
+        "id": "cream",
+        "matched": 1,
+        "total": 2,
+        "soonest": "p3"
+      },
+      {
+        "id": "soup",
+        "matched": 2,
+        "total": 2,
+        "soonest": "p1"
+      },
+      {
+        "id": "own",
+        "matched": 1,
+        "total": 2,
+        "soonest": "p1"
+      },
+      {
+        "id": "omelette",
+        "matched": 1,
+        "total": 2,
+        "soonest": "p4"
+      },
+      {
+        "id": "eggs2",
+        "matched": 1,
+        "total": 1,
+        "soonest": "p4"
+      }
+    ]
+  },
+  "search": {
+    "saved": [
+      {
+        "id": "a",
+        "title": "Crème brûlée",
+        "ingredients": [
+          {
+            "name": "Cream"
+          },
+          {
+            "name": "Eggs"
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "title": "Leek soup",
+        "ingredients": [
+          {
+            "name": "Leeks"
+          },
+          {
+            "name": "Crème fraîche"
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "title": "Pancakes",
+        "own": {
+          "text": "- milk\n- flour",
+          "ingredients": [
+            "Milk",
+            "Flour"
+          ]
+        }
+      }
+    ],
+    "cases": [
+      {
+        "query": "creme",
+        "ids": [
+          "a",
+          "b"
+        ]
+      },
+      {
+        "query": "LEEK",
+        "ids": [
+          "b"
+        ]
+      },
+      {
+        "query": "flour",
+        "ids": [
+          "c"
+        ]
+      },
+      {
+        "query": "  ",
+        "ids": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      {
+        "query": "zzz",
+        "ids": []
+      }
+    ]
+  },
+  "wish": [
+    {
+      "raw": "  something warm, no oven  ",
+      "wire": "something warm, no oven",
+      "counter": null
+    },
+    {
+      "raw": "   ",
+      "wire": null,
+      "counter": null
+    },
+    {
+      "rawRepeat": [
+        "x",
+        250
+      ],
+      "wireRepeat": [
+        "x",
+        250
+      ],
+      "counter": "250 / 300"
+    },
+    {
+      "rawRepeat": [
+        "🍲",
+        310
+      ],
+      "wireRepeat": [
+        "🍲",
+        300
+      ],
+      "counter": "300 / 300"
+    },
+    {
+      "raw": "  warm\n\nno   oven​, a\tbit spicy ",
+      "wire": "warm no oven, a bit spicy",
+      "counter": null
+    },
+    {
+      "raw": "​ \n ",
+      "wire": null,
+      "counter": null
+    },
+    {
+      "raw": "a\r\nb",
+      "wire": "a b",
+      "counter": null
+    },
+    {
+      "raw": "warmsoup",
+      "wire": "warm soup",
+      "counter": null
+    },
+    {
+      "raw": "no​oven",
+      "wire": "nooven",
+      "counter": null
+    },
+    {
+      "raw": "🍲 something warm",
+      "wire": "🍲 something warm",
+      "counter": null
+    },
+    {
+      "raw": "شيء دافئ بدون فرن",
+      "wire": "شيء دافئ بدون فرن",
+      "counter": null
+    },
+    {
+      "raw": " \r\n\t ",
+      "wire": null,
+      "counter": null
+    },
+    {
+      "rawRepeat": [
+        "🍅",
+        301
+      ],
+      "wireRepeat": [
+        "🍅",
+        300
+      ],
+      "counter": "300 / 300"
+    }
+  ],
+  "wishServer": [
+    {
+      "canWrite": true,
+      "takesWish": true,
+      "offered": true
+    },
+    {
+      "canWrite": true,
+      "takesWish": false,
+      "offered": false
+    },
+    {
+      "canWrite": false,
+      "takesWish": true,
+      "offered": false
+    },
+    {
+      "canWrite": false,
+      "takesWish": false,
+      "offered": false
+    }
+  ],
+  "ownMarks": {
+    "items": [
+      "Leeks",
+      "Baby potatoes",
+      "Salt"
+    ],
+    "staples": [
+      "Salt"
+    ],
+    "cases": [
+      {
+        "name": "Leeks, thinly sliced",
+        "atHome": true
+      },
+      {
+        "name": "Salt, pepper",
+        "atHome": false
+      },
+      {
+        "name": "Potatoes",
+        "atHome": true
+      },
+      {
+        "name": "Water",
+        "atHome": false
+      },
+      {
+        "name": "Salt",
+        "atHome": false
+      },
+      {
+        "name": "Leek or onion",
+        "atHome": true
+      },
+      {
+        "name": "to taste",
+        "atHome": false
+      },
+      {
+        "name": "",
+        "atHome": false
+      }
+    ]
+  },
+  "livePastDate": {
+    "_about": "A saved recipe opened later: the pantry items past their date today that it uses (namesMatch), staples and water never, most days over first. The stored pastDate is ignored.",
+    "items": [
+      {
+        "id": "milk",
+        "name": "Milk",
+        "days": 4
+      },
+      {
+        "id": "leeks",
+        "name": "Leeks",
+        "days": -2
+      },
+      {
+        "id": "cream",
+        "name": "Double cream",
+        "days": -5
+      },
+      {
+        "id": "eggs",
+        "name": "Eggs",
+        "days": 3
+      },
+      {
+        "id": "salt",
+        "name": "Salt",
+        "days": -30
+      },
+      {
+        "id": "spinach",
+        "name": "Spinach",
+        "days": -1
+      },
+      {
+        "id": "water",
+        "name": "Sparkling water",
+        "days": -3
+      }
+    ],
+    "staples": [
+      "Salt"
+    ],
+    "recipes": [
+      {
+        "name": "past its date when written, a fresh pack now",
+        "ingredients": [
+          {
+            "name": "Milk"
+          },
+          {
+            "name": "Flour"
+          }
+        ],
+        "storedPastDate": [
+          [
+            "Milk",
+            3
+          ]
+        ],
+        "expected": []
+      },
+      {
+        "name": "fine when written, past its date now",
+        "ingredients": [
+          {
+            "name": "Leeks, sliced"
+          },
+          {
+            "name": "Cream"
+          },
+          {
+            "name": "Salt"
+          },
+          {
+            "name": "Water"
+          }
+        ],
+        "storedPastDate": [],
+        "expected": [
+          [
+            "Double cream",
+            5
+          ],
+          [
+            "Leeks",
+            2
+          ]
+        ]
+      },
+      {
+        "name": "the person's own recipe by its ingredients found",
+        "own": {
+          "text": "- spinach\n- eggs",
+          "ingredients": [
+            "Spinach",
+            "Eggs"
+          ]
+        },
+        "expected": [
+          [
+            "Spinach",
+            1
+          ]
+        ]
+      },
+      {
+        "name": "a staple marked by the recipe never counts",
+        "ingredients": [
+          {
+            "name": "Leeks",
+            "staple": true
+          }
+        ],
+        "expected": []
+      },
+      {
+        "name": "nothing past its date",
+        "ingredients": [
+          {
+            "name": "Eggs"
+          }
+        ],
+        "expected": []
+      }
+    ],
+    "menu": {
+      "days": [
+        [
+          [
+            "Leeks",
+            "Potatoes"
+          ],
+          [
+            "Cream"
+          ]
+        ],
+        [
+          [
+            "Eggs"
+          ],
+          [
+            "Spinach"
+          ]
+        ],
+        [
+          [
+            "Bread"
+          ]
+        ]
+      ],
+      "expectedDays": [
+        [
+          [
+            "Leeks",
+            2
+          ],
+          [
+            "Double cream",
+            5
+          ]
+        ],
+        [
+          [
+            "Spinach",
+            1
+          ]
+        ],
+        []
+      ],
+      "expectedMenu": [
+        [
+          "Double cream",
+          5
+        ],
+        [
+          "Leeks",
+          2
+        ],
+        [
+          "Spinach",
+          1
+        ]
+      ]
+    }
+  }
+}

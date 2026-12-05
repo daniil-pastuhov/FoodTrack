@@ -7,7 +7,7 @@
     <string name="scan_content_description">Scan</string>
 
     <string name="nav_label_home">Home</string>
-    <string name="nav_label_recipe">Recipe</string>
+    <string name="nav_label_recipe">Recipes</string>
     <string name="nav_label_shopping_list">Shopping</string>
     <string name="nav_label_settings">Settings</string>
 
@@ -711,7 +711,8 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">What to cook</string>
-    <string name="recipe_saved_action">Saved recipes</string>
+    <string name="recipes_title">Recipes</string>
+    <string name="recipe_saved_action">Recipes</string>
     <string name="recipe_settings_action">Recipe settings</string>
     <string name="recipe_cook_with">Cook with</string>
     <string name="recipe_add_other">Add other items</string>
@@ -925,12 +926,12 @@
     </plurals>
     <string name="recipe_menu_short_none">You have no sparks left.</string>
     <string name="recipe_writing_server_title">Writing your recipe</string>
-    <string name="recipe_writing_server_body">A few seconds. You can leave this screen; the recipe will be in Saved recipes.</string>
+    <string name="recipe_writing_server_body">A few seconds. You can leave this screen; the recipe will be on the Recipes tab.</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Planning one day</item>
         <item quantity="other">Planning %1$d days</item>
     </plurals>
-    <string name="recipe_writing_menu_body">This can take up to two minutes. You can leave this screen; the menu will be in Saved recipes.</string>
+    <string name="recipe_writing_menu_body">This can take up to two minutes. You can leave this screen; the menu will be on the Recipes tab.</string>
     <string name="recipe_offline_title">No connection</string>
     <string name="recipe_offline_body">Recipes from your pack need the internet. The free routes below still work.</string>
     <string name="recipe_failed_server">Couldn\'t write the recipe. No sparks were taken.</string>
@@ -1061,7 +1062,7 @@
     <string name="recipe_account_busy">A recipe is still being written. Try again in a moment.</string>
     <string name="recipe_account_action_failed">Couldn\'t reach our server. Nothing was changed.</string>
     <string name="recipe_writing_busy_title">Our server is busy</string>
-    <string name="recipe_writing_busy_body">Trying again in a moment. You can leave this screen; what arrives will be in Saved recipes.</string>
+    <string name="recipe_writing_busy_body">Trying again in a moment. You can leave this screen; what arrives will be on the Recipes tab.</string>
     <string name="recipe_busy_title">Our server is busy</string>
     <string name="recipe_busy_body">Your request is kept and may still be written. Try again in a minute to fetch it. The free routes below still work.</string>
     <string name="recipe_elsewhere_title">A purchase belongs to another account</string>
@@ -1078,8 +1079,8 @@
         <item quantity="one">This device owed %1$d spark after a store refund. It was taken from your account.</item>
         <item quantity="other">This device owed %1$d sparks after a store refund. They were taken from your account.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">A recipe you asked for earlier is ready. It\'s in Saved recipes.</string>
-    <string name="recipe_earlier_menu_saved">A menu you asked for earlier is ready. It\'s in Saved recipes.</string>
+    <string name="recipe_earlier_recipe_saved">A recipe you asked for earlier is ready. It\'s on the Recipes tab.</string>
+    <string name="recipe_earlier_menu_saved">A menu you asked for earlier is ready. It\'s on the Recipes tab.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">A recipe you asked for earlier couldn\'t be made. It used %1$d spark, because the attempt still cost us to run.</item>
         <item quantity="other">A recipe you asked for earlier couldn\'t be made. It used %1$d sparks, because the attempt still cost us to run.</item>
@@ -1322,8 +1323,8 @@
     <string name="recipe_image_short_steps">You have %1$s left: enough for a picture of the dish, not the steps.</string>
     <string name="recipe_image_with">With a picture of the dish</string>
     <string name="recipe_image_with_steps">With pictures of the dish and steps</string>
-    <string name="recipe_writing_server_image_body">Up to a minute with a picture. You can leave this screen; the recipe will be in Saved recipes.</string>
-    <string name="recipe_writing_server_images_body">Up to two minutes with pictures of the steps. You can leave this screen; the recipe will be in Saved recipes.</string>
+    <string name="recipe_writing_server_image_body">Up to a minute with a picture. You can leave this screen; the recipe will be on the Recipes tab.</string>
+    <string name="recipe_writing_server_images_body">Up to two minutes with pictures of the steps. You can leave this screen; the recipe will be on the Recipes tab.</string>
     <string name="recipe_image_caption">Picture made by AI. Your dish may look different.</string>
     <string name="recipe_image_steps_caption">Step pictures are made by AI. Yours may look different.</string>
     <!-- Screen readers: %1$s is the recipe title -->
@@ -1388,7 +1389,7 @@
     <string name="help_shopping_body">Add things by hand or from a recipe. An essential item adds itself when you use the last one.</string>
     <string name="help_staples_body">Basics you always have, like salt and oil, kept apart from your pantry and without dates. Recipes may use them. Tap Ran out to put one on your shopping list.</string>
     <string name="help_recipes_header">Recipes</string>
-    <string name="help_recipes_intro">On the Recipe tab, tick what you want to use up and get a recipe built around it.</string>
+    <string name="help_recipes_intro">On the Recipes tab, Create a new recipe: tick what you want to use up and get a recipe built around it.</string>
     <string name="help_recipe_prompt_body">Free. Sends a ready-made prompt to an AI app you already use.</string>
     <string name="help_recipe_device_title">On this device</string>
     <string name="help_recipe_device_body">Free, on devices with their own AI model. Nothing is sent anywhere.</string>
@@ -1397,4 +1398,69 @@
     <string name="help_recipes_more">Recipe settings › How recipes work explains each way.</string>
     <string name="help_data_header">Your data</string>
     <string name="help_data_sent">Scanning a barcode looks the product up on Open Food Facts. A recipe from a spark pack sends the items you tick, your recipe settings, staples and allergens to our server.</string>
+    <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
+    <string name="recipes_create">Create a new recipe</string>
+    <string name="recipes_suggest_title">Cook with what you have</string>
+    <string name="recipes_suggest_body">Your saved recipes that use food in your pantry</string>
+    <string name="recipes_all_title">All recipes</string>
+    <string name="recipes_search_hint">Search by name or ingredient</string>
+    <string name="recipes_search_clear">Clear search</string>
+    <string name="recipes_search_none">No recipes match</string>
+    <string name="recipes_item_status">%1$s: %2$s</string>
+    <string name="recipe_saved_tab_own">Your own</string>
+    <string name="recipe_own_fact">Your own</string>
+    <string name="recipe_new_title">New recipe</string>
+    <string name="recipe_new_pantry_title">Cook from my pantry</string>
+    <string name="recipe_new_pantry_body">Tick the food to use up and we write a recipe around it.</string>
+    <string name="recipe_new_wish_title">Describe what you want</string>
+    <string name="recipe_new_wish_body">Say it in your own words: “something warm, no oven”.</string>
+    <string name="recipe_new_own_title">Write down my own</string>
+    <string name="recipe_new_own_body">Type or paste a recipe you already know.</string>
+    <string name="recipe_wish_label">What you\'d like</string>
+    <string name="recipe_wish_placeholder">Something warm, no oven, a bit spicy</string>
+    <string name="recipe_wish_cooking_with">Cooking with: %1$s</string>
+    <string name="recipe_wish_change">Change</string>
+    <string name="recipe_wish_needed">Say what you\'d like first.</string>
+    <string name="recipe_wish_server_note">Your description is sent to our server with this request.</string>
+    <string name="recipe_wish_refused">We can\'t use that description. Try saying it another way.</string>
+    <string name="recipe_prompt_wish">What I\'d like: %1$s</string>
+    <string name="own_recipe_title">Your own recipe</string>
+    <string name="own_recipe_save">Save</string>
+    <string name="own_recipe_name">Name</string>
+    <string name="own_recipe_meal">Meal (optional)</string>
+    <string name="own_recipe_text">The recipe, in your own words</string>
+    <string name="own_recipe_text_hint">Ingredients, then the steps. Paste it from anywhere.</string>
+    <string name="own_recipe_found_title">Ingredients found</string>
+    <string name="own_recipe_found_body">This recipe is suggested when you have these at home. Tap one to remove it.</string>
+    <string name="own_recipe_found_none">None found yet. Add the main ones so this recipe can be suggested.</string>
+    <string name="own_recipe_add">Add</string>
+    <string name="own_recipe_add_hint">An ingredient</string>
+    <string name="own_recipe_remove">Remove %1$s</string>
+    <string name="own_recipe_free">Your own recipes stay on this device and take no sparks.</string>
+    <string name="own_recipe_tidy_title">Tidy into ingredients and steps</string>
+    <string name="own_recipe_tidy_body">Nothing leaves this device.</string>
+    <string name="own_recipe_tidy_writing">Tidying on this device…</string>
+    <string name="own_recipe_tidy_failed">Couldn\'t tidy this one. Your text is kept as written.</string>
+    <string name="own_recipe_review_title">Check the result</string>
+    <string name="own_recipe_review_note">Tidied on this device from your text. Check the amounts and steps before you save.</string>
+    <string name="own_recipe_edit">Edit</string>
+    <string name="own_recipe_save_recipe">Save recipe</string>
+    <string name="own_recipe_keep_text">Keep my text as written</string>
+    <string name="own_recipe_see_text">See my text as written</string>
+    <string name="own_recipe_hide_text">Hide my text</string>
+    <string name="own_recipe_text_header">Your text</string>
+    <string name="own_recipe_ingredients_header">Ingredients</string>
+    <string name="own_recipe_at_home">At home</string>
+    <plurals name="recipes_saved_count">
+        <item quantity="one">%1$d saved</item>
+        <item quantity="other">%1$d saved</item>
+    </plurals>
+    <plurals name="recipes_at_home">
+        <item quantity="one">%1$d of %2$d ingredient at home</item>
+        <item quantity="other">%1$d of %2$d ingredients at home</item>
+    </plurals>
+    <plurals name="own_recipe_at_home_count">
+        <item quantity="one">%1$d of %2$d at home</item>
+        <item quantity="other">%1$d of %2$d at home</item>
+    </plurals>
 </resources>

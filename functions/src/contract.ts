@@ -23,7 +23,7 @@ import {
   type MenuCourses,
   type MenuDays,
 } from "./constants";
-import { SUSPICIOUS_INPUT_RULES, normalizeName, type InputRule } from "./core/inputSafety";
+import { SUSPICIOUS_INPUT_RULES, SUSPICIOUS_WISH_RULES, normalizeName, normalizeWish, type InputRule, type WishRule } from "./core/inputSafety";
 import { cleanTaste, tasteQuizVersion } from "./taste/quiz";
 
 export const DIFFICULTIES = ["easy", "medium", "ambitious"] as const;
@@ -175,6 +175,15 @@ export interface GenerateRequest {
   image?: ImageLevel;
   /** Level "steps": the step pictures asked at most (config/runtime `image.maxStepImages`). */
   stepImagesMax?: number;
+  /**
+   * The person's own words about the dish they would like (CONTRACT.md "Wish"), normalised and
+   * checked (core/inputSafety.ts normalizeWish): 1 to MAX_WISH_CHARS code points, a single recipe
+   * only. Untrusted free text: it reaches the model only inside the user turn's fenced wish block,
+   * as a soft preference (adapters/prompt.ts wishLines); never logged, never stored (only bound
+   * into inputHashOf), never in the picture prompt. Absent when not sent, so a request without it
+   * is exactly what it was before the field existed.
+   */
+  wish?: string;
 }
 
 /** A step's picture in a response: `step` is the 0-based index into `recipe.steps`. */
@@ -334,6 +343,13 @@ export interface BlockFlag {
    * "Report this recipe" only after a response said so.
    */
   acceptsReports?: true;
+  /**
+   * Present and true on every response that carries `balance` from a server that reads `wish` on
+   * a recipe request and while `config/runtime.wish.enabled` is not false (CONTRACT.md "Capability
+   * `acceptsWish`"). A client sends a wish only after a response said so; a server from before it
+   * ignores the field and would write the recipe without it, and one with the switch off refuses it.
+   */
+  acceptsWish?: true;
 }
 
 /** Spread into every response that carries `balance` (see BlockFlag). */
@@ -347,14 +363,20 @@ export const CAPABILITIES = {
   acceptsStaples: true,
   acceptsRecipeImage: true,
   acceptsReports: true,
+  acceptsWish: true,
 } as const;
 
 /**
  * What to spread into every response that carries `balance`: the constant capabilities plus the
  * taste quiz's current version, which depends on the runtime config's hidden list.
  */
-export function capabilitiesOf(config: { tasteQuiz: { hidden: readonly string[] } }): typeof CAPABILITIES & { tasteQuizVersion: string } {
-  return { ...CAPABILITIES, tasteQuizVersion: tasteQuizVersion(config.tasteQuiz.hidden) };
+export function capabilitiesOf(
+  config: { tasteQuiz: { hidden: readonly string[] }; wish: { enabled: boolean } },
+): Omit<typeof CAPABILITIES, "acceptsWish"> & { acceptsWish?: true; tasteQuizVersion: string } {
+  const { acceptsWish, ...rest } = CAPABILITIES;
+  // The wish's kill switch (config/runtime `wish.enabled`): off withdraws the flag, so the apps
+  // stop offering the server route on the wish screen.
+  return { ...rest, ...(config.wish.enabled ? { acceptsWish } : {}), tasteQuizVersion: tasteQuizVersion(config.tasteQuiz.hidden) };
 }
 
 /** generateRecipe and getGeneration. */
@@ -448,7 +470,8 @@ export type ErrorReason =
   | "NOT_ENOUGH_ITEMS"
   | "SIGN_IN_REQUIRED"
   | "IMAGE_UNAVAILABLE"
-  | "REPORT_LIMIT";
+  | "REPORT_LIMIT"
+  | "WISH_REFUSED";
 
 export function fail(
   code: ConstructorParameters<typeof HttpsError>[0],
@@ -496,12 +519,51 @@ export interface NameRejection {
 }
 
 export function isNameRejection(details: unknown): details is NameRejection {
-  return typeof details === "object" && details !== null && typeof (details as NameRejection).rule === "string"
-    && typeof (details as NameRejection).field === "string";
+  return typeof details === "object" && details !== null && (details as NameRejection).reason === "INVALID_REQUEST"
+    && typeof (details as NameRejection).rule === "string" && typeof (details as NameRejection).field === "string";
 }
 
 export function isSuspiciousRejection(details: unknown): boolean {
   return isNameRejection(details) && SUSPICIOUS_INPUT_RULES.has(details.rule);
+}
+
+/**
+ * HttpsError.details of a refused wish (CONTRACT.md "Wish"): reason WISH_REFUSED, `field` "wish"
+ * and `rule` (a WishRule, safe to log). Refused while validating, before anything is reserved.
+ */
+export interface WishRejection {
+  reason: "WISH_REFUSED";
+  field: "wish";
+  rule: WishRule;
+}
+
+export function isWishRejection(details: unknown): details is WishRejection {
+  return typeof details === "object" && details !== null && (details as WishRejection).reason === "WISH_REFUSED"
+    && typeof (details as WishRejection).rule === "string";
+}
+
+/** Whether a refused wish counts against the daily rejection limit (SUSPICIOUS_WISH_RULES). */
+export function isSuspiciousWish(details: WishRejection): boolean {
+  return SUSPICIOUS_WISH_RULES.has(details.rule);
+}
+
+/**
+ * `wish` (CONTRACT.md "Wish"): absent or null is none. Not a string, or present while
+ * `config/runtime.wish.enabled` is false, or on a menu, is INVALID_REQUEST without `field` (a client
+ * that sends it there is not following the capability). A string empty after trimming is
+ * INVALID_REQUEST with `field: "wish"` (the apps never send one). Anything normalizeWish refuses is
+ * WISH_REFUSED (`invalid-argument`) with `field` and `rule`.
+ */
+export function validateWish(v: unknown, kind: GenerationKind, enabled: boolean): string | undefined {
+  if (!present(v)) return undefined;
+  if (!enabled) invalid("wish is not accepted now");
+  if (kind !== "recipe") invalid("wish is only allowed for a recipe");
+  if (typeof v !== "string") invalid("wish must be a string");
+  const r = normalizeWish(v);
+  if (r.ok) return r.wish;
+  if (r.rule === "EMPTY") throw new HttpsError("invalid-argument", "wish must not be empty", { reason: "INVALID_REQUEST", field: "wish" });
+  const details: WishRejection = { reason: "WISH_REFUSED", field: "wish", rule: r.rule };
+  throw new HttpsError("invalid-argument", `wish is not accepted (${r.rule})`, details);
 }
 
 /** A name normalised and checked by core/inputSafety.ts (CONTRACT.md "Ingredient (request)"). */
@@ -602,13 +664,14 @@ export function validateRequestId(v: unknown): string {
 /**
  * `nowMs` is the server clock; `today` must be within a day of the server's UTC date either way.
  * `tasteHidden` is `config/runtime.tasteQuiz.hidden`: those steps and options are dropped from
- * `taste`.
+ * `taste`. `wishEnabled` is `config/runtime.wish.enabled` (validateWish).
  */
 export function validateGenerateRequest(
   v: unknown,
   nowMs: number,
   tasteHidden: readonly string[] = [],
   stepImagesMax: number = DEFAULT_MAX_STEP_IMAGES,
+  wishEnabled = true,
 ): GenerateRequest {
   if (!isObject(v)) invalid("request must be an object");
   const requestId = validateRequestId(v.requestId);
@@ -657,6 +720,8 @@ export function validateGenerateRequest(
   const tasteSent = parseTaste(v.taste);
   const taste = tasteSent ? cleanTaste(tasteSent, tasteHidden) : undefined;
   const tasteHash = tasteSent ? canonicalTaste(tasteSent) : undefined;
+  // Last, so a request refused for a name is refused as before; never before anything is reserved.
+  const wish = validateWish(v.wish, kind, wishEnabled);
 
   return {
     requestId,
@@ -673,6 +738,7 @@ export function validateGenerateRequest(
     ...(tasteHash ? { tasteSent: tasteHash } : {}),
     ...(image ? { image } : {}),
     ...(image === "steps" ? { stepImagesMax } : {}),
+    ...(wish !== undefined ? { wish } : {}),
   };
 }
 
@@ -823,6 +889,9 @@ export function inputHashOf(req: GenerateRequest): string {
     // Only when asked, so a request without a picture hashes exactly as before pictures existed,
     // and the same requestId with and without a picture is two different requests.
     ...(inputs.image ? { image: inputs.image } : {}),
+    // The wish as normalised (what the model gets), only when sent: a request without one hashes
+    // exactly as before the field existed, and a retry with other words is REQUEST_ID_REUSED.
+    ...(inputs.wish !== undefined ? { wish: inputs.wish } : {}),
   });
   return createHash("sha256").update(canonical).digest("hex");
 }

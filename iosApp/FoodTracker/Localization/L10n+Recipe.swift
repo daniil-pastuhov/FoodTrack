@@ -42,6 +42,7 @@ extension L10n {
         switch tab {
         case .all: return recipeSavedTabAll
         case .meal(let meal): return recipeMealName(meal)
+        case .own: return recipeSavedTabOwn
         case .menus: return recipeSavedTabMenus
         }
     }
@@ -825,4 +826,81 @@ extension L10n {
     static var recipeReportUnknown: String { picture("recipe_report_unknown") }
     static var recipeReportTryAgain: String { picture("recipe_report_try_again") }
     static var recipeReportDone: String { picture("recipe_report_done") }
+}
+
+
+/// The Recipes screen, own recipes and "Describe what you want" (owner's request 2026-12-05). Key
+/// names and wording as Android's (`values/strings.xml`), except where iOS names the device.
+extension L10n {
+    private static func library(_ key: String) -> String { withDevice(NSLocalizedString(key, comment: "")) }
+
+    static var recipesTitle: String { library("recipes_title") }
+    static var recipesCreate: String { library("recipes_create") }
+    static var recipesSuggestTitle: String { library("recipes_suggest_title") }
+    static var recipesSuggestLine: String { library("recipes_suggest_body") }
+    /// "Leeks: 1 day left": a suggestion's soonest item and its status.
+    static func recipesSoonest(_ name: String, _ status: String) -> String {
+        String(format: library("recipes_item_status"), isolated(name), status)
+    }
+    /// "2 of 5 ingredients at home".
+    static func recipesAtHome(_ atHome: Int, of total: Int) -> String {
+        String.localizedStringWithFormat(NSLocalizedString("recipes_at_home", comment: ""), total)
+            .replacingOccurrences(of: "{at_home}", with: "\(atHome)")
+    }
+    static var recipesAllTitle: String { library("recipes_all_title") }
+    /// "12 saved".
+    static func recipesSavedCount(_ count: Int) -> String {
+        String.localizedStringWithFormat(NSLocalizedString("recipes_saved_count", comment: ""), count)
+    }
+    static var recipesSearch: String { library("recipes_search_hint") }
+    static var recipesSearchClear: String { library("recipes_search_clear") }
+    static var recipesNoMatch: String { library("recipes_search_none") }
+    static var recipesSelect: String { library("recipes_select") }
+    static var recipeSavedTabOwn: String { library("recipe_saved_tab_own") }
+    /// "Your own" among a recipe's facts and in a row's details.
+    static var ownRecipeLabel: String { library("recipe_own_fact") }
+    static var recipeNewTitle: String { library("recipe_new_title") }
+    static var recipeNewPantry: String { library("recipe_new_pantry_title") }
+    static var recipeNewPantryDescription: String { library("recipe_new_pantry_body") }
+    static var recipeNewWish: String { library("recipe_new_wish_title") }
+    static var recipeNewWishDescription: String { library("recipe_new_wish_body") }
+    static var recipeNewOwn: String { library("recipe_new_own_title") }
+    static var recipeNewOwnDescription: String { library("recipe_new_own_body") }
+    static var ownRecipeTitle: String { library("own_recipe_title") }
+    static var ownRecipeSave: String { library("own_recipe_save") }
+    static var ownRecipeName: String { library("own_recipe_name") }
+    static var ownRecipeMeal: String { library("own_recipe_meal") }
+    static var ownRecipeText: String { library("own_recipe_text") }
+    static var ownRecipeTextPlaceholder: String { library("own_recipe_text_hint") }
+    static var ownRecipeTidy: String { library("own_recipe_tidy_title") }
+    static var ownRecipeTidyDescription: String { library("own_recipe_tidy_body") }
+    static var ownRecipeTidying: String { library("own_recipe_tidy_writing") }
+    static var ownRecipeTidyFailed: String { library("own_recipe_tidy_failed") }
+    static var ownRecipeFoundTitle: String { library("own_recipe_found_title") }
+    static var ownRecipeFoundLine: String { library("own_recipe_found_body") }
+    static var ownRecipeFoundNone: String { library("own_recipe_found_none") }
+    static var ownRecipeAdd: String { library("own_recipe_add") }
+    static var ownRecipeAddPlaceholder: String { library("own_recipe_add_hint") }
+    static func ownRecipeRemove(_ name: String) -> String { String(format: library("own_recipe_remove"), name) }
+    /// "Leeks, At home": a found or listed name the pantry has, as VoiceOver reads it.
+    static func ownRecipeAtHome(_ name: String) -> String { "\(name), \(library("own_recipe_at_home"))" }
+    static var ownRecipeFoot: String { library("own_recipe_free") }
+    static var ownRecipeSeeText: String { library("own_recipe_see_text") }
+    static var ownRecipeTextSheet: String { library("own_recipe_text_header") }
+    static var ownRecipeIngredientsHeader: String { library("own_recipe_ingredients_header") }
+    static var ownRecipeEdit: String { library("own_recipe_edit") }
+    static var ownReviewTitle: String { library("own_recipe_review_title") }
+    static var ownReviewCallout: String { library("own_recipe_review_note") }
+    static var ownReviewSave: String { library("own_recipe_save_recipe") }
+    static var ownReviewKeep: String { library("own_recipe_keep_text") }
+    static var wishTitle: String { library("recipe_new_wish_title") }
+    static var wishField: String { library("recipe_wish_label") }
+    static var wishPlaceholder: String { library("recipe_wish_placeholder") }
+    static func wishCookingWith(_ names: [String]) -> String { String(format: library("recipe_wish_cooking_with"), isolatedList(names)) }
+    static var wishChange: String { library("recipe_wish_change") }
+    static var wishEmptyHint: String { library("recipe_wish_needed") }
+    static var wishServerNote: String { library("recipe_wish_server_note") }
+    static var wishRefused: String { library("recipe_wish_refused") }
+    /// The shared prompt's line after the items.
+    static func recipePromptWish(_ wish: String) -> String { String(format: NSLocalizedString("recipe_prompt_wish", comment: ""), wish) }
 }

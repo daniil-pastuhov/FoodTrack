@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Срокоед</string>
     <string name="nav_label_home">Главная</string>
-    <string name="nav_label_recipe">Рецепт</string>
+    <string name="nav_label_recipe">Рецепты</string>
     <string name="nav_label_shopping_list">Покупки</string>
     <string name="nav_label_settings">Настройки</string>
     <string name="app_subtitle">Учёт продуктов и сроков годности</string>
@@ -771,7 +771,8 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Что приготовить</string>
-    <string name="recipe_saved_action">Сохранённые рецепты</string>
+    <string name="recipes_title">Рецепты</string>
+    <string name="recipe_saved_action">Рецепты</string>
     <string name="recipe_settings_action">Настройки рецептов</string>
     <string name="recipe_cook_with">Готовим из</string>
     <string name="recipe_add_other">Добавить другие продукты</string>
@@ -1019,14 +1020,14 @@
     </plurals>
     <string name="recipe_menu_short_none">Искр не осталось.</string>
     <string name="recipe_writing_server_title">Составляем рецепт</string>
-    <string name="recipe_writing_server_body">Несколько секунд. С экрана можно уйти: рецепт появится в сохранённых рецептах.</string>
+    <string name="recipe_writing_server_body">Несколько секунд. С экрана можно уйти: рецепт появится на вкладке «Рецепты».</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Планируем один день</item>
         <item quantity="few">Планируем %1$d дня</item>
         <item quantity="many">Планируем %1$d дней</item>
         <item quantity="other">Планируем %1$d дня</item>
     </plurals>
-    <string name="recipe_writing_menu_body">Это может занять до двух минут. С экрана можно уйти: меню появится в сохранённых рецептах.</string>
+    <string name="recipe_writing_menu_body">Это может занять до двух минут. С экрана можно уйти: меню появится на вкладке «Рецепты».</string>
     <string name="recipe_offline_title">Нет соединения</string>
     <string name="recipe_offline_body">Рецептам из пакета нужен интернет. Бесплатные способы ниже работают.</string>
     <string name="recipe_failed_server">Не удалось составить рецепт. Искры не списаны.</string>
@@ -1181,7 +1182,7 @@
     <string name="recipe_account_busy">Рецепт ещё составляется. Попробуйте чуть позже.</string>
     <string name="recipe_account_action_failed">Нет связи с нашим сервером. Ничего не изменилось.</string>
     <string name="recipe_writing_busy_title">Сервер сейчас занят</string>
-    <string name="recipe_writing_busy_body">Пробуем ещё раз через несколько секунд. С экрана можно уйти: готовое появится в сохранённых рецептах.</string>
+    <string name="recipe_writing_busy_body">Пробуем ещё раз через несколько секунд. С экрана можно уйти: готовое появится на вкладке «Рецепты».</string>
     <string name="recipe_busy_title">Сервер сейчас занят</string>
     <string name="recipe_busy_body">Запрос сохранён, и его ещё могут составить. Попробуйте через минуту, чтобы его получить. Бесплатные способы ниже работают.</string>
     <string name="recipe_elsewhere_title">Покупка принадлежит другому аккаунту</string>
@@ -1204,8 +1205,8 @@
         <item quantity="many">После возврата денег в магазине это устройство было должно %1$d искр. Они списаны с вашего аккаунта.</item>
         <item quantity="other">После возврата денег в магазине это устройство было должно %1$d искры. Они списаны с вашего аккаунта.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">Рецепт, который вы запросили раньше, готов. Он в сохранённых рецептах.</string>
-    <string name="recipe_earlier_menu_saved">Меню, которое вы запросили раньше, готово. Оно в сохранённых рецептах.</string>
+    <string name="recipe_earlier_recipe_saved">Рецепт, который вы запросили раньше, готов. Он на вкладке «Рецепты».</string>
+    <string name="recipe_earlier_menu_saved">Меню, которое вы запросили раньше, готово. Оно на вкладке «Рецепты».</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">Рецепт, запрошенный раньше, составить не удалось. Списана %1$d искра: попытка всё равно потребовала работы сервера.</item>
         <item quantity="few">Рецепт, запрошенный раньше, составить не удалось. Списано %1$d искры: попытка всё равно потребовала работы сервера.</item>
@@ -1492,8 +1493,8 @@
     <string name="recipe_image_short_steps">У вас %1$s: хватит на изображение блюда, но не шагов.</string>
     <string name="recipe_image_with">С изображением блюда</string>
     <string name="recipe_image_with_steps">С изображениями блюда и шагов</string>
-    <string name="recipe_writing_server_image_body">С изображением — до минуты. С экрана можно уйти: рецепт появится в сохранённых рецептах.</string>
-    <string name="recipe_writing_server_images_body">С изображениями шагов — до двух минут. С экрана можно уйти: рецепт появится в сохранённых рецептах.</string>
+    <string name="recipe_writing_server_image_body">С изображением — до минуты. С экрана можно уйти: рецепт появится на вкладке «Рецепты».</string>
+    <string name="recipe_writing_server_images_body">С изображениями шагов — до двух минут. С экрана можно уйти: рецепт появится на вкладке «Рецепты».</string>
     <string name="recipe_image_caption">Изображение создано ИИ. Ваше блюдо может выглядеть иначе.</string>
     <string name="recipe_image_steps_caption">Изображения шагов созданы ИИ. У вас может выглядеть иначе.</string>
     <string name="recipe_image_desc">Изображение блюда «%1$s», созданное ИИ</string>
@@ -1553,7 +1554,7 @@
     <string name="help_shopping_body">Добавляйте позиции вручную или из рецепта. Обязательный продукт добавится сам, когда вы используете последнюю штуку.</string>
     <string name="help_staples_body">То, что всегда есть дома, например соль и масло. Они хранятся отдельно от запасов и без дат. Рецепты могут их использовать. Нажмите «Закончилось», чтобы добавить продукт в список покупок.</string>
     <string name="help_recipes_header">Рецепты</string>
-    <string name="help_recipes_intro">На вкладке «Рецепт» отметьте то, что хотите израсходовать, и получите рецепт на основе этого.</string>
+    <string name="help_recipes_intro">На вкладке «Рецепты» нажмите «Создать новый рецепт», отметьте то, что хотите израсходовать, и получите рецепт на основе этого.</string>
     <string name="help_recipe_prompt_body">Бесплатно. Отправляет готовый запрос в ИИ-приложение, которым вы уже пользуетесь.</string>
     <string name="help_recipe_device_title">На этом устройстве</string>
     <string name="help_recipe_device_body">Бесплатно, на устройствах со своей моделью ИИ. Ничего никуда не отправляется.</string>
@@ -1562,4 +1563,75 @@
     <string name="help_recipes_more">Подробнее о каждом способе: «Настройки рецептов › Как работают рецепты».</string>
     <string name="help_data_header">Ваши данные</string>
     <string name="help_data_sent">При сканировании штрихкода продукт ищется в Open Food Facts. Рецепт из пакета искр отправляет на наш сервер отмеченные продукты, настройки рецептов, базовые продукты и аллергены.</string>
+    <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
+    <string name="recipes_create">Создать новый рецепт</string>
+    <string name="recipes_suggest_title">Из того, что есть</string>
+    <string name="recipes_suggest_body">Ваши сохранённые рецепты из продуктов, которые есть дома</string>
+    <string name="recipes_all_title">Все рецепты</string>
+    <string name="recipes_search_hint">Поиск по названию или продукту</string>
+    <string name="recipes_search_clear">Очистить поиск</string>
+    <string name="recipes_search_none">Таких рецептов нет</string>
+    <string name="recipes_item_status">%1$s: %2$s</string>
+    <string name="recipe_saved_tab_own">Свои</string>
+    <string name="recipe_own_fact">Ваш рецепт</string>
+    <string name="recipe_new_title">Новый рецепт</string>
+    <string name="recipe_new_pantry_title">Из моих продуктов</string>
+    <string name="recipe_new_pantry_body">Отметьте, что нужно израсходовать, и мы напишем рецепт на основе этого.</string>
+    <string name="recipe_new_wish_title">Опишите, что хочется</string>
+    <string name="recipe_new_wish_body">Своими словами: «что-нибудь тёплое, без духовки».</string>
+    <string name="recipe_new_own_title">Записать свой</string>
+    <string name="recipe_new_own_body">Напечатайте или вставьте рецепт, который вы уже знаете.</string>
+    <string name="recipe_wish_label">Чего хочется</string>
+    <string name="recipe_wish_placeholder">Что-нибудь тёплое, без духовки, немного острое</string>
+    <string name="recipe_wish_cooking_with">Готовим из: %1$s</string>
+    <string name="recipe_wish_change">Изменить</string>
+    <string name="recipe_wish_needed">Сначала опишите, чего хочется.</string>
+    <string name="recipe_wish_server_note">Ваше описание отправится на наш сервер вместе с этим запросом.</string>
+    <string name="recipe_wish_refused">Это описание не подходит. Попробуйте сказать иначе.</string>
+    <string name="recipe_prompt_wish">Чего мне хочется: %1$s</string>
+    <string name="own_recipe_title">Свой рецепт</string>
+    <string name="own_recipe_save">Сохранить</string>
+    <string name="own_recipe_name">Название</string>
+    <string name="own_recipe_meal">Приём пищи (необязательно)</string>
+    <string name="own_recipe_text">Рецепт своими словами</string>
+    <string name="own_recipe_text_hint">Сначала продукты, потом шаги. Можно вставить откуда угодно.</string>
+    <string name="own_recipe_found_title">Найденные продукты</string>
+    <string name="own_recipe_found_body">Рецепт будет предложен, когда это есть дома. Нажмите, чтобы убрать.</string>
+    <string name="own_recipe_found_none">Пока ничего не найдено. Добавьте основные продукты, чтобы рецепт предлагался.</string>
+    <string name="own_recipe_add">Добавить</string>
+    <string name="own_recipe_add_hint">Продукт</string>
+    <string name="own_recipe_remove">Убрать: %1$s</string>
+    <string name="own_recipe_free">Ваши рецепты остаются на этом устройстве и не тратят искры.</string>
+    <string name="own_recipe_tidy_title">Разложить на продукты и шаги</string>
+    <string name="own_recipe_tidy_body">Ничего не покидает это устройство.</string>
+    <string name="own_recipe_tidy_writing">Раскладываем на этом устройстве…</string>
+    <string name="own_recipe_tidy_failed">Не получилось разложить. Ваш текст остаётся как есть.</string>
+    <string name="own_recipe_review_title">Проверьте результат</string>
+    <string name="own_recipe_review_note">Разложено на этом устройстве из вашего текста. Проверьте количества и шаги перед сохранением.</string>
+    <string name="own_recipe_edit">Изменить</string>
+    <string name="own_recipe_save_recipe">Сохранить рецепт</string>
+    <string name="own_recipe_keep_text">Оставить мой текст как есть</string>
+    <string name="own_recipe_see_text">Показать мой текст как есть</string>
+    <string name="own_recipe_hide_text">Скрыть мой текст</string>
+    <string name="own_recipe_text_header">Ваш текст</string>
+    <string name="own_recipe_ingredients_header">Продукты</string>
+    <string name="own_recipe_at_home">Есть дома</string>
+    <plurals name="recipes_saved_count">
+        <item quantity="one">%1$d сохранён</item>
+        <item quantity="few">%1$d сохранено</item>
+        <item quantity="many">%1$d сохранено</item>
+        <item quantity="other">%1$d сохранено</item>
+    </plurals>
+    <plurals name="recipes_at_home">
+        <item quantity="one">Дома есть %1$d из %2$d продукта</item>
+        <item quantity="few">Дома есть %1$d из %2$d продуктов</item>
+        <item quantity="many">Дома есть %1$d из %2$d продуктов</item>
+        <item quantity="other">Дома есть %1$d из %2$d продукта</item>
+    </plurals>
+    <plurals name="own_recipe_at_home_count">
+        <item quantity="one">Дома %1$d из %2$d</item>
+        <item quantity="few">Дома %1$d из %2$d</item>
+        <item quantity="many">Дома %1$d из %2$d</item>
+        <item quantity="other">Дома %1$d из %2$d</item>
+    </plurals>
 </resources>

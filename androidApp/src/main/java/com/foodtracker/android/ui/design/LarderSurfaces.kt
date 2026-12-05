@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -243,7 +244,10 @@ fun LedeHeader(
     modifier: Modifier = Modifier,
     brand: String = stringResource(R.string.app_name),
     actions: @Composable RowScope.() -> Unit = {},
-    below: (@Composable ColumnScope.() -> Unit)? = null
+    below: (@Composable ColumnScope.() -> Unit)? = null,
+    /** A back arrow before the brand, for a screen pushed over its tab that keeps the tab's
+     *  header (the Recipe form, pushed from the Recipes screen). */
+    onBack: (() -> Unit)? = null
 ) {
     Column(
         modifier = modifier
@@ -257,6 +261,12 @@ fun LedeHeader(
                 .bleedEnd(LarderSpace.s2),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (onBack != null) {
+                // Its 48dp target overhangs the start padding, as the actions do at the end.
+                Box(Modifier.offset(x = -LarderSpace.s3)) {
+                    LarderIconButton(LarderIcons.ArrowLeft, stringResource(R.string.back_content_description), onBack)
+                }
+            }
             Text(
                 text = brand,
                 modifier = Modifier.weight(1f),

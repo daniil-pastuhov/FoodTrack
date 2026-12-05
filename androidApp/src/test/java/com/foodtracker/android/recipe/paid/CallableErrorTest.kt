@@ -38,6 +38,8 @@ class CallableErrorTest {
         assertEquals(ServerError.RATE_LIMITED, error(Code.RESOURCE_EXHAUSTED, "RATE_LIMITED"))
         assertEquals(ServerError.DAILY_CAP, error(Code.RESOURCE_EXHAUSTED, "DAILY_CAP"))
         assertEquals(ServerError.INVALID_REQUEST, error(Code.INVALID_ARGUMENT, "INVALID_REQUEST"))
+        // "Describe what you want": the words refused, not the request (functions/CONTRACT.md "Wish").
+        assertEquals(ServerError.WISH_REFUSED, error(Code.INVALID_ARGUMENT, "WISH_REFUSED"))
     }
 
     @Test

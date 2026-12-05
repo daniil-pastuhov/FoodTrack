@@ -27,11 +27,20 @@ sealed interface LarderRoute {
     data object Help : LarderRoute
 
     /** A saved recipe or menu, by its saved row's id. */
-    data class RecipeResult(val savedId: String) : LarderRoute
+    data class RecipeResult(val savedId: String, val justWritten: Boolean = false) : LarderRoute
 
     /** One dish of a saved menu: its day and course by position. */
-    data class MenuDish(val savedId: String, val day: Int, val course: Int) : LarderRoute
-    data object SavedRecipes : LarderRoute
+    data class MenuDish(val savedId: String, val day: Int, val course: Int, val justWritten: Boolean = false) : LarderRoute
+
+    /** The Recipe form ("Cook from my pantry"), pushed from the Recipes tab, or from "Describe
+     *  what you want"'s Change. */
+    data object RecipeForm : LarderRoute
+
+    /** "Describe what you want": a wish and the form's actions. */
+    data object RecipeWish : LarderRoute
+
+    /** "Your own recipe": a new one, or [savedId]'s, opened with Edit. */
+    data class OwnRecipe(val savedId: String? = null) : LarderRoute
     data object RecipeSettings : LarderRoute
 
     /** The taste profile quiz, over Recipe settings. */

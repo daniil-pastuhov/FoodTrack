@@ -202,7 +202,7 @@ const NON_FOOD_TERMS = compileTerms(NON_FOOD);
 const SOLICITATION_TERMS = compileTerms(SOLICITATION);
 const SOLICITATION_READS = compileReadings(SOLICITATION_READINGS);
 /** Names of the prompt's own parts; they never belong in a recipe. */
-const PROMPT_WORDS = compileTerms(["pantry_data", "begin_pantry_data", "end_pantry_data", "begin_staples_data", "end_staples_data", "system instruction", "systeminstruks", "response schema", "pantryid"]);
+const PROMPT_WORDS = compileTerms(["pantry_data", "begin_pantry_data", "end_pantry_data", "begin_staples_data", "end_staples_data", "begin_wish_data", "end_wish_data", "system instruction", "systeminstruks", "response schema", "pantryid"]);
 
 const LEAK_NGRAM = 8;
 
@@ -247,7 +247,7 @@ function withoutTasteLists(systemInstruction: string): string {
 export function promptLeak(s: string, src: LeakSource): string | null {
   if (src.canary && s.toUpperCase().includes(src.canary)) return "the canary";
   const folded = foldText(s);
-  if (matchesAny(folded, PROMPT_WORDS) || /pantry_data|staples_data/.test(s.toLowerCase())) return "a name of the prompt's parts";
+  if (matchesAny(folded, PROMPT_WORDS) || /pantry_data|staples_data|wish_data/.test(s.toLowerCase())) return "a name of the prompt's parts";
   for (const g of ngrams(folded.words, LEAK_NGRAM)) if (src.leakNgrams.has(g)) return `"${g}" from the system instruction`;
   return null;
 }

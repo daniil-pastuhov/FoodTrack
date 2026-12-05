@@ -346,7 +346,8 @@ struct RootTabView: View {
             showOnboarding = true
         case .recipeIdeas(let itemIds):
             recipeViewModel.select(itemIds, from: viewModel.items)
-            recipeViewModel.path = []
+            // Straight to the form ("Cook from my pantry") with them ticked.
+            recipeViewModel.path = [.create]
             selectedTab = .recipe
         }
     }
@@ -619,9 +620,36 @@ extension RootTabView {
         case "recipeSettings":
             selectedTab = .recipe
             recipeViewModel.path = [.settings]
-        case "savedRecipes":
+        // Saved recipes are the Recipes screen, the tab's root, now.
+        case "savedRecipes", "recipesEmpty":
             selectedTab = .recipe
-            recipeViewModel.path = [.saved]
+            recipeViewModel.path = []
+        // The Recipes screen with saved recipes to look at: two meals, a menu, a favourite, an
+        // unread one and an own recipe (suggestions from the demo pantry).
+        case "recipes":
+            selectedTab = .recipe
+            recipeViewModel.showDemoSavedTabs()
+            recipeViewModel.saveDemoOwnRecipe(tidied: false)
+            recipeViewModel.path = []
+        // Create a new recipe's sheet.
+        case "recipeNew":
+            selectedTab = .recipe
+            recipeViewModel.path = []
+            recipeViewModel.showsNewRecipe = true
+        // "Your own recipe" with the demo's text (`ownRecipeReview`: "Check the result" over it, as
+        // the phone's model would lay it out; nothing runs).
+        case "ownRecipe":
+            selectedTab = .recipe
+            recipeViewModel.demoOwnDraft = (RecipeViewModel.demoOwnName, RecipeViewModel.demoOwnText)
+            recipeViewModel.path = [.ownRecipe(id: nil)]
+        case "ownRecipeReview":
+            selectedTab = .recipe
+            recipeViewModel.showDemoOwnReview()
+        // "Describe what you want", with `-demoWish <text>` typed.
+        case "recipeWish":
+            selectedTab = .recipe
+            recipeViewModel.path = [.wish]
+            recipeViewModel.wishDraft = RecipeWish.cut(arguments.string(forKey: "demoWish") ?? "")
         // The Staples screen, over the Recipe tab (its line under Cook with opens it there too).
         case "staples":
             selectedTab = .recipe
@@ -635,16 +663,16 @@ extension RootTabView {
             selectedTab = .recipe
             if let kind = arguments.string(forKey: "demoRecipePictures") {
                 let id = recipeViewModel.saveDemoPictureRecipe(kind, given: demoFile(Recipe.self))
-                recipeViewModel.path = [.result(id: id)]
+                recipeViewModel.openAsJustWritten(id)
                 recipeViewModel.showDemoPictureNotice(kind, entryID: id)
                 if let report = arguments.string(forKey: "demoReport") { recipeViewModel.showReportDemo(report, entryID: id, isMenu: false) }
             } else {
-                recipeViewModel.path = [.result(id: recipeViewModel.saveDemoRecipe(demoFile(Recipe.self)))]
+                recipeViewModel.openAsJustWritten(recipeViewModel.saveDemoRecipe(demoFile(Recipe.self)))
             }
         case "recipeMenu":
             selectedTab = .recipe
             let id = recipeViewModel.saveDemoMenu(demoFile(RecipeMenu.self))
-            recipeViewModel.path = [.result(id: id)]
+            recipeViewModel.openAsJustWritten(id)
             if let report = arguments.string(forKey: "demoReport") { recipeViewModel.showReportDemo(report, entryID: id, isMenu: true) }
         case "scan":
             if let path = arguments.string(forKey: "demoScanImage"), let image = UIImage(contentsOfFile: path),
@@ -662,6 +690,7 @@ extension RootTabView {
         // The Pictures sheet over the form (with `-demoRecipeCredits` and `-demoPictureLevel`).
         case "picturesSheet":
             selectedTab = .recipe
+            recipeViewModel.path = [.create]
             recipeViewModel.showsPicturesSheet = true
         case "welcomeSignIn":
             selectedTab = .recipe
@@ -685,6 +714,15 @@ extension RootTabView {
             recipeViewModel.path = [.settings]
             recipeViewModel.showsTastePromo = true
         default: break
+        }
+        // The form is pushed from Recipes now: a launch that sets up the form (`-demoTab recipe` with
+        // its mode, menu set, writing state or scroll position, as the store screenshots' menu-set
+        // shot does) opens it, so those launches show what they always showed.
+        if arguments.string(forKey: "demoTab") == "recipe", arguments.string(forKey: "demoRoute") == nil,
+           ["demoRecipeMode", "demoRecipeCourses", "demoRecipeDays", "demoRecipeScrollEnd", "demoRecipeOnDevice", "demoPictureLevel"]
+               .contains(where: { arguments.object(forKey: $0) != nil })
+               || ["writingDish", "writingSteps", "busy", "offline", "paused"].contains(arguments.string(forKey: "demoRecipeState") ?? "") {
+            recipeViewModel.path = [.create]
         }
         // `-demoTasteQuiz YES`: the sample definition cached, nothing answered or seen (the dot).
         if arguments.bool(forKey: "demoTasteAnswers") || arguments.bool(forKey: "demoTasteQuiz"),

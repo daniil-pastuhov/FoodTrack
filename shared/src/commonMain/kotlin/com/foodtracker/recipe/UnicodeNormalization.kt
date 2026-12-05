@@ -8,6 +8,11 @@ package com.foodtracker.recipe
  */
 internal expect fun normalizeNfkc(text: String): String
 
+/** Unicode NFKD (compatibility decomposition): an accented letter becomes its base letter and a
+ *  combining mark, so the marks can be dropped for diacritics-insensitive comparison ([foldName]).
+ *  Android: java.text.Normalizer; iOS: decomposedStringWithCompatibilityMapping. */
+internal expect fun normalizeNfkd(text: String): String
+
 /** The general categories the name rule tells apart. */
 internal enum class WireCategory { LETTER, MARK, DIGIT, SPACE, FORMAT, OTHER }
 

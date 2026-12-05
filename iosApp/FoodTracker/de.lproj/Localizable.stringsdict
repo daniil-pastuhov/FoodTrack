@@ -1398,5 +1398,37 @@
             <string>Deine %d Grundzutaten dürfen auch verwendet werden</string>
         </dict>
     </dict>
+	<key>recipes_saved_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d gespeichert</string>
+			<key>other</key>
+			<string>%d gespeichert</string>
+		</dict>
+	</dict>
+	<key>recipes_at_home</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{at_home} von %d Zutat zu Hause</string>
+			<key>other</key>
+			<string>{at_home} von %d Zutaten zu Hause</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

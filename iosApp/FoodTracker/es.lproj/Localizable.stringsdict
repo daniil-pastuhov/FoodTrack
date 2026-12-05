@@ -1568,5 +1568,37 @@
 			<string>Tus %d básicos también se pueden usar</string>
 		</dict>
 	</dict>
+	<key>recipes_saved_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d guardada</string>
+			<key>other</key>
+			<string>%d guardadas</string>
+		</dict>
+	</dict>
+	<key>recipes_at_home</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{at_home} de %d ingrediente en casa</string>
+			<key>other</key>
+			<string>{at_home} de %d ingredientes en casa</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

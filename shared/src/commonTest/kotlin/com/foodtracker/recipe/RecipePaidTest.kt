@@ -103,6 +103,7 @@ private class FakeBackend(var available: Boolean = true) : RecipeBackend {
     var balanceStaples = false
     var balanceImage = false
     var balanceReports = false
+    var balanceWish = false
     val reports = mutableListOf<RecipeReport>()
     val reportReplies = ArrayDeque<ServerResult<Unit>>()
     val tasteQuizReplies = ArrayDeque<ServerResult<kotlinx.serialization.json.JsonElement>>()
@@ -140,7 +141,7 @@ private class FakeBackend(var available: Boolean = true) : RecipeBackend {
     override suspend fun getBalance(): ServerResult<BalanceReply> {
         balanceCalls++
         return when (val current = balance) {
-            is ServerResult.Ok -> ServerResult.Ok(BalanceReply(current.value, balanceCosts, balanceBlocked, balanceOptional, balanceMultiChoice, balanceDanish, balanceMenuDays, balanceTaste, balanceTasteVersion, acceptsStaples = balanceStaples, acceptsRecipeImage = balanceImage, acceptsReports = balanceReports))
+            is ServerResult.Ok -> ServerResult.Ok(BalanceReply(current.value, balanceCosts, balanceBlocked, balanceOptional, balanceMultiChoice, balanceDanish, balanceMenuDays, balanceTaste, balanceTasteVersion, acceptsStaples = balanceStaples, acceptsRecipeImage = balanceImage, acceptsReports = balanceReports, acceptsWish = balanceWish))
             is ServerResult.Err -> current
         }
     }
@@ -4052,5 +4053,179 @@ class RecipePaidTest {
         holder.openReport(row.id)
         holder.setReportNote("x".repeat(700))
         assertEquals(REPORT_NOTE_MAX, holder.uiState.value.report!!.note.length)
+    }
+    // --- Describe what you want: the wish, only to a server that says acceptsWish -------------
+
+    private fun withWishServer(balance: Int, takes: Boolean) {
+        withBalance(balance)
+        paidRepository = InMemoryRecipePaidRepository(RecipePaidSnapshot(allergenConsent = agreed, balance = balance, serverTakesWish = takes))
+        backend.balanceWish = takes
+    }
+
+    @Test
+    fun theWishGoesToAServerThatReadsIt() = runUnconfined {
+        withWishServer(5, takes = true)
+        val holder = holder()
+        assertTrue(holder.uiState.value.paid.takesWish)
+        backend.generateReplies += done(4)
+        holder.generateOnServer("  something warm, no oven ")
+        val sent = backend.generated.single()
+        assertEquals("something warm, no oven", sent.wish)
+        assertEquals(WireKind.RECIPE, sent.kind)
+        assertIs<RecipeEvent.Written>(holder.uiState.value.event)
+    }
+
+    @Test
+    fun theFormNeverSendsAWish() = runUnconfined {
+        withWishServer(5, takes = true)
+        val holder = holder()
+        holder.setWish("something warm")
+        backend.generateReplies += done(4)
+        holder.generateOnServer()
+        assertNull(backend.generated.single().wish, "the draft belongs to its own screen")
+    }
+
+    @Test
+    fun aServerThatDoesntReadWishesIsNeverSentOneWithoutIt() = runUnconfined {
+        withWishServer(5, takes = false)
+        val holder = holder()
+        holder.generateOnServer("something warm")
+        assertTrue(backend.generated.isEmpty(), "nothing sent rather than the wish left out")
+        val wishState = holder.uiState.value.copy(forWish = true)
+        assertFalse(wishState.canGenerateOnServer)
+        assertTrue(wishState.actions.primary != RecipeAction.SERVER)
+    }
+
+    @Test
+    fun anEmptyWishSendsNothing() = runUnconfined {
+        withWishServer(5, takes = true)
+        val holder = holder()
+        holder.generateOnServer("   ")
+        assertTrue(backend.generated.isEmpty())
+    }
+
+    @Test
+    fun aWishIsAlwaysOneRecipeEvenInMenuMode() = runUnconfined {
+        withWishServer(10, takes = true)
+        val holder = holder()
+        holder.setMode(RecipeMode.MENU)
+        backend.generateReplies += done(9)
+        holder.generateOnServer("something warm")
+        val sent = backend.generated.single()
+        assertEquals(WireKind.RECIPE, sent.kind)
+        assertNull(sent.courses)
+        assertEquals(RecipeMode.MENU, holder.uiState.value.mode, "the form keeps its own mode")
+    }
+
+    @Test
+    fun aRefusedWishSaysSoAndTakesNothing() = runUnconfined {
+        withWishServer(5, takes = true)
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.WISH_REFUSED)
+        holder.generateOnServer("something odd")
+        assertEquals(RecipeEvent.WishRefused, holder.uiState.value.event)
+        assertNull(paidRepository.get().pendingGeneration)
+        assertTrue(paidRepository.get().serverTakesWish, "the capability stays")
+        holder.consumeEvent()
+        backend.generateReplies += done(4)
+        holder.generateOnServer("something warm")
+        assertTrue(backend.generated[0].requestId != backend.generated[1].requestId, "a new request id next time")
+    }
+
+    @Test
+    fun aWishRefusedAsInvalidWithoutAFieldClearsTheFlag() = runUnconfined {
+        withWishServer(5, takes = true)
+        val holder = holder()
+        backend.balanceWish = false
+        backend.generateReplies += ServerResult.Err(ServerError.INVALID_REQUEST)
+        val before = backend.balanceCalls
+        holder.generateOnServer("something warm")
+        assertEquals(RecipeEvent.ServerFailed, holder.uiState.value.event)
+        assertFalse(paidRepository.get().serverTakesWish)
+        assertEquals(before + 1, backend.balanceCalls)
+    }
+
+    @Test
+    fun aKeptWishRequestIsAskedAboutWithTheSameWish() = runUnconfined {
+        withWishServer(5, takes = true)
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer("something warm")
+        val held = paidRepository.get().pendingGeneration
+        assertEquals("something warm", held?.wish)
+        backend.generateReplies += done(4)
+        holder.retryServer()
+        assertEquals(held?.requestId, backend.generated.last().requestId)
+        assertEquals("something warm", backend.generated.last().wish)
+    }
+
+@Test
+    fun aFailedWishRequestTriedAgainFromAnotherScreenKeepsItsWish() = runUnconfined {
+        withWishServer(5, takes = true)
+        val holder = holder()
+        // The reply says acceptsWish, as a server that reads wishes does beside every balance.
+        backend.generateReplies += ServerResult.Ok(GenerateReply(GenerateStatus.FAILED, balance = 5, charged = false, acceptsWish = JsonPrimitive(true)))
+        holder.generateOnServer("something warm")
+        assertEquals(RecipeEvent.ServerFailed, holder.uiState.value.event)
+        assertNull(paidRepository.get().pendingGeneration)
+        holder.consumeEvent()
+        // The wish screen is gone (its draft with it); the snackbar's Try again is on the Recipes screen.
+        holder.setWish("")
+        assertEquals("something warm", holder.lastServerWish)
+        backend.generateReplies += done(4)
+        holder.generateAgainOnServer()
+        assertEquals(2, backend.generated.size)
+        assertEquals("something warm", backend.generated.last().wish)
+        assertTrue(backend.generated[0].requestId != backend.generated[1].requestId)
+    }
+
+    @Test
+    fun aFormRequestTriedAgainCarriesNoEarlierWish() = runUnconfined {
+        withWishServer(5, takes = true)
+        val holder = holder()
+        backend.generateReplies += done(4)
+        holder.generateOnServer("something warm")
+        holder.consumeEvent()
+        backend.generateReplies += ServerResult.Ok(GenerateReply(GenerateStatus.FAILED, balance = 4, charged = false))
+        holder.generateOnServer()
+        holder.consumeEvent()
+        assertNull(holder.lastServerWish)
+        backend.generateReplies += done(3)
+        holder.generateAgainOnServer()
+        assertNull(backend.generated.last().wish)
+    }
+
+    @Test
+    fun aHeldWishRequestKeepsItsWishAcrossARelaunch() = runUnconfined {
+        withWishServer(5, takes = true)
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer("something warm")
+        val held = paidRepository.get().pendingGeneration
+        assertEquals("something warm", held?.wish)
+        // What the app keeps on disk, read back by the next launch.
+        val stored = RecipeJson.encodeToString(RecipePaidSnapshot.serializer(), paidRepository.get())
+        paidRepository = InMemoryRecipePaidRepository(RecipeJson.decodeFromString(RecipePaidSnapshot.serializer(), stored))
+        val relaunched = holder()
+        assertEquals("something warm", paidRepository.get().pendingGeneration?.wish)
+        backend.generateReplies += done(4)
+        relaunched.retryServer()
+        assertEquals(held?.requestId, backend.generated.last().requestId)
+        assertEquals("something warm", backend.generated.last().wish)
+        assertEquals("something warm", relaunched.lastServerWish)
+    }
+
+    @Test
+    fun theWishWaitsBehindTheAllergenConsent() = runUnconfined {
+        withWishServer(5, takes = true)
+        paidRepository = InMemoryRecipePaidRepository(RecipePaidSnapshot(balance = 5, serverTakesWish = true))
+        pantry.value = pantry.value.copy(settings = pantry.value.settings.copy(allergens = setOf("Peanuts")))
+        val holder = holder()
+        holder.generateOnServer("something warm")
+        assertEquals(ConsentPrompt.BEFORE_WRITING, holder.uiState.value.paid.consentPrompt)
+        assertTrue(backend.generated.isEmpty())
+        backend.generateReplies += done(4)
+        holder.agreeToAllergenConsent()
+        assertEquals("something warm", backend.generated.single().wish)
     }
 }

@@ -192,7 +192,13 @@ data class GenerateRequest(
      *  out of the JSON altogether, so the request is the one from before pictures) for none, for a
      *  menu, and in a request kept by an older version. Part of the inputs a request id is bound to. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
-    val image: PictureLevel? = null
+    val image: PictureLevel? = null,
+    /** "Describe what you want": the person's wish ([wireWish]: trimmed, 1 to [MAX_WISH_LENGTH]
+     *  code points), a single recipe only, and only to a server that said `acceptsWish`. Null (and
+     *  then left out of the JSON altogether) for the form, a menu, and a request kept by an older
+     *  version. Part of the inputs a request id is bound to, so a retry keeps it unchanged. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val wish: String? = null
 ) {
     /** Whether [other] asks for the same thing, whatever its id. */
     fun sameAskAs(other: GenerateRequest): Boolean =
@@ -239,6 +245,8 @@ data class GenerateReply(
     val acceptsRecipeImage: JsonElement? = null,
     /** Read with [acceptsReportsOf]. */
     val acceptsReports: JsonElement? = null,
+    /** Read with [acceptsWishOf]. */
+    val acceptsWish: JsonElement? = null,
     /** A recipe asked with pictures was delivered without the dish's picture: read with
      *  [acceptsRecipeImageOf] (only a JSON `true`). */
     val imageFailed: JsonElement? = null,
@@ -274,7 +282,8 @@ data class VerifyReply(
     val welcomeRecipes: JsonElement? = null,
     val acceptsStaples: JsonElement? = null,
     val acceptsRecipeImage: JsonElement? = null,
-    val acceptsReports: JsonElement? = null
+    val acceptsReports: JsonElement? = null,
+    val acceptsWish: JsonElement? = null
 )
 
 /** `getBalance`'s answer. */
@@ -297,7 +306,9 @@ data class BalanceReply(
     /** The server reads a request's `image` ([acceptsRecipeImageOf]). */
     val acceptsRecipeImage: Boolean = false,
     /** The server has `reportRecipe` ([acceptsReportsOf]). */
-    val acceptsReports: Boolean = false
+    val acceptsReports: Boolean = false,
+    /** The server reads a request's `wish` ([acceptsWishOf]). */
+    val acceptsWish: Boolean = false
 )
 
 /** `mergeBalance`'s answer: the joined [balance], what [moved] from this install (negative when a
@@ -320,7 +331,8 @@ data class MergeReply(
     /** The server reads a request's `staples` ([acceptsStaplesOf]). */
     val acceptsStaples: Boolean = false,
     val acceptsRecipeImage: Boolean = false,
-    val acceptsReports: Boolean = false
+    val acceptsReports: Boolean = false,
+    val acceptsWish: Boolean = false
 )
 
 /** A reply's `purchasesBlocked`, read leniently: only a JSON `true` blocks; anything else
@@ -362,6 +374,11 @@ fun acceptsRecipeImageOf(json: JsonElement?): Boolean = purchasesBlockedOf(json)
 /** A reply's `acceptsReports` (functions/CONTRACT.md "Capability `acceptsReports`"): only a JSON
  *  `true` says the server has `reportRecipe`, so the results it wrote offer "Report this recipe". */
 fun acceptsReportsOf(json: JsonElement?): Boolean = purchasesBlockedOf(json)
+
+/** A reply's `acceptsWish` (functions/CONTRACT.md "Capability `acceptsWish`"): only a JSON `true`
+ *  says the server reads a request's `wish`. Without it "Describe what you want" offers no server
+ *  route; the wish is never left out of a request instead. */
+fun acceptsWishOf(json: JsonElement?): Boolean = purchasesBlockedOf(json)
 
 /** A reply's `tasteQuizVersion` (functions/CONTRACT.md): the version `getTasteQuiz` would answer
  *  with now, so the app can tell new questions without opening the quiz; null when absent or not
@@ -429,6 +446,10 @@ enum class ServerError {
      *  price withdrawn since the table was read). Refused before anything was reserved; the table
      *  is asked for again and the same recipe without the picture is a new request. */
     IMAGE_UNAVAILABLE,
+
+    /** `generateRecipe` with `wish`: the server won't use that description. Refused before
+     *  anything was reserved, nothing taken; the next try is a new request with a new id. */
+    WISH_REFUSED,
 
     /** `reportRecipe`: this account's reports today, or the service's, reached the ceiling.
      *  Nothing was stored; not asked again by itself. */
@@ -718,6 +739,10 @@ data class RecipePaidSnapshot(
     val serverTakesRecipeImage: Boolean = false,
     /** The same for `acceptsReports`: only then do the results the server wrote offer a report. */
     val serverTakesReports: Boolean = false,
+    /** The same for `acceptsWish`: only then does "Describe what you want" offer the server, and a
+     *  `wish` is sent. Cleared when a request that carried one is refused as INVALID_REQUEST
+     *  without a field (a rolled-back server). */
+    val serverTakesWish: Boolean = false,
     /** The last `tasteQuizVersion` a reply carried; null before one did. */
     val tasteQuizVersion: String? = null,
     /** The last `getWelcomeOffer` answer, with its time: shown while under a day old. */

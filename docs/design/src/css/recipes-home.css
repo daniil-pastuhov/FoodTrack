@@ -1,0 +1,19 @@
+/* Recipes tab (2026-12-05): home, New recipe, Describe what you want, Write down my own. Scoped under .rh, beside .recipe. */
+.rh .rh-col { display: grid; gap: var(--space-3); padding-bottom: var(--space-6); }
+.rh .rh-sub { margin: calc(var(--space-2) * -1) 0 0; font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.rh .rh-sugs { display: flex; gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-1); }
+.rh .rh-sugg { flex: 0 0 240px; display: grid; gap: var(--space-1); align-content: start; color: inherit; text-decoration: none; }
+.rh .rh-st { font: var(--type-title-sm); }
+.rh .rh-sl { font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.rh .rh-allhd { display: flex; align-items: center; gap: var(--space-2); }
+.rh .rh-allhd .sec { flex: 1; margin: 0; }
+.rh .rh-count { font: var(--type-label); color: var(--color-on-surface-variant); }
+.rh .rh-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary); flex: none; }
+.rh .rh-fav { color: var(--color-primary); }
+.rh .rh-using, .rh .rh-note { margin: 0; font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.rh textarea { width: 100%; resize: none; font: var(--type-body); background: transparent; border: 0; color: inherit; }
+.rh .rh-title { margin: var(--space-2) 0 0; font: var(--type-headline); }
+.rh .rh-steps { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-2); }
+@container (min-width: 700px) {
+  .rh .rh-sugs { flex-wrap: wrap; overflow: visible; }
+}

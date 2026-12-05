@@ -63,7 +63,8 @@ fun recipePromptStrings(context: Context): RecipePromptStrings {
         pastDateNote = { count ->
             context.getString(if (count == 1) R.string.recipe_prompt_past_date_one else R.string.recipe_prompt_past_date_many)
         },
-        staplesIntro = context.getString(R.string.recipe_prompt_staples_intro)
+        staplesIntro = context.getString(R.string.recipe_prompt_staples_intro),
+        wish = { context.getString(R.string.recipe_prompt_wish, it) }
     )
 }
 
@@ -109,7 +110,9 @@ fun buildRecipePrompt(
     config: RecipeConfig,
     allergens: Collection<String>,
     otherItems: List<PantryItem> = emptyList(),
-    staples: List<String> = emptyList()
+    staples: List<String> = emptyList(),
+    /** "Describe what you want"'s wish: one line after the items. */
+    wish: String? = null
 ): String = buildSharedRecipePrompt(
     strings = recipePromptStrings(context),
     today = DateUtils.today(),
@@ -117,7 +120,8 @@ fun buildRecipePrompt(
     otherItems = otherItems,
     config = config,
     allergens = allergens,
-    staples = staples
+    staples = staples,
+    wish = wish
 )
 
 /** Hands [prompt] to the system share sheet, for an AI app the person already uses. */
