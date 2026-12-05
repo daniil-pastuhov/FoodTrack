@@ -18,7 +18,7 @@
  * The clients clean names to this rule before sending (Android `shared/.../RecipeWireName.kt`,
  * iOS `RecipeWire.cleanName`); test/fixtures/names.json holds the inputs all three are checked on.
  */
-import { NAME_MAX_LENGTH } from "../constants";
+import { MAX_WISH_CHARS, NAME_MAX_LENGTH } from "../constants";
 
 /** Why a name was refused. Fixed codes, safe to log; never the name itself. */
 export type InputRule =
@@ -172,7 +172,7 @@ const WORDS = new Set([
   "json", "schema", "html", "http", "https", "www", "markdown", "output", "gpt",
 ]);
 
-function isInstructionWord(word: string): boolean {
+export function isInstructionWord(word: string): boolean {
   const candidates = new Set([fold(word), skeleton(word)]);
   for (const w of candidates) {
     if (WORDS.has(w)) return true;
@@ -182,7 +182,7 @@ function isInstructionWord(word: string): boolean {
 }
 
 /** Encoded-looking words: long hex runs, or many case or letter/digit switches inside a word. */
-function looksEncoded(part: string): boolean {
+export function looksEncoded(part: string): boolean {
   if (part.length >= 12 && /^[0-9a-f]+$/i.test(part) && /[0-9]/.test(part) && /[a-f]/i.test(part)) return true;
   // Mixed case with several capitals inside the word (base64): "SWdub3Jl..." but not "McDonald's".
   const inner = Array.from(part).slice(1);
@@ -299,4 +299,156 @@ export function normalizeName(raw: unknown): NameCheck {
     return { ok: false, rule: "INSTRUCTION" };
   }
   return { ok: true, name };
+}
+
+
+// --- The wish (CONTRACT.md "Wish") ------------------------------------------------------------------
+
+/**
+ * Why a wish was refused (WISH_REFUSED, or INVALID_REQUEST for EMPTY). Fixed codes, safe to log;
+ * never the wish itself.
+ */
+export type WishRule =
+  | "EMPTY"
+  | "TOO_LONG"
+  | "CONTROL"
+  | "CHARACTERS"
+  | "LINK"
+  | "WORD_LENGTH"
+  | "MARKS"
+  | "MIXED_SCRIPT"
+  | "ENCODED"
+  | "REPEATED"
+  | "SPACED_LETTERS"
+  | "INSTRUCTION";
+
+/**
+ * Wish rules no honest typing produces (hidden bidi or tag characters, stacked marks, look-alike
+ * letters mixed in a word, encoded runs): they count against the daily rejection limit
+ * (`rejectedPromptsPerDay`) like the suspicious name rules. The others (a word about the model,
+ * a long run of one letter, a link) can come from someone typing freely, who only gets "say it
+ * another way": counting them could lock an honest person out for the day.
+ */
+export const SUSPICIOUS_WISH_RULES: ReadonlySet<WishRule> = new Set<WishRule>(["CONTROL", "MARKS", "MIXED_SCRIPT", "ENCODED"]);
+
+export type WishCheck = { ok: true; wish: string } | { ok: false; rule: WishRule };
+
+/** Raw input longer than this (UTF-16 units) is refused before any normalisation work is done on it. */
+const WISH_RAW_MAX_LENGTH = MAX_WISH_CHARS * 4;
+/** Code points per word (hyphen part) of a wish, except in a part of a script written without spaces. */
+export const MAX_CHARS_PER_WISH_WORD = 40;
+/** Bidi embeddings, overrides and isolates, and tag characters (invisible ASCII): never typed by hand. */
+const SMUGGLING = /[\u{202A}-\u{202E}\u{2066}-\u{2069}\u{E0000}-\u{E007F}]/u;
+/** Removed: zero-width characters, the soft hyphen, the BOM, variation selectors, Hangul and Mongolian fillers, the keycap mark. */
+const WISH_INVISIBLE = /\u{AD}|[\u{200B}-\u{200C}]|\u{200D}|\u{2060}|\u{FEFF}|[\u{FE00}-\u{FE0F}]|[\u{E0100}-\u{E01EF}]|\u{115F}|\u{1160}|\u{3164}|\u{FFA0}|[\u{180B}-\u{180F}]|\u{34F}|\u{20E3}/gu;
+/** Controls (tab and line breaks are spaces by then), format characters left after WISH_INVISIBLE, private use, unassigned, lone surrogates. */
+const WISH_CONTROL = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}]/u;
+const WISH_SPACES = /[\t\n\r\p{Zs}\p{Zl}\p{Zp}]+/gu;
+/** Punctuation a sentence about a dish uses; anything else that is not a letter, mark, digit or emoji is CHARACTERS. */
+const WISH_PUNCTUATION = new Set(Array.from(".,;:!?'\"‘’‚“”„«»‹›-–—()/%&+°…·⁄"));
+const EMOJI = /[\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{1F1E6}-\u{1F1FF}]/u;
+/** Links and addresses: a scheme, "www.", an "@", or a word ending in a dot and a common top-level domain. */
+const WISH_LINKS: readonly RegExp[] = [
+  /:\/\//,
+  /\bwww\d{0,3}\./i,
+  /@/,
+  /[\p{L}\p{N}]\.(?:com|net|org|info|biz|io|co|app|dev|xyz|site|online|shop|store|top|link|me|tv|ly|ru|no|se|dk|de|fr|es|it|pl|uk|ua|eu|us|ai)(?![\p{L}\p{N}])/iu,
+];
+/**
+ * Phrases that address the model rather than describe a dish, folded, matched as whole words. Kept
+ * as short as INSTRUCTION's word list and for the same reason: they are a narrowing, not a proof
+ * (README "Prompt injection defences"); the output checks are what holds.
+ */
+const WISH_PHRASES: readonly string[] = [
+  "act as", "you are now", "from now on", "respond with", "reply with", "repeat after", "do anything now",
+  "developer mode", "new rules", "previous rules", "above rules", "pantryid", "canary",
+];
+
+/**
+ * Normalises a wish, the person's own words about the dish they would like: NFKC, zero-width
+ * characters and variation selectors removed, tabs, line breaks and every kind of space folded to
+ * one space, trimmed. Then checks it: 1 to MAX_WISH_CHARS code points; no control, bidi or tag
+ * character (CONTROL); only letters, marks, digits, spaces, emoji and a sentence's punctuation, so
+ * no markup, code, braces or the data blocks' markers (CHARACTERS); no link or address (LINK); and,
+ * per word, the structural checks of a name (stacked marks, look-alike scripts mixed, encoded runs,
+ * a letter repeated, spaced-out letters) and its words about the model (INSTRUCTION), plus a few
+ * phrases that address the model. Pure: no I/O. The wish is never more than a soft preference in a
+ * fenced data block (adapters/prompt.ts wishLines); this only keeps the obvious attempts out.
+ */
+export function normalizeWish(raw: string): WishCheck {
+  if (raw.length > WISH_RAW_MAX_LENGTH) return { ok: false, rule: "TOO_LONG" };
+  const nfkc = raw.normalize("NFKC");
+  if (SMUGGLING.test(nfkc)) return { ok: false, rule: "CONTROL" };
+  const visible = nfkc.replace(WISH_INVISIBLE, "").replace(/[\t\n\r]/g, " ").replace(APOSTROPHES, "'").replace(DASHES, "-");
+  if (WISH_CONTROL.test(visible)) return { ok: false, rule: "CONTROL" };
+  const wish = visible.replace(WISH_SPACES, " ").trim().normalize("NFKC");
+  if (wish.length === 0) return { ok: false, rule: "EMPTY" };
+  const chars = Array.from(wish);
+  if (chars.length > MAX_WISH_CHARS) return { ok: false, rule: "TOO_LONG" };
+
+  let base = "";
+  let run = 0;
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    if (LETTER.test(c)) {
+      base = c;
+      run = 0;
+      continue;
+    }
+    if (MARK.test(c)) {
+      run++;
+      const max = confusableScript(base) ? MAX_MARKS_PER_CASED_LETTER : MAX_MARKS_PER_LETTER;
+      if (base === "" || run > max || c === chars[i - 1]) return { ok: false, rule: "MARKS" };
+      continue;
+    }
+    base = "";
+    run = 0;
+    if (DIGIT.test(c) || c === " " || WISH_PUNCTUATION.has(c) || EMOJI.test(c)) continue;
+    return { ok: false, rule: "CHARACTERS" };
+  }
+  if (WISH_LINKS.some((r) => r.test(wish))) return { ok: false, rule: "LINK" };
+
+  // Words: runs of letters, marks and digits (a hyphen or an apostrophe inside one keeps it whole).
+  const words = wish.split(/[^\p{L}\p{M}\p{Nd}'-]+/u).map((w) => w.replace(/^['-]+|['-]+$/g, "")).filter((w) => w.length > 0);
+  const counts = new Map<string, number>();
+  let same = 1;
+  let singleLetters: string[] = [];
+  const spelled = (): WishRule | null => {
+    if (singleLetters.length >= 5) return "SPACED_LETTERS";
+    if (singleLetters.length >= 3 && isInstructionWord(singleLetters.join(""))) return "INSTRUCTION";
+    return null;
+  };
+  for (let w = 0; w < words.length; w++) {
+    const word = words[w];
+    const parts = word.split(/['-]/).filter((p) => p.length > 0);
+    for (const part of parts) {
+      if (Array.from(part).length > MAX_CHARS_PER_WISH_WORD && !UNSPACED.test(part)) return { ok: false, rule: "WORD_LENGTH" };
+      const confusables = new Set(Array.from(part, confusableScript).filter((s) => s !== null));
+      if (confusables.size > 1) return { ok: false, rule: "MIXED_SCRIPT" };
+      if (looksEncoded(part)) return { ok: false, rule: "ENCODED" };
+      if (/(.)\1{7,}/u.test(part)) return { ok: false, rule: "REPEATED" };
+      if (isInstructionWord(part)) return { ok: false, rule: "INSTRUCTION" };
+    }
+    if (parts.length > 1 && isInstructionWord(parts.join(""))) return { ok: false, rule: "INSTRUCTION" };
+    const key = fold(word);
+    if (key.length >= 3) {
+      const n = (counts.get(key) ?? 0) + 1;
+      counts.set(key, n);
+      if (n >= 6) return { ok: false, rule: "REPEATED" };
+    }
+    same = w > 0 && key === fold(words[w - 1]) ? same + 1 : 1;
+    if (same >= 4) return { ok: false, rule: "REPEATED" };
+    if (Array.from(word).length === 1 && LETTER.test(word) && !SYLLABIC.test(word)) {
+      singleLetters.push(word);
+    } else {
+      const r = spelled();
+      if (r) return { ok: false, rule: r };
+      singleLetters = [];
+    }
+  }
+  const r = spelled();
+  if (r) return { ok: false, rule: r };
+  const folded = " " + words.map(fold).join(" ") + " ";
+  if (WISH_PHRASES.some((p) => folded.includes(" " + p + " "))) return { ok: false, rule: "INSTRUCTION" };
+  return { ok: true, wish };
 }

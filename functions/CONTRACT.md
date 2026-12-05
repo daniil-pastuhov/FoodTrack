@@ -93,7 +93,7 @@ not on `message` (English, for logs).
 | `resource-exhausted` | `USER_DAILY_LIMIT` | This account reached its daily generation limit (number of generations, estimated usage, or too many requests refused today as prompt injection: see "Name rules"). Try again tomorrow (UTC); nothing was charged. |
 | `resource-exhausted` | `INFRA_FAILURE_LIMIT` | Generation failed for technical reasons too many times today for this account (each of those was refunded). Further generation is refused until the next UTC day; nothing was charged. Show "having trouble generating right now, try again tomorrow". |
 | `resource-exhausted` | `DAILY_CAP` | Global daily limit reached. Try tomorrow; nothing was charged. |
-| `failed-precondition` | `REQUEST_ID_REUSED` | This `requestId` was already used for a request with different inputs (ingredients, settings, kind, courses, days, staples, allergens or `today`). A client bug: a changed request needs a new `requestId`. Nothing was charged. |
+| `failed-precondition` | `REQUEST_ID_REUSED` | This `requestId` was already used for a request with different inputs (ingredients, settings, kind, courses, days, staples, wish, allergens or `today`). A client bug: a changed request needs a new `requestId`. Nothing was charged. |
 | `unauthenticated` | `APP_CHECK_REPLAYED` | The App Check token was already used (`generateRecipe`, `verifyPurchase`, `mergeBalance`, `deleteAccount`, `registerAppleSignIn`, `claimWelcome`). Retry; the SDK fetches a new limited-use token. |
 | `failed-precondition` | `SIGN_IN_REQUIRED` | `claimWelcome`: the account has no Google or Apple sign-in (an anonymous install). Nothing was granted or recorded; sign in first. |
 | `failed-precondition` | `RECENT_SIGN_IN_REQUIRED` | `deleteAccount` needs a sign-in in the last 5 minutes. Re-authenticate, retry. |
@@ -104,6 +104,7 @@ not on `message` (English, for logs).
 | `failed-precondition` | `ALLERGEN_CONSENT_REQUIRED` | `generateRecipe`: a non-empty `allergens` without `"allergenConsent": true` (see "Allergen consent"). Checked before anything else about the allergens; nothing was read, stored or charged. Show the consent step, then send a **new** request. |
 | `failed-precondition` | `NOT_ENOUGH_ITEMS` | `generateRecipe`: the ticked items cannot make what was asked, decided before anything is reserved; nothing was charged and no model was called. Either no item is left once the allergens and every selected diet are applied (recipe or menu), or, for a menu, some day of the menu (1 to 4 days) has no item that may be planned on it (an item may go on any day when it has no date or was already past its date on `today`; otherwise only up to its date). Show "Tick a few more items" (for a menu: "...or ask for a single recipe"), keep the form; a changed request needs a new `requestId`. Clients that do not know this reason show their generic "couldn't write it, nothing was taken" message. |
 | `unavailable` | `IMAGE_UNAVAILABLE` | `generateRecipe` with `image` while the server does not make that level (the latest table has no `recipeImage` / `recipeImageSteps`: turned off, or switched to a model without a price, since the client last saw it). Refused before anything is reserved; nothing was charged and no model was called. Refresh the table (`getBalance`), hide the picture option, and offer the same recipe without a picture as a **new** request (a new `requestId`). |
+| `invalid-argument` | `WISH_REFUSED` | `generateRecipe`: the `wish` text was refused (too long after trimming, a control, bidi or tag character, markup or code characters, a link or address, or words and patterns that address the model: see "Wish"). `details` also has `field: "wish"` and `rule`. Refused while validating, before anything is reserved: nothing was charged and no model was called. Say "We can't use that description. Try saying it another way.", keep the screen and the wish; the next attempt needs a **new** `requestId`. Some rules also count against the daily rejection limit (`USER_DAILY_LIMIT`). |
 | `resource-exhausted` | `REPORT_LIMIT` | `reportRecipe`: this account's reports today, or the service's, reached the ceiling (`config/runtime.reports`). Nothing was stored. Say the report couldn't be sent today; do not retry in a loop. |
 | `failed-precondition` | `APPLE_NOT_LINKED` | `registerAppleSignIn`: the account has no Sign in with Apple linked. Ignore. |
 | `failed-precondition` | `APPLE_CODE_REJECTED` | `registerAppleSignIn`: Apple refused the code (expired after five minutes, already used, or not from this app). Ignore; the next Apple sign-in tries again. |
@@ -318,6 +319,26 @@ has `reportRecipe` carries `"acceptsReports": true`. The apps show the action on
 server wrote (a recipe or menu from a pack, its pictures) only after a response said so; never on
 a recipe from the phone's own model.
 
+## Capability `acceptsWish`
+
+"Describe what you want" (December 2026, "Wish" below): every response that carries `balance`
+(`getBalance`, `verifyPurchase`, `generateRecipe`, `getGeneration`, `mergeBalance`,
+`claimWelcome`) from a server that reads `wish` on a recipe request carries
+`"acceptsWish": true`, while the owner's switch `config/runtime.wish.enabled` is not `false`; a
+server deployed before the field existed, or one with the switch off, sends nothing. Keep the flag
+with the cached balance (`serverTakesWish`); absent in a later response withdraws it.
+
+- Clients send `wish` only when the latest such response said `true`. Without the flag the server
+  route is **not offered** on the wish screen (the free routes still are, with the wish, and so
+  are the usual Buy and offer rows); a request is **never** sent with the wish silently left out,
+  since a server from before it ignores unknown fields and would write a recipe that ignores it.
+- A request with `wish` refused as `INVALID_REQUEST` **without** `details.field` (the switch
+  turned off since the client last looked, a rolled-back server, or a wish on a menu) makes the
+  apps clear the flag and refresh the balance, as for the other capabilities.
+- `WISH_REFUSED` is about the words, not the capability: keep the flag (see "Wish").
+- Old clients ignore the flag and never send the field. A wish costs nothing: the price, the
+  limits and every check are the same with and without it.
+
 ## Types
 
 ### RecipeConfig
@@ -518,6 +539,62 @@ Allergen enforcement in the answer (see "Failures and refunds") matches the reci
 word lists; an allergen written in another script can only be matched **literally** (on the
 folded, normalised text; as a substring for Chinese, Japanese, Korean and Thai), so a translation
 of it in the answer is not caught unless the word lists have it.
+
+### Wish (request)
+
+`wish` (`generateRecipe`, optional, **a single recipe only**) is the person's own words about the
+dish they would like ("Describe what you want" in the apps: "something warm, no oven"). It is the
+one free text a person types into a paid request, so it is treated as untrusted text throughout.
+Send it only to a server that says `acceptsWish`.
+
+```json
+"wish": "Something warm and filling, no oven, a bit spicy"
+```
+
+- **Shape.** A JSON string; absent or `null` is none. Not a string, `wish` on a `menu`, or a wish
+  while the server's switch is off is `INVALID_REQUEST` **without** `details.field` (see
+  "Capability `acceptsWish`"). A string that is empty after trimming is `INVALID_REQUEST` with
+  `details.field: "wish"` (the apps never send one).
+- **Normalising.** NFKC; zero-width characters, the soft hyphen and variation selectors removed;
+  apostrophe and dash look-alikes folded to `'` and `-`; tabs, line breaks and every kind of
+  space folded to one space; trimmed. The clients trim and cap; they do not need to do the rest.
+- **Length.** At most **300 Unicode code points** after normalising (the apps cap the text box at
+  300 code points after trimming, never cutting inside one). Longer is `WISH_REFUSED`.
+- **Refused as `WISH_REFUSED`** (`details`: `{ "reason": "WISH_REFUSED", "field": "wish", "rule": "..." }`),
+  before anything is reserved, nothing charged, no model called. `rule` is one of `TOO_LONG`;
+  `CONTROL` (a control, bidi or tag character); `CHARACTERS` (anything but letters and marks of
+  any script, digits, spaces, emoji and `. , ; : ! ? ' " ‘ ’ ‚ “ ” „ « » ‹ › - – — ( ) / % & + ° … ·`:
+  so no braces, brackets, angle brackets, backslashes, underscores, `#`, `*`, `=`, `|`...);
+  `LINK` (a scheme, `www.`, `@`, a domain); `WORD_LENGTH` (a word of more than 40 code points);
+  and the structural checks of "Name rules" applied per word, with prose-sized thresholds:
+  `MARKS`, `MIXED_SCRIPT`, `ENCODED`, `REPEATED` (a letter 8 times in a row, a word 4 times in a
+  row or 6 times in all), `SPACED_LETTERS` (5 single letters in a row) and `INSTRUCTION` (the
+  words about the model of "Name rules", and a few phrases such as "act as", "from now on",
+  "respond with"). `CONTROL`, `MARKS`, `MIXED_SCRIPT` and `ENCODED` also count against the daily
+  rejection limit (`USER_DAILY_LIMIT`, see "Name rules"); the others, which someone typing freely
+  can trip, do not. The apps show one wording for all of them ("We can't use that description.
+  Try saying it another way.") and send the next attempt with a new `requestId`.
+- **A soft preference, never a rule.** The pantry comes first; the allergens, the diets, the time
+  limit, the meal type, the language, the recipe count, the format and every server rule always
+  win, and nothing in the wish can change them. The wish is not an allergen list and never adds,
+  relaxes or replaces an allergen or a diet: "no nuts" may be followed as a preference, but only
+  `allergens` is enforced. A part of the wish that a rule forbids is left out, not refused. Every
+  output check, the second check (judge) and the quality gate apply unchanged, so a wish cannot
+  produce a recipe that ignores the pantry (`NO_PANTRY` and the rest are refunded as always).
+- **Binding.** The wish as normalised is part of the inputs a `requestId` is bound to: a retry
+  with other words is `REQUEST_ID_REUSED`; a request without a wish binds exactly as before the
+  field existed. Retries and recovery (`getGeneration`) keep it unchanged.
+- **Never stored, logged or returned.** The server keeps only the request's hash; the wish is not
+  in the generation document, the logs (only whether a request carried one), the response, a
+  report or the judge's records. It never reaches the picture prompt: the picture brief is written
+  by the model and checked as before ("Recipe picture (response)"), and the server copies no
+  request text into the picture template.
+- **No other effect.** The price, `NOT_ENOUGH_ITEMS`, the limits and the response shape are the
+  same with and without a wish.
+
+The model gets it in a fourth data block of the user turn, `{"wish": "..."}` between
+`BEGIN_WISH_DATA` and `END_WISH_DATA`, framed as untrusted data like the others, and the system
+instruction gets one fixed-wording block making it a soft preference about the dish.
 
 ### Taste profile (request)
 
@@ -734,6 +811,7 @@ Request:
   "allergens": ["peanut"],
   "allergenConsent": true,
   "taste": { "cuisines": ["italian"], "heat": ["medium"], "avoid": ["olives"] },
+  "wish": "Something warm and filling, no oven",
   "today": "YYYY-MM-DD (device local date; must be within a day of the server's UTC date)"
 }
 ```
@@ -752,6 +830,8 @@ staples (see "Staples"); send it only to a server that says `acceptsStaples`, an
 is not empty. `taste` (optional): the quiz answers, step id →
 option ids (see "Taste profile"); send it only to a server that says `acceptsTaste`, and only when
 it is not empty. It does not change the cost.
+`wish` (optional, a recipe only): the person's own words about the dish (see "Wish"); send it
+only to a server that says `acceptsWish`, and never with a menu. It does not change the cost.
 Cost: `costs.recipe` for a recipe, `costs.menuSets["<days>"]["<courses>"]` for a menu (see
 "Costs"; by default 1 for a recipe and days + courses − 1 for a menu; a 3-day menu is
 `costs.menu2` / `costs.menu3`, 4 and 5).
@@ -768,7 +848,7 @@ Response:
   "costs": { "recipe": 1, "menu2": 4, "menu3": 5, "menuSets": { "...": "see Costs" }, "recipeImage": 2 },
   "acceptsOptionalIngredients": true, "acceptsMultiChoiceConfig": true, "acceptsDanish": true,
   "acceptsMenuDays": true, "acceptsTaste": true, "tasteQuizVersion": "35244e855cd4327f",
-  "acceptsStaples": true, "acceptsRecipeImage": true, "acceptsReports": true }
+  "acceptsStaples": true, "acceptsRecipeImage": true, "acceptsReports": true, "acceptsWish": true }
 ```
 
 `image` is present only on a `DONE` recipe asked with `image` whose dish picture was made,

@@ -441,6 +441,12 @@ export interface RuntimeConfig {
    * text. Missing or invalid, or no `url`: off (no uid is ever routed there).
    */
   homeWorker: HomeWorkerConfig;
+  /**
+   * The wish's kill switch (CONTRACT.md "Wish", README "The wish"): `enabled` true by default.
+   * Off: no response says `acceptsWish`, and a request with `wish` is INVALID_REQUEST. An invalid
+   * `wish` reads as off (never fail open).
+   */
+  wish: { enabled: boolean };
 }
 
 export type HomeWaitKind = "recipe" | "menu" | "recipeImage";
@@ -602,6 +608,7 @@ export const DEFAULT_RUNTIME_CONFIG: Readonly<RuntimeConfig> = {
   tasteQuiz: { hidden: [] },
   welcome: { recipes: 3, perDay: 200 },
   homeWorker: HOME_WORKER_OFF,
+  wish: { enabled: true },
 };
 
 const COUNT_FIELDS = [
@@ -1045,6 +1052,15 @@ export function parseRuntimeConfig(
       bad.push("homeWorker");
     }
   }
+  if (data.wish !== undefined) {
+    const w = validWish(data.wish);
+    if (w) out.wish = w;
+    else {
+      // Never fail open: an invalid wish setting turns the wish off.
+      out.wish = { enabled: false };
+      bad.push("wish");
+    }
+  }
   if (data.reports !== undefined) {
     const r = validReports(data.reports);
     if (r) out.reports = r;
@@ -1113,6 +1129,13 @@ export function validWelcome(v: unknown): WelcomeConfig | null {
   const perDay = v.perDay === undefined ? DEFAULT_RUNTIME_CONFIG.welcome.perDay : v.perDay;
   if (!inRange(recipes, WELCOME_RECIPES_MAX) || !inRange(perDay, WELCOME_PER_DAY_MAX)) return null;
   return { recipes: recipes as number, perDay: perDay as number };
+}
+
+/** `wish`: an object whose `enabled` is absent (on) or a boolean; anything else is refused as a whole. */
+export function validWish(v: unknown): RuntimeConfig["wish"] | null {
+  if (!isObj(v)) return null;
+  if (v.enabled === undefined) return { enabled: true };
+  return typeof v.enabled === "boolean" ? { enabled: v.enabled } : null;
 }
 
 export async function loadRuntimeConfig(db: Firestore, logger?: Logger, imageDefaults?: ImageSelection, textDefaults?: TextTarget): Promise<RuntimeConfig> {

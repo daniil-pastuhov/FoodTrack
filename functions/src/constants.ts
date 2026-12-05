@@ -508,6 +508,13 @@ export const MAX_STAPLES = 20;
  * (README "Spend ceilings"; test/staples.test.ts checks it). The apps cap at 400 as well.
  */
 export const MAX_STAPLE_NAME_CHARS = 400;
+/**
+ * Code points of a request's `wish` after normalising and trimming (CONTRACT.md "Wish"): longer is
+ * WISH_REFUSED. A wish is on a single recipe only, so the largest menu's worst case is unchanged;
+ * the largest recipe with a wish this long in 4-byte characters still fits the per-user daily
+ * spend ceiling (README "Spend ceilings"; test/wish.test.ts checks it). The apps cap at 300 too.
+ */
+export const MAX_WISH_CHARS = 300;
 export const MAX_ALLERGENS = 20;
 export const NAME_MAX_LENGTH = 40;
 export const LANGUAGES = ["en", "nb", "ru", "de", "es", "fr", "it", "pl", "sv", "uk", "da"] as const;
