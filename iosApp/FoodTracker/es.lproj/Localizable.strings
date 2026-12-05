@@ -352,14 +352,6 @@
 "settings_add_allergen_placeholder" = "p. ej., leche, gluten, frutos secos";
 "settings_add_allergen" = "Añadir";
 
-"settings_section_stores" = "Avisos de compra";
-"settings_store_reminders_enabled" = "Avisarme cerca de una tienda";
-"settings_store_reminders_desc" = "Muestra tu lista de compras cuando pasas por una de tus tiendas guardadas. Usa tu ubicación en segundo plano; BestBefore no nos la envía ni la comparte con nadie.";
-"settings_add_store_placeholder" = "Nombre de la tienda";
-"settings_add_store" = "Guardar mi ubicación actual";
-"settings_store_location_failed" = "No se ha podido obtener tu ubicación. Revisa el permiso de ubicación y vuelve a intentarlo al aire libre.";
-"store_reminder_title_named_format" = "Estás en %@";
-
 /* Scanner mode workflow */
 "date_captured_title" = "Fecha leída";
 "scan_again_button" = "Volver a escanear";
@@ -1010,7 +1002,7 @@
 "help_use_one_body" = "Resta uno a la cantidad de un producto. Cuando usas el último, el producto sale de tu despensa, y si está marcado como Imprescindible, pasa a tu lista de compras.";
 "help_shopping_header" = "Lista de compras y básicos";
 "help_shopping_title" = "Lista de compras";
-"help_shopping_body" = "Añade cosas a mano o desde una receta. Un producto imprescindible se añade solo cuando usas el último. Con los avisos de compra activados, tu lista aparece cuando paras en una tienda guardada.";
+"help_shopping_body" = "Añade cosas a mano o desde una receta. Un producto imprescindible se añade solo cuando usas el último.";
 "help_staples_body" = "Lo básico que siempre tienes, como sal y aceite, aparte de tu despensa y sin fechas. Las recetas pueden usarlo. Toca Se acabó para ponerlo en tu lista de compras.";
 "help_recipes_header" = "Recetas";
 "help_recipes_intro" = "En la pestaña Receta, marca lo que quieres gastar y recibe una receta pensada para ello.";

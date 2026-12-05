@@ -1,6 +1,7 @@
 package com.foodtracker.model
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 @Serializable
 data class NotificationSettings(
@@ -114,16 +115,6 @@ data class AppSettings(
     /** Allergens the user wants to be warned about when a scanned product lists them. Empty by
      *  default: this is a safety feature for the people who need it, not a nag for everyone. */
     val allergens: Set<String> = emptySet(),
-    /** Shops to remind the user of their shopping list near. See [StorePlace]. */
-    val stores: List<StorePlace> = emptyList(),
-    /**
-     * Whether those reminders are armed.
-     *
-     * Off by default, and deliberately separate from [stores] being non-empty: this is the
-     * switch that gates asking for background location, which is the most intrusive permission
-     * the app requests. Nothing about it should happen without the user turning it on first.
-     */
-    val storeRemindersEnabled: Boolean = false,
     /** Whether the first-run flow is done with. Absent from settings saved by older versions, so
      *  it reads false for them; the state holder sets it as soon as the pantry has anything in
      *  it, which is what keeps people upgrading out of the flow. */
@@ -138,6 +129,13 @@ data class AppSettings(
         else defaultStorageLocation
     }
 }
+
+/**
+ * How [AppSettings] is read from and written to storage. Unknown keys are ignored, so settings
+ * written by an older version with a field since removed (`stores` and `storeRemindersEnabled`,
+ * from the shop reminders of 2.2.4 and older) still load instead of falling back to defaults.
+ */
+val AppSettingsJson: Json = Json { ignoreUnknownKeys = true }
 
 /** Days between summaries, 1..7: 7 for a weekly summary, otherwise [NotificationSettings.digestIntervalDays]. */
 val NotificationSettings.digestEveryDays: Int

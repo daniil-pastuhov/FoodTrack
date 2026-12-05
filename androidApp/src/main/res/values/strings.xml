@@ -468,28 +468,6 @@
     <string name="clear_data_dialog_title">Clear all pantry data?</string>
     <string name="clear_data_dialog_message">This removes every item from your pantry and cancels any pending expiry reminders. This cannot be undone.</string>
     <string name="clear_data_confirm">Clear all data</string>
-    <string name="settings_section_stores">Shopping reminders</string>
-    <string name="settings_store_reminders_enabled">Remind me near a shop</string>
-    <string name="settings_store_reminders_desc">Shows your shopping list when you stop at one of your saved shops. Uses your location in the background; BestBefore doesn\'t send it to us or share it with anyone.</string>
-    <string name="settings_add_store_placeholder">Name this shop</string>
-    <string name="settings_add_store">Save my current location</string>
-    <string name="settings_remove_store_content_description">Remove shop</string>
-    <string name="settings_store_location_failed">Couldn\'t get your location. Check location permission and try again outdoors.</string>
-    <string name="background_location_disclosure_title">Use your location in the background?</string>
-    <string name="background_location_disclosure_message">BestBefore uses your location to show your shopping list when you arrive at a shop you saved, even when the app is closed or not in use.\n\nYour location is only used on this phone: BestBefore doesn\'t send it to us or share it with anyone.\n\nOn the next screen, choose \"Allow all the time\".</string>
-    <string name="background_location_disclosure_continue">Continue</string>
-    <string name="background_location_disclosure_not_now">Not now</string>
-    <string name="store_reminder_channel_name">Shopping reminders</string>
-    <string name="store_reminder_channel_desc">Your shopping list, when you are at a shop you saved</string>
-    <string name="store_reminder_title_named_format">You\'re at %1$s</string>
-    <plurals name="store_reminder_title_format">
-        <item quantity="one">%1$d thing to buy</item>
-        <item quantity="other">%1$d things to buy</item>
-    </plurals>
-    <plurals name="store_reminder_more_format">
-        <item quantity="one">+%1$d more</item>
-        <item quantity="other">+%1$d more</item>
-    </plurals>
 
     <string name="date_captured_title">Expiry date read</string>
     <string name="scan_again_button">Scan again</string>
@@ -1407,7 +1385,7 @@
     <string name="help_use_one_body">Takes one off an item\'s quantity. When you use the last one, the item leaves your pantry, and if it is marked Essential item, it goes onto your shopping list.</string>
     <string name="help_shopping_header">Shopping list and staples</string>
     <string name="help_shopping_title">Shopping list</string>
-    <string name="help_shopping_body">Add things by hand or from a recipe. An essential item adds itself when you use the last one. With Shopping reminders on, your list shows up when you stop at a saved shop.</string>
+    <string name="help_shopping_body">Add things by hand or from a recipe. An essential item adds itself when you use the last one.</string>
     <string name="help_staples_body">Basics you always have, like salt and oil, kept apart from your pantry and without dates. Recipes may use them. Tap Ran out to put one on your shopping list.</string>
     <string name="help_recipes_header">Recipes</string>
     <string name="help_recipes_intro">On the Recipe tab, tick what you want to use up and get a recipe built around it.</string>

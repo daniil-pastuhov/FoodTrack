@@ -464,7 +464,7 @@ the file `store-listing/google-play/data-safety.csv`, sent by `scripts/play_data
     consent step), **App functionality**; processed ephemerally: **No** (an earlier version said
     Yes; our server keeps it only inside the request hash, but Google's model cache above keeps
     it up to 24 hours).
-  - Not declared: Location (shop reminders are on-device geofences; nothing is sent), Photos (on
+  - Not declared: Location (the app requests no location permission and reads no position), Photos (on
     the device; image labelling is on-device ML Kit), App interactions and other usage (no
     analytics SDK), In-app review (the Play Store's own flow under Play's terms), and the
     barcode sent to Open Food Facts (a product code, without user or device ID; judgement call

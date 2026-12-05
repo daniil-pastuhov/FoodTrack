@@ -2,9 +2,9 @@ package com.foodtracker.android.settings
 
 import android.content.Context
 import com.foodtracker.model.AppSettings
+import com.foodtracker.model.AppSettingsJson
 import com.foodtracker.repository.SettingsRepository
 import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 
 class AndroidSettingsRepository(context: Context) : SettingsRepository {
 
@@ -13,7 +13,7 @@ class AndroidSettingsRepository(context: Context) : SettingsRepository {
     override fun getSettings(): AppSettings {
         val json = prefs.getString(KEY_SETTINGS, null) ?: return AppSettings()
         return try {
-            Json.decodeFromString<AppSettings>(json)
+            AppSettingsJson.decodeFromString<AppSettings>(json)
         } catch (e: Exception) {
             AppSettings()
         }
@@ -21,7 +21,7 @@ class AndroidSettingsRepository(context: Context) : SettingsRepository {
 
     override fun saveSettings(settings: AppSettings) {
         prefs.edit()
-            .putString(KEY_SETTINGS, Json.encodeToString(settings))
+            .putString(KEY_SETTINGS, AppSettingsJson.encodeToString(settings))
             .apply()
     }
 

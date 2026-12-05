@@ -4,12 +4,11 @@ import UserNotifications
 
 /// One page of the expanded layout. Categories isn't one: it opens its own screen.
 private enum SettingsSection: Hashable {
-    case notifications, shops, threshold, locations, allergens, appearance, data
+    case notifications, threshold, locations, allergens, appearance, data
 
     var title: String {
         switch self {
         case .notifications: return L10n.settingsSectionNotifications
-        case .shops: return L10n.settingsSectionStores
         case .threshold: return L10n.settingsSectionExpiringSoon
         case .locations: return L10n.settingsSectionLocations
         case .allergens: return L10n.settingsSectionAllergens
@@ -21,7 +20,7 @@ private enum SettingsSection: Hashable {
     /// The group it sits in, or nil for the two that are a group of their own.
     var group: String? {
         switch self {
-        case .notifications, .shops: return L10n.settingsGroupReminders
+        case .notifications: return L10n.settingsGroupReminders
         case .threshold, .locations, .allergens: return L10n.settingsGroupKitchen
         case .appearance, .data: return nil
         }
@@ -31,7 +30,7 @@ private enum SettingsSection: Hashable {
 /// Everything on one page in four groups on phones; a list of sections with their current values,
 /// and one section beside it, when expanded. Choices save as they're made.
 ///
-/// A `List` rather than a scroll view of groups, so locations, allergens and shops keep swipe to
+/// A `List` rather than a scroll view of groups, so locations and allergens keep swipe to
 /// delete; each section is one or more `.larderGroupRow`s.
 public struct SettingsView: View {
     @ObservedObject var viewModel: NativePantryViewModel
@@ -59,8 +58,6 @@ public struct SettingsView: View {
     /// sense once we know there is a file, and asking it first would strand the answer if the
     /// user then backed out of the picker.
     @State private var pendingImportURL: URL?
-    @State private var newStoreText: String = ""
-    @State private var isResolvingStoreLocation = false
     /// iOS has notifications for the app switched off (authorization denied).
     @State private var notificationsDenied = false
     /// The system prompt hasn't been answered: Not now in the onboarding of an earlier version,
@@ -171,8 +168,6 @@ public struct SettingsView: View {
             List {
                 groupTitle(L10n.settingsGroupReminders, first: true)
                 notificationsRows
-                cardGap
-                shopsRows
                 groupTitle(L10n.settingsGroupKitchen)
                 thresholdRows
                 cardGap
@@ -213,7 +208,6 @@ public struct SettingsView: View {
                 List {
                     switch section {
                     case .notifications: notificationsRows
-                    case .shops: shopsRows
                     case .threshold: thresholdRows
                     case .locations: locationsRows
                     case .allergens: allergensRows
@@ -233,7 +227,6 @@ public struct SettingsView: View {
             SectionHeader(L10n.settingsGroupReminders)
             LarderGroup {
                 sectionRow(.notifications, icon: .bell, value: reminderSummary)
-                sectionRow(.shops, icon: .store, value: shopsSummary)
             }
             SectionHeader(L10n.settingsGroupKitchen)
                 .padding(.top, LarderSpace.s4)
@@ -304,12 +297,6 @@ public struct SettingsView: View {
         case .both: return "\(L10n.settingsReminderStyleBoth) · \(lead)"
         case nil: return L10n.settingsReminderPreviewNone
         }
-    }
-
-    private var shopsSummary: String {
-        if !settings.storeRemindersEnabled { return L10n.settingsOff }
-        if settings.stores.isEmpty { return L10n.settingsAddStore }
-        return settings.stores.map(\.label).joined(separator: ", ")
     }
 
     // MARK: Row building blocks
@@ -617,105 +604,6 @@ public struct SettingsView: View {
         comps.hour = hour
         comps.minute = minute
         return Calendar.current.date(from: comps) ?? Date()
-    }
-
-    // MARK: Shops
-
-    @ViewBuilder
-    private var shopsRows: some View {
-        cardRow(settings.storeRemindersEnabled ? .first : .only) {
-            cardHead(L10n.settingsSectionStores, icon: .store)
-            LarderSwitch(
-                L10n.settingsStoreRemindersEnabled,
-                subtitle: L10n.settingsStoreRemindersDesc,
-                isOn: Binding(
-                    get: { settings.storeRemindersEnabled },
-                    set: { enabled in
-                        update { $0.storeRemindersEnabled = enabled }
-                        StoreGeofenceManager.shared.sync(settings: store.settings)
-                    }
-                )
-            )
-        }
-
-        // The shops are only actionable once the reminders are armed, and offering "use my
-        // location" before then would ask for location for a feature that's switched off.
-        if settings.storeRemindersEnabled {
-            ForEach(Array(settings.stores.enumerated()), id: \.element.id) { index, storePlace in
-                HStack(spacing: LarderSpace.s2) {
-                    LarderIcon(.store).foregroundStyle(LarderColor.onSurfaceVariant)
-                    Text(storePlace.label)
-                        .larderFont(.body)
-                        .foregroundStyle(LarderColor.onSurface)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    LarderIconButton(.x, label: L10n.settingsRemoveFormat(storePlace.label)) { removeStore(at: index) }
-                }
-                .padding(.leading, LarderSpace.s4)
-                .padding(.trailing, LarderSpace.s2)
-                .frame(minHeight: LarderSize.touch)
-                .larderGroupRow(.middle)
-                .larderSwipeActions(trailing: [
-                    LarderSwipeAction(L10n.settingsRemoveFormat(storePlace.label), icon: .trash2, tint: .destructive) {
-                        removeStore(at: index)
-                    }
-                ])
-            }
-
-            cardRow(.last) {
-                LarderTextField(L10n.settingsAddStorePlaceholder, text: $newStoreText)
-                    .disabled(isResolvingStoreLocation)
-                    .submitLabel(.done)
-                LarderButton(
-                    L10n.settingsAddStore,
-                    icon: .mapPin,
-                    variant: .secondary,
-                    isLoading: isResolvingStoreLocation,
-                    fullWidth: true
-                ) {
-                    saveCurrentLocationAsStore()
-                }
-                .disabled(!isResolvingStoreLocation && newStoreText.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-        }
-    }
-
-    private func saveCurrentLocationAsStore() {
-        let label = newStoreText.trimmingCharacters(in: .whitespaces)
-        guard !label.isEmpty, !isResolvingStoreLocation else { return }
-        isResolvingStoreLocation = true
-        StoreGeofenceManager.shared.resolveCurrentLocation { coordinate in
-            isResolvingStoreLocation = false
-            guard let coordinate else {
-                showSnackbar(L10n.settingsStoreLocationFailed, actionTitle: L10n.settingsTryAgain) {
-                    saveCurrentLocationAsStore()
-                }
-                return
-            }
-            update {
-                $0.stores.append(
-                    StorePlace(
-                        id: "store_\(UUID().uuidString)",
-                        label: label,
-                        latitude: coordinate.latitude,
-                        longitude: coordinate.longitude
-                    )
-                )
-            }
-            newStoreText = ""
-            StoreGeofenceManager.shared.sync(settings: store.settings)
-            StoreGeofenceManager.shared.requestAlwaysAuthorizationIfNeeded()
-        }
-    }
-
-    private func removeStore(at index: Int) {
-        guard settings.stores.indices.contains(index) else { return }
-        let removed = settings.stores[index]
-        update { $0.stores.remove(at: index) }
-        StoreGeofenceManager.shared.sync(settings: store.settings)
-        showSnackbar(L10n.itemRemovedToast(removed.label)) {
-            update { $0.stores.insert(removed, at: min(index, $0.stores.count)) }
-            StoreGeofenceManager.shared.sync(settings: store.settings)
-        }
     }
 
     // MARK: Threshold

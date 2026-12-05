@@ -106,7 +106,6 @@ import com.foodtracker.model.AppSettings
 import com.foodtracker.model.AppTheme
 import com.foodtracker.model.NotificationSettings
 import com.foodtracker.model.ReminderStyle
-import com.foodtracker.model.StorePlace
 import com.foodtracker.model.digestEveryDays
 import com.foodtracker.model.reminderStyle
 import com.foodtracker.model.withDigestEveryDays
@@ -123,7 +122,7 @@ private val SectionListWidth = 300.dp
 private val FormMaxWidth = 640.dp
 
 /** One page of the expanded layout. Categories isn't one: it opens its own screen. */
-private enum class SettingsSection { Notifications, Shops, Threshold, Locations, Allergens, Appearance, Data }
+private enum class SettingsSection { Notifications, Threshold, Locations, Allergens, Appearance, Data }
 
 /** Whether section cards show their own heading. The expanded layout titles the pane instead. */
 private val LocalShowsSectionHeads = staticCompositionLocalOf { true }
@@ -147,9 +146,6 @@ fun SettingsScreen(
     backupFileName: String,
     /** How many items a Clear all data would remove, read when that dialog opens. */
     pantryItemCount: () -> Int = { 0 },
-    /** Asks for location permission and, once granted, reports the device's current position so
-     *  it can be saved as a store. Null coordinates mean the user declined or no fix arrived. */
-    onAddCurrentLocationAsStore: (label: String, onResolved: (latitude: Double?, longitude: Double?) -> Unit) -> Unit = { _, onResolved -> onResolved(null, null) },
     modifier: Modifier = Modifier,
     // See PantryDashboardScreen's parameter of the same name.
     bottomOverlayClearance: Dp = 160.dp,
@@ -168,8 +164,6 @@ fun SettingsScreen(
     LaunchedEffect(settings) { draft = settings }
 
     var section by rememberSaveable { mutableStateOf(SettingsSection.Notifications) }
-    var newStoreText by rememberSaveable { mutableStateOf("") }
-    var isResolvingStoreLocation by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var clearItemCount by remember { mutableStateOf<Int?>(null) }
     // Held between picking a file and choosing how to apply it: the mode question only makes
@@ -215,33 +209,6 @@ fun SettingsScreen(
         val updated = transform(draft)
         draft = updated
         onSave(updated)
-    }
-
-    fun saveCurrentLocationAsStore() {
-        val label = newStoreText.trim()
-        if (label.isEmpty() || isResolvingStoreLocation) return
-        isResolvingStoreLocation = true
-        onAddCurrentLocationAsStore(label) { latitude, longitude ->
-            isResolvingStoreLocation = false
-            if (latitude == null || longitude == null) {
-                snackbars.show(
-                    context.getString(R.string.settings_store_location_failed),
-                    context.getString(R.string.settings_try_again)
-                ) { saveCurrentLocationAsStore() }
-            } else {
-                update {
-                    it.copy(
-                        stores = it.stores + StorePlace(
-                            id = "store_${System.currentTimeMillis()}",
-                            label = label,
-                            latitude = latitude,
-                            longitude = longitude
-                        )
-                    )
-                }
-                newStoreText = ""
-            }
-        }
     }
 
     fun showRemoved(name: String, undo: () -> Unit) {
@@ -333,23 +300,6 @@ fun SettingsScreen(
     )
 
     @Composable
-    fun ShopsContent() = ShopsSection(
-        enabled = draft.storeRemindersEnabled,
-        stores = draft.stores,
-        newStoreName = newStoreText,
-        isSaving = isResolvingStoreLocation,
-        onEnabledChange = { enabled -> update { it.copy(storeRemindersEnabled = enabled) } },
-        onNewStoreNameChange = { newStoreText = it },
-        onSaveStore = ::saveCurrentLocationAsStore,
-        onRemoveStore = { index ->
-            draft.removingStore(index)?.let { (updated, store) ->
-                update { updated }
-                showRemoved(store.label) { update { it.restoringStore(store, index) } }
-            }
-        }
-    )
-
-    @Composable
     fun ThresholdContent() = ThresholdSection(
         days = draft.expiringSoonDays,
         onChange = { days -> update { it.copy(expiringSoonDays = days) } }
@@ -426,7 +376,6 @@ fun SettingsScreen(
                         Column(modifier = Modifier.widthIn(max = FormMaxWidth)) {
                             when (section) {
                                 SettingsSection.Notifications -> NotificationsContent()
-                                SettingsSection.Shops -> ShopsContent()
                                 SettingsSection.Threshold -> ThresholdContent()
                                 SettingsSection.Locations -> LocationsContent()
                                 SettingsSection.Allergens -> AllergensContent()
@@ -459,7 +408,6 @@ fun SettingsScreen(
                 ) {
                     GroupTitle(stringResource(R.string.settings_group_reminders), first = true)
                     NotificationsContent()
-                    ShopsContent()
                     GroupTitle(stringResource(R.string.settings_group_kitchen))
                     ThresholdContent()
                     LocationsContent()
@@ -482,7 +430,6 @@ fun SettingsScreen(
 private fun sectionTitle(section: SettingsSection): String = stringResource(
     when (section) {
         SettingsSection.Notifications -> R.string.settings_section_notifications
-        SettingsSection.Shops -> R.string.settings_section_stores
         SettingsSection.Threshold -> R.string.settings_section_expiring_soon
         SettingsSection.Locations -> R.string.settings_section_locations
         SettingsSection.Allergens -> R.string.settings_section_allergens
@@ -494,7 +441,7 @@ private fun sectionTitle(section: SettingsSection): String = stringResource(
 /** The group a section sits in, or null for the two that are a group of their own. */
 @Composable
 private fun sectionGroup(section: SettingsSection): String? = when (section) {
-    SettingsSection.Notifications, SettingsSection.Shops -> stringResource(R.string.settings_group_reminders)
+    SettingsSection.Notifications -> stringResource(R.string.settings_group_reminders)
     SettingsSection.Threshold, SettingsSection.Locations, SettingsSection.Allergens ->
         stringResource(R.string.settings_group_kitchen)
     SettingsSection.Appearance, SettingsSection.Data -> null
@@ -527,16 +474,6 @@ private fun SectionList(
         SectionHeader(stringResource(R.string.settings_group_reminders), first = true)
         LarderGroup {
             Entry(SettingsSection.Notifications, LarderIcons.Bell, reminderSummary(settings.notifications))
-            LarderDivider()
-            Entry(
-                SettingsSection.Shops,
-                LarderIcons.Store,
-                when {
-                    !settings.storeRemindersEnabled -> stringResource(R.string.settings_off)
-                    settings.stores.isEmpty() -> stringResource(R.string.settings_add_store)
-                    else -> settings.stores.joinToString { it.label }
-                }
-            )
         }
         SectionHeader(stringResource(R.string.settings_group_kitchen))
         LarderGroup {
@@ -981,77 +918,6 @@ private fun WeekdayChips(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun ShopsSection(
-    enabled: Boolean,
-    stores: List<StorePlace>,
-    newStoreName: String,
-    isSaving: Boolean,
-    onEnabledChange: (Boolean) -> Unit,
-    onNewStoreNameChange: (String) -> Unit,
-    onSaveStore: () -> Unit,
-    onRemoveStore: (Int) -> Unit
-) {
-    SectionCard(stringResource(R.string.settings_section_stores), LarderIcons.Store) {
-        SwitchRow(
-            title = stringResource(R.string.settings_store_reminders_enabled),
-            description = stringResource(R.string.settings_store_reminders_desc),
-            checked = enabled,
-            onCheckedChange = onEnabledChange
-        )
-
-        // The shops are only actionable once the reminders are armed, and offering "use my
-        // location" before then would ask for location for a feature that's switched off.
-        ExpandingBlock(visible = enabled) {
-            if (stores.isNotEmpty()) {
-                Column {
-                    stores.forEachIndexed { index, store ->
-                        if (index > 0) LarderDivider()
-                        Row(
-                            modifier = Modifier.heightIn(min = LarderSize.touch),
-                            horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            LarderIcon(LarderIcons.Store, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(
-                                store.label,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            LarderIconButton(
-                                icon = LarderIcons.X,
-                                contentDescription = stringResource(R.string.settings_remove_format, store.label),
-                                onClick = { onRemoveStore(index) }
-                            )
-                        }
-                    }
-                }
-            }
-            LarderTextField(
-                value = newStoreName,
-                onValueChange = onNewStoreNameChange,
-                label = stringResource(R.string.settings_add_store_placeholder),
-                enabled = !isSaving,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-            LarderButton(
-                text = stringResource(R.string.settings_add_store),
-                onClick = onSaveStore,
-                style = LarderButtonStyle.Secondary,
-                enabled = newStoreName.isNotBlank() || isSaving,
-                loading = isSaving,
-                leadingIcon = LarderIcons.MapPin,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-@Composable
 private fun ThresholdSection(days: Int, onChange: (Int) -> Unit) {
     SectionCard(stringResource(R.string.settings_section_expiring_soon), LarderIcons.Clock) {
         SectionDescription(stringResource(R.string.settings_expiring_soon_desc))
@@ -1402,11 +1268,6 @@ private fun RestoreChoice(
     }
 }
 
-private val PreviewStores = listOf(
-    StorePlace("a", "Supermarket by the station", 0.0, 0.0),
-    StorePlace("b", "Corner shop on Mill Road", 0.0, 0.0)
-)
-
 @PreviewLightDark
 @Composable
 internal fun NotificationsSectionEachItemPreview() = LarderPreview {
@@ -1434,18 +1295,6 @@ internal fun NotificationsSectionBlockedPreview() = LarderPreview {
 @Composable
 internal fun NotificationsSectionOffPreview() = LarderPreview {
     NotificationsSection(NotificationSettings().withEnabled(false), {}, {}, onOpenBlockedSettings = null)
-}
-
-@PreviewLightDark
-@Composable
-internal fun ShopsSectionSavedPreview() = LarderPreview {
-    ShopsSection(true, PreviewStores, "", false, {}, {}, {}, {})
-}
-
-@PreviewLightDark
-@Composable
-internal fun ShopsSectionSavingPreview() = LarderPreview {
-    ShopsSection(true, emptyList(), "Corner shop on Mill Road", true, {}, {}, {}, {})
 }
 
 @PreviewLightDark

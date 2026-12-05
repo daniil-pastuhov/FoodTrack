@@ -468,28 +468,6 @@
     <string name="clear_data_dialog_title">Alle Vorratsdaten löschen?</string>
     <string name="clear_data_dialog_message">Dadurch werden alle Artikel aus deinem Vorrat entfernt und alle anstehenden Ablauf-Erinnerungen abgebrochen. Das lässt sich nicht rückgängig machen.</string>
     <string name="clear_data_confirm">Alle Daten löschen</string>
-    <string name="settings_section_stores">Einkaufserinnerungen</string>
-    <string name="settings_store_reminders_enabled">In der Nähe eines Geschäfts erinnern</string>
-    <string name="settings_store_reminders_desc">Zeigt deine Einkaufsliste, wenn du bei einem deiner gespeicherten Geschäfte bist. Nutzt deinen Standort im Hintergrund; BestBefore sendet ihn nicht an uns und gibt ihn an niemanden weiter.</string>
-    <string name="settings_add_store_placeholder">Name des Geschäfts</string>
-    <string name="settings_add_store">Aktuellen Standort speichern</string>
-    <string name="settings_remove_store_content_description">Geschäft entfernen</string>
-    <string name="settings_store_location_failed">Standort konnte nicht ermittelt werden. Prüfe die Standortberechtigung und versuch es im Freien noch einmal.</string>
-    <string name="background_location_disclosure_title">Standort im Hintergrund nutzen?</string>
-    <string name="background_location_disclosure_message">BestBefore nutzt deinen Standort, um deine Einkaufsliste zu zeigen, wenn du bei einem gespeicherten Geschäft ankommst, auch wenn die App geschlossen ist oder nicht verwendet wird.\n\nDein Standort wird nur auf diesem Handy verwendet: BestBefore sendet ihn nicht an uns und gibt ihn an niemanden weiter.\n\nWähle auf dem nächsten Bildschirm „Immer zulassen“.</string>
-    <string name="background_location_disclosure_continue">Weiter</string>
-    <string name="background_location_disclosure_not_now">Nicht jetzt</string>
-    <string name="store_reminder_channel_name">Einkaufserinnerungen</string>
-    <string name="store_reminder_channel_desc">Deine Einkaufsliste, wenn du bei einem gespeicherten Geschäft bist</string>
-    <string name="store_reminder_title_named_format">Du bist bei %1$s</string>
-    <plurals name="store_reminder_title_format">
-        <item quantity="one">%1$d Sache zu kaufen</item>
-        <item quantity="other">%1$d Sachen zu kaufen</item>
-    </plurals>
-    <plurals name="store_reminder_more_format">
-        <item quantity="one">+%1$d weitere</item>
-        <item quantity="other">+%1$d weitere</item>
-    </plurals>
 
     <string name="date_captured_title">Ablaufdatum gelesen</string>
     <string name="scan_again_button">Erneut scannen</string>
@@ -1400,7 +1378,7 @@
     <string name="help_use_one_body">Zieht eins von der Menge eines Artikels ab. Wenn du das letzte verbrauchst, verschwindet der Artikel aus deinem Vorrat, und ist er als Basisartikel markiert, kommt er auf deine Einkaufsliste.</string>
     <string name="help_shopping_header">Einkaufsliste und Grundzutaten</string>
     <string name="help_shopping_title">Einkaufsliste</string>
-    <string name="help_shopping_body">Füge Dinge von Hand oder aus einem Rezept hinzu. Ein Basisartikel kommt von selbst dazu, wenn du das letzte verbrauchst. Mit Einkaufserinnerungen erscheint deine Liste, wenn du an einem gespeicherten Geschäft anhältst.</string>
+    <string name="help_shopping_body">Füge Dinge von Hand oder aus einem Rezept hinzu. Ein Basisartikel kommt von selbst dazu, wenn du das letzte verbrauchst.</string>
     <string name="help_staples_body">Grundzutaten, die du immer hast, wie Salz und Öl, getrennt von deinem Vorrat und ohne Datum. Rezepte dürfen sie verwenden. Tippe auf Aufgebraucht, um eine auf deine Einkaufsliste zu setzen.</string>
     <string name="help_recipes_header">Rezepte</string>
     <string name="help_recipes_intro">Hake im Tab Rezept an, was du aufbrauchen willst, und bekomme ein Rezept, das darauf aufbaut.</string>

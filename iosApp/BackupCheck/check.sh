@@ -1,0 +1,28 @@
+#!/bin/sh
+# Checks that backup files and stored settings written by an older version still read in full:
+#   iosApp/BackupCheck/check.sh
+# Today: a backup or stored settings from 2.2.4 or older carrying the retired "Remind me near a
+# shop" feature's `stores` and `storeRemindersEnabled` restores its pantry, shopping list and
+# other settings, and a new backup no longer writes those keys. Compiles BackupDocument.swift and
+# the models it reads (with a stub of the view model's stripLanguagePrefix) outside the Xcode
+# project and runs main.swift. Needs only the Xcode toolchain; not run by CI, so run it after
+# touching BackupDocument or AppSettings.
+set -eu
+here=$(cd "$(dirname "$0")" && pwd)
+app=$(cd "$here/../FoodTracker" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+swiftc -swift-version 5 -o "$work/check" \
+  "$app/Backup/BackupDocument.swift" \
+  "$app/Models/LocalModels.swift" \
+  "$app/Models/CategoryPreference.swift" \
+  "$app/Models/Staple.swift" \
+  "$app/Models/ShoppingSection.swift" \
+  "$app/Models/ShoppingListEntry.swift" \
+  "$app/Models/ProductNutrition.swift" \
+  "$app/Models/RecipeModels.swift" \
+  "$app/Recipe/RecipeWire.swift" \
+  "$app/Recognition/FoodLabels.swift" \
+  "$app/Localization/L10n.swift" \
+  "$here/main.swift"
+"$work/check"

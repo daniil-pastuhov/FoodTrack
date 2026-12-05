@@ -488,30 +488,6 @@
     <string name="clear_data_dialog_title">¿Borrar todos los datos de la despensa?</string>
     <string name="clear_data_dialog_message">Se eliminarán todos los productos de tu despensa y se cancelarán los avisos pendientes. No se puede deshacer.</string>
     <string name="clear_data_confirm">Borrar todo</string>
-    <string name="settings_section_stores">Avisos de compra</string>
-    <string name="settings_store_reminders_enabled">Avisarme cerca de una tienda</string>
-    <string name="settings_store_reminders_desc">Muestra tu lista de compras cuando pasas por una de tus tiendas guardadas. Usa tu ubicación en segundo plano; BestBefore no nos la envía ni la comparte con nadie.</string>
-    <string name="settings_add_store_placeholder">Nombre de la tienda</string>
-    <string name="settings_add_store">Guardar mi ubicación actual</string>
-    <string name="settings_remove_store_content_description">Quitar tienda</string>
-    <string name="settings_store_location_failed">No se ha podido obtener tu ubicación. Revisa el permiso de ubicación y vuelve a intentarlo al aire libre.</string>
-    <string name="background_location_disclosure_title">¿Usar tu ubicación en segundo plano?</string>
-    <string name="background_location_disclosure_message">BestBefore usa tu ubicación para mostrarte la lista de compras cuando llegas a una tienda que guardaste, incluso con la app cerrada o sin usarla.\n\nTu ubicación solo se usa en este teléfono: BestBefore no nos la envía ni la comparte con nadie.\n\nEn la pantalla siguiente, elige \"Permitir siempre\" (en algunos teléfonos, \"Permitir todo el tiempo\").</string>
-    <string name="background_location_disclosure_continue">Continuar</string>
-    <string name="background_location_disclosure_not_now">Ahora no</string>
-    <string name="store_reminder_channel_name">Avisos de compra</string>
-    <string name="store_reminder_channel_desc">Tu lista de compras, cuando estás en una tienda que guardaste</string>
-    <string name="store_reminder_title_named_format">Estás en %1$s</string>
-    <plurals name="store_reminder_title_format">
-        <item quantity="one">%1$d cosa que comprar</item>
-        <item quantity="many">%1$d cosas que comprar</item>
-        <item quantity="other">%1$d cosas que comprar</item>
-    </plurals>
-    <plurals name="store_reminder_more_format">
-        <item quantity="one">%1$d más</item>
-        <item quantity="many">%1$d más</item>
-        <item quantity="other">%1$d más</item>
-    </plurals>
 
     <string name="date_captured_title">Fecha leída</string>
     <string name="scan_again_button">Volver a escanear</string>
@@ -1489,7 +1465,7 @@
     <string name="help_use_one_body">Resta uno a la cantidad de un producto. Cuando usas el último, el producto sale de tu despensa, y si está marcado como Imprescindible, pasa a tu lista de compras.</string>
     <string name="help_shopping_header">Lista de compras y básicos</string>
     <string name="help_shopping_title">Lista de compras</string>
-    <string name="help_shopping_body">Añade cosas a mano o desde una receta. Un producto imprescindible se añade solo cuando usas el último. Con los avisos de compra activados, tu lista aparece cuando paras en una tienda guardada.</string>
+    <string name="help_shopping_body">Añade cosas a mano o desde una receta. Un producto imprescindible se añade solo cuando usas el último.</string>
     <string name="help_staples_body">Lo básico que siempre tienes, como sal y aceite, aparte de tu despensa y sin fechas. Las recetas pueden usarlo. Toca Se acabó para ponerlo en tu lista de compras.</string>
     <string name="help_recipes_header">Recetas</string>
     <string name="help_recipes_intro">En la pestaña Receta, marca lo que quieres gastar y recibe una receta pensada para ello.</string>

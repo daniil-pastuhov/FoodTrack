@@ -3,7 +3,6 @@ package com.foodtracker.android.ui.screens
 import com.foodtracker.android.util.isExistingLocation
 import com.foodtracker.model.AppSettings
 import com.foodtracker.model.ShelfLife
-import com.foodtracker.model.StorePlace
 
 /** The longest default shelf life a category can have, about 10 years. */
 const val MAX_SHELF_LIFE_DAYS = ShelfLife.MAX_LEARNABLE_DAYS
@@ -108,18 +107,6 @@ fun AppSettings.restoringLocation(removed: RemovedLocation): AppSettings {
 fun Set<String>.addingAllergen(input: String): Set<String> {
     val entry = input.trim().lowercase()
     return if (entry.isEmpty()) this else this + entry
-}
-
-/** By position rather than id: older installs can hold several shops with the same id. */
-fun AppSettings.removingStore(index: Int): Pair<AppSettings, StorePlace>? {
-    val store = stores.getOrNull(index) ?: return null
-    return copy(stores = stores.filterIndexed { i, _ -> i != index }) to store
-}
-
-fun AppSettings.restoringStore(store: StorePlace, index: Int): AppSettings {
-    val updated = stores.toMutableList()
-    updated.add(index.coerceIn(0, updated.size), store)
-    return copy(stores = updated)
 }
 
 /** The list with the row at [from] moved [by] places, or the same list if that's off either end. */

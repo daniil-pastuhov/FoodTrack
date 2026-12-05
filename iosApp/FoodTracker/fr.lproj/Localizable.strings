@@ -352,14 +352,6 @@
 "settings_add_allergen_placeholder" = "ex. lait, gluten, fruits à coque";
 "settings_add_allergen" = "Ajouter";
 
-"settings_section_stores" = "Rappels de courses";
-"settings_store_reminders_enabled" = "Me prévenir près d'un magasin";
-"settings_store_reminders_desc" = "Affiche votre liste de courses quand vous vous arrêtez dans un de vos magasins enregistrés. Utilise votre position en arrière-plan ; BestBefore ne nous l'envoie pas et ne la partage avec personne.";
-"settings_add_store_placeholder" = "Nom du magasin";
-"settings_add_store" = "Enregistrer ma position actuelle";
-"settings_store_location_failed" = "Impossible d'obtenir votre position. Vérifiez l'autorisation de localisation et réessayez à l'extérieur.";
-"store_reminder_title_named_format" = "Vous êtes à %@";
-
 /* Scanner mode workflow */
 "date_captured_title" = "Date de péremption lue";
 "scan_again_button" = "Scanner à nouveau";
@@ -1010,7 +1002,7 @@
 "help_use_one_body" = "Retire un à la quantité d'un produit. Quand vous utilisez le dernier, le produit quitte votre garde-manger, et s'il est marqué Produit essentiel, il va sur votre liste de courses.";
 "help_shopping_header" = "Liste de courses et produits de base";
 "help_shopping_title" = "Liste de courses";
-"help_shopping_body" = "Ajoutez des articles à la main ou depuis une recette. Un produit essentiel s'ajoute tout seul quand vous utilisez le dernier. Avec les rappels de courses activés, votre liste s'affiche quand vous vous arrêtez dans un magasin enregistré.";
+"help_shopping_body" = "Ajoutez des articles à la main ou depuis une recette. Un produit essentiel s'ajoute tout seul quand vous utilisez le dernier.";
 "help_staples_body" = "Les produits de base que vous avez toujours, comme le sel et l'huile, à part de votre garde-manger et sans date. Les recettes peuvent les utiliser. Touchez Épuisé pour en mettre un sur votre liste de courses.";
 "help_recipes_header" = "Recettes";
 "help_recipes_intro" = "Dans l'onglet Recette, cochez ce que vous voulez finir et obtenez une recette construite autour.";

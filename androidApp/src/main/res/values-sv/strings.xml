@@ -468,28 +468,6 @@
     <string name="clear_data_dialog_title">Rensa all skafferidata?</string>
     <string name="clear_data_dialog_message">Det här tar bort alla varor från ditt skafferi och avbryter alla väntande påminnelser. Det går inte att ångra.</string>
     <string name="clear_data_confirm">Rensa all data</string>
-    <string name="settings_section_stores">Inköpspåminnelser</string>
-    <string name="settings_store_reminders_enabled">Påminn mig nära en butik</string>
-    <string name="settings_store_reminders_desc">Visar din inköpslista när du stannar vid en av dina sparade butiker. Använder din plats i bakgrunden; BestBefore skickar den inte till oss och delar den inte med någon.</string>
-    <string name="settings_add_store_placeholder">Namnge butiken</string>
-    <string name="settings_add_store">Spara min nuvarande plats</string>
-    <string name="settings_remove_store_content_description">Ta bort butik</string>
-    <string name="settings_store_location_failed">Kunde inte hämta din plats. Kontrollera platsbehörigheten och försök igen utomhus.</string>
-    <string name="background_location_disclosure_title">Använda din plats i bakgrunden?</string>
-    <string name="background_location_disclosure_message">BestBefore använder din plats för att visa din inköpslista när du kommer till en butik som du har sparat, även när appen är stängd eller inte används.\n\nDin plats används bara på den här telefonen: BestBefore skickar den inte till oss och delar den inte med någon.\n\nVälj ”Tillåt alltid” på nästa skärm.</string>
-    <string name="background_location_disclosure_continue">Fortsätt</string>
-    <string name="background_location_disclosure_not_now">Inte nu</string>
-    <string name="store_reminder_channel_name">Inköpspåminnelser</string>
-    <string name="store_reminder_channel_desc">Din inköpslista, när du är i en butik som du har sparat</string>
-    <string name="store_reminder_title_named_format">Du är på %1$s</string>
-    <plurals name="store_reminder_title_format">
-        <item quantity="one">%1$d sak att köpa</item>
-        <item quantity="other">%1$d saker att köpa</item>
-    </plurals>
-    <plurals name="store_reminder_more_format">
-        <item quantity="one">+%1$d till</item>
-        <item quantity="other">+%1$d till</item>
-    </plurals>
 
     <string name="date_captured_title">Utgångsdatum avläst</string>
     <string name="scan_again_button">Skanna igen</string>
@@ -1400,7 +1378,7 @@
     <string name="help_use_one_body">Drar av en från en varas antal. När du använder den sista försvinner varan ur skafferiet, och är den markerad som ”Basvara” hamnar den på inköpslistan.</string>
     <string name="help_shopping_header">Inköpslista och basvaror</string>
     <string name="help_shopping_title">Inköpslista</string>
-    <string name="help_shopping_body">Lägg till saker för hand eller från ett recept. En vara markerad som ”Basvara” lägger till sig själv när du använder den sista. Med inköpspåminnelser på visas listan när du stannar vid en sparad butik.</string>
+    <string name="help_shopping_body">Lägg till saker för hand eller från ett recept. En vara markerad som ”Basvara” lägger till sig själv när du använder den sista.</string>
     <string name="help_staples_body">Basvaror du alltid har, som salt och olja, skilda från skafferiet och utan datum. Recept får använda dem. Tryck på Slut för att sätta en på inköpslistan.</string>
     <string name="help_recipes_header">Recept</string>
     <string name="help_recipes_intro">På fliken Recept bockar du för det du vill göra av med och får ett recept byggt kring det.</string>

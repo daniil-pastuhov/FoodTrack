@@ -97,6 +97,25 @@ class BackupSerializerTest {
     }
 
     @Test
+    fun aBackupWrittenWithTheRemovedShopRemindersStillRestores() {
+        // Version 1 files from 2.2.4 and older carry the shop reminders' settings (every file
+        // has them, since defaults are written out). They are skipped; the rest is restored.
+        val old = """{"version":1,"exportedAtEpochMillis":0,
+            "items":[{"id":"i1","name":"Milk","expiryDate":"2026-10-01","addedDate":"2026-09-23"}],
+            "shoppingList":[{"id":"s1","productName":"Bread","addedDate":"2026-09-23"}],
+            "settings":{"expiringSoonDays":5,"onboardingCompleted":true,
+                "stores":[{"id":"s1","label":"Rema","latitude":59.91,"longitude":10.75,"radiusMeters":150.0}],
+                "storeRemindersEnabled":true}}"""
+
+        val decoded = assertIs<BackupReadResult.Success>(BackupSerializer.decode(old)).document
+
+        assertEquals("Milk", decoded.items.single().name)
+        assertEquals("Bread", decoded.shoppingList.single().productName)
+        assertEquals(5, decoded.settings.expiringSoonDays)
+        assertTrue(decoded.settings.onboardingCompleted)
+    }
+
+    @Test
     fun emptinessIsDistinguishedFromBeingBroken() {
         assertTrue(BackupDocument().isEmpty)
         assertFalse(document.isEmpty)

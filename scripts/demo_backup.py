@@ -86,7 +86,7 @@ document = {
         "expiringSoonDays": 3, "storageLocations": ["Fridge", "Freezer", "Pantry"],
         "defaultStorageLocation": "Pantry", "rememberLastStorageLocation": True,
         "lastUsedStorageLocation": None, "theme": "SYSTEM", "sortOption": "EXPIRY_DATE",
-        "allergens": [], "stores": [], "storeRemindersEnabled": False,
+        "allergens": [],
     },
 }
 json.dump(document, open(out, "w"), ensure_ascii=False)
