@@ -1430,5 +1430,37 @@
             <string>Dine %d basisvarer må også bruges</string>
         </dict>
     </dict>
+	<key>recipes_saved_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d gemt</string>
+			<key>other</key>
+			<string>%d gemt</string>
+		</dict>
+	</dict>
+	<key>recipes_at_home</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{at_home} af %d ingrediens derhjemme</string>
+			<key>other</key>
+			<string>{at_home} af %d ingredienser derhjemme</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

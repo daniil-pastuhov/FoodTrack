@@ -38,6 +38,8 @@ struct RecipeView: View {
     private var shoppingContext: RecipeShoppingContext {
         RecipeShoppingContext(
             listedNames: pantry.shoppingList.map(\.productName),
+            pantryNames: pantry.items.map(\.name),
+            stapleNames: pantry.stapleRows.map(\.name),
             stapleKeys: pantry.currentStapleKeys,
             add: { [pantry] names in pantry.addShoppingListEntries(names) },
             openShoppingList: onOpenShopping
@@ -46,10 +48,18 @@ struct RecipeView: View {
 
     var body: some View {
         NavigationStack(path: $model.path) {
-            root
-                .toolbar(.hidden, for: .navigationBar)
+            RecipesView(pantry: pantry, model: model)
                 .navigationDestination(for: RecipeDestination.self) { destination in
                     switch destination {
+                    case .create:
+                        // The "Generate recipe" form, as it was the tab's root, now with a Back.
+                        RecipeFormPage(pantry: pantry, model: model) { root }
+                    case .wish:
+                        RecipeFormPage(pantry: pantry, model: model) { wishScreen }
+                    case .ownRecipe(let id):
+                        OwnRecipeEditorView(pantry: pantry, model: model, editing: id.flatMap(model.savedRecipe(id:)))
+                    case .ownRecipeReview:
+                        OwnRecipeReviewView(pantry: pantry, model: model)
                     case .result(let id):
                         // Shown, so read: on arrival, from Saved recipes or anywhere else.
                         RecipeResultView(entry: model.savedRecipe(id: id), model: model) { day, course in
@@ -59,8 +69,6 @@ struct RecipeView: View {
                     case .dish(let id, let day, let course):
                         RecipeResultView(entry: model.savedRecipe(id: id), dish: (day, course), model: model)
                             .onAppear { model.markRead(id) }
-                    case .saved:
-                        SavedRecipesView(model: model)
                     case .settings:
                         RecipeSettingsView(model: model)
                     case .tasteQuiz:
@@ -105,7 +113,7 @@ struct RecipeView: View {
             let showsRecipe = path.contains { destination in
                 switch destination {
                 case .result, .dish: return true
-                case .saved, .settings, .tasteQuiz, .staples: return false
+                case .create, .wish, .ownRecipe, .ownRecipeReview, .settings, .tasteQuiz, .staples: return false
                 }
             }
             if !showsRecipe { ReviewPrompter.shared.recipeLeft { requestReview() } }
@@ -175,7 +183,7 @@ struct RecipeView: View {
             actions: [
                 .cancel(L10n.cancelButton) { model.declineAllergenConsent() },
                 .init(L10n.recipeAllergenConsentAgree) {
-                    if model.agreeToAllergenConsent() { model.writeOnServer(from: pantry.items, staples: pantry.stapleRows) }
+                    if model.agreeToAllergenConsent() { model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish) }
                 },
             ]
         )
@@ -185,6 +193,9 @@ struct RecipeView: View {
         // "Report this recipe / menu", over whichever result it was opened from.
         .larderSheet(item: $model.reportSheet, fitsContent: true) { _ in
             RecipeReportSheetView(model: model)
+        }
+        .larderSheet(isPresented: $model.showsNewRecipe, fitsContent: true) {
+            NewRecipeSheet(model: model)
         }
         .larderSheet(isPresented: $model.showsPicturesSheet, fitsContent: true) {
             RecipePicturesSheet(
@@ -246,47 +257,9 @@ struct RecipeView: View {
             if paid {
                 balanceChip
             }
-            // Only once something is saved; it follows the saved list as it changes.
-            if model.hasSaved {
-                savedButton
-            }
-            settingsButton
+            // Saved recipes are the Recipes screen now, one Back away.
+            RecipeSettingsButton(model: model)
         }
-    }
-
-    /// Recipe settings, with a dot while the taste profile has questions not yet been through.
-    private var settingsButton: some View {
-        let isNew = model.hasNewTasteQuestions
-        return LarderIconButton(
-            .slidersHorizontal,
-            label: isNew ? "\(L10n.recipeSettingsButton), \(L10n.tasteSettingsBadge)" : L10n.recipeSettingsButton
-        ) { model.path.append(.settings) }
-            .overlay(alignment: .topTrailing) {
-                if isNew {
-                    // Centred where the Saved recipes count badge's corner is.
-                    LarderBadge.dot
-                        .padding(.top, 9 - 2)
-                        .padding(.trailing, 7 - 2)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
-    }
-
-    /// Saved recipes, with a count of those not seen yet (written or recovered while the writing
-    /// screen was away), as the pill's Shopping badge.
-    private var savedButton: some View {
-        let unread = model.unreadCount
-        return LarderIconButton(.bookmark, label: L10n.recipeSavedButtonUnread(unread)) { model.path.append(.saved) }
-            .overlay(alignment: .topTrailing) {
-                if unread > 0 {
-                    LarderBadge(count: unread, isCompact: true)
-                        .fixedSize()
-                        .offset(x: -4, y: 6)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
     }
 
     private var form: some View {
@@ -469,7 +442,7 @@ struct RecipeView: View {
         switch failure {
         case .onDeviceFailed:
             showSnackbar(L10n.recipeFailedOnDevice, actionTitle: L10n.settingsTryAgain) {
-                model.writeOnDevice(from: pantry.items, staples: pantry.stapleRows)
+                model.writeOnDevice(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish)
             }
         case .onDeviceRefused:
             showSnackbar(L10n.recipeRefusedOnDevice)
@@ -478,8 +451,8 @@ struct RecipeView: View {
                 if sameRequest {
                     model.resumeServerWrite()
                 } else {
-                    model.mode = kind == .menu ? .menu : .recipe
-                    model.writeOnServer(from: pantry.items, staples: pantry.stapleRows)
+                    if model.lastWish == nil { model.mode = kind == .menu ? .menu : .recipe }
+                    model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish)
                 }
             }
         case .serverRefused(let kind, let taken):
@@ -500,8 +473,8 @@ struct RecipeView: View {
             showSnackbar(L10n.recipeArrived(balance: balance))
         case .earlierArrived(let kind):
             // Saved unseen: the way to the list it is in, as on Android.
-            showSnackbar(L10n.recipeEarlierArrived(kind), actionTitle: L10n.recipeSavedButton) {
-                model.path = [.saved]
+            showSnackbar(L10n.recipeEarlierArrived(kind), actionTitle: L10n.recipesTitle) {
+                model.path = []
             }
         case .earlierRefused(let taken):
             showSnackbar(L10n.recipeEarlierRefused(taken: taken))
@@ -532,11 +505,13 @@ struct RecipeView: View {
         case .picturesUnavailable:
             // Nothing was taken; the costs are asked for again, and Try again is a new request.
             showSnackbar(L10n.recipeImageUnavailable, actionTitle: L10n.settingsTryAgain) {
-                model.mode = .recipe
-                model.writeOnServer(from: pantry.items, staples: pantry.stapleRows)
+                if model.lastWish == nil { model.mode = .recipe }
+                model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish)
             }
         case .reportSent:
             showSnackbar(L10n.recipeReportSent)
+        case .wishRefused:
+            showSnackbar(L10n.wishRefused)
         }
     }
 
@@ -756,17 +731,21 @@ struct RecipeView: View {
         }
     }
 
+    /// `wish`: on "Describe what you want", its text (the rows that write are off while it is blank).
     @ViewBuilder
-    private func otherWay(_ route: RecipeAction, showsTile: Bool) -> some View {
+    private func otherWay(_ route: RecipeAction, showsTile: Bool, wish: String? = nil) -> some View {
+        let blocked = nothingTicked || (wish != nil && model.wishToSend == nil)
         switch route {
         case .onDevice:
             RecipeWayRow(L10n.recipeGenerateOnPhone, icon: .smartphone, free: L10n.recipeCostFree, supporting: L10n.recipeOnDeviceCaption, showsTile: showsTile) {
-                model.writeOnDevice(from: pantry.items, staples: pantry.stapleRows)
+                model.writeOnDevice(from: pantry.items, staples: pantry.stapleRows, wish: wish)
             }
-            .disabled(nothingTicked)
+            .disabled(blocked)
         case .share:
-            RecipeWayRow(L10n.recipeSharePrompt, icon: .share2, free: L10n.recipeCostFree, supporting: L10n.recipeShareCaption, showsTile: showsTile, action: sharePrompt)
-                .disabled(nothingTicked)
+            RecipeWayRow(L10n.recipeSharePrompt, icon: .share2, free: L10n.recipeCostFree, supporting: L10n.recipeShareCaption, showsTile: showsTile) {
+                sharePrompt(wish: wish)
+            }
+            .disabled(blocked)
         case .buy:
             RecipeWayRow(L10n.recipeBuy, icon: .ticket, chevron: true, showsTile: showsTile) {
                 model.showsBuySheet = true
@@ -895,8 +874,10 @@ struct RecipeView: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func sharePrompt() {
-        sharedPrompt = SharedText(text: model.sharePrompt(for: pantry.items, staples: pantry.stapleRows))
+    private func sharePrompt() { sharePrompt(wish: nil) }
+
+    private func sharePrompt(wish: String?) {
+        sharedPrompt = SharedText(text: model.sharePrompt(for: pantry.items, staples: pantry.stapleRows, wish: wish))
     }
 }
 
@@ -949,4 +930,186 @@ private struct AddOtherItemsSheet: View {
 
 private extension Array {
     var nilIfEmpty: Self? { isEmpty ? nil : self }
+}
+
+// MARK: Describe what you want
+
+extension RecipeView {
+    /// "Describe what you want" (owner's request 2026-12-05): its own screen, never a field on the
+    /// form. The wish, a quiet line of what it cooks with (the form's ticked items, Change opening
+    /// the form), then the form's action group for a single recipe, every route carrying the wish
+    /// (`RecipeViewModel.wishActions`: the server only where it said `acceptsWish`). The writing
+    /// screens are the form's; the result is the ordinary recipe flow.
+    @ViewBuilder
+    var wishScreen: some View {
+        Group {
+            if model.phase == .writingOnDevice {
+                writingOnDevice
+            } else if case .writingOnServer(let kind) = model.phase {
+                writingOnServer(kind)
+            } else {
+                wishForm
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(LarderColor.background.ignoresSafeArea())
+    }
+
+    private var wishForm: some View {
+        let ticked = model.selectedItems(from: pantry.items)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: LarderSpace.s4) {
+                Text(L10n.wishTitle)
+                    .larderFont(.display)
+                    .foregroundStyle(LarderColor.onBackground)
+                    .accessibilityAddTraits(.isHeader)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, LarderSpace.s2)
+                wishPaidCallouts
+                LarderTextField(
+                    L10n.wishField,
+                    text: Binding(get: { model.wishDraft }, set: { model.wishDraft = RecipeWish.cut($0) }),
+                    placeholder: L10n.wishPlaceholder,
+                    count: RecipeWish.counter(model.wishDraft),
+                    axis: .vertical,
+                    focusesOnAppear: model.wishDraft.isEmpty
+                )
+                wishCookingWith(ticked)
+                wishActionGroup
+            }
+            .padding(.horizontal, LarderSpace.s4)
+            .padding(.bottom, LarderSpace.s8)
+            .frame(maxWidth: 640, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// "Cooking with: Leeks, Mushrooms, Cream", and Change, which opens the form's Cook with.
+    private func wishCookingWith(_ ticked: [PantryItem]) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: LarderSpace.s2) {
+                wishCookingText(ticked)
+                Spacer(minLength: 0)
+                wishChangeButton
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                wishCookingText(ticked)
+                wishChangeButton
+            }
+        }
+    }
+
+    private func wishCookingText(_ ticked: [PantryItem]) -> some View {
+        Text(ticked.isEmpty ? L10n.recipeNoneSelectedHint : L10n.wishCookingWith(RecipeViewModel.soonestFirst(ticked).map(\.name)))
+            .larderFont(.bodySm)
+            .foregroundStyle(LarderColor.onSurfaceVariant)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var wishChangeButton: some View {
+        LarderButton(L10n.wishChange, variant: .text) { model.path.append(.create) }
+            .accessibilityHint(L10n.recipeCookWith)
+    }
+
+    /// The form's lasting paid-route callouts that matter for a single recipe.
+    @ViewBuilder
+    private var wishPaidCallouts: some View {
+        if paidRouteShown && model.credits.showsOffline {
+            LarderCallout(.warning, icon: .wifiOff, title: L10n.recipeOfflineTitle, message: L10n.recipeOfflineMessage)
+        }
+    }
+
+    private var paidRouteShown: Bool { model.credits.isPaidRouteAvailable }
+
+    private var wishActionGroup: some View {
+        let actions = model.wishActions
+        let empty = model.wishToSend == nil
+        let ticked = !model.selectedItems(from: pantry.items).isEmpty
+        let blocked = empty || !ticked
+        let offer = actions.primary == .server ? nil : model.credits.welcomeHint
+        return VStack(spacing: 0) {
+            if empty { wishHint(L10n.wishEmptyHint).padding(.bottom, LarderSpace.s2) }
+            switch actions.primary {
+            case .server:
+                RecipeGoButton(
+                    title: L10n.recipeGenerateRecipe,
+                    icon: .sparkles,
+                    cost: L10n.recipeCost(model.wishServerCost),
+                    subtitle: [L10n.recipeImageWith(model.wishPictureChoice.sent), model.sendsTaste ? L10n.tasteUsesProfile : nil]
+                        .compactMap { $0 }.joined(separator: " · ").nilIfBlank
+                ) {
+                    model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.wishDraft)
+                }
+                .disabled(blocked)
+                // Only while the server is the primary: what the description is sent with.
+                wishHint(L10n.wishServerNote).padding(.top, LarderSpace.s1)
+            case .onDevice:
+                RecipeGoButton(title: L10n.recipeGenerateOnPhone, icon: .smartphone, cost: L10n.recipeCostFree) {
+                    model.writeOnDevice(from: pantry.items, staples: pantry.stapleRows, wish: model.wishDraft)
+                }
+                .disabled(blocked)
+                wishHint(L10n.recipeOnDeviceCaption).padding(.top, LarderSpace.s1)
+            default:
+                RecipeGoButton(title: L10n.recipeSharePrompt, icon: .share2) {
+                    sharePrompt(wish: model.wishDraft)
+                }
+                .disabled(blocked)
+                wishHint(L10n.recipeShareCaption).padding(.top, LarderSpace.s1)
+            }
+            if offer != nil || !actions.secondary.isEmpty {
+                RecipeOtherWays { tiles in
+                    if let offer {
+                        WelcomeOfferRow(model: model, hint: offer, showsTile: tiles).welcomeTransition()
+                    }
+                    ForEach(actions.secondary, id: \.self) { route in
+                        otherWay(route, showsTile: tiles, wish: model.wishDraft)
+                    }
+                }
+                .padding(.top, LarderSpace.s4)
+            }
+            if actions.primary != .server, !model.credits.canBuy, model.credits.showsPurchasesBlocked {
+                wishHint(L10n.recipePurchasesBlocked).padding(.top, LarderSpace.s2)
+            }
+        }
+        .padding(.top, LarderSpace.s2)
+    }
+
+    private func wishHint(_ text: String) -> some View {
+        Text(text)
+            .larderFont(.bodySm)
+            .foregroundStyle(LarderColor.onSurfaceVariant)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+private extension String {
+    var nilIfBlank: String? { isEmpty ? nil : self }
+}
+
+/// A screen of the Recipe tab built from `RecipeView`'s own parts (the form, "Describe what you
+/// want"), pushed: it observes the models itself so it follows them, shows the system Back, and
+/// hides the pill as every pushed screen does.
+struct RecipeFormPage<Content: View>: View {
+    @ObservedObject var pantry: NativePantryViewModel
+    @ObservedObject var model: RecipeViewModel
+    @ObservedObject var credits: RecipeCredits
+    @ViewBuilder let content: () -> Content
+
+    init(pantry: NativePantryViewModel, model: RecipeViewModel, @ViewBuilder content: @escaping () -> Content) {
+        self.pantry = pantry
+        self.model = model
+        self.credits = model.credits
+        self.content = content
+    }
+
+    var body: some View {
+        content()
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(LarderColor.background, for: .navigationBar)
+            .shellChromeEffect(hideNav: true)
+    }
 }

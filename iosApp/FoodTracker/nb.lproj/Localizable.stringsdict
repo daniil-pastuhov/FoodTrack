@@ -1430,5 +1430,37 @@
 			<string>De %d basisvarene dine kan også brukes</string>
 		</dict>
 	</dict>
+	<key>recipes_saved_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d lagret</string>
+			<key>other</key>
+			<string>%d lagret</string>
+		</dict>
+	</dict>
+	<key>recipes_at_home</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{at_home} av %d ingrediens hjemme</string>
+			<key>other</key>
+			<string>{at_home} av %d ingredienser hjemme</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -14,6 +14,9 @@
 # reasons, the note's cut, when the action shows, what is remembered and sent), a recipe's meal
 # (read from a reply, the phone's label checked against the config) and Saved recipes' tabs and
 # order (`SavedList`):
+# and the Recipes screen's rules (RecipeLibrary.swift: name folding and matching, suggestions,
+# search, the ingredient finder, own recipes' edits, the wish), which also run the shared table
+# shared/src/androidHostTest/fixtures/recipes_home.json (RECIPES_HOME_FIXTURE=<path> to use another):
 #   iosApp/RecipeConfigCheck/check.sh
 # Compiles RecipeModels.swift, RecipeWire.swift, TasteProfile.swift, WelcomeRecipes.swift and Staple.swift (with a stub of the pantry item)
 # outside the Xcode project and runs main.swift, the same cases as Android's
@@ -27,9 +30,10 @@ trap 'rm -rf "$work"' EXIT
 swiftc -swift-version 5 -o "$work/check" \
   "$root/iosApp/FoodTracker/Models/RecipeModels.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipeWire.swift" \
+  "$root/iosApp/FoodTracker/Recipe/RecipeLibrary.swift" \
   "$root/iosApp/FoodTracker/Recipe/TasteProfile.swift" \
   "$root/iosApp/FoodTracker/Recipe/WelcomeRecipes.swift" \
   "$root/iosApp/FoodTracker/Models/Staple.swift" \
   "$root/iosApp/FoodTracker/Views/OnboardingFlow.swift" \
   "$here/main.swift"
-"$work/check"
+RECIPES_HOME_FIXTURE="${RECIPES_HOME_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipes_home.json}" "$work/check"

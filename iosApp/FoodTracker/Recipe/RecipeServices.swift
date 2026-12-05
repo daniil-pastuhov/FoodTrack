@@ -22,6 +22,11 @@ protocol OnDeviceRecipeModel: Sendable {
     func availability(for language: RecipeLanguage) -> OnDeviceRecipeAvailability
     /// Throws `OnDeviceRecipeError`, or `CancellationError` when the task is cancelled.
     func write(_ request: RecipeRequest) async throws -> Recipe
+    /// "Tidy into ingredients and steps": the person's own recipe laid out, nothing added,
+    /// dropped or changed, in the text's language. Only where `availability` is `.available` for
+    /// the recipe language. The result is an own recipe (`source` `.own`) named `name`, without
+    /// `own.text` (the caller keeps that). Throws as `write`.
+    func tidy(name: String, text: String) async throws -> Recipe
 }
 
 // MARK: Paid route

@@ -89,6 +89,9 @@ enum RecipeFailure: Equatable {
     /// "Report this recipe" was received: "Thanks. We'll look at it." The rating prompt is ruled
     /// out for the session by `ReviewPrompter.reportSent` itself.
     case reportSent
+    /// `WISH_REFUSED`: the server won't use the description ("Describe what you want"). Nothing
+    /// taken; the next try is a new request.
+    case wishRefused
 }
 
 extension RecipeFailure {
@@ -169,7 +172,14 @@ enum RecipeDestination: Hashable {
     case result(id: String)
     /// One dish of a saved menu.
     case dish(id: String, day: Int, course: Int)
-    case saved
+    /// The "Generate recipe" form ("Cook from my pantry"), pushed from Recipes.
+    case create
+    /// "Describe what you want".
+    case wish
+    /// "Your own recipe": a new one (nil) or a saved one to edit.
+    case ownRecipe(id: String?)
+    /// "Check the result": an own recipe the phone's model laid out, before it is saved.
+    case ownRecipeReview
     case settings
     /// The taste-profile quiz, over Recipe settings.
     case tasteQuiz
@@ -202,6 +212,10 @@ final class RecipeViewModel: ObservableObject {
         didSet {
             // A result's picture lines go once it is left (one that arrived unread keeps them until
             // it has been opened and left): the saved copy opens without them, as on Android.
+            // The wish lives only as the screen's draft: gone once the screen is.
+            if !path.contains(.wish), !wishDraft.isEmpty { wishDraft = "" }
+            // The tidied layout lives only while the editor is open.
+            if ownStructure != nil, !path.contains(where: { if case .ownRecipe = $0 { return true }; return false }) { ownStructure = nil }
             guard !pictureNotices.isEmpty else { return }
             func results(_ path: [RecipeDestination]) -> Set<String> {
                 Set(path.compactMap { destination -> String? in
@@ -217,6 +231,16 @@ final class RecipeViewModel: ObservableObject {
     }
     /// The Pictures sheet, from the form's Pictures row.
     @Published var showsPicturesSheet = false
+    /// "New recipe": Create a new recipe's sheet of choices.
+    @Published var showsNewRecipe = false
+    /// "Describe what you want"'s text, as typed (`RecipeWish.cut`). Never stored: not in
+    /// `RecipeConfig`, the options or a backup, and not saved with the recipe.
+    @Published var wishDraft = ""
+    /// The wish the last write carried, for its snackbar's Try again (nil: the form's).
+    private(set) var lastWish: String?
+    /// The own recipe the phone's model laid out, with the text it was laid out from: kept while
+    /// the editor is open, saved with the recipe only while the text is still that one.
+    @Published var ownStructure: OwnRecipeStructure?
     @Published var failure: RecipeFailure? {
         // A failed or refused generation rules the rating prompt out for the session.
         didSet { if failure?.blocksReviewPrompt == true { ReviewPrompter.shared.problemShown() } }
@@ -757,7 +781,9 @@ final class RecipeViewModel: ObservableObject {
     func setSceneActive(_ active: Bool) { sceneActive = active }
 
     /// Whether a result arriving now would be seen: the writing screen is what is on screen.
-    private var writingScreenOnScreen: Bool { tabOnScreen && sceneActive && path.isEmpty }
+    private var writingScreenOnScreen: Bool {
+        tabOnScreen && sceneActive && (path.last == .create || path.last == .wish)
+    }
 
     /// Saves a result that just arrived. Shown on the writing screen when that is on screen (and
     /// so read); otherwise kept unread for the badge, and the snackbar says it is in Saved recipes.
@@ -768,7 +794,8 @@ final class RecipeViewModel: ObservableObject {
         savedStore.save(entry)
         saved = savedStore.all()
         updateOptions { $0.unreadSaved = RecipeUnread.afterSave($0.unreadSaved, id: entry.id, shown: shown) }
-        if shown { path = [.result(id: entry.id)] }
+        // Over the screen it was asked from, so Back returns there.
+        if shown { path.append(.result(id: entry.id)) }
         return shown
     }
 
@@ -854,7 +881,8 @@ final class RecipeViewModel: ObservableObject {
 
     /// `staples`: the person's staples (`NativePantryViewModel.stapleRows`); those not on the
     /// shopping list go to every route whatever "Send all products" says, less those it already lists.
-    func request(for items: [PantryItem], staples: [StapleRow] = []) -> RecipeRequest {
+    /// `wish`: "Describe what you want"'s text (`RecipeWish.toSend` makes it what is sent).
+    func request(for items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil) -> RecipeRequest {
         let ticked = selectedItems(from: items)
         let others = optionalItems(from: items)
         return RecipeRequest(
@@ -862,7 +890,8 @@ final class RecipeViewModel: ObservableObject {
             config: config,
             allergens: Array(SettingsStore.shared.settings.allergens),
             otherItems: others.map(RecipeIngredientInput.init),
-            staples: stapleNames(for: items, staples: staples)
+            staples: stapleNames(for: items, staples: staples),
+            wish: wish.flatMap(RecipeWish.toSend)
         )
     }
 
@@ -872,9 +901,39 @@ final class RecipeViewModel: ObservableObject {
         Staples.promptStaples(staples, ticked: selectedItems(from: items).map(\.name), others: optionalItems(from: items).map(\.name))
     }
 
-    func sharePrompt(for items: [PantryItem], staples: [StapleRow] = []) -> String {
-        RecipePromptBuilder.sharePrompt(for: request(for: items, staples: staples))
+    func sharePrompt(for items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil) -> String {
+        RecipePromptBuilder.sharePrompt(for: request(for: items, staples: staples, wish: wish))
     }
+
+    // MARK: Describe what you want
+
+    /// The wish as it would be sent now; nil while blank (the primary is off then).
+    var wishToSend: String? { RecipeWish.toSend(wishDraft) }
+
+    /// "Describe what you want"'s actions: the form's rule for a single recipe, the server only
+    /// where it said `acceptsWish` (`RecipeWish.serverOffered`).
+    var wishActions: RecipeActions {
+        RecipeActions.of(
+            isMenu: false,
+            serverCanWrite: RecipeWish.serverOffered(canWrite: serverCanWriteRecipe, takesWish: credits.serverTakesWish),
+            offline: credits.showsOffline,
+            onDevice: routes.onDevice,
+            canBuy: credits.canBuy
+        )
+    }
+
+    /// The remembered picture choice as the wish screen's server primary would send it.
+    var wishPictureChoice: RecipePictureChoice {
+        RecipePictures.choice(
+            chosen: options.pictureLevel,
+            costs: credits.costs,
+            serverTakes: credits.serverTakesRecipeImage,
+            balance: credits.balance ?? 0,
+            serverPrimary: wishActions.primary == .server
+        )
+    }
+
+    var wishServerCost: Int { credits.costs.picture(wishPictureChoice.sent) ?? recipeCost }
 
     func setMenuCourses(_ courses: Int) {
         menuCourses = MenuSet.courseChoices.contains(courses) ? courses : 2
@@ -952,10 +1011,15 @@ final class RecipeViewModel: ObservableObject {
             && (credits.balance ?? 0) >= (kind == .menu ? menuCost : recipeCost)
     }
 
-    func writeOnServer(from items: [PantryItem], staples: [StapleRow] = []) {
-        let kind: RecipeKind = mode == .menu ? .menu : .recipe
-        let request = request(for: items, staples: staples)
+    /// `wish`: from "Describe what you want", a single recipe whatever the form's mode, only to a
+    /// server that said `acceptsWish` (never sent with the wish left out).
+    func writeOnServer(from items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil) {
+        let wish = wish.flatMap(RecipeWish.toSend)
+        let kind: RecipeKind = wish != nil ? .recipe : mode == .menu ? .menu : .recipe
+        let request = request(for: items, staples: staples, wish: wish)
         guard !request.items.isEmpty, phase == .idle else { return }
+        if wish != nil, !credits.serverTakesWish { return }
+        lastWish = wish
         // Allergens are health data: sent only with the person's consent, and never left out
         // instead (a recipe written without them could be unsafe).
         switch AllergenConsent.step(hasAllergens: AllergenConsent.hasAllergens(request.allergens), record: credits.storage.allergenConsent) {
@@ -990,7 +1054,7 @@ final class RecipeViewModel: ObservableObject {
             // The staples only to a server that reads them; otherwise the request goes without.
             withStaples: credits.storage.serverTakesStaples,
             // Pictures only at the level the costs price and the pack covers, which the button shows.
-            image: kind == .recipe ? pictureChoice.sent : .none
+            image: kind == .recipe ? (wish != nil ? wishPictureChoice.sent : pictureChoice.sent) : .none
         ) else {
             failure = .dietsNeedServerUpdate
             return
@@ -1019,6 +1083,8 @@ final class RecipeViewModel: ObservableObject {
     /// connection or a server error, and at launch.
     func resumeServerWrite() {
         guard phase == .idle, let wire = credits.storage.pendingGeneration else { return }
+        // The wish stays with the held request: a later "Try again" that builds anew keeps it too.
+        lastWish = wire.wish
         runServerWrite(wire, start: false)
     }
 
@@ -1304,6 +1370,12 @@ final class RecipeViewModel: ObservableObject {
             let credits = credits
             Task { await credits.refreshBalance() }
         }
+        // And a wish: "Describe what you want" stops offering the server until a reply says acceptsWish.
+        if RecipeWire.clearsWishFlag(after: serverError, request: wire) {
+            credits.setServerTakesWish(false)
+            let credits = credits
+            Task { await credits.refreshBalance() }
+        }
         // The level isn't made now: the table is asked for again, which withdraws it.
         if serverError == .imageUnavailable {
             let credits = credits
@@ -1336,6 +1408,7 @@ final class RecipeViewModel: ObservableObject {
         case .dailyCap: return .dailyCap
         case .notEnoughItems: return .notEnoughItems(kind, days: kind == .menu ? days : MenuSet.defaultDays)
         case .imageUnavailable: return .picturesUnavailable
+        case .wishRefused: return .wishRefused
         case .server, .appCheckReplayed, .unknownRequest, .callableMissing, .serversBusy:
             // Nothing was decided on the server for this attempt: ask again under the same id.
             return .serverFailed(kind, sameRequest: true)
@@ -1416,9 +1489,10 @@ final class RecipeViewModel: ObservableObject {
 
     // MARK: On-device route
 
-    func writeOnDevice(from items: [PantryItem], staples: [StapleRow] = []) {
-        let request = request(for: items, staples: staples)
+    func writeOnDevice(from items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil) {
+        let request = request(for: items, staples: staples, wish: wish)
         guard !request.items.isEmpty, phase == .idle else { return }
+        lastWish = request.wish
         phase = .writingOnDevice
         let model = onDeviceModel
         // From the ticked items' own dates, never from the model's text.
@@ -1533,6 +1607,68 @@ final class RecipeViewModel: ObservableObject {
         guard !entries.isEmpty else { return }
         savedStore.save(entries)
         saved = savedStore.all()
+    }
+
+    // MARK: Recipes screen
+
+    /// "Cook with what you have": saved single recipes using food in `items`, live with the
+    /// pantry (`RecipeLibrary.suggestions`). `staples`: the person's staples' shown names, never
+    /// counted as at home.
+    func suggestions(for items: [PantryItem], staples: [String]) -> [RecipeSuggestion<PantryItem>] {
+        RecipeLibrary.suggestions(saved, pantry: items, name: \.name, daysLeft: \.daysRemaining, staples: staples)
+    }
+
+    // MARK: Own recipes
+
+    /// "Tidy into ingredients and steps" is offered: the phone's model writes the recipe language
+    /// now (the on-device route's own rule; hidden otherwise, with no mention).
+    var canTidyOwn: Bool { routes.onDevice }
+
+    /// Lays out `text` with the phone's model; nothing leaves the device. Throws
+    /// `OnDeviceRecipeError` or `CancellationError`.
+    /// As Android: a text over `OwnRecipeText.maxTidyText` code points fails at once (the phone's
+    /// model reads little), and a layout that isn't faithful is asked for once more.
+    func tidyOwn(name: String, text: String) async throws -> Recipe {
+        let kept = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard kept.unicodeScalars.count <= OwnRecipeText.maxTidyText else { throw OnDeviceRecipeError.failed }
+        do {
+            return try await onDeviceModel.tidy(name: name, text: kept)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            return try await onDeviceModel.tidy(name: name, text: kept)
+        }
+    }
+
+    /// Saves an own recipe (`OwnRecipeText.recipe`, Android `ownRecipeOf`), new (`id` nil) or
+    /// edited, and returns its id. `text` is kept as written; the tidied layout only while
+    /// `ownStructure` was made from this very text. An edited one keeps its date and its
+    /// favourite mark. Never a "just written" moment: no rating prompt, never unread.
+    @discardableResult
+    func saveOwnRecipe(id: String?, name: String, meal: RecipeMealType?, text: String, edits: OwnIngredientEdits) -> String {
+        let tidied = ownStructure.flatMap { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) == text.trimmingCharacters(in: .whitespacesAndNewlines) ? $0.recipe : nil }
+        let recipe = OwnRecipeText.recipe(name: name, meal: meal, text: text, edits: edits, tidied: tidied)
+        let existing = id.flatMap(savedRecipe(id:))
+        let entry = SavedRecipe(
+            id: existing?.id ?? UUID().uuidString,
+            createdAt: existing?.createdAt ?? Date(),
+            content: .recipe(recipe),
+            isFavorite: existing?.isFavorite ?? false
+        )
+        savedStore.save(entry)
+        saved = savedStore.all()
+        ownStructure = nil
+        return entry.id
+    }
+
+    /// After an own recipe is saved: an edited one back to its page (the editor and "Check the
+    /// result" gone); a new one opens, Back going to Recipes.
+    func openSavedOwnRecipe(_ id: String, edited: Bool) {
+        if edited, let index = path.firstIndex(where: { if case .ownRecipe = $0 { return true }; return false }) {
+            path.removeSubrange(index...)
+        } else {
+            path = [.result(id: id)]
+        }
     }
 
     // MARK: Report this recipe
@@ -1769,6 +1905,59 @@ final class RecipeViewModel: ObservableObject {
         _ = saveDemoMenu()
         saved = savedStore.all()
         if let newest = ids.last { updateOptions { $0.unreadSaved.insert(newest) } }
+    }
+
+    /// The own recipe of the demos: Gran's leek soup, as typed, and as the phone would lay it out.
+    static let demoOwnName = "Gran's leek and potato soup"
+    static let demoOwnText = """
+        Ingredients:
+        - 3 leeks, sliced
+        - 500 g potatoes
+        - 1 onion
+        - 1 l vegetable stock
+        - 100 ml cream
+        - Salt, pepper
+
+        Soften the leeks and onion in butter for 10 minutes. Add the potatoes and stock and simmer \
+        for 20 minutes. Blend, stir in the cream and season.
+        """
+    static var demoOwnStructure: Recipe {
+        var recipe = Recipe(
+            title: demoOwnName, summary: "", minutes: 35, servings: 4, difficulty: .easy,
+            ingredients: [
+                RecipeIngredient(amount: "3", name: "Leeks", fromPantry: false),
+                RecipeIngredient(amount: "500 g", name: "Potatoes", fromPantry: false),
+                RecipeIngredient(amount: "1", name: "Onion", fromPantry: false),
+                RecipeIngredient(amount: "1 l", name: "Vegetable stock", fromPantry: false),
+                RecipeIngredient(amount: "100 ml", name: "Cream", fromPantry: false),
+                RecipeIngredient(amount: "", name: "Salt, pepper", fromPantry: false),
+            ],
+            steps: [
+                "Soften the leeks and onion in butter for 10 minutes.",
+                "Add the potatoes and stock and simmer for 20 minutes.",
+                "Blend, stir in the cream and season.",
+            ],
+            source: .own
+        )
+        recipe.meal = .dinner
+        return recipe
+    }
+
+    /// Opened by `-demoRoute ownRecipe` / `ownRecipeReview`: the editor starts with this.
+    var demoOwnDraft: (name: String, text: String)?
+
+    /// `-demoRoute recipes`: an own recipe saved too (`tidied`: laid out by the phone).
+    @discardableResult
+    func saveDemoOwnRecipe(tidied: Bool) -> String {
+        ownStructure = tidied ? OwnRecipeStructure(text: Self.demoOwnText, recipe: Self.demoOwnStructure) : nil
+        return saveOwnRecipe(id: nil, name: Self.demoOwnName, meal: .dinner, text: Self.demoOwnText, edits: OwnIngredientEdits())
+    }
+
+    /// `-demoRoute ownRecipeReview`: the editor with the demo text, and "Check the result" over it.
+    func showDemoOwnReview() {
+        demoOwnDraft = (Self.demoOwnName, Self.demoOwnText)
+        path = [.ownRecipe(id: nil), .ownRecipeReview]
+        ownStructure = OwnRecipeStructure(text: Self.demoOwnText, recipe: Self.demoOwnStructure, meal: .dinner)
     }
 
     /// `-demoRoute recipeResult`: a recipe as the phone's model would write one, saved so the

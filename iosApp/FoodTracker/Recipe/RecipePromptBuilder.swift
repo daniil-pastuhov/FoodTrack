@@ -18,7 +18,9 @@ enum RecipePromptBuilder {
         // each item's line already marks, so the other AI doesn't drop them.
         let past = request.items.filter { $0.daysRemaining < 0 }.count
         let pastLine = past == 0 ? "" : "\n\n" + L10n.recipePromptPastDate(count: past)
-        return L10n.recipePromptIntro + "\n\n" + items + pastLine + otherItemsSection(request.otherItems)
+        // "Describe what you want": one line after the items, a wish after the pantry.
+        let wishLine = request.wish.flatMap(RecipeWish.toSend).map { "\n\n" + L10n.recipePromptWish($0) } ?? ""
+        return L10n.recipePromptIntro + "\n\n" + items + pastLine + wishLine + otherItemsSection(request.otherItems)
             + staplesSection(request.staples)
             + "\n\n" + L10n.recipePromptPreferencesIntro + "\n" + preferences
     }
@@ -132,6 +134,11 @@ enum RecipePromptBuilder {
         var lines = ["Pantry items, soonest first:"]
         let main = request.items.prefix(maxOnDeviceItems)
         lines += main.map { "- \($0.name) (\(englishExpiry($0.daysRemaining)))" }
+        // "Describe what you want": a soft line right after the items, as Android's.
+        if let wish = request.wish.flatMap(RecipeWish.toSend) {
+            lines.append("")
+            lines.append(RecipeWish.onDeviceLine(wish))
+        }
         let extra = request.otherItems.prefix(max(0, maxOnDeviceItems - main.count))
         if !extra.isEmpty {
             lines.append("")
@@ -219,6 +226,32 @@ enum RecipePromptBuilder {
         case .glutenFree: return "gluten-free"
         case .dairyFree: return "dairy-free"
         }
+    }
+
+    // MARK: Tidying an own recipe
+
+    /// Instructions for the phone's model laying out a recipe the person wrote: extraction only.
+    /// "Tidy into ingredients and steps": extraction only, in the text's own language. The same
+    /// rules as Android's `buildOwnTidyPrompt` (whose JSON shape is the `@Generable` type here).
+    static let tidyInstructions = """
+        Below, between <<< and >>>, is a recipe a person wrote themselves. Restructure it. \
+        This is extraction only. Copy every ingredient with its amount exactly as written; never \
+        add, drop or change an ingredient or an amount. Copy every step in the order written, split \
+        into short steps where the text runs them together; never add, drop or change a step. Keep \
+        the language of the text: every value in the same language as the text, word for word where \
+        you can. Set minutes and servings only when the text says them, else 0. Leave tip empty \
+        unless the text has one.
+        """
+
+    static func tidyPrompt(name: String, text: String) -> String {
+        "<<<\n" + RecipeLibrary.cut(text.trimmingCharacters(in: .whitespacesAndNewlines), max: OwnRecipeText.maxTidyText) + "\n>>>"
+    }
+
+    /// An own recipe as plain text, for its Share: the name, then the text as written, or the
+    /// laid-out recipe when it was tidied.
+    static func ownPlainText(_ recipe: Recipe) -> String {
+        if recipe.isTidied { return plainText(recipe) }
+        return [recipe.title, recipe.own?.text ?? ""].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 
     // MARK: Sharing a written recipe
