@@ -1053,7 +1053,7 @@ private fun PrimaryAction(state: RecipeUiState, primary: RecipePrimary, actions:
     if (primary == RecipePrimary.None) return
     LarderPrimaryAction(
         text = when (primary) {
-            RecipePrimary.Server -> stringResource(if (state.mode == RecipeMode.MENU && stateHolder.lastServerWish == null) R.string.recipe_generate_menu else R.string.recipe_generate)
+            RecipePrimary.Server -> stringResource(if (state.mode == RecipeMode.MENU) R.string.recipe_generate_menu else R.string.recipe_generate)
             RecipePrimary.OnDevice -> stringResource(R.string.recipe_generate_on_phone)
             else -> stringResource(R.string.recipe_share_prompt)
         },
@@ -1159,7 +1159,7 @@ private fun BuyOrBlocked(paid: PaidUiState, actions: RecipeTabActions, style: La
 /** The icon tiles of "Other ways" rows: dropped with large text (font scale 1.5 and over, or 1.3
  *  and over under 360dp wide), so titles keep their room. */
 @Composable
-private fun otherWayTiles(): Boolean {
+internal fun otherWayTiles(): Boolean {
     val fontScale = LocalDensity.current.fontScale
     val width = LocalConfiguration.current.screenWidthDp
     return !(fontScale >= 1.5f || (fontScale >= 1.3f && width < 360))

@@ -734,6 +734,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Hvad skal du lave?</string>
+    <string name="recipes_title">Opskrifter</string>
     <string name="recipe_saved_action">Opskrifter</string>
     <string name="recipe_settings_action">Opskriftsindstillinger</string>
     <string name="recipe_cook_with">Lav mad med</string>

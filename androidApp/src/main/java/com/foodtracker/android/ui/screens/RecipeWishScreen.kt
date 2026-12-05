@@ -244,6 +244,10 @@ private fun WishPreview(state: RecipeUiState) = LarderTheme {
 @Composable
 internal fun RecipeWishServerPreview() = WishPreview(wishPreviewState("Something warm, no oven, a bit spicy", balance = 12, device = true))
 
+@Preview(widthDp = 820, heightDp = 1180)
+@Composable
+internal fun RecipeWishTabletPreview() = WishPreview(wishPreviewState("Something warm, no oven, a bit spicy", balance = 12, device = true))
+
 /** Nothing said yet: the primary is off, under "Say what you'd like first." */
 @PreviewLightDark
 @Composable

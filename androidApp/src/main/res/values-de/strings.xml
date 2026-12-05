@@ -733,6 +733,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Was kochen?</string>
+    <string name="recipes_title">Rezepte</string>
     <string name="recipe_saved_action">Rezepte</string>
     <string name="recipe_settings_action">Rezepteinstellungen</string>
     <string name="recipe_cook_with">Kochen mit</string>

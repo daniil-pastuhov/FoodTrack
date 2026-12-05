@@ -9,7 +9,7 @@ import kotlinx.serialization.json.jsonObject
  * [findOwnIngredients], a deterministic rule (no model); where the phone's own model writes the
  * recipe language, "Tidy into ingredients and steps" asks it to restructure the text, extraction
  * only ([buildOwnTidyPrompt], [parseOwnTidyReply]). One rule on both platforms; the shared test
- * table is shared/src/androidHostTest/fixtures/recipes_home.json. iOS twin: to be ported.
+ * table is shared/src/androidHostTest/fixtures/recipes_home.json. iOS twin: `OwnRecipeText`, `IngredientFinder` in iosApp/FoodTracker/Recipe/RecipeLibrary.swift.
  */
 
 /** The name field takes at most this many Unicode code points. */

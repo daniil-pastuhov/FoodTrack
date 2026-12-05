@@ -356,7 +356,7 @@ internal fun RecipesContent(
                 }
             } else {
                 LedeHeader(
-                    lede = stringResource(R.string.recipe_lede),
+                    lede = stringResource(R.string.recipes_title),
                     actions = {
                         if (paid.available) {
                             RecipeBalanceChip(paid.balance ?: 0, onClick = if (paid.canBuy) actions.onBuy else null)
@@ -701,6 +701,15 @@ private fun LazyListScope.savedRecipeRows(
         }
         val selected = selection?.contains(item.id) == true
         val title = savedRecipeTitle(resources, item)
+        // Large text: the icon-only tile and the chevron go, as the Recipe form's tiles do, so a
+        // title wraps between words; a dish's picture stays.
+        val tiles = otherWayTiles()
+        // The dish's picture, kept with the saved recipe, when it has one.
+        val picture = item.recipe?.picture
+        val thumbnail = remember(item.id, picture) {
+            picture?.let { RecipePictureFiles.file(context, item.id, it) }?.let { Uri.fromFile(it).toString() }
+        }
+        val showsThumb = tiles || thumbnail != null || previewThumbnails[item.id] != null
         // Swipe is off while selecting, as on Home.
         LarderSwipeRow(
             startAction = null,
@@ -731,7 +740,7 @@ private fun LazyListScope.savedRecipeRows(
                             )
                         }
                     ),
-                leading = {
+                leading = if (!selecting && !showsThumb) null else ({
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (selecting) {
                             // The row is the checkbox; the tick only shows it. Its 48dp
@@ -745,12 +754,7 @@ private fun LazyListScope.savedRecipeRows(
                                 )
                             }
                         }
-                        // The dish's picture, kept with the saved recipe, when it has one.
-                        val picture = item.recipe?.picture
-                        val thumbnail = remember(item.id, picture) {
-                            picture?.let { RecipePictureFiles.file(context, item.id, it) }?.let { Uri.fromFile(it).toString() }
-                        }
-                        LarderThumb(
+                        if (showsThumb) LarderThumb(
                             imageUrl = thumbnail,
                             painter = previewThumbnails[item.id],
                             fallbackIcon = when {
@@ -762,7 +766,7 @@ private fun LazyListScope.savedRecipeRows(
                             background = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer
                         )
                     }
-                },
+                }),
                 trailing = {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2),
@@ -775,7 +779,7 @@ private fun LazyListScope.savedRecipeRows(
                                 favourite = item.favorite,
                                 onToggle = { onFavourite(item.id, it) }
                             )
-                            LarderIcon(
+                            if (tiles) LarderIcon(
                                 LarderIcons.ChevronRight,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -882,6 +886,11 @@ private fun RecipesPreview(
 @PreviewLightDark
 @Composable
 internal fun RecipesHomePreview() = RecipesPreview(previewHomeState(previewHomeSaved(), unread = setOf("1")))
+
+/** Tablet: one centred column (640dp), as Saved recipes was. */
+@Preview(widthDp = 820, heightDp = 1180)
+@Composable
+internal fun RecipesTabletPreview() = RecipesPreview(previewHomeState(previewHomeSaved(), unread = setOf("1")))
 
 /** The person's own recipes have their tab, between the meals and Menus. */
 @Preview

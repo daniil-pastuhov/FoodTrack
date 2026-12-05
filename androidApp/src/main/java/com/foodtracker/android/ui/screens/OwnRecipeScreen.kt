@@ -215,7 +215,6 @@ fun OwnRecipeScreen(
 internal fun OwnRecipeEditor(
     draft: OwnDraft,
     homeItems: List<HomeItem>,
-    stapleNames: List<String> = emptyList(),
     canTidy: Boolean,
     tidy: OwnTidy?,
     bottom: Dp,
@@ -225,7 +224,9 @@ internal fun OwnRecipeEditor(
     onText: (String) -> Unit,
     onEdits: (OwnIngredientEdits) -> Unit,
     onTidy: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    /** Every name the person's staples answer to: never marked "at home". */
+    stapleNames: List<String> = emptyList()
 ) {
     val resources = LocalContext.current.resources
     val found = remember(draft.text) { findOwnIngredients(draft.text) }
@@ -505,6 +506,10 @@ private fun EditorPreview(draft: OwnDraft, canTidy: Boolean = true, tidy: OwnTid
 @PreviewLightDark
 @Composable
 internal fun OwnRecipeEditorPreview() = EditorPreview(previewOwnDraft)
+
+@Preview(widthDp = 820, heightDp = 1180)
+@Composable
+internal fun OwnRecipeEditorTabletPreview() = EditorPreview(previewOwnDraft)
 
 @Preview
 @Composable

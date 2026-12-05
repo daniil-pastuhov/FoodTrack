@@ -797,6 +797,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Что приготовить</string>
+    <string name="recipes_title">Рецепты</string>
     <string name="recipe_saved_action">Рецепты</string>
     <string name="recipe_settings_action">Настройки рецептов</string>
     <string name="recipe_cook_with">Готовим из</string>

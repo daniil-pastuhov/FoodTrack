@@ -729,6 +729,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Hva skal vi lage</string>
+    <string name="recipes_title">Oppskrifter</string>
     <string name="recipe_saved_action">Oppskrifter</string>
     <string name="recipe_settings_action">Oppskriftsinnstillinger</string>
     <string name="recipe_cook_with">Lag mat med</string>
