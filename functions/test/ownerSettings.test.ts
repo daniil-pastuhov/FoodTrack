@@ -145,7 +145,7 @@ describe("the registry", () => {
     for (const k of Object.keys(DEFAULT_RUNTIME_CONFIG)) top.add(k);
     const nested: Record<string, string> = {
       costs: "validCosts", prices: "validPrices", image: "validImageSelection", text: "validTextSelection",
-      welcome: "validWelcome", reports: "validReports", tasteQuiz: "validTasteQuiz", homeWorker: "validHomeWorker",
+      welcome: "validWelcome", reports: "validReports", tasteQuiz: "validTasteQuiz", homeWorker: "validHomeWorker", wish: "validWish",
     };
     const out: string[] = [];
     for (const k of top) {
@@ -202,6 +202,7 @@ describe("the registry", () => {
     reports: { perUserPerDay: 1, perDay: 2, keepDays: 3 },
     tasteQuiz: { hidden: ["units"] },
     welcome: { recipes: 1, perDay: 2 },
+    wish: { enabled: false },
     homeWorker: { enabled: true, testers: ["owner-uid"], emails: ["owner@example.com"], url: "https://home.example.com", waitMs: { recipe: 60_000, menu: 60_000, recipeImage: 60_000 } },
   };
 

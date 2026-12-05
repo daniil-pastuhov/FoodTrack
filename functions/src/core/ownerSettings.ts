@@ -258,6 +258,11 @@ export const SETTINGS: readonly SettingDef[] = [
     help: "Off: the judge's answers are kept 90 days without the recipe they judged. On: with the generated recipe text too (never the user's input, never the uid). The privacy policy must say so first: it says results are kept 7 days.",
     control: { kind: "toggle" }, sensitive: "it keeps generated recipes for 90 days", path: ["outputJudgeKeepText"], read: top("outputJudgeKeepText"),
   },
+  {
+    id: "wish.enabled", web: { kind: "offOnly" }, section: "onoff", label: "\"Describe what you want\" (the wish)",
+    help: "On: a recipe from a pack may carry the person's own words about the dish (README \"The wish\"), a soft preference in a fenced data block. Off: responses stop saying acceptsWish, the apps stop offering packs on the wish screen, and a request with a wish is refused (nothing charged). The free routes keep the wish either way.",
+    control: { kind: "toggle" }, sensitive: "it decides whether typed text reaches the recipe model", path: ["wish", "enabled"], read: (c) => c.wish.enabled,
+  },
   // Spending limits
   {
     id: "dailySpendBaseMicroUsd", web: upTo(DR.dailySpendBaseMicroUsd, 2.5, 10_000), section: "spending", label: "Daily spend ceiling without sales",

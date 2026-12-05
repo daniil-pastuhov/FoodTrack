@@ -14,6 +14,8 @@ import {
   isNameRejection,
   menuDaysOf,
   isSuspiciousRejection,
+  isSuspiciousWish,
+  isWishRejection,
   validateGenerateRequest,
   validateRequestId,
   type GenerateRequest,
@@ -1098,7 +1100,7 @@ function keepJudgeAnswer(
 }
 
 /**
- * A request refused for a name: logged with the fixed rule code (never the name), and, for a
+ * A request refused for a name or a wish: logged with the fixed rule code (never the name or the wish), and, for a
  * suspicious rule, counted in the account's `promptRejections` for today. Only an existing, open
  * account is updated: an account without a document has no credits and cannot generate anyway.
  */
@@ -1121,7 +1123,7 @@ async function recordInputRejection(deps: Deps, uid: string, details: { field: s
   }
   deps.logger.warn("prompt_input_rejected", {
     uidHash: uidHash(uid),
-    field: details.field.startsWith("allergens") ? "allergen" : "ingredient",
+    field: details.field === "wish" ? "wish" : details.field.startsWith("allergens") ? "allergen" : "ingredient",
     rule: details.rule,
     suspicious,
     rejectionsToday,
@@ -1131,13 +1133,14 @@ async function recordInputRejection(deps: Deps, uid: string, details: { field: s
 /**
  * One structured line per LLM call. Never ingredient names, prompts or outputs; the uid is hashed.
  * `taste` is whether the request carried a taste profile (never which ids), and `staples` how many
- * of the person's staples the prompt held (usableStaples; never their names); each is null when
+ * of the person's staples the prompt held (usableStaples; never their names), `wish` whether it
+ * carried a wish (never its words); each is null when
  * the line is written from a stored generation (sweeper, deletion), which does not keep it.
  */
 export function logLlmCall(
   deps: Deps,
   uid: string,
-  gen: Pick<GenerationDoc, "kind" | "courses" | "days" | "cost" | "reservedMicroUsd"> & { imageLevel?: string; taste?: boolean; staples?: number },
+  gen: Pick<GenerationDoc, "kind" | "courses" | "days" | "cost" | "reservedMicroUsd"> & { imageLevel?: string; taste?: boolean; staples?: number; wish?: boolean },
   outcome: Outcome,
   settled: Settled,
   durationMs: number | null,
@@ -1150,6 +1153,7 @@ export function logLlmCall(
     days: gen.kind === "menu" ? (gen.days ?? 3) : null,
     taste: gen.taste ?? null,
     staples: gen.staples ?? null,
+    wish: gen.wish ?? null,
     // Whether a picture was asked, and what came of it (the image_call line has the rest).
     image: gen.imageLevel ?? null,
     imageOutcome: outcome.ok && gen.imageLevel && outcome.picture ? (outcome.picture.dish.ok ? "done" : outcome.picture.dish.failure) : null,
@@ -1189,9 +1193,12 @@ export async function generateRecipe(deps: Deps, caller: Caller, data: unknown):
   const config = await deps.config();
   let req: GenerateRequest;
   try {
-    req = validateGenerateRequest(data, deps.now(), config.tasteQuiz.hidden, config.image.maxStepImages);
+    req = validateGenerateRequest(data, deps.now(), config.tasteQuiz.hidden, config.image.maxStepImages, config.wish.enabled);
   } catch (e) {
-    if (e instanceof HttpsError && isNameRejection(e.details)) {
+    // A refused wish first: its details have a field and a rule too, but its own suspicious set.
+    if (e instanceof HttpsError && isWishRejection(e.details)) {
+      await recordInputRejection(deps, caller.uid, e.details, isSuspiciousWish(e.details));
+    } else if (e instanceof HttpsError && isNameRejection(e.details)) {
       await recordInputRejection(deps, caller.uid, e.details, isSuspiciousRejection(e.details));
     }
     throw e;
@@ -1248,7 +1255,7 @@ export async function generateRecipe(deps: Deps, caller: Caller, data: unknown):
   logLlmCall(
     deps,
     caller.uid,
-    { kind: req.kind, courses: req.courses, days: req.days, cost: plan.cost, reservedMicroUsd: plan.reservedMicroUsd, taste: req.taste !== undefined, staples: usableStaples(req).length, ...(req.image ? { imageLevel: req.image } : {}) },
+    { kind: req.kind, courses: req.courses, days: req.days, cost: plan.cost, reservedMicroUsd: plan.reservedMicroUsd, taste: req.taste !== undefined, staples: usableStaples(req).length, wish: req.wish !== undefined, ...(req.image ? { imageLevel: req.image } : {}) },
     outcome,
     settled,
     durationMs,
