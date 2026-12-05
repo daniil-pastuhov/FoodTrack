@@ -46,6 +46,25 @@ struct FoundationModelsRecipeModel: OnDeviceRecipeModel {
         return generated.recipe(for: request)
     }
 
+    func tidy(name: String, text: String) async throws -> Recipe {
+        guard #available(iOS 26.0, *) else { throw OnDeviceRecipeError.unavailable }
+        let session = LanguageModelSession(instructions: RecipePromptBuilder.tidyInstructions)
+        let generated: GeneratedOwnRecipe
+        do {
+            generated = try await session.respond(
+                to: RecipePromptBuilder.tidyPrompt(name: name, text: text),
+                generating: GeneratedOwnRecipe.self
+            ).content
+        } catch {
+            throw Self.mapped(error)
+        }
+        try Task.checkCancellation()
+        // Kept only when faithful to the text (`OwnTidy.checked`, Android `parseOwnTidyReply`):
+        // otherwise a failure, and the text stays as written.
+        guard let recipe = OwnTidy.checked(generated.recipe(name: name), text: text) else { throw OnDeviceRecipeError.failed }
+        return recipe
+    }
+
     @available(iOS 26.0, *)
     private static func mapped(_ error: Error) -> Error {
         if error is CancellationError { return error }
@@ -104,6 +123,49 @@ struct GeneratedIngredient {
     var fromPantry: Bool
     @Guide(description: "When this is one of the listed pantry items, that item's name copied exactly as listed, even if the recipe is in another language; otherwise an empty string")
     var pantryItem: String
+}
+
+/// An own recipe laid out by the phone's model: only what the text says.
+@available(iOS 26.0, *)
+@Generable
+struct GeneratedOwnRecipe {
+    @Guide(description: "Total time in minutes if the text gives it, otherwise 0", .range(0...1440))
+    var minutes: Int
+    @Guide(description: "Servings if the text gives them, otherwise 0", .range(0...50))
+    var servings: Int
+    @Guide(description: "Every ingredient the text names, in its order, with the amount as written", .maximumCount(60))
+    var ingredients: [GeneratedOwnIngredient]
+    @Guide(description: "The method as the text gives it, in order, one step per entry", .maximumCount(40))
+    var steps: [String]
+}
+
+@available(iOS 26.0, *)
+@Generable
+struct GeneratedOwnIngredient {
+    @Guide(description: "The amount exactly as written, with its unit; empty when the text gives none")
+    var amount: String
+    @Guide(description: "The ingredient as written, without the amount")
+    var name: String
+}
+
+@available(iOS 26.0, *)
+extension GeneratedOwnRecipe {
+    func recipe(name: String) -> Recipe {
+        Recipe(
+            title: name,
+            summary: "",
+            minutes: max(0, minutes),
+            servings: max(0, servings),
+            difficulty: .easy,
+            ingredients: ingredients.compactMap { ingredient in
+                let name = ingredient.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !name.isEmpty else { return nil }
+                return RecipeIngredient(amount: ingredient.amount.trimmingCharacters(in: .whitespacesAndNewlines), name: name, fromPantry: false)
+            },
+            steps: steps.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty },
+            source: .own
+        )
+    }
 }
 
 @available(iOS 26.0, *)

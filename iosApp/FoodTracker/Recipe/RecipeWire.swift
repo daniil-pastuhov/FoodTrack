@@ -367,6 +367,8 @@ enum RecipeMeal {
 enum SavedTab: Hashable, Sendable {
     case all
     case meal(RecipeMealType)
+    /// The person's own recipes ("Write down my own"), while one is saved: after the meals.
+    case own
     case menus
 }
 
@@ -380,6 +382,7 @@ enum SavedList {
         let meals = Set(saved.compactMap(\.meal))
         var tabs: [SavedTab] = [.all]
         tabs += RecipeChoices.orderedMeals(meals).map { SavedTab.meal($0) }
+        if saved.contains(where: { $0.recipe?.isOwn == true }) { tabs.append(.own) }
         if saved.contains(where: { $0.kind == .menu }) { tabs.append(.menus) }
         return tabs.count > 1 ? tabs : []
     }
@@ -394,6 +397,7 @@ enum SavedList {
         switch tab {
         case .all: return saved
         case .meal(let meal): return saved.filter { $0.kind == .recipe && $0.meal == meal }
+        case .own: return saved.filter { $0.recipe?.isOwn == true }
         case .menus: return saved.filter { $0.kind == .menu }
         }
     }
@@ -541,6 +545,11 @@ struct GenerateRequest: Codable, Equatable, Sendable {
     /// JSON, so the request is the one from before pictures) for none, for a menu, and in a request
     /// stored by an older version. Part of the inputs a `requestId` is bound to. Never `.none`.
     var image: RecipePictureLevel? = nil
+    /// "Describe what you want": the wish, trimmed, 1 to 300 code points (`RecipeWish.toSend`),
+    /// a single recipe only and only to a server that said `acceptsWish`. Nil (left out of the
+    /// JSON) otherwise, and in a request stored by an older version. Part of the inputs a
+    /// `requestId` is bound to: retries and recovery keep it unchanged. Never stored with the recipe.
+    var wish: String? = nil
 
     /// Everything the server binds a `requestId` to: the whole body but the id and the consent
     /// flag, which isn't an input.
@@ -638,6 +647,9 @@ protocol BalanceCarrying {
     var acceptsTaste: WireFlag? { get }
     /// From a server that reads the person's staples (`staples`): `acceptsStaples: true`.
     var acceptsStaples: WireFlag? { get }
+    /// From a server that reads a recipe request's `wish` ("Describe what you want"):
+    /// `acceptsWish: true`.
+    var acceptsWish: WireFlag? { get }
     /// The taste quiz's current `version` (as `getTasteQuiz` returns it), beside `acceptsTaste`.
     var tasteQuizVersion: WireText? { get }
     /// From a server that reads a recipe request's `image`: `acceptsRecipeImage: true`. Which
@@ -680,6 +692,7 @@ struct GenerateResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsMenuDays: WireFlag?
     var acceptsTaste: WireFlag?
     var acceptsStaples: WireFlag?
+    var acceptsWish: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
     var tasteQuizVersion: WireText?
@@ -708,6 +721,7 @@ struct VerifyPurchaseResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsMenuDays: WireFlag?
     var acceptsTaste: WireFlag?
     var acceptsStaples: WireFlag?
+    var acceptsWish: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
     var tasteQuizVersion: WireText?
@@ -725,6 +739,7 @@ struct BalanceResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsMenuDays: WireFlag?
     var acceptsTaste: WireFlag?
     var acceptsStaples: WireFlag?
+    var acceptsWish: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
     var tasteQuizVersion: WireText?
@@ -744,6 +759,7 @@ struct MergeBalanceResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsMenuDays: WireFlag?
     var acceptsTaste: WireFlag?
     var acceptsStaples: WireFlag?
+    var acceptsWish: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
     var tasteQuizVersion: WireText?
@@ -828,6 +844,9 @@ enum RecipeServerError: Error, Equatable, Sendable {
     /// (`IMAGE_UNAVAILABLE`): refused before anything was reserved, nothing taken. The table is
     /// asked for again (which withdraws the level) and the next try is a new request.
     case imageUnavailable
+    /// `generateRecipe` with a `wish` the server won't use (`WISH_REFUSED`): refused before
+    /// anything was reserved, nothing taken; the next try is a new request.
+    case wishRefused
     /// `reportRecipe`: this account's reports today, or the service's, reached the ceiling
     /// (`REPORT_LIMIT`). Nothing was stored; not asked again by itself.
     case reportLimit
@@ -872,6 +891,7 @@ enum RecipeServerError: Error, Equatable, Sendable {
         case "NOT_ENOUGH_ITEMS": return .notEnoughItems
         case "SIGN_IN_REQUIRED": return .signInRequired
         case "IMAGE_UNAVAILABLE": return .imageUnavailable
+        case "WISH_REFUSED": return .wishRefused
         case "REPORT_LIMIT": return .reportLimit
         case nil: break
         default: return .unrecognised(charged: charged ?? false)
@@ -1339,6 +1359,12 @@ enum RecipeWire {
         error == .invalidRequest && request.image != nil
     }
 
+    /// A request that carried `wish` refused as invalid without naming a field: a server rolled
+    /// back to one from before wishes, so `acceptsWish` is cleared (and the balance asked again).
+    static func clearsWishFlag(after error: RecipeServerError, request: GenerateRequest) -> Bool {
+        error == .invalidRequest && request.wish != nil
+    }
+
     static func optionalIngredients(ticked: [WireIngredient], others: [WireIngredient]) -> [WireIngredient] {
         var seen = Set(ticked.map { $0.name.lowercased() })
         var names = ticked.count
@@ -1379,8 +1405,7 @@ enum RecipeWire {
         taste: [String: [String]]? = nil,
         withStaples: Bool = false,
         image: RecipePictureLevel = .none
-    ) -> GenerateRequest? {
-        guard let config = WireRecipeConfig.make(request.config, takesMultiChoice: multiChoice) else { return nil }
+    ) -> GenerateRequest? {        guard let config = WireRecipeConfig.make(request.config, takesMultiChoice: multiChoice) else { return nil }
         // Names the server refused earlier (lower-cased) stay out: sending one again would only
         // be refused again, and repeated refusals lock the account for the day.
         var seen = refused
@@ -1429,7 +1454,8 @@ enum RecipeWire {
             taste: taste,
             staples: staples.isEmpty ? nil : staples,
             // Only a single recipe has pictures; none is left out of the JSON.
-            image: kind == .recipe && image != .none ? image : nil
+            image: kind == .recipe && image != .none ? image : nil,
+            wish: kind == .recipe ? request.wish.flatMap(RecipeWish.toSend) : nil
         )
     }
 

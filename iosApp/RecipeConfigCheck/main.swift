@@ -1219,6 +1219,178 @@ let pReportJSON = String(decoding: try! JSONEncoder().encode(ReportRecipeRequest
 expect(pReportJSON.contains("note"), false, "report: no note key without a note")
 expect(pReportJSON.contains(#""platform":"ios""#), true, "report: the platform")
 
+// Recipes screen (RecipeLibrary.swift), first against the shared table Android runs
+// (RecipesHomeFixtureTest): shared/src/androidHostTest/fixtures/recipes_home.json.
+func lRecipe(_ title: String, _ names: [String], source: RecipeSource = .server, meal: RecipeMealType? = nil) -> Recipe {
+    var recipe = Recipe(title: title, summary: "", minutes: 0, servings: 2, difficulty: .easy,
+                        ingredients: names.map { RecipeIngredient(amount: "", name: $0, fromPantry: false) }, steps: names.isEmpty ? [] : ["Cook."], source: source)
+    recipe.meal = meal
+    return recipe
+}
+func lOwn(_ title: String, found: [String], text: String = "text") -> Recipe {
+    var recipe = lRecipe(title, [], source: .own)
+    recipe.own = OwnRecipeText(text: text, ingredients: found)
+    return recipe
+}
+let fixturePath = ProcessInfo.processInfo.environment["RECIPES_HOME_FIXTURE"] ?? "shared/src/androidHostTest/fixtures/recipes_home.json"
+if let data = FileManager.default.contents(atPath: fixturePath),
+   let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+    func list(_ key: String) -> [[String: Any]] { root[key] as? [[String: Any]] ?? [] }
+    func textOf(_ o: [String: Any], _ plain: String, _ repeatKey: String) -> String? {
+        if let s = o[plain] as? String { return s }
+        if let r = o[repeatKey] as? [Any], let s = r[0] as? String, let n = r[1] as? Int { return String(repeating: s, count: n) }
+        return nil
+    }
+    for c in list("fold") { expect(RecipeLibrary.folded(c["in"] as! String), c["out"] as! String, "fixture fold: \(c["in"]!)") }
+    for c in list("namesMatch") {
+        let a = c["ingredient"] as! String, b = c["item"] as! String
+        expect(RecipeLibrary.sameFood(a, b), c["match"] as! Bool, "fixture namesMatch: \(a) ~ \(b)")
+    }
+    for c in list("findIngredients") {
+        expect(IngredientFinder.find(c["text"] as! String), c["found"] as! [String], "fixture findIngredients: \(c["name"]!)")
+    }
+    for (i, c) in list("ownEdits").enumerated() {
+        let text = c["text"] as! String
+        var edits = OwnIngredientEdits()
+        for step in c["steps"] as! [[String]] {
+            edits = step[0] == "remove" ? edits.removing(step[1]) : edits.adding(step[1], found: IngredientFinder.find(text))
+        }
+        expect(edits.ingredients(text: c["laterText"] as? String ?? text), c["ingredients"] as! [String], "fixture ownEdits \(i)")
+    }
+    func savedOf(_ o: [String: Any]) -> SavedRecipe {
+        let id = o["id"] as! String
+        let at = Date(timeIntervalSince1970: Double(o["createdAt"] as? Int ?? 0))
+        let favorite = o["favorite"] as? Bool ?? false
+        if o["menu"] as? Bool == true { return SavedRecipe(id: id, createdAt: at, content: .menu(RecipeMenu(days: [])), isFavorite: favorite) }
+        var recipe: Recipe
+        if let own = o["own"] as? [String: Any] {
+            recipe = lOwn(o["title"] as! String, found: own["ingredients"] as! [String], text: own["text"] as! String)
+        } else {
+            recipe = lRecipe(o["title"] as! String, [])
+            recipe.steps = ["a"]
+            recipe.ingredients = (o["ingredients"] as! [[String: Any]]).map { i in
+                let name = i["name"] as! String
+                var ingredient = RecipeIngredient(amount: "", name: name, fromPantry: false)
+                if i["staple"] as? Bool == true { ingredient.stapleName = name }
+                return ingredient
+            }
+        }
+        return SavedRecipe(id: id, createdAt: at, content: .recipe(recipe), isFavorite: favorite)
+    }
+    struct FItem { let id: String; let name: String; let days: Int }
+    if let s = root["suggestions"] as? [String: Any] {
+        let items = (s["items"] as! [[String: Any]]).map { FItem(id: $0["id"] as! String, name: $0["name"] as! String, days: $0["days"] as! Int) }
+        let saved = (s["saved"] as! [[String: Any]]).map(savedOf)
+        let got = RecipeLibrary.suggestions(saved, pantry: items, name: \.name, daysLeft: \.days, staples: s["staples"] as! [String])
+        let expected = (s["expected"] as! [[String: Any]]).map { "\($0["id"]!) \($0["matched"]!)/\($0["total"]!) \($0["soonest"]!)" }
+        expect(got.map { "\($0.entry.id) \($0.atHome)/\($0.total) \($0.soonest.id)" }, expected, "fixture suggestions")
+    }
+    if let s = root["search"] as? [String: Any] {
+        let saved = (s["saved"] as! [[String: Any]]).map(savedOf)
+        for c in s["cases"] as! [[String: Any]] {
+            let q = c["query"] as! String
+            expect(saved.filter { RecipeLibrary.matches($0, query: q, title: $0.recipe?.title ?? "") }.map(\.id), c["ids"] as! [String], "fixture search: \(q)")
+        }
+    }
+    for c in list("wish") {
+        let raw = textOf(c, "raw", "rawRepeat")!
+        expect(RecipeWish.toSend(raw), textOf(c, "wire", "wireRepeat"), "fixture wish: \(raw.prefix(20))")
+        expect(RecipeWish.counter(raw), c["counter"] as? String, "fixture wish counter: \(raw.prefix(20))")
+    }
+    for key in ["fold", "namesMatch", "findIngredients", "ownEdits", "wish"] where list(key).isEmpty {
+        expect(key, "", "fixture: \(key) has cases")
+    }
+} else {
+    print("recipes_home.json not found at \(fixturePath)")
+    failures += 1
+}
+
+// The same rules, beyond the table.
+expect(RecipeLibrary.folded("Rødløk"), "rødløk", "lib: ø is a letter of its own")
+expect(RecipeLibrary.sameFood("Pea", "Peanut butter"), false, "lib: not inside a word")
+expect(RecipeLibrary.sameFood("Яйцо", "яйца"), true, "lib: ru ending swap")
+expect(RecipeLibrary.sameName("Leeks", "leek"), true, "lib: same name")
+expect(RecipeLibrary.sameName("Cream", "Sour cream"), false, "lib: not the same name")
+expect(RecipeLibrary.indexNames(of: lRecipe("a", ["Leeks, thinly sliced", "Salt, pepper", "leek", "Water"])), ["Leeks", "Salt", "Pepper", "Leek"], "lib: index names tidied, never water, once by folded name")
+expect(RecipeLibrary.indexNames(of: lOwn("o", found: ["Leeks", "Cream"])), ["Leeks", "Cream"], "lib: an own recipe shown as text by its found list")
+expect(RecipeLibrary.cut("ab🍅c", max: 3), "ab🍅", "lib: cut by code points")
+let lTabs = SavedList.tabs([
+    SavedRecipe(content: .recipe(lRecipe("x", ["a"], meal: .dinner))),
+    SavedRecipe(content: .recipe(lOwn("o", found: []))),
+    SavedRecipe(content: .menu(RecipeMenu(days: []))),
+])
+expect(lTabs, [.all, .meal(.dinner), .own, .menus], "lib: the own tab after the meals, before Menus")
+_ = IngredientFinder.find("\u{0}\n-\n•\n1.\n(\n½")
+expect(IngredientFinder.find((0..<60).map { i in "- " + String(UnicodeScalar(UInt8(65 + i % 26))) + String(repeating: "q", count: i / 26 + 1) }.joined(separator: "\n")).count, 40, "finder: at most 40")
+expect(IngredientFinder.cleaned("  Baby   spinach "), "Baby spinach", "finder: a typed name")
+expect(IngredientFinder.cleaned("   "), nil, "finder: nothing typed")
+expect(OwnRecipeText.canSave(name: " ", text: "x"), false, "own: a name is needed")
+expect(OwnRecipeText.canSave(name: "x", text: "y"), true, "own: name and text")
+// The payload: Android's shape, "own": {text, ingredients, removed, added, tidied}.
+let lMade = OwnRecipeText.recipe(name: "  Gran's   pie ", meal: .any, text: " - 2 leeks\n- cream\n", edits: OwnIngredientEdits(removed: ["Cream"], added: ["Bacon"]))
+expect(lMade.title, "Gran's pie", "own: the name tidied")
+expect(lMade.meal, nil, "own: Any is no meal")
+expect(lMade.own, OwnRecipeText(text: "- 2 leeks\n- cream", ingredients: ["Leeks", "Bacon"], removed: ["Cream"], added: ["Bacon"], tidied: false), "own: what is kept")
+let lOwnJSON = String(decoding: try! JSONEncoder().encode(lMade), as: UTF8.self)
+expect(lOwnJSON.contains(#""source":"own""#) && lOwnJSON.contains(#""own":{"#), true, "own: the payload's shape")
+expect(try! JSONDecoder().decode(Recipe.self, from: Data(lOwnJSON.utf8)).own, lMade.own, "own: payload round trip")
+let lAndroidOwn = try! JSONDecoder().decode(Recipe.self, from: Data(#"{"title":"x","source":"own","own":{"text":"t","ingredients":["a"],"tidied":true},"ingredients":[{"amount":"","name":"a","fromPantry":false}],"steps":["s"]}"#.utf8))
+expect(lAndroidOwn.isTidied && lAndroidOwn.own?.removed == [], true, "own: Android's payload reads")
+expect(String(decoding: try! JSONEncoder().encode(lRecipe("x", ["a"])), as: UTF8.self).contains("own"), false, "own: nothing extra in other payloads")
+let lSneakyOwn = try! JSONDecoder().decode(Recipe.self, from: Data(#"{"title":"x","source":"own","own":{"text":"t"}}"#.utf8)).withoutLocalFields()
+expect(lSneakyOwn.isOwn || lSneakyOwn.own != nil, false, "own: never from a reply")
+expect(pFoot(source: .own), .hidden, "foot: never on an own recipe")
+// Tidy: kept only when faithful to the text.
+let lTidyText = "- 2 leeks\n- 200 g cream\nFry the leeks. Add the cream and simmer."
+var lLaid = lRecipe("", [], source: .own)
+lLaid.ingredients = [RecipeIngredient(amount: "2", name: "Leeks", fromPantry: false), RecipeIngredient(amount: "200 g", name: "Cream", fromPantry: false)]
+lLaid.steps = ["Fry the leeks.", "Add the cream and simmer."]
+expect(OwnTidy.checked(lLaid, text: lTidyText)?.steps.count, 2, "tidy: a faithful layout is kept")
+var lInvented = lLaid
+lInvented.ingredients.append(RecipeIngredient(amount: "", name: "Bacon", fromPantry: false))
+expect(OwnTidy.checked(lInvented, text: lTidyText) == nil, true, "tidy: an invented ingredient refuses it")
+var lAmount = lLaid
+lAmount.ingredients[1].amount = "300 g"
+expect(OwnTidy.checked(lAmount, text: lTidyText) == nil, true, "tidy: a changed amount refuses it")
+var lNoSteps = lLaid
+lNoSteps.steps = []
+expect(OwnTidy.checked(lNoSteps, text: lTidyText) == nil, true, "tidy: no steps refuses it")
+// Own recipe marks
+var lTidied = lRecipe("t", ["3 leeks", "Water", "Salt, pepper", "Flour"], source: .own)
+lTidied.ingredients[0].name = "Leeks"
+let lMarked = OwnRecipeMarks.marked(lTidied, pantryNames: ["Leek", "Salt"], staples: ["Salt"])
+expect(lMarked.ingredients.map(\.fromPantry), [true, false, false, false], "marks: at home, never water or a staple")
+expect(OwnRecipeMarks.marked(lRecipe("s", ["Leeks"]), pantryNames: ["Leek"], staples: []).ingredients[0].fromPantry, false, "marks: only own recipes")
+// The wish
+expect(RecipeWish.toSend("  Something warm,\n\n  no   oven\t "), "Something warm, no oven", "wish: whitespace folded and trimmed")
+expect(RecipeWish.toSend(" \u{200B}\n\t "), nil, "wish: blank is never sent")
+expect(RecipeWish.toSend(String(repeating: "a ", count: 400))?.unicodeScalars.count, 299, "wish: capped at 300 after folding, never ending in a space")
+let wRequest = RecipeRequest(items: [RecipeIngredientInput(name: "Leeks", daysRemaining: 1, expiryText: "")], config: RecipeConfig(), allergens: [], wish: "  warm, no oven ")
+let wRecipe = RecipeWire.request(for: wRequest, kind: .recipe, courses: 2, requestID: UUID())!
+expect(wRecipe.wish, "warm, no oven", "wish: sent trimmed with a recipe")
+expect(RecipeWire.request(for: wRequest, kind: .menu, courses: 2, requestID: UUID())!.wish, nil, "wish: never with a menu")
+let wNone = RecipeWire.request(for: RecipeRequest(items: wRequest.items, config: RecipeConfig(), allergens: []), kind: .recipe, courses: 2, requestID: UUID())!
+expect(String(decoding: try! JSONEncoder().encode(wNone), as: UTF8.self).contains("wish"), false, "wish: no key without one")
+expect(wRecipe.hasSameInputs(as: wNone), false, "wish: part of what the request id is bound to")
+// The held request keeps the wish: a retry or a recovery after a relaunch resends it unchanged.
+let wHeld = try! JSONDecoder().decode(GenerateRequest.self, from: JSONEncoder().encode(wRecipe))
+expect(wHeld.wish, "warm, no oven", "wish: kept with the stored request")
+expect(RecipeWire.requestToSend(fresh: wNone, held: wHeld).requestId, wNone.requestId, "wish: a request without it is a new request")
+var wSameAgain = wRecipe
+wSameAgain.requestId = UUID().uuidString
+expect(RecipeWire.requestToSend(fresh: wSameAgain, held: wHeld).requestId, wHeld.requestId, "wish: the same wish resumes the held request")
+expect(RecipeWire.clearsWishFlag(after: .invalidRequest, request: wRecipe), true, "wish: INVALID_REQUEST clears the flag")
+expect(RecipeWire.clearsWishFlag(after: .invalidRequest, request: wNone), false, "wish: not without one")
+expect(RecipeWire.clearsWishFlag(after: .refusedName(field: "ingredients[0].name"), request: wRecipe), false, "wish: a refused name is not a rollback")
+expect(RecipeServerError.from(code: "invalid-argument", reason: "WISH_REFUSED", field: "wish"), .wishRefused, "wish: WISH_REFUSED (with field wish)")
+expect(RecipeWire.clearsWishFlag(after: .wishRefused, request: wRecipe), false, "wish: WISH_REFUSED keeps the flag")
+expect(RecipeServerError.wishRefused.isRetryableWithSameID, false, "wish: WISH_REFUSED takes a new request id")
+expect(RecipeWish.serverOffered(canWrite: true, takesWish: false), false, "wish: without acceptsWish the server isn't offered")
+expect(RecipeWish.serverOffered(canWrite: true, takesWish: true), true, "wish: the server with acceptsWish")
+expect(RecipeWish.serverOffered(canWrite: false, takesWish: true), false, "wish: not without sparks")
+expect(RecipeWish.cut("  " + String(repeating: "a", count: 299) + "🍅🍅").unicodeScalars.count, 300, "wish: the field drops leading spaces, then 300")
+expect(RecipeWish.onDeviceLine(" warm ").hasSuffix("below): warm"), true, "wish: the phone's model's line")
+
 if failures > 0 {
     print("\(failures) failed")
     exit(1)

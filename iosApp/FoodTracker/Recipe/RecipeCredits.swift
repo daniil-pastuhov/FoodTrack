@@ -97,6 +97,7 @@ struct RecipeCreditsStorage {
         static let serverTakesStaples = "com.foodtracker.recipe.server_takes_staples"
         static let serverTakesRecipeImage = "com.foodtracker.recipe.server_takes_recipe_image"
         static let serverTakesReports = "com.foodtracker.recipe.server_takes_reports"
+        static let serverTakesWish = "com.foodtracker.recipe.server_takes_wish"
         static let welcomeOffer = "com.foodtracker.recipe.welcome_offer"
         static let welcomeOfferAskedAt = "com.foodtracker.recipe.welcome_offer_asked_at"
         static let welcomeClaimed = "com.foodtracker.recipe.welcome_claimed"
@@ -191,6 +192,13 @@ struct RecipeCreditsStorage {
     var serverTakesReports: Bool {
         get { defaults.bool(forKey: Key.serverTakesReports) }
         nonmutating set { defaults.set(newValue, forKey: Key.serverTakesReports) }
+    }
+
+    /// The same for `acceptsWish`: only then does "Describe what you want" offer the server, and
+    /// a request carry `wish`. Cleared when a request that carried one was refused as invalid.
+    var serverTakesWish: Bool {
+        get { defaults.bool(forKey: Key.serverTakesWish) }
+        nonmutating set { defaults.set(newValue, forKey: Key.serverTakesWish) }
     }
 
     /// The answer to sending allergens to our server (`AllergenConsent`), with its time and the
@@ -318,6 +326,8 @@ final class RecipeCredits: ObservableObject {
     @Published private(set) var serverTakesRecipeImage: Bool
     /// The same for `acceptsReports`: server-written results offer "Report this recipe".
     @Published private(set) var serverTakesReports: Bool
+    /// The same for `acceptsWish` ("Describe what you want"), republished so the screen follows.
+    @Published private(set) var serverTakesWish: Bool
     /// The taste quiz's version as the last reply with a balance named it (`tasteQuizVersion`):
     /// when it isn't the cached one, the definition is fetched quietly (`RecipeViewModel`).
     @Published private(set) var serverTasteQuizVersion: String?
@@ -399,6 +409,7 @@ final class RecipeCredits: ObservableObject {
         serverTakesMenuDays = storage.serverTakesMenuDays
         serverTakesRecipeImage = storage.serverTakesRecipeImage
         serverTakesReports = storage.serverTakesReports
+        serverTakesWish = storage.serverTakesWish
         unconfirmed = storage.unconfirmed
         paymentPending = Self.isPending(since: storage.paymentPendingSince, now: Date())
         welcomeOffer = storage.welcomeOffer
@@ -567,6 +578,7 @@ final class RecipeCredits: ObservableObject {
         let reports = response.acceptsReports?.value ?? false
         storage.serverTakesReports = reports
         if serverTakesReports != reports { serverTakesReports = reports }
+        setServerTakesWish(response.acceptsWish?.value ?? false)
         let quizVersion = response.tasteQuizVersion?.value
         if serverTasteQuizVersion != quizVersion { serverTasteQuizVersion = quizVersion }
         let welcome = WelcomeRecipes.accountRecipes(
@@ -584,6 +596,11 @@ final class RecipeCredits: ObservableObject {
 
     /// Kept and republished, as `setServerTakesMenuDays`; cleared too when a request with `image`
     /// was refused as invalid (a rolled-back server).
+    func setServerTakesWish(_ takes: Bool) {
+        storage.serverTakesWish = takes
+        if serverTakesWish != takes { serverTakesWish = takes }
+    }
+
     func setServerTakesRecipeImage(_ takes: Bool) {
         storage.serverTakesRecipeImage = takes
         if serverTakesRecipeImage != takes { serverTakesRecipeImage = takes }
@@ -1160,6 +1177,7 @@ final class RecipeCredits: ObservableObject {
         let steps: Int? = pictures == "off" || pictures == "dish" ? nil : 3
         serverTakesRecipeImage = pictures != "off"
         serverTakesReports = true
+        serverTakesWish = true
         if menuSets {
             serverTakesMenuDays = true
             costs = RecipeCosts(recipe: 1, menu2: 4, menu3: 5, menuSets: [

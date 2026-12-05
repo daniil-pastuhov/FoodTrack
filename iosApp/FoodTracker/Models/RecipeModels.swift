@@ -324,6 +324,9 @@ public struct RecipeIngredient: Codable, Equatable, Hashable, Sendable {
 /// Where a recipe was written. Local to the apps: the server's JSON doesn't carry it.
 public enum RecipeSource: String, Codable, Sendable {
     case server, device
+    /// Written down by the person ("Write down my own"): never sent anywhere, never reported, no
+    /// source label but "Your own". Android: `RecipeSource.OWN` (reconcile).
+    case own
 }
 
 public struct Recipe: Codable, Equatable, Sendable {
@@ -355,6 +358,10 @@ public struct Recipe: Codable, Equatable, Sendable {
     /// on the phone (`RecipeMeal.resolved`). Nil for a menu's dishes, in rows saved before it and
     /// for an absent or unknown value. What Saved recipes' meal tabs sort by. Android: `Recipe.meal`.
     public var meal: RecipeMealType? = nil
+    /// Local only: what makes a saved recipe the person's own (`source == .own`): their text as
+    /// written, "Ingredients found" and their changes to it, and whether it was tidied. Nil on
+    /// every written recipe; never read from a reply (`withoutLocalFields`). Android: `Recipe.own`.
+    public var own: OwnRecipeText? = nil
 
     public init(
         title: String,
@@ -380,7 +387,7 @@ public struct Recipe: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case title, summary, minutes, servings, difficulty, ingredients, steps, tip, source, pastDate
-        case requestId, picture, stepPictures, meal
+        case requestId, picture, stepPictures, meal, own
     }
 
     public init(from decoder: Decoder) throws {
@@ -400,6 +407,7 @@ public struct Recipe: Codable, Equatable, Sendable {
         picture = (try? c.decodeIfPresent(RecipePictureSize.self, forKey: .picture)).flatMap { $0 }
         stepPictures = (try? c.decodeIfPresent([RecipeStepPictureSize].self, forKey: .stepPictures)).flatMap { $0 } ?? []
         meal = RecipeMeal.parsed((try? c.decodeIfPresent(String.self, forKey: .meal)).flatMap { $0 })
+        own = (try? c.decodeIfPresent(OwnRecipeText.self, forKey: .own)).flatMap { $0 }
     }
 
     /// The same recipe with nothing local a reply or a model's text could have carried: no request
@@ -410,11 +418,64 @@ public struct Recipe: Codable, Equatable, Sendable {
         recipe.requestId = nil
         recipe.picture = nil
         recipe.stepPictures = []
+        recipe.own = nil
+        if recipe.source == .own { recipe.source = .server }
         return recipe
     }
 
+    /// Written down by the person.
+    var isOwn: Bool { source == .own }
+    /// An own recipe the phone's model laid out into ingredients and steps (and the person kept).
+    var isTidied: Bool { own?.tidied == true }
+    /// An own recipe shown as the person's text (not, or no longer, tidied). Android: `isOwnText`.
+    var isOwnText: Bool { own.map { !$0.tidied } ?? false }
+
     /// Whether it has any picture kept with it: the report sheet's picture reason.
     var hasPictures: Bool { picture != nil || !stepPictures.isEmpty }
+}
+
+/// Local only: the person's own recipe (Android `OwnRecipeText`, the same JSON under "own").
+/// `text` is the recipe as they wrote it, always kept: the source of truth. `ingredients` is
+/// "Ingredients found" as they left it (what an untidied one is suggested by); `removed` and
+/// `added` are their changes to what the finder found, kept so a later edit of the text doesn't
+/// bring a removed name back. `tidied`: laid out into ingredients and steps on this device and
+/// checked by the person. Never sent anywhere.
+public struct OwnRecipeText: Codable, Equatable, Sendable {
+    public var text: String
+    public var ingredients: [String] = []
+    public var removed: [String] = []
+    public var added: [String] = []
+    public var tidied = false
+
+    public init(text: String, ingredients: [String] = [], removed: [String] = [], added: [String] = [], tidied: Bool = false) {
+        self.text = text
+        self.ingredients = ingredients
+        self.removed = removed
+        self.added = added
+        self.tidied = tidied
+    }
+
+    private enum CodingKeys: String, CodingKey { case text, ingredients, removed, added, tidied }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        text = (try? c.decodeIfPresent(String.self, forKey: .text)).flatMap { $0 } ?? ""
+        ingredients = (try? c.decodeIfPresent([String].self, forKey: .ingredients)).flatMap { $0 } ?? []
+        removed = (try? c.decodeIfPresent([String].self, forKey: .removed)).flatMap { $0 } ?? []
+        added = (try? c.decodeIfPresent([String].self, forKey: .added)).flatMap { $0 } ?? []
+        tidied = (try? c.decodeIfPresent(Bool.self, forKey: .tidied)).flatMap { $0 } ?? false
+    }
+}
+
+/// An own recipe the phone's model laid out (`recipe`), and the text it was laid out from.
+struct OwnRecipeStructure: Equatable, Sendable {
+    var text: String
+    var recipe: Recipe
+    /// The editor's other fields when the layout was made, for "Check the result"'s Save.
+    var meal: RecipeMealType? = nil
+    var edits = OwnIngredientEdits()
+    /// The saved own recipe being edited; nil for a new one.
+    var editingID: String? = nil
 }
 
 /// A picture kept on this device with a saved recipe, by its size in pixels as the server said.
@@ -681,11 +742,15 @@ public struct RecipeRequest: Equatable, Sendable {
     /// "Send all products": the rest of the pantry, soonest first, as items the recipe may use as
     /// well. Empty with the setting off.
     public var otherItems: [RecipeIngredientInput]
+    /// "Describe what you want": the person's wish, trimmed and capped (`RecipeWish.toSend`), a
+    /// soft preference after the pantry. Nil from the form.
+    public var wish: String? = nil
     /// The person's staples not on the shopping list, less those the route already lists
     /// (`Staples.promptStaples`): basics every route may use, whatever "Send all products" says.
     public var staples: [String] = []
 
-    public init(items: [RecipeIngredientInput], config: RecipeConfig, allergens: [String], otherItems: [RecipeIngredientInput] = [], staples: [String] = []) {
+    public init(items: [RecipeIngredientInput], config: RecipeConfig, allergens: [String], otherItems: [RecipeIngredientInput] = [], staples: [String] = [], wish: String? = nil) {
+        self.wish = wish
         // Soonest first, as every route lists them.
         self.items = items.sorted { $0.daysRemaining < $1.daysRemaining }
         self.config = config
