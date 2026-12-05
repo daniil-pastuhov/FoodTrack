@@ -768,7 +768,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Que cuisiner</string>
-    <string name="recipe_saved_action">Recettes enregistrées</string>
+    <string name="recipe_saved_action">Recettes</string>
     <string name="recipe_settings_action">Réglages des recettes</string>
     <string name="recipe_cook_with">Cuisiner avec</string>
     <string name="recipe_add_other">Ajouter d\'autres produits</string>
@@ -999,13 +999,13 @@
     </plurals>
     <string name="recipe_menu_short_none">Il ne vous reste aucune étincelle.</string>
     <string name="recipe_writing_server_title">Rédaction de votre recette</string>
-    <string name="recipe_writing_server_body">Quelques secondes. Vous pouvez quitter cet écran ; la recette sera dans Recettes enregistrées.</string>
+    <string name="recipe_writing_server_body">Quelques secondes. Vous pouvez quitter cet écran ; la recette sera dans l\'onglet Recettes.</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Planification sur un jour</item>
         <item quantity="many">Planification sur %1$d jours</item>
         <item quantity="other">Planification sur %1$d jours</item>
     </plurals>
-    <string name="recipe_writing_menu_body">Cela peut prendre jusqu\'à deux minutes. Vous pouvez quitter cet écran ; le menu sera dans Recettes enregistrées.</string>
+    <string name="recipe_writing_menu_body">Cela peut prendre jusqu\'à deux minutes. Vous pouvez quitter cet écran ; le menu sera dans l\'onglet Recettes.</string>
     <string name="recipe_offline_title">Pas de connexion</string>
     <string name="recipe_offline_body">Les recettes de votre pack nécessitent Internet. Les options gratuites ci-dessous fonctionnent toujours.</string>
     <string name="recipe_failed_server">Impossible de rédiger la recette. Aucune étincelle n\'a été décomptée.</string>
@@ -1149,7 +1149,7 @@
     <string name="recipe_account_busy">Une recette est encore en cours de rédaction. Réessayez dans un instant.</string>
     <string name="recipe_account_action_failed">Impossible de joindre notre serveur. Rien n\'a été modifié.</string>
     <string name="recipe_writing_busy_title">Notre serveur est surchargé</string>
-    <string name="recipe_writing_busy_body">Nouvel essai dans un instant. Vous pouvez quitter cet écran ; ce qui arrivera sera dans Recettes enregistrées.</string>
+    <string name="recipe_writing_busy_body">Nouvel essai dans un instant. Vous pouvez quitter cet écran ; ce qui arrivera sera dans l\'onglet Recettes.</string>
     <string name="recipe_busy_title">Notre serveur est surchargé</string>
     <string name="recipe_busy_body">Votre demande est conservée et pourra encore être rédigée. Réessayez dans une minute pour la récupérer. Les options gratuites ci-dessous fonctionnent toujours.</string>
     <string name="recipe_elsewhere_title">Un achat appartient à un autre compte</string>
@@ -1169,8 +1169,8 @@
         <item quantity="many">Cet appareil devait %1$d étincelles après un remboursement de la boutique. Elles ont été décomptées de votre compte.</item>
         <item quantity="other">Cet appareil devait %1$d étincelles après un remboursement de la boutique. Elles ont été décomptées de votre compte.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">Une recette demandée plus tôt est prête. Elle est dans Recettes enregistrées.</string>
-    <string name="recipe_earlier_menu_saved">Un menu demandé plus tôt est prêt. Il est dans Recettes enregistrées.</string>
+    <string name="recipe_earlier_recipe_saved">Une recette demandée plus tôt est prête. Elle est dans l\'onglet Recettes.</string>
+    <string name="recipe_earlier_menu_saved">Un menu demandé plus tôt est prêt. Il est dans l\'onglet Recettes.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">Une recette demandée plus tôt n\'a pas pu être faite. %1$d étincelle a été décomptée, car la tentative nous a quand même coûté.</item>
         <item quantity="many">Une recette demandée plus tôt n\'a pas pu être faite. %1$d étincelles ont été décomptées, car la tentative nous a quand même coûté.</item>
@@ -1432,8 +1432,8 @@
     <string name="recipe_image_short_steps">Il vous reste %1$s : assez pour une image du plat, pas pour les étapes.</string>
     <string name="recipe_image_with">Avec une image du plat</string>
     <string name="recipe_image_with_steps">Avec des images du plat et des étapes</string>
-    <string name="recipe_writing_server_image_body">Jusqu\'à une minute avec une image. Vous pouvez quitter cet écran ; la recette sera dans Recettes enregistrées.</string>
-    <string name="recipe_writing_server_images_body">Jusqu\'à deux minutes avec des images des étapes. Vous pouvez quitter cet écran ; la recette sera dans Recettes enregistrées.</string>
+    <string name="recipe_writing_server_image_body">Jusqu\'à une minute avec une image. Vous pouvez quitter cet écran ; la recette sera dans l\'onglet Recettes.</string>
+    <string name="recipe_writing_server_images_body">Jusqu\'à deux minutes avec des images des étapes. Vous pouvez quitter cet écran ; la recette sera dans l\'onglet Recettes.</string>
     <string name="recipe_image_caption">Image créée par IA. Votre plat peut avoir un autre aspect.</string>
     <string name="recipe_image_steps_caption">Les images des étapes sont créées par IA. Chez vous, cela peut être différent.</string>
     <string name="recipe_image_desc">Image de %1$s, créée par IA</string>

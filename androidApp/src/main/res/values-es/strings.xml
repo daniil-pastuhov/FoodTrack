@@ -767,7 +767,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Qué cocinar</string>
-    <string name="recipe_saved_action">Recetas guardadas</string>
+    <string name="recipe_saved_action">Recetas</string>
     <string name="recipe_settings_action">Ajustes de recetas</string>
     <string name="recipe_cook_with">Cocinar con</string>
     <string name="recipe_add_other">Añadir otros productos</string>
@@ -998,13 +998,13 @@
     </plurals>
     <string name="recipe_menu_short_none">No te quedan chispas.</string>
     <string name="recipe_writing_server_title">Escribiendo tu receta</string>
-    <string name="recipe_writing_server_body">Unos segundos. Puedes salir de esta pantalla; la receta estará en Recetas guardadas.</string>
+    <string name="recipe_writing_server_body">Unos segundos. Puedes salir de esta pantalla; la receta estará en la pestaña Recetas.</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Planificando un día</item>
         <item quantity="many">Planificando %1$d días</item>
         <item quantity="other">Planificando %1$d días</item>
     </plurals>
-    <string name="recipe_writing_menu_body">Puede tardar hasta dos minutos. Puedes salir de esta pantalla; el menú estará en Recetas guardadas.</string>
+    <string name="recipe_writing_menu_body">Puede tardar hasta dos minutos. Puedes salir de esta pantalla; el menú estará en la pestaña Recetas.</string>
     <string name="recipe_offline_title">Sin conexión</string>
     <string name="recipe_offline_body">Las recetas de tu paquete necesitan internet. Las opciones gratuitas de abajo siguen funcionando.</string>
     <string name="recipe_failed_server">No se ha podido escribir la receta. No se ha descontado ninguna chispa.</string>
@@ -1148,7 +1148,7 @@
     <string name="recipe_account_busy">Todavía se está escribiendo una receta. Vuelve a intentarlo en un momento.</string>
     <string name="recipe_account_action_failed">No se ha podido conectar con nuestro servidor. No se ha cambiado nada.</string>
     <string name="recipe_writing_busy_title">Nuestro servidor está saturado</string>
-    <string name="recipe_writing_busy_body">Lo volvemos a intentar en un momento. Puedes salir de esta pantalla; lo que llegue estará en Recetas guardadas.</string>
+    <string name="recipe_writing_busy_body">Lo volvemos a intentar en un momento. Puedes salir de esta pantalla; lo que llegue estará en la pestaña Recetas.</string>
     <string name="recipe_busy_title">Nuestro servidor está saturado</string>
     <string name="recipe_busy_body">Tu solicitud se conserva y aún puede escribirse. Vuelve a intentarlo en un minuto para recibirla. Las opciones gratuitas de abajo siguen funcionando.</string>
     <string name="recipe_elsewhere_title">Una compra pertenece a otra cuenta</string>
@@ -1168,8 +1168,8 @@
         <item quantity="many">Este dispositivo debía %1$d chispas tras un reembolso de la tienda. Se han descontado de tu cuenta.</item>
         <item quantity="other">Este dispositivo debía %1$d chispas tras un reembolso de la tienda. Se han descontado de tu cuenta.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">Una receta que pediste antes ya está lista. Está en Recetas guardadas.</string>
-    <string name="recipe_earlier_menu_saved">Un menú que pediste antes ya está listo. Está en Recetas guardadas.</string>
+    <string name="recipe_earlier_recipe_saved">Una receta que pediste antes ya está lista. Está en la pestaña Recetas.</string>
+    <string name="recipe_earlier_menu_saved">Un menú que pediste antes ya está listo. Está en la pestaña Recetas.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">No se ha podido crear una receta que pediste antes. Se ha descontado %1$d chispa, porque el intento nos costó igualmente.</item>
         <item quantity="many">No se ha podido crear una receta que pediste antes. Se han descontado %1$d chispas, porque el intento nos costó igualmente.</item>
@@ -1431,8 +1431,8 @@
     <string name="recipe_image_short_steps">Tienes %1$s: basta para la imagen del plato, no para los pasos.</string>
     <string name="recipe_image_with">Con imagen del plato</string>
     <string name="recipe_image_with_steps">Con imágenes del plato y de los pasos</string>
-    <string name="recipe_writing_server_image_body">Hasta un minuto con imagen. Puedes salir de esta pantalla; la receta estará en Recetas guardadas.</string>
-    <string name="recipe_writing_server_images_body">Hasta dos minutos con imágenes de los pasos. Puedes salir de esta pantalla; la receta estará en Recetas guardadas.</string>
+    <string name="recipe_writing_server_image_body">Hasta un minuto con imagen. Puedes salir de esta pantalla; la receta estará en la pestaña Recetas.</string>
+    <string name="recipe_writing_server_images_body">Hasta dos minutos con imágenes de los pasos. Puedes salir de esta pantalla; la receta estará en la pestaña Recetas.</string>
     <string name="recipe_image_caption">Imagen creada con IA. Tu plato puede verse diferente.</string>
     <string name="recipe_image_steps_caption">Las imágenes de los pasos están creadas con IA. Lo tuyo puede verse diferente.</string>
     <string name="recipe_image_desc">Imagen de %1$s, creada con IA</string>

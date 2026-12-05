@@ -733,7 +733,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">What to cook</string>
-    <string name="recipe_saved_action">Saved recipes</string>
+    <string name="recipe_saved_action">Recipes</string>
     <string name="recipe_settings_action">Recipe settings</string>
     <string name="recipe_cook_with">Cook with</string>
     <string name="recipe_add_other">Add other items</string>
@@ -947,12 +947,12 @@
     </plurals>
     <string name="recipe_menu_short_none">You have no sparks left.</string>
     <string name="recipe_writing_server_title">Writing your recipe</string>
-    <string name="recipe_writing_server_body">A few seconds. You can leave this screen; the recipe will be in Saved recipes.</string>
+    <string name="recipe_writing_server_body">A few seconds. You can leave this screen; the recipe will be on the Recipes tab.</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Planning one day</item>
         <item quantity="other">Planning %1$d days</item>
     </plurals>
-    <string name="recipe_writing_menu_body">This can take up to two minutes. You can leave this screen; the menu will be in Saved recipes.</string>
+    <string name="recipe_writing_menu_body">This can take up to two minutes. You can leave this screen; the menu will be on the Recipes tab.</string>
     <string name="recipe_offline_title">No connection</string>
     <string name="recipe_offline_body">Recipes from your pack need the internet. The free routes below still work.</string>
     <string name="recipe_failed_server">Couldn\'t write the recipe. No sparks were taken.</string>
@@ -1083,7 +1083,7 @@
     <string name="recipe_account_busy">A recipe is still being written. Try again in a moment.</string>
     <string name="recipe_account_action_failed">Couldn\'t reach our server. Nothing was changed.</string>
     <string name="recipe_writing_busy_title">Our server is busy</string>
-    <string name="recipe_writing_busy_body">Trying again in a moment. You can leave this screen; what arrives will be in Saved recipes.</string>
+    <string name="recipe_writing_busy_body">Trying again in a moment. You can leave this screen; what arrives will be on the Recipes tab.</string>
     <string name="recipe_busy_title">Our server is busy</string>
     <string name="recipe_busy_body">Your request is kept and may still be written. Try again in a minute to fetch it. The free routes below still work.</string>
     <string name="recipe_elsewhere_title">A purchase belongs to another account</string>
@@ -1100,8 +1100,8 @@
         <item quantity="one">This device owed %1$d spark after a store refund. It was taken from your account.</item>
         <item quantity="other">This device owed %1$d sparks after a store refund. They were taken from your account.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">A recipe you asked for earlier is ready. It\'s in Saved recipes.</string>
-    <string name="recipe_earlier_menu_saved">A menu you asked for earlier is ready. It\'s in Saved recipes.</string>
+    <string name="recipe_earlier_recipe_saved">A recipe you asked for earlier is ready. It\'s on the Recipes tab.</string>
+    <string name="recipe_earlier_menu_saved">A menu you asked for earlier is ready. It\'s on the Recipes tab.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">A recipe you asked for earlier couldn\'t be made. It used %1$d spark, because the attempt still cost us to run.</item>
         <item quantity="other">A recipe you asked for earlier couldn\'t be made. It used %1$d sparks, because the attempt still cost us to run.</item>
@@ -1344,8 +1344,8 @@
     <string name="recipe_image_short_steps">You have %1$s left: enough for a picture of the dish, not the steps.</string>
     <string name="recipe_image_with">With a picture of the dish</string>
     <string name="recipe_image_with_steps">With pictures of the dish and steps</string>
-    <string name="recipe_writing_server_image_body">Up to a minute with a picture. You can leave this screen; the recipe will be in Saved recipes.</string>
-    <string name="recipe_writing_server_images_body">Up to two minutes with pictures of the steps. You can leave this screen; the recipe will be in Saved recipes.</string>
+    <string name="recipe_writing_server_image_body">Up to a minute with a picture. You can leave this screen; the recipe will be on the Recipes tab.</string>
+    <string name="recipe_writing_server_images_body">Up to two minutes with pictures of the steps. You can leave this screen; the recipe will be on the Recipes tab.</string>
     <string name="recipe_image_caption">Picture made by AI. Your dish may look different.</string>
     <string name="recipe_image_steps_caption">Step pictures are made by AI. Yours may look different.</string>
     <!-- Screen readers: %1$s is the recipe title -->

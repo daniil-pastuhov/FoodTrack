@@ -733,7 +733,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Was kochen?</string>
-    <string name="recipe_saved_action">Gespeicherte Rezepte</string>
+    <string name="recipe_saved_action">Rezepte</string>
     <string name="recipe_settings_action">Rezepteinstellungen</string>
     <string name="recipe_cook_with">Kochen mit</string>
     <string name="recipe_add_other">Weitere Artikel</string>
@@ -947,12 +947,12 @@
     </plurals>
     <string name="recipe_menu_short_none">Du hast keine Funken mehr.</string>
     <string name="recipe_writing_server_title">Dein Rezept wird erstellt</string>
-    <string name="recipe_writing_server_body">Ein paar Sekunden. Du kannst diesen Bildschirm verlassen; das Rezept landet in „Gespeicherte Rezepte“.</string>
+    <string name="recipe_writing_server_body">Ein paar Sekunden. Du kannst diesen Bildschirm verlassen; das Rezept landet im Tab „Rezepte“.</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Ein Tag wird geplant</item>
         <item quantity="other">%1$d Tage werden geplant</item>
     </plurals>
-    <string name="recipe_writing_menu_body">Das kann bis zu zwei Minuten dauern. Du kannst diesen Bildschirm verlassen; das Menü landet in „Gespeicherte Rezepte“.</string>
+    <string name="recipe_writing_menu_body">Das kann bis zu zwei Minuten dauern. Du kannst diesen Bildschirm verlassen; das Menü landet im Tab „Rezepte“.</string>
     <string name="recipe_offline_title">Keine Verbindung</string>
     <string name="recipe_offline_body">Rezepte aus deinem Paket brauchen Internet. Die kostenlosen Wege unten funktionieren weiterhin.</string>
     <string name="recipe_failed_server">Das Rezept konnte nicht erstellt werden. Es wurden keine Funken abgezogen.</string>
@@ -1083,7 +1083,7 @@
     <string name="recipe_account_busy">Ein Rezept wird noch erstellt. Versuch es gleich noch einmal.</string>
     <string name="recipe_account_action_failed">Unser Server ist nicht erreichbar. Es wurde nichts geändert.</string>
     <string name="recipe_writing_busy_title">Unser Server ist ausgelastet</string>
-    <string name="recipe_writing_busy_body">Gleich ein neuer Versuch. Du kannst diesen Bildschirm verlassen; was ankommt, landet in „Gespeicherte Rezepte“.</string>
+    <string name="recipe_writing_busy_body">Gleich ein neuer Versuch. Du kannst diesen Bildschirm verlassen; was ankommt, landet im Tab „Rezepte“.</string>
     <string name="recipe_busy_title">Unser Server ist ausgelastet</string>
     <string name="recipe_busy_body">Deine Anfrage bleibt bestehen und wird vielleicht noch erstellt. Versuch es in einer Minute noch einmal, um sie abzurufen. Die kostenlosen Wege unten funktionieren weiterhin.</string>
     <string name="recipe_elsewhere_title">Ein Kauf gehört zu einem anderen Konto</string>
@@ -1100,8 +1100,8 @@
         <item quantity="one">Dieses Gerät schuldete nach einer Store-Erstattung %1$d Funken. Er wurde von deinem Konto abgezogen.</item>
         <item quantity="other">Dieses Gerät schuldete nach einer Store-Erstattung %1$d Funken. Sie wurden von deinem Konto abgezogen.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">Ein Rezept, das du vorhin angefragt hast, ist fertig. Es liegt in „Gespeicherte Rezepte“.</string>
-    <string name="recipe_earlier_menu_saved">Ein Menü, das du vorhin angefragt hast, ist fertig. Es liegt in „Gespeicherte Rezepte“.</string>
+    <string name="recipe_earlier_recipe_saved">Ein Rezept, das du vorhin angefragt hast, ist fertig. Es liegt im Tab „Rezepte“.</string>
+    <string name="recipe_earlier_menu_saved">Ein Menü, das du vorhin angefragt hast, ist fertig. Es liegt im Tab „Rezepte“.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">Ein Rezept, das du vorhin angefragt hast, ließ sich nicht erstellen. Dafür wurde %1$d Funke verbraucht, weil der Versuch uns trotzdem etwas gekostet hat.</item>
         <item quantity="other">Ein Rezept, das du vorhin angefragt hast, ließ sich nicht erstellen. Dafür wurden %1$d Funken verbraucht, weil der Versuch uns trotzdem etwas gekostet hat.</item>
@@ -1342,8 +1342,8 @@
     <string name="recipe_image_short_steps">Du hast noch %1$s: genug für ein Bild des Gerichts, nicht für die Schritte.</string>
     <string name="recipe_image_with">Mit Bild des Gerichts</string>
     <string name="recipe_image_with_steps">Mit Bildern des Gerichts und der Schritte</string>
-    <string name="recipe_writing_server_image_body">Mit Bild bis zu einer Minute. Du kannst diesen Bildschirm verlassen; das Rezept landet in „Gespeicherte Rezepte“.</string>
-    <string name="recipe_writing_server_images_body">Mit Bildern der Schritte bis zu zwei Minuten. Du kannst diesen Bildschirm verlassen; das Rezept landet in „Gespeicherte Rezepte“.</string>
+    <string name="recipe_writing_server_image_body">Mit Bild bis zu einer Minute. Du kannst diesen Bildschirm verlassen; das Rezept landet im Tab „Rezepte“.</string>
+    <string name="recipe_writing_server_images_body">Mit Bildern der Schritte bis zu zwei Minuten. Du kannst diesen Bildschirm verlassen; das Rezept landet im Tab „Rezepte“.</string>
     <string name="recipe_image_caption">Bild von KI erstellt. Dein Gericht kann anders aussehen.</string>
     <string name="recipe_image_steps_caption">Die Bilder der Schritte sind von KI erstellt. Bei dir kann es anders aussehen.</string>
     <string name="recipe_image_desc">Bild von %1$s, von KI erstellt</string>

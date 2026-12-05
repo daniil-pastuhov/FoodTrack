@@ -797,7 +797,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Что приготовить</string>
-    <string name="recipe_saved_action">Сохранённые рецепты</string>
+    <string name="recipe_saved_action">Рецепты</string>
     <string name="recipe_settings_action">Настройки рецептов</string>
     <string name="recipe_cook_with">Готовим из</string>
     <string name="recipe_add_other">Добавить другие продукты</string>
@@ -1045,14 +1045,14 @@
     </plurals>
     <string name="recipe_menu_short_none">Искр не осталось.</string>
     <string name="recipe_writing_server_title">Составляем рецепт</string>
-    <string name="recipe_writing_server_body">Несколько секунд. С экрана можно уйти: рецепт появится в сохранённых рецептах.</string>
+    <string name="recipe_writing_server_body">Несколько секунд. С экрана можно уйти: рецепт появится на вкладке «Рецепты».</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Планируем один день</item>
         <item quantity="few">Планируем %1$d дня</item>
         <item quantity="many">Планируем %1$d дней</item>
         <item quantity="other">Планируем %1$d дня</item>
     </plurals>
-    <string name="recipe_writing_menu_body">Это может занять до двух минут. С экрана можно уйти: меню появится в сохранённых рецептах.</string>
+    <string name="recipe_writing_menu_body">Это может занять до двух минут. С экрана можно уйти: меню появится на вкладке «Рецепты».</string>
     <string name="recipe_offline_title">Нет соединения</string>
     <string name="recipe_offline_body">Рецептам из пакета нужен интернет. Бесплатные способы ниже работают.</string>
     <string name="recipe_failed_server">Не удалось составить рецепт. Искры не списаны.</string>
@@ -1207,7 +1207,7 @@
     <string name="recipe_account_busy">Рецепт ещё составляется. Попробуйте чуть позже.</string>
     <string name="recipe_account_action_failed">Нет связи с нашим сервером. Ничего не изменилось.</string>
     <string name="recipe_writing_busy_title">Сервер сейчас занят</string>
-    <string name="recipe_writing_busy_body">Пробуем ещё раз через несколько секунд. С экрана можно уйти: готовое появится в сохранённых рецептах.</string>
+    <string name="recipe_writing_busy_body">Пробуем ещё раз через несколько секунд. С экрана можно уйти: готовое появится на вкладке «Рецепты».</string>
     <string name="recipe_busy_title">Сервер сейчас занят</string>
     <string name="recipe_busy_body">Запрос сохранён, и его ещё могут составить. Попробуйте через минуту, чтобы его получить. Бесплатные способы ниже работают.</string>
     <string name="recipe_elsewhere_title">Покупка принадлежит другому аккаунту</string>
@@ -1230,8 +1230,8 @@
         <item quantity="many">После возврата денег в магазине это устройство было должно %1$d искр. Они списаны с вашего аккаунта.</item>
         <item quantity="other">После возврата денег в магазине это устройство было должно %1$d искры. Они списаны с вашего аккаунта.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">Рецепт, который вы запросили раньше, готов. Он в сохранённых рецептах.</string>
-    <string name="recipe_earlier_menu_saved">Меню, которое вы запросили раньше, готово. Оно в сохранённых рецептах.</string>
+    <string name="recipe_earlier_recipe_saved">Рецепт, который вы запросили раньше, готов. Он на вкладке «Рецепты».</string>
+    <string name="recipe_earlier_menu_saved">Меню, которое вы запросили раньше, готово. Оно на вкладке «Рецепты».</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">Рецепт, запрошенный раньше, составить не удалось. Списана %1$d искра: попытка всё равно потребовала работы сервера.</item>
         <item quantity="few">Рецепт, запрошенный раньше, составить не удалось. Списано %1$d искры: попытка всё равно потребовала работы сервера.</item>
@@ -1518,8 +1518,8 @@
     <string name="recipe_image_short_steps">У вас %1$s: хватит на изображение блюда, но не шагов.</string>
     <string name="recipe_image_with">С изображением блюда</string>
     <string name="recipe_image_with_steps">С изображениями блюда и шагов</string>
-    <string name="recipe_writing_server_image_body">С изображением — до минуты. С экрана можно уйти: рецепт появится в сохранённых рецептах.</string>
-    <string name="recipe_writing_server_images_body">С изображениями шагов — до двух минут. С экрана можно уйти: рецепт появится в сохранённых рецептах.</string>
+    <string name="recipe_writing_server_image_body">С изображением — до минуты. С экрана можно уйти: рецепт появится на вкладке «Рецепты».</string>
+    <string name="recipe_writing_server_images_body">С изображениями шагов — до двух минут. С экрана можно уйти: рецепт появится на вкладке «Рецепты».</string>
     <string name="recipe_image_caption">Изображение создано ИИ. Ваше блюдо может выглядеть иначе.</string>
     <string name="recipe_image_steps_caption">Изображения шагов созданы ИИ. У вас может выглядеть иначе.</string>
     <string name="recipe_image_desc">Изображение блюда «%1$s», созданное ИИ</string>

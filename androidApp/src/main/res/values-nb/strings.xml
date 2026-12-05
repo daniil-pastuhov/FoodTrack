@@ -729,7 +729,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Hva skal vi lage</string>
-    <string name="recipe_saved_action">Lagrede oppskrifter</string>
+    <string name="recipe_saved_action">Oppskrifter</string>
     <string name="recipe_settings_action">Oppskriftsinnstillinger</string>
     <string name="recipe_cook_with">Lag mat med</string>
     <string name="recipe_add_other">Legg til andre varer</string>
@@ -943,12 +943,12 @@
     </plurals>
     <string name="recipe_menu_short_none">Du har ingen gnister igjen.</string>
     <string name="recipe_writing_server_title">Skriver oppskriften din</string>
-    <string name="recipe_writing_server_body">Noen sekunder. Du kan gå fra denne skjermen; oppskriften havner i Lagrede oppskrifter.</string>
+    <string name="recipe_writing_server_body">Noen sekunder. Du kan gå fra denne skjermen; oppskriften havner i Oppskrifter-fanen.</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Planlegger én dag</item>
         <item quantity="other">Planlegger %1$d dager</item>
     </plurals>
-    <string name="recipe_writing_menu_body">Dette kan ta opptil to minutter. Du kan gå fra denne skjermen; menyen havner i Lagrede oppskrifter.</string>
+    <string name="recipe_writing_menu_body">Dette kan ta opptil to minutter. Du kan gå fra denne skjermen; menyen havner i Oppskrifter-fanen.</string>
     <string name="recipe_offline_title">Ingen tilkobling</string>
     <string name="recipe_offline_body">Oppskrifter fra pakken trenger internett. De gratis valgene nedenfor virker fortsatt.</string>
     <string name="recipe_failed_server">Kunne ikke skrive oppskriften. Ingen gnister ble trukket.</string>
@@ -1077,7 +1077,7 @@
     <string name="recipe_account_busy">En oppskrift skrives fortsatt. Prøv igjen om et øyeblikk.</string>
     <string name="recipe_account_action_failed">Fikk ikke kontakt med serveren vår. Ingenting ble endret.</string>
     <string name="recipe_writing_busy_title">Serveren vår er opptatt</string>
-    <string name="recipe_writing_busy_body">Vi prøver igjen om et øyeblikk. Du kan gå fra denne skjermen; det som kommer, havner i Lagrede oppskrifter.</string>
+    <string name="recipe_writing_busy_body">Vi prøver igjen om et øyeblikk. Du kan gå fra denne skjermen; det som kommer, havner i Oppskrifter-fanen.</string>
     <string name="recipe_busy_title">Serveren vår er opptatt</string>
     <string name="recipe_busy_body">Forespørselen er tatt vare på og kan fortsatt bli skrevet. Prøv igjen om et minutt for å hente den. De gratis valgene nedenfor virker fortsatt.</string>
     <string name="recipe_elsewhere_title">Et kjøp hører til en annen konto</string>
@@ -1094,8 +1094,8 @@
         <item quantity="one">Denne enheten skyldte %1$d gnist etter en refusjon i butikken. Den ble trukket fra kontoen din.</item>
         <item quantity="other">Denne enheten skyldte %1$d gnister etter en refusjon i butikken. De ble trukket fra kontoen din.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">En oppskrift du ba om tidligere, er klar. Den ligger i Lagrede oppskrifter.</string>
-    <string name="recipe_earlier_menu_saved">En meny du ba om tidligere, er klar. Den ligger i Lagrede oppskrifter.</string>
+    <string name="recipe_earlier_recipe_saved">En oppskrift du ba om tidligere, er klar. Den ligger i Oppskrifter-fanen.</string>
+    <string name="recipe_earlier_menu_saved">En meny du ba om tidligere, er klar. Den ligger i Oppskrifter-fanen.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">En oppskrift du ba om tidligere, kunne ikke lages. Det brukte %1$d gnist, fordi forsøket likevel kostet oss å kjøre.</item>
         <item quantity="other">En oppskrift du ba om tidligere, kunne ikke lages. Det brukte %1$d gnister, fordi forsøket likevel kostet oss å kjøre.</item>
@@ -1336,8 +1336,8 @@
     <string name="recipe_image_short_steps">Du har %1$s igjen: nok til et bilde av retten, ikke trinnene.</string>
     <string name="recipe_image_with">Med bilde av retten</string>
     <string name="recipe_image_with_steps">Med bilder av retten og trinnene</string>
-    <string name="recipe_writing_server_image_body">Opptil ett minutt med bilde. Du kan gå fra denne skjermen; oppskriften havner i Lagrede oppskrifter.</string>
-    <string name="recipe_writing_server_images_body">Opptil to minutter med bilder av trinnene. Du kan gå fra denne skjermen; oppskriften havner i Lagrede oppskrifter.</string>
+    <string name="recipe_writing_server_image_body">Opptil ett minutt med bilde. Du kan gå fra denne skjermen; oppskriften havner i Oppskrifter-fanen.</string>
+    <string name="recipe_writing_server_images_body">Opptil to minutter med bilder av trinnene. Du kan gå fra denne skjermen; oppskriften havner i Oppskrifter-fanen.</string>
     <string name="recipe_image_caption">Bildet er laget av KI. Retten din kan se annerledes ut.</string>
     <string name="recipe_image_steps_caption">Trinnbildene er laget av KI. Ditt kan se annerledes ut.</string>
     <string name="recipe_image_desc">Bilde av %1$s, laget av KI</string>

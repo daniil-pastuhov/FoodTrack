@@ -733,7 +733,7 @@
 
     <!-- Recipe tab -->
     <string name="recipe_lede">Vad ska vi laga?</string>
-    <string name="recipe_saved_action">Sparade recept</string>
+    <string name="recipe_saved_action">Recept</string>
     <string name="recipe_settings_action">Receptinställningar</string>
     <string name="recipe_cook_with">Laga med</string>
     <string name="recipe_add_other">Lägg till andra varor</string>
@@ -947,12 +947,12 @@
     </plurals>
     <string name="recipe_menu_short_none">Du har inga gnistor kvar.</string>
     <string name="recipe_writing_server_title">Skriver ditt recept</string>
-    <string name="recipe_writing_server_body">Några sekunder. Du kan lämna den här skärmen; receptet hamnar i Sparade recept.</string>
+    <string name="recipe_writing_server_body">Några sekunder. Du kan lämna den här skärmen; receptet hamnar på fliken Recept.</string>
     <plurals name="recipe_writing_menu_title">
         <item quantity="one">Planerar en dag</item>
         <item quantity="other">Planerar %1$d dagar</item>
     </plurals>
-    <string name="recipe_writing_menu_body">Det kan ta upp till två minuter. Du kan lämna den här skärmen; menyn hamnar i Sparade recept.</string>
+    <string name="recipe_writing_menu_body">Det kan ta upp till två minuter. Du kan lämna den här skärmen; menyn hamnar på fliken Recept.</string>
     <string name="recipe_offline_title">Ingen anslutning</string>
     <string name="recipe_offline_body">Recept från ditt paket kräver internet. De gratis sätten nedan fungerar fortfarande.</string>
     <string name="recipe_failed_server">Kunde inte skriva receptet. Inga gnistor drogs.</string>
@@ -1083,7 +1083,7 @@
     <string name="recipe_account_busy">Ett recept skrivs fortfarande. Försök igen om en stund.</string>
     <string name="recipe_account_action_failed">Kunde inte nå vår server. Inget ändrades.</string>
     <string name="recipe_writing_busy_title">Vår server är upptagen</string>
-    <string name="recipe_writing_busy_body">Försöker igen om en stund. Du kan lämna den här skärmen; det som kommer hamnar i Sparade recept.</string>
+    <string name="recipe_writing_busy_body">Försöker igen om en stund. Du kan lämna den här skärmen; det som kommer hamnar på fliken Recept.</string>
     <string name="recipe_busy_title">Vår server är upptagen</string>
     <string name="recipe_busy_body">Din förfrågan finns kvar och kan fortfarande bli skriven. Försök igen om en minut för att hämta den. De gratis sätten nedan fungerar fortfarande.</string>
     <string name="recipe_elsewhere_title">Ett köp tillhör ett annat konto</string>
@@ -1100,8 +1100,8 @@
         <item quantity="one">Den här enheten var skyldig %1$d gnista efter en återbetalning från butiken. Den drogs från ditt konto.</item>
         <item quantity="other">Den här enheten var skyldig %1$d gnistor efter en återbetalning från butiken. De drogs från ditt konto.</item>
     </plurals>
-    <string name="recipe_earlier_recipe_saved">Ett recept som du bad om tidigare är klart. Det finns i Sparade recept.</string>
-    <string name="recipe_earlier_menu_saved">En meny som du bad om tidigare är klar. Den finns i Sparade recept.</string>
+    <string name="recipe_earlier_recipe_saved">Ett recept som du bad om tidigare är klart. Det finns på fliken Recept.</string>
+    <string name="recipe_earlier_menu_saved">En meny som du bad om tidigare är klar. Den finns på fliken Recept.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">Ett recept som du bad om tidigare kunde inte göras. Det drog %1$d gnista, eftersom försöket ändå kostade oss pengar att köra.</item>
         <item quantity="other">Ett recept som du bad om tidigare kunde inte göras. Det drog %1$d gnistor, eftersom försöket ändå kostade oss pengar att köra.</item>
@@ -1342,8 +1342,8 @@
     <string name="recipe_image_short_steps">Du har %1$s kvar: nog för en bild på rätten, inte stegen.</string>
     <string name="recipe_image_with">Med bild på rätten</string>
     <string name="recipe_image_with_steps">Med bilder på rätten och stegen</string>
-    <string name="recipe_writing_server_image_body">Upp till en minut med bild. Du kan lämna den här skärmen; receptet hamnar i Sparade recept.</string>
-    <string name="recipe_writing_server_images_body">Upp till två minuter med bilder på stegen. Du kan lämna den här skärmen; receptet hamnar i Sparade recept.</string>
+    <string name="recipe_writing_server_image_body">Upp till en minut med bild. Du kan lämna den här skärmen; receptet hamnar på fliken Recept.</string>
+    <string name="recipe_writing_server_images_body">Upp till två minuter med bilder på stegen. Du kan lämna den här skärmen; receptet hamnar på fliken Recept.</string>
     <string name="recipe_image_caption">Bilden är skapad av AI. Din rätt kan se annorlunda ut.</string>
     <string name="recipe_image_steps_caption">Bilderna på stegen är skapade av AI. Hos dig kan det se annorlunda ut.</string>
     <string name="recipe_image_desc">Bild på %1$s, skapad av AI</string>
