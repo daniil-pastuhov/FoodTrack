@@ -19,6 +19,8 @@ struct RecipeResultView: View {
     var body: some View {
         Group {
             switch entry?.content {
+            case .recipe(let recipe)? where recipe.isOwn:
+                OwnRecipeResult(entry: entry!, recipe: recipe, model: model)
             case .recipe(let recipe)?:
                 RecipeDocument(
                     recipe: recipe,
@@ -92,7 +94,7 @@ struct RecipeFavouriteButton: View {
         if let entry = model.savedRecipe(id: id) {
             LarderIconButton(
                 entry.isFavorite ? .starFilled : .star,
-                label: SavedRecipesView.favouriteLabel(entry),
+                label: RecipesView.favouriteLabel(entry),
                 color: LarderColor.primary
             ) {
                 withAnimation(.easeInOut(duration: 0.2)) { model.setFavorite(id: id, !entry.isFavorite) }
@@ -113,14 +115,24 @@ struct RecipeDocument: View {
     var notice: RecipePictureNotice? = nil
     /// "Report this recipe" at the very end, after the method and tips.
     var foot: AnyView? = nil
+    /// Above the title: "Check the result"'s callout.
+    var header: AnyView? = nil
+
+    @Environment(\.recipeShopping) private var shopping
+
+    /// An own recipe's ingredients are marked from the pantry as it is now (`RecipeLibrary`),
+    /// staples and water never; other recipes keep the marks they were written with.
+    private var shown: Recipe { OwnRecipeMarks.marked(recipe, pantryNames: shopping.pantryNames, staples: shopping.stapleNames) }
 
     @ScaledMetric(relativeTo: .body) private var amountWidth: CGFloat = 72
     @ScaledMetric(relativeTo: .body) private var stepNumberSide: CGFloat = 28
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        ScrollView {
+        let recipe = shown
+        return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                if let header { header.padding(.bottom, LarderSpace.s4) }
                 // The dish picture opens the recipe, its caption always under it.
                 if recipe.picture != nil {
                     RecipePictureFrame(data: pictures?.dish, label: L10n.recipeImageDescription(recipe.title))
@@ -152,8 +164,17 @@ struct RecipeDocument: View {
                         .padding(.top, LarderSpace.s3)
                 }
 
-                SectionHeader(L10n.recipeIngredientsTitle)
-                    .padding(.top, LarderSpace.s2)
+                SectionHeader(L10n.recipeIngredientsTitle) {
+                    if recipe.isOwn {
+                        let stand = OwnRecipeMarks.atHome(recipe, pantryNames: shopping.pantryNames, staples: shopping.stapleNames)
+                        if stand.total > 0 {
+                            Text(L10n.recipesAtHome(stand.atHome, of: stand.total))
+                                .larderFont(.bodySm)
+                                .foregroundStyle(LarderColor.onSurfaceVariant)
+                        }
+                    }
+                }
+                .padding(.top, LarderSpace.s2)
                 LarderGroup {
                     ForEach(Array(recipe.ingredients.enumerated()), id: \.offset) { _, ingredient in
                         ingredientRow(ingredient)
@@ -161,7 +182,7 @@ struct RecipeDocument: View {
                 }
                 // True for staples and extras alike, so no row is labelled wrongly; not needed when
                 // every such row says it is one of the person's staples.
-                if recipe.ingredients.contains(where: { !$0.fromPantry && $0.stapleName == nil }) {
+                if !recipe.isOwn, recipe.ingredients.contains(where: { !$0.fromPantry && $0.stapleName == nil }) {
                     Text(L10n.recipeNotFromPantryHint)
                         .larderFont(.caption)
                         .foregroundStyle(LarderColor.onSurfaceVariant)
@@ -232,9 +253,11 @@ struct RecipeDocument: View {
 
     private var facts: some View {
         FlowLayout(spacing: LarderSpace.s2, rowSpacing: LarderSpace.s2) {
+            if recipe.isOwn { fact(.pencil, L10n.ownRecipeLabel) }
             if recipe.minutes > 0 { fact(.timer, L10n.recipeMinutes(recipe.minutes)) }
             if recipe.servings > 0 { fact(.users, L10n.recipeServings(recipe.servings)) }
-            fact(.gauge, L10n.recipeDifficultyName(recipe.difficulty))
+            // An own recipe's difficulty isn't the person's to have chosen: not shown.
+            if !recipe.isOwn { fact(.gauge, L10n.recipeDifficultyName(recipe.difficulty)) }
             // Never mistaken for one from our server: the phone's model is the weaker writer.
             if recipe.source == .device, footer == nil { fact(.smartphone, L10n.recipeSavedFromPhone) }
         }
@@ -369,6 +392,10 @@ struct RecipeDocument: View {
 /// (previews) nothing is offered. Android: `RecipeShoppingActions`.
 struct RecipeShoppingContext {
     var listedNames: [String] = []
+    /// The pantry's names and the person's staples' shown names now: an own recipe's "at home"
+    /// marks (`OwnRecipeMarks`).
+    var pantryNames: [String] = []
+    var stapleNames: [String] = []
     /// The person's staples not on the list (`Staples.currentKeys`): never offered.
     var stapleKeys: Set<String> = []
     var add: (([String]) -> Int)? = nil
