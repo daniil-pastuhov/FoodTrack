@@ -87,8 +87,8 @@ fun RecipeWishScreen(
     RecipeEventEffect(
         state = state,
         stateHolder = stateHolder,
-        onRetryDevice = { stateHolder.generateOnDevice(tab.wish) },
-        onRetryServer = { stateHolder.generateOnServer(tab.wish) }
+        onRetryDevice = stateHolder::generateAgainOnDevice,
+        onRetryServer = stateHolder::generateAgainOnServer
     )
 
     fun prompt(): String = buildRecipePrompt(

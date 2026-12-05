@@ -156,7 +156,7 @@ struct OwnRecipeEditorView: View {
 
     /// A found name: ticked and emphasised when the pantry has it; a tap removes it.
     private func foundChip(_ ingredient: String) -> some View {
-        let atHome = OwnRecipeMarks.isAtHome(ingredient, pantryNames: pantry.items.map(\.name), staples: pantry.stapleRows.map(\.name))
+        let atHome = OwnRecipeMarks.isAtHome(ingredient, pantryNames: pantry.items.map(\.name), staples: RecipeLibrary.stapleMatchNames(pantry.stapleRows))
         return Button {
             withAnimation(.easeInOut(duration: 0.2)) { edits = edits.removing(ingredient) }
         } label: {
@@ -373,6 +373,10 @@ struct OwnRecipeResult: View {
                 FlowLayout(spacing: LarderSpace.s2, rowSpacing: LarderSpace.s2) {
                     fact(.pencil, L10n.ownRecipeLabel)
                     if let meal = recipe.meal { fact(.utensils, L10n.recipeMealName(meal)) }
+                }
+                // As on every recipe page: the items it uses that are past their date now.
+                if let warning = L10n.recipePastDateWarning(recipe.pastDate) {
+                    LarderCallout(.error, icon: .triangleAlert, message: warning)
                 }
                 Text(recipe.own?.text ?? "")
                     .larderFont(.body)

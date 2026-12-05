@@ -1477,6 +1477,13 @@ internal class RecipePaid(
      *  sends what was asked. */
     private var consentWish: String? = null
 
+    /** The wish of the last server ask (null: the form's), from [generate], or from the held
+     *  request [retry] or a recovery sends: a "Try again" after a failure that settled it builds
+     *  anew with this ([RecipeStateHolder.generateAgainOnServer]), so leaving "Describe what you
+     *  want" never drops it. In memory only; the held request itself keeps its wish across launches. */
+    var lastWish: String? = null
+        private set
+
     /** [wish]: "Describe what you want"'s, already through [wireWish]; null from the form. A
      *  wish goes only to a server that reads it, as a single recipe: otherwise nothing is sent. */
     fun generate(wish: String? = null) {
@@ -1485,6 +1492,7 @@ internal class RecipePaid(
         if (current.isBusy || !current.paid.available || current.selectedRows.isEmpty()) return
         if (wish != null && !snapshot.serverTakesWish) return
         if (current.paid.issue == ServerIssue.PAUSED) return
+        lastWish = wish
         if ((current.paid.balance ?: 0) < current.serverCost) {
             openPacks()
             return
@@ -1573,6 +1581,7 @@ internal class RecipePaid(
             }
             return
         }
+        lastWish = held.wish
         updatePaid { it.copy(writing = if (held.kind == WireKind.MENU) RecipeMode.MENU else RecipeMode.RECIPE, writingDays = held.days ?: DEFAULT_MENU_DAYS, writingPictures = held.image ?: PictureLevel.NONE, issue = null) }
         scope.launch {
             generationLock.withLock {
@@ -1591,6 +1600,7 @@ internal class RecipePaid(
         if (!generationLock.tryLock()) return
         try {
             val held = held() ?: return
+            lastWish = held.wish
             recoveryFailedAt = if (send(held, interactive = false) == Sent.SETTLED) null else nowMillis()
         } finally {
             generationLock.unlock()

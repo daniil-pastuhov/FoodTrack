@@ -214,6 +214,9 @@ final class RecipeViewModel: ObservableObject {
             // it has been opened and left): the saved copy opens without them, as on Android.
             // The wish lives only as the screen's draft: gone once the screen is.
             if !path.contains(.wish), !wishDraft.isEmpty { wishDraft = "" }
+            // A result that just arrived shows the warning it was written with until it is left;
+            // opened again later, its warning is worked out live from the pantry.
+            if let id = justArrivedId, !path.contains(.result(id: id)) { justArrivedId = nil }
             // The tidied layout lives only while the editor is open.
             if ownStructure != nil, !path.contains(where: { if case .ownRecipe = $0 { return true }; return false }) { ownStructure = nil }
             guard !pictureNotices.isEmpty else { return }
@@ -229,6 +232,10 @@ final class RecipeViewModel: ObservableObject {
             if kept != pictureNotices { pictureNotices = kept }
         }
     }
+    /// The saved id of the result that has just arrived and is on screen (with its dishes), until
+    /// it is left: it shows its stored past-date warning; any other opening works it out live
+    /// (`Recipe.withLivePastDate`). Android: `LarderRoute.RecipeResult.justWritten`.
+    @Published private(set) var justArrivedId: String?
     /// The Pictures sheet, from the form's Pictures row.
     @Published var showsPicturesSheet = false
     /// "New recipe": Create a new recipe's sheet of choices.
@@ -795,7 +802,10 @@ final class RecipeViewModel: ObservableObject {
         saved = savedStore.all()
         updateOptions { $0.unreadSaved = RecipeUnread.afterSave($0.unreadSaved, id: entry.id, shown: shown) }
         // Over the screen it was asked from, so Back returns there.
-        if shown { path.append(.result(id: entry.id)) }
+        if shown {
+            justArrivedId = entry.id
+            path.append(.result(id: entry.id))
+        }
         return shown
     }
 
@@ -1663,6 +1673,12 @@ final class RecipeViewModel: ObservableObject {
 
     /// After an own recipe is saved: an edited one back to its page (the editor and "Check the
     /// result" gone); a new one opens, Back going to Recipes.
+    /// Debug demo launches: `id` opened as if it had just been written (its stored warning).
+    func openAsJustWritten(_ id: String) {
+        path = [.result(id: id)]
+        justArrivedId = id
+    }
+
     func openSavedOwnRecipe(_ id: String, edited: Bool) {
         if edited, let index = path.firstIndex(where: { if case .ownRecipe = $0 { return true }; return false }) {
             path.removeSubrange(index...)

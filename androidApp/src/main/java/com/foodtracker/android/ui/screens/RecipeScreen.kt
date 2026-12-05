@@ -171,8 +171,8 @@ fun RecipeScreen(
     RecipeEventEffect(
         state = state,
         stateHolder = stateHolder,
-        onRetryDevice = stateHolder::generateOnDevice,
-        onRetryServer = stateHolder::generateOnServer
+        onRetryDevice = stateHolder::generateAgainOnDevice,
+        onRetryServer = stateHolder::generateAgainOnServer
     )
 
     fun prompt(): String = buildRecipePrompt(
@@ -253,7 +253,7 @@ internal fun RecipeEventEffect(
             is RecipeEvent.Written -> {
                 stateHolder.consumeEvent()
                 val saved = stateHolder.savedRecipe(event.savedId)
-                navigator.navigate(LarderRoute.RecipeResult(event.savedId))
+                navigator.navigate(LarderRoute.RecipeResult(event.savedId, justWritten = true))
                 if (event.leftOut.isNotEmpty()) {
                     // What it was written without matters more than the count, which the
                     // account card shows anyway.
@@ -329,7 +329,7 @@ internal fun RecipeEventEffect(
             }
             RecipeEvent.ServerFailed -> {
                 stateHolder.consumeEvent()
-                val failed = if (state.mode == RecipeMode.MENU) R.string.recipe_failed_server_menu else R.string.recipe_failed_server
+                val failed = if (state.mode == RecipeMode.MENU && stateHolder.lastServerWish == null) R.string.recipe_failed_server_menu else R.string.recipe_failed_server
                 snackbars.show(resources.getString(failed), tryAgain) { retryServer() }
             }
             RecipeEvent.ServerFailedLater -> {
@@ -354,7 +354,7 @@ internal fun RecipeEventEffect(
             }
             is RecipeEvent.ServerRefused -> {
                 stateHolder.consumeEvent()
-                val refused = if (state.mode == RecipeMode.MENU) R.plurals.recipe_refused_menu else R.plurals.recipe_refused
+                val refused = if (state.mode == RecipeMode.MENU && stateHolder.lastServerWish == null) R.plurals.recipe_refused_menu else R.plurals.recipe_refused
                 snackbars.show(resources.getQuantityString(refused, event.taken, event.taken), null, null)
             }
             // The level isn't made now; the refreshed costs hide it, so the next tap is plain.
@@ -1053,7 +1053,7 @@ private fun PrimaryAction(state: RecipeUiState, primary: RecipePrimary, actions:
     if (primary == RecipePrimary.None) return
     LarderPrimaryAction(
         text = when (primary) {
-            RecipePrimary.Server -> stringResource(if (state.mode == RecipeMode.MENU) R.string.recipe_generate_menu else R.string.recipe_generate)
+            RecipePrimary.Server -> stringResource(if (state.mode == RecipeMode.MENU && stateHolder.lastServerWish == null) R.string.recipe_generate_menu else R.string.recipe_generate)
             RecipePrimary.OnDevice -> stringResource(R.string.recipe_generate_on_phone)
             else -> stringResource(R.string.recipe_share_prompt)
         },

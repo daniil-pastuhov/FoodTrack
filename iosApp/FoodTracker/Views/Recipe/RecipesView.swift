@@ -31,7 +31,7 @@ struct RecipesView: View {
         let entries = model.savedRows(tab: tab).filter { RecipeLibrary.matches($0, query: query, title: Self.title($0)) }
         let ids = entries.map(\.id)
         let selected = SavedSelection.pruned(picked, savedIDs: ids)
-        let suggestions = isSelecting ? [] : model.suggestions(for: pantry.items, staples: pantry.stapleRows.map(\.name))
+        let suggestions = isSelecting ? [] : model.suggestions(for: pantry.items, staples: RecipeLibrary.stapleMatchNames(pantry.stapleRows))
         Group {
             if !model.hasSaved {
                 emptyPage

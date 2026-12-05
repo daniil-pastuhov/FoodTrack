@@ -663,16 +663,16 @@ extension RootTabView {
             selectedTab = .recipe
             if let kind = arguments.string(forKey: "demoRecipePictures") {
                 let id = recipeViewModel.saveDemoPictureRecipe(kind, given: demoFile(Recipe.self))
-                recipeViewModel.path = [.result(id: id)]
+                recipeViewModel.openAsJustWritten(id)
                 recipeViewModel.showDemoPictureNotice(kind, entryID: id)
                 if let report = arguments.string(forKey: "demoReport") { recipeViewModel.showReportDemo(report, entryID: id, isMenu: false) }
             } else {
-                recipeViewModel.path = [.result(id: recipeViewModel.saveDemoRecipe(demoFile(Recipe.self)))]
+                recipeViewModel.openAsJustWritten(recipeViewModel.saveDemoRecipe(demoFile(Recipe.self)))
             }
         case "recipeMenu":
             selectedTab = .recipe
             let id = recipeViewModel.saveDemoMenu(demoFile(RecipeMenu.self))
-            recipeViewModel.path = [.result(id: id)]
+            recipeViewModel.openAsJustWritten(id)
             if let report = arguments.string(forKey: "demoReport") { recipeViewModel.showReportDemo(report, entryID: id, isMenu: true) }
         case "scan":
             if let path = arguments.string(forKey: "demoScanImage"), let image = UIImage(contentsOfFile: path),

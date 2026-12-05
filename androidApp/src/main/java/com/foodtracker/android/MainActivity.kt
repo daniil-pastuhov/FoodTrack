@@ -265,7 +265,8 @@ class MainActivity : ComponentActivity() {
                 // Opened once it is in the saved list the result screen reads.
                 lifecycleScope.launch {
                     recipeStateHolder.uiState.first { state -> state.saved.any { it.id == id } }
-                    currentScreenState.value = LarderRoute.RecipeResult(id)
+                    // As if just written: the warning it carries (a saved one opened later works it out live).
+                    currentScreenState.value = LarderRoute.RecipeResult(id, justWritten = true)
                 }
             }
             "recipeSettings", "tastePromo", "tasteQuiz" -> openTasteDemo(intent, route)
@@ -338,7 +339,7 @@ class MainActivity : ComponentActivity() {
                 "stepsFailed" -> recipeStateHolder.showPictureNoticeDemo(saved.id, com.foodtracker.recipe.PictureNotice(dishFailed = false, stepsFailed = true))
             }
             recipeStateHolder.uiState.first { state -> state.saved.any { it.id == saved.id } }
-            currentScreenState.value = LarderRoute.RecipeResult(saved.id)
+            currentScreenState.value = LarderRoute.RecipeResult(saved.id, justWritten = true)
             if (report != null) showReportDemo(withPictures, report)
         }
     }

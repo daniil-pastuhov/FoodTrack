@@ -1297,7 +1297,49 @@ if let data = FileManager.default.contents(atPath: fixturePath),
         expect(RecipeWish.toSend(raw), textOf(c, "wire", "wireRepeat"), "fixture wish: \(raw.prefix(20))")
         expect(RecipeWish.counter(raw), c["counter"] as? String, "fixture wish counter: \(raw.prefix(20))")
     }
-    for key in ["fold", "namesMatch", "findIngredients", "ownEdits", "wish"] where list(key).isEmpty {
+    for c in list("wishServer") {
+        expect(RecipeWish.serverOffered(canWrite: c["canWrite"] as! Bool, takesWish: c["takesWish"] as! Bool), c["offered"] as! Bool, "fixture wishServer: \(c)")
+    }
+    if let s = root["ownMarks"] as? [String: Any] {
+        let names = s["items"] as! [String], staples = s["staples"] as! [String]
+        for c in s["cases"] as! [[String: Any]] {
+            expect(OwnRecipeMarks.isAtHome(c["name"] as! String, pantryNames: names, staples: staples), c["atHome"] as! Bool, "fixture ownMarks: \(c["name"]!)")
+        }
+    }
+    if let s = root["livePastDate"] as? [String: Any] {
+        let items = (s["items"] as! [[String: Any]]).map { RecipeLibrary.HomeItem(name: $0["name"] as! String, daysLeft: $0["days"] as! Int) }
+        let staples = s["staples"] as! [String]
+        func pairs(_ list: [PastDateItem]) -> [String] { list.map { "\($0.name) \($0.daysOver)" } }
+        func expected(_ any: Any?) -> [String] { (any as! [[Any]]).map { "\($0[0] as! String) \($0[1] as! Int)" } }
+        for r in s["recipes"] as! [[String: Any]] {
+            var recipe: Recipe
+            if let own = r["own"] as? [String: Any] {
+                recipe = lOwn("x", found: own["ingredients"] as! [String], text: own["text"] as! String)
+            } else {
+                recipe = lRecipe("x", [])
+                recipe.steps = ["a"]
+                recipe.ingredients = (r["ingredients"] as! [[String: Any]]).map { i in
+                    var ingredient = RecipeIngredient(amount: "", name: i["name"] as! String, fromPantry: false)
+                    if i["staple"] as? Bool == true { ingredient.stapleName = ingredient.name }
+                    return ingredient
+                }
+            }
+            recipe.pastDate = ((r["storedPastDate"] as? [[Any]]) ?? []).map { PastDateItem(name: $0[0] as! String, daysOver: $0[1] as! Int) }
+            expect(pairs(recipe.withLivePastDate(items, staples: staples).pastDate), expected(r["expected"]), "fixture livePastDate: \(r["name"]!)")
+        }
+        if let m = s["menu"] as? [String: Any] {
+            let courses: [RecipeCourse] = [.main, .starter, .dessert]
+            let menu = RecipeMenu(days: (m["days"] as! [[[String]]]).enumerated().map { index, dishes in
+                RecipeMenuDay(date: "2026-12-0\(index + 1)", uses: [], courses: dishes.enumerated().map { c, names in
+                    RecipeMenuCourse(course: courses[c % 3], recipe: lRecipe("d\(index)\(c)", names))
+                })
+            })
+            let live = menu.withLivePastDate(items, staples: staples)
+            expect(live.days.map { pairs($0.pastDateShare) }, (m["expectedDays"] as! [Any]).map(expected), "fixture livePastDate: menu days")
+            expect(pairs(live.pastDate), expected(m["expectedMenu"]), "fixture livePastDate: menu")
+        }
+    }
+    for key in ["fold", "namesMatch", "findIngredients", "ownEdits", "wish", "wishServer"] where list(key).isEmpty {
         expect(key, "", "fixture: \(key) has cases")
     }
 } else {

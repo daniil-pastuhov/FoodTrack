@@ -251,7 +251,9 @@ enum RecipePromptBuilder {
     /// laid-out recipe when it was tidied.
     static func ownPlainText(_ recipe: Recipe) -> String {
         if recipe.isTidied { return plainText(recipe) }
-        return [recipe.title, recipe.own?.text ?? ""].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        // The warning follows the screen, as in every shared recipe.
+        let warning = L10n.recipePastDateWarning(recipe.pastDate).map { "⚠ " + $0 } ?? ""
+        return [recipe.title, warning, recipe.own?.text ?? ""].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 
     // MARK: Sharing a written recipe

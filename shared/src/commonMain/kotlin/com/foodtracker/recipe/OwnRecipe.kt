@@ -98,7 +98,12 @@ private fun headingOf(line: String, headings: Set<String>): String? {
 fun findOwnIngredients(text: String): List<String> = runCatching { findIngredients(cutCodePoints(text, OWN_RECIPE_TEXT_MAX)) }.getOrDefault(emptyList())
 
 private fun findIngredients(text: String): List<String> {
-    val lines = text.split('\n', '\r').map { it.trim() }
+    // One line break whatever wrote the text: Windows' CRLF and old Macs' CR are one, so a pasted
+    // text splits the same on every platform (iOS reads CR LF as one character).
+    // Control characters (a NUL, an escape...) are never part of a name: dropped, line breaks and
+    // tabs kept.
+    val lines = text.filter { !it.isISOControl() || it == '\n' || it == '\r' || it == '\t' }
+        .replace("\r\n", "\n").replace('\r', '\n').split('\n').map { it.trim() }
     val candidates = mutableListOf<String>()
     // 1. A heading.
     val start = lines.indexOfFirst { headingOf(it, INGREDIENT_HEADINGS) != null }
@@ -162,6 +167,8 @@ private fun stripAmount(part: String): String {
 private fun cleanFoundName(entry: String): String? {
     var name = entry.replace(Regex("\\([^)]*\\)"), " ").replace(Regex("\\[[^\\]]*\\]"), " ")
     name = stripAmount(name)
+    // French and Italian elision after an amount: "2 cuillères d'huile", "1 gousse d'ail".
+    name = withoutElision(name)
     // A trailing amount: "Leeks 2", "Flour 200 g".
     name = name.replace(Regex("\\s+[\\d$FRACTIONS][\\d$FRACTIONS.,/\\s]*\\s*\\p{L}{0,12}\\.?$")) { m ->
         val unit = foldName(m.value.trim().trimStart { it.isDigit() || it in FRACTIONS || it in ".,/ " })
@@ -173,6 +180,12 @@ private fun cleanFoundName(entry: String): String? {
     if (words.size > 6) return null
     if (foldName(name) in INGREDIENT_HEADINGS || foldName(name) in METHOD_HEADINGS || foldName(name) in UNIT_WORDS) return null
     return cutCodePoints(name, OWN_INGREDIENT_NAME_MAX).trim().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+}
+
+/** [name] without a leading elided "d'" or "l'" (straight or curly apostrophe). */
+private fun withoutElision(name: String): String {
+    val trimmed = name.trimStart()
+    return if (trimmed.length > 2 && trimmed[0] in "dDlL" && trimmed[1] in "'’") trimmed.substring(2).trimStart() else name
 }
 
 /** A name typed into "Add": trimmed, spaces made one, cut to [OWN_INGREDIENT_NAME_MAX] code points;

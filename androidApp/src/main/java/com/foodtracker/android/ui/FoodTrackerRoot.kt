@@ -1045,9 +1045,10 @@ fun FoodTrackerRoot(
                                             currentScreen = recipeResultReturn
                                             onDeleteSavedRecipe(id)
                                         },
-                                        onOpenDish = { day, course -> currentScreen = LarderRoute.MenuDish(route.savedId, day, course) },
+                                        onOpenDish = { day, course -> currentScreen = LarderRoute.MenuDish(route.savedId, day, course, route.justWritten) },
                                         shopping = recipeShopping,
-                                        onEditOwn = { id -> navigate(LarderRoute.OwnRecipe(id)) }
+                                        onEditOwn = { id -> navigate(LarderRoute.OwnRecipe(id)) },
+                                        justWritten = route.justWritten
                                     )
                                 }
 
@@ -1057,8 +1058,9 @@ fun FoodTrackerRoot(
                                         savedId = route.savedId,
                                         day = route.day,
                                         course = route.course,
-                                        onBack = { currentScreen = LarderRoute.RecipeResult(route.savedId) },
-                                        shopping = recipeShopping
+                                        onBack = { currentScreen = LarderRoute.RecipeResult(route.savedId, route.justWritten) },
+                                        shopping = recipeShopping,
+                                        justWritten = route.justWritten
                                     )
                                 }
 

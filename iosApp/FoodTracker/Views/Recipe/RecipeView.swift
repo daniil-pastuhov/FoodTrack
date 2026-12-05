@@ -39,7 +39,8 @@ struct RecipeView: View {
         RecipeShoppingContext(
             listedNames: pantry.shoppingList.map(\.productName),
             pantryNames: pantry.items.map(\.name),
-            stapleNames: pantry.stapleRows.map(\.name),
+            stapleNames: RecipeLibrary.stapleMatchNames(pantry.stapleRows),
+            homeItems: pantry.items.map { RecipeLibrary.HomeItem(name: $0.name, daysLeft: $0.daysRemaining) },
             stapleKeys: pantry.currentStapleKeys,
             add: { [pantry] names in pantry.addShoppingListEntries(names) },
             openShoppingList: onOpenShopping

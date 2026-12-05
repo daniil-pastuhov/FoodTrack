@@ -139,7 +139,7 @@ data class RecipeAtHome(val matched: Int, val total: Int, val soonest: HomeItem?
  * and water never does, so "N of M" is about the food to use up.
  */
 fun recipeAtHome(recipe: Recipe, items: List<HomeItem>, stapleNames: Collection<String> = emptyList()): RecipeAtHome {
-    val names = recipeIndexNames(recipe).filterNot { index -> index.staple || stapleNames.any { sameName(index.name, it) } }
+    val names = countedIndexNames(recipe, stapleNames)
     var matched = 0
     var soonest: HomeItem? = null
     for (index in names) {
@@ -151,6 +151,11 @@ fun recipeAtHome(recipe: Recipe, items: List<HomeItem>, stapleNames: Collection<
     }
     return RecipeAtHome(matched, names.size, soonest)
 }
+
+/** [recipe]'s index names that count against the pantry: never one of the person's staples (marked
+ *  so, or the same name as one of [stapleNames]), never water ([recipeIndexNames]). */
+private fun countedIndexNames(recipe: Recipe, stapleNames: Collection<String>): List<RecipeIndexName> =
+    recipeIndexNames(recipe).filterNot { index -> index.staple || stapleNames.any { sameName(index.name, it) } }
 
 /** One card under "Cook with what you have". */
 data class RecipeSuggestion(val saved: SavedRecipe, val atHome: RecipeAtHome)
@@ -205,3 +210,63 @@ fun savedMatchesQuery(saved: SavedRecipe, query: String, shownTitle: String = sa
 /** [rows] that [query] finds ([savedMatchesQuery]), in their order. */
 fun searchSaved(rows: List<SavedRecipe>, query: String, titleOf: (SavedRecipe) -> String = { it.title }): List<SavedRecipe> =
     if (foldName(query).isEmpty()) rows else rows.filter { savedMatchesQuery(it, query, titleOf(it)) }
+
+// --- Live marks and warnings on a saved recipe (owner's decisions 2026-12-05) -------------------
+
+/**
+ * Whether the own recipe's ingredient [name] is at home: one of its shopping entries
+ * ([tidyShoppingNames]) names a pantry item ([namesMatch]); water and the person's staples (the same
+ * name as one of [stapleNames]) never are. The "In your pantry" mark on an own recipe's page and on
+ * the editor's "Ingredients found" chips, worked out from the pantry as it is now. iOS:
+ * `OwnRecipeMarks.isAtHome`.
+ */
+fun ownIngredientAtHome(name: String, items: List<HomeItem>, stapleNames: Collection<String> = emptyList()): Boolean =
+    tidyShoppingNames(name)
+        .filter { entry -> !isPlainWater(entry) && stapleNames.none { sameName(entry, it) } }
+        .any { entry -> items.any { namesMatch(entry, it.name) } }
+
+/** The person's own recipe with its ingredients marked from the pantry as it is now
+ *  ([ownIngredientAtHome]); any other recipe as it is (its marks are the ones it was written with).
+ *  Nothing about it is stored. iOS: `OwnRecipeMarks.marked`. */
+fun Recipe.withOwnPantryMarks(items: List<HomeItem>, stapleNames: Collection<String> = emptyList()): Recipe =
+    if (source != RecipeSource.OWN) this
+    else copy(ingredients = ingredients.map { it.copy(fromPantry = ownIngredientAtHome(it.name, items, stapleNames)) })
+
+/**
+ * The past-date warning a saved recipe shows when it is opened later (owner's decision 2026-12-05):
+ * the pantry items past their date today ([HomeItem.daysRemaining] below zero) that [recipe] uses,
+ * by its index names ([recipeIndexNames]: the ingredients, or an own recipe's "Ingredients found")
+ * matched as the suggestions match ([namesMatch]); staples and water never count. Most days over
+ * first, then by folded name; each pantry name once. A result that has just arrived shows its
+ * stored [Recipe.pastDate] instead, which stays in the payload untouched. iOS:
+ * `RecipeLibrary.livePastDate`.
+ */
+fun livePastDate(recipe: Recipe, items: List<HomeItem>, stapleNames: Collection<String> = emptyList()): List<PastDateItem> {
+    val past = items.filter { it.daysRemaining < 0 }
+    if (past.isEmpty()) return emptyList()
+    val names = countedIndexNames(recipe, stapleNames)
+    return past
+        .filter { item -> names.any { namesMatch(it.name, item.name) } }
+        .sortedWith(compareBy<HomeItem> { it.daysRemaining }.thenBy { foldName(it.name) }.thenBy { it.name })
+        .distinctBy { foldName(it.name) }
+        .map { PastDateItem(it.name, -it.daysRemaining) }
+}
+
+/** This recipe with [Recipe.pastDate] worked out live ([livePastDate]). */
+fun Recipe.withLivePastDate(items: List<HomeItem>, stapleNames: Collection<String> = emptyList()): Recipe =
+    copy(pastDate = livePastDate(this, items, stapleNames))
+
+/** A saved menu opened later: each dish's warning live ([livePastDate]), each day's the union of its
+ *  dishes' ([MenuDay.pastDateShare]), and the menu's every one of them, most days over first. iOS:
+ *  `RecipeMenu.withLivePastDate`. */
+fun Menu.withLivePastDate(items: List<HomeItem>, stapleNames: Collection<String> = emptyList()): Menu {
+    val live = days.map { day -> day.copy(courses = day.courses.map { it.copy(recipe = it.recipe.withLivePastDate(items, stapleNames)) }) }
+    val all = live.flatMap { it.pastDateShare() }
+        .sortedWith(compareByDescending<PastDateItem> { it.daysOver }.thenBy { foldName(it.name) }.thenBy { it.name })
+        .distinctBy { foldName(it.name) }
+    return copy(days = live, pastDate = all)
+}
+
+/** A menu day's warning: every past-date item its dishes carry, in order, each name once. iOS:
+ *  `RecipeMenuDay.pastDateShare`. */
+fun MenuDay.pastDateShare(): List<PastDateItem> = courses.flatMap { it.recipe.pastDate }.distinctBy { foldName(it.name) }

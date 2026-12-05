@@ -208,8 +208,8 @@ fun RecipesScreen(
     RecipeEventEffect(
         state = state,
         stateHolder = stateHolder,
-        onRetryDevice = stateHolder::generateOnDevice,
-        onRetryServer = stateHolder::generateOnServer
+        onRetryDevice = stateHolder::generateAgainOnDevice,
+        onRetryServer = stateHolder::generateAgainOnServer
     )
 
     val tabs = remember(state.saved) { savedTabs(state.saved) }

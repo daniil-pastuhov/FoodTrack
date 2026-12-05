@@ -43,7 +43,7 @@ struct RecipeMenuView: View {
                             .padding(.bottom, LarderSpace.s2)
                     }
                     // The day's own share of the menu's past-date items, as each of its dishes says.
-                    if let warning = L10n.recipePastDateWarning(day.courses.first?.recipe.pastDate ?? []) {
+                    if let warning = L10n.recipePastDateWarning(day.pastDateShare) {
                         LarderCallout(.error, icon: .triangleAlert, message: warning)
                             .padding(.bottom, LarderSpace.s2)
                     }

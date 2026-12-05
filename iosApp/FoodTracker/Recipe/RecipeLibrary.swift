@@ -129,7 +129,7 @@ enum RecipeLibrary {
     /// staples (marked so, or the same name as one of `staples`) count neither way, water never.
     /// `soonest`: the matched item nearest its date (ties: the first by folded name).
     static func atHome<Item>(_ recipe: Recipe, pantry: [Item], name: (Item) -> String, daysLeft: (Item) -> Int, staples: [String]) -> RecipeAtHome<Item> {
-        let names = indexEntries(of: recipe).filter { entry in !entry.staple && !staples.contains { sameName(entry.name, $0) } }
+        let names = countedEntries(of: recipe, staples: staples)
         var matched = 0
         var soonest: Item?
         for entry in names {
@@ -141,6 +141,43 @@ enum RecipeLibrary {
             if soonest == nil || daysLeft(first) < daysLeft(soonest!) { soonest = first }
         }
         return RecipeAtHome(atHome: matched, total: names.count, soonest: soonest)
+    }
+
+    /// The index names that count against the pantry: never a staple (marked so, or the same name
+    /// as one of `staples`), never water. Android: `countedIndexNames`.
+    static func countedEntries(of recipe: Recipe, staples: [String]) -> [IndexName] {
+        indexEntries(of: recipe).filter { entry in !entry.staple && !staples.contains { sameName(entry.name, $0) } }
+    }
+
+    /// `livePastDate`: the past-date warning a saved recipe shows when opened later (owner's
+    /// decision 2026-12-05): the pantry items past their date today that the recipe uses by its
+    /// index names (`sameFood`, as the suggestions match), staples and water never. Most days over
+    /// first, then by folded name; each pantry name once. A result that has just arrived shows its
+    /// stored `pastDate` instead, which stays in the payload untouched.
+    static func livePastDate<Item>(_ recipe: Recipe, pantry: [Item], name: (Item) -> String, daysLeft: (Item) -> Int, staples: [String]) -> [PastDateItem] {
+        let past = pantry.filter { daysLeft($0) < 0 }
+        guard !past.isEmpty else { return [] }
+        let names = countedEntries(of: recipe, staples: staples)
+        let matched = past.filter { item in names.contains { sameFood($0.name, name(item)) } }.sorted { a, b in
+            if daysLeft(a) != daysLeft(b) { return daysLeft(a) < daysLeft(b) }
+            let fa = folded(name(a)), fb = folded(name(b))
+            if fa != fb { return fa < fb }
+            return name(a) < name(b)
+        }
+        var seen = Set<String>()
+        return matched.filter { seen.insert(folded(name($0))).inserted }.map { PastDateItem(name: name($0), daysOver: -daysLeft($0)) }
+    }
+
+    /// A pantry item as the live warnings read it (Android `HomeItem`).
+    struct HomeItem: Equatable {
+        let name: String
+        let daysLeft: Int
+    }
+
+    /// Every name the person's staples answer to (`Staples.matchKeys`, every language of a
+    /// preset): never "at home", never in a warning. Android: `RecipeUiState.stapleMatchNames`.
+    static func stapleMatchNames(_ rows: [StapleRow]) -> [String] {
+        rows.reduce(into: Set<String>()) { $0.formUnion(Staples.matchKeys($1.staple)) }.sorted()
     }
 
     /// `recipeSuggestions`: saved single recipes (never a menu) with an ingredient at home, the
@@ -400,7 +437,13 @@ enum IngredientFinder {
     /// brackets taken off; a name of more than six words is dropped. Each once, at most 40 of at
     /// most 40 code points. Never fails.
     static func find(_ text: String) -> [String] {
-        let lines = RecipeLibrary.cut(text, max: OwnRecipeText.maxText)
+        // Control characters (a NUL, an escape...) are never part of a name: dropped, line breaks and
+        // tabs kept. CR LF is one Character in Swift, so Windows' line breaks split as one (Android
+        // turns them into one first).
+        let kept = RecipeLibrary.cut(text, max: OwnRecipeText.maxText).unicodeScalars.filter { scalar in
+            scalar.properties.generalCategory != .control || scalar == "\n" || scalar == "\r" || scalar == "\t"
+        }
+        let lines = String(String.UnicodeScalarView(kept))
             .split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" })
             .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
         var candidates: [String] = []
@@ -472,6 +515,8 @@ enum IngredientFinder {
     private static func cleanedFound(_ entry: String) -> String? {
         var name = replacing(brackets, in: replacing(parentheses, in: entry, with: " "), with: " ")
         name = stripAmount(name)
+        // French and Italian elision after an amount: "2 cuillères d'huile", "1 gousse d'ail".
+        name = withoutElision(name)
         // A trailing amount: "Leeks 2", "Flour 200 g".
         if let match = trailingAmount.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)),
            let range = Range(match.range, in: name) {
@@ -489,6 +534,15 @@ enum IngredientFinder {
         let key = RecipeLibrary.folded(name)
         if ingredientHeadings.contains(key) || methodHeadings.contains(key) || unitWords.contains(key) { return nil }
         return capitalisedFirst(RecipeLibrary.cut(name, max: maxNameLength).trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// `name` without a leading elided "d'" or "l'" (straight or curly apostrophe). Android:
+    /// `withoutElision`.
+    private static func withoutElision(_ name: String) -> String {
+        let trimmed = name.drop(while: { $0.isWhitespace })
+        let chars = Array(trimmed)
+        guard chars.count > 2, "dDlL".contains(chars[0]), "'’".contains(chars[1]) else { return name }
+        return String(chars.dropFirst(2).drop(while: { $0.isWhitespace }))
     }
 
     private static func capitalisedFirst(_ name: String) -> String {
@@ -615,5 +669,52 @@ enum RecipeWish {
     static func onDeviceLine(_ wish: String) -> String {
         "What I would like (a wish, not a rule: use the items above first, never drop one of them for it, "
             + "and keep to every rule below): " + RecipeLibrary.cut(wish.trimmingCharacters(in: .whitespacesAndNewlines), max: maxLength)
+    }
+}
+
+// MARK: Live past-date warnings (Android RecipeIndex.kt)
+
+extension Recipe {
+    /// This recipe with `pastDate` worked out live (`RecipeLibrary.livePastDate`). Android:
+    /// `withLivePastDate`.
+    func withLivePastDate(_ pantry: [RecipeLibrary.HomeItem], staples: [String]) -> Recipe {
+        var recipe = self
+        recipe.pastDate = RecipeLibrary.livePastDate(self, pantry: pantry, name: \.name, daysLeft: \.daysLeft, staples: staples)
+        return recipe
+    }
+}
+
+extension RecipeMenuDay {
+    /// A menu day's warning: every past-date item its dishes carry, in order, each name once.
+    /// Android: `MenuDay.pastDateShare`.
+    var pastDateShare: [PastDateItem] {
+        var seen = Set<String>()
+        return courses.flatMap(\.recipe.pastDate).filter { seen.insert(RecipeLibrary.folded($0.name)).inserted }
+    }
+}
+
+extension RecipeMenu {
+    /// A saved menu opened later: each dish's warning live, each day's the union of its dishes',
+    /// and the menu's every one of them, most days over first. Android: `Menu.withLivePastDate`.
+    func withLivePastDate(_ pantry: [RecipeLibrary.HomeItem], staples: [String]) -> RecipeMenu {
+        var menu = self
+        menu.days = days.map { day in
+            var day = day
+            day.courses = day.courses.map { course in
+                var course = course
+                course.recipe = course.recipe.withLivePastDate(pantry, staples: staples)
+                return course
+            }
+            return day
+        }
+        let all = menu.days.flatMap(\.pastDateShare).sorted { a, b in
+            if a.daysOver != b.daysOver { return a.daysOver > b.daysOver }
+            let fa = RecipeLibrary.folded(a.name), fb = RecipeLibrary.folded(b.name)
+            if fa != fb { return fa < fb }
+            return a.name < b.name
+        }
+        var seen = Set<String>()
+        menu.pastDate = all.filter { seen.insert(RecipeLibrary.folded($0.name)).inserted }
+        return menu
     }
 }

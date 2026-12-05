@@ -187,7 +187,7 @@ fun larderBackTarget(
         // Settings, or the Recipe form (or the wish screen) when its staples line opened it.
         LarderRoute.Staples -> staplesReturn
         is LarderRoute.RecipeResult -> recipeResultReturn
-        is LarderRoute.MenuDish -> LarderRoute.RecipeResult(route.savedId)
+        is LarderRoute.MenuDish -> LarderRoute.RecipeResult(route.savedId, route.justWritten)
         LarderRoute.RecipeForm -> formReturn
         LarderRoute.RecipeWish -> LarderRoute.Recipe
         is LarderRoute.OwnRecipe -> ownRecipeReturn

@@ -62,12 +62,14 @@ import com.foodtracker.recipe.Menu
 import com.foodtracker.recipe.MenuCourseKind
 import com.foodtracker.recipe.MenuCourse
 import com.foodtracker.recipe.PastDateItem
+import com.foodtracker.recipe.pastDateShare
+import com.foodtracker.recipe.withLivePastDate
+import com.foodtracker.recipe.withOwnPantryMarks
 import com.foodtracker.recipe.MenuDay
 import com.foodtracker.recipe.PictureNotice
 import com.foodtracker.recipe.ReportFoot
 import com.foodtracker.recipe.RecipeAtHome
 import com.foodtracker.recipe.HomeItem
-import com.foodtracker.recipe.namesMatch
 import com.foodtracker.recipe.recipeAtHome
 import com.foodtracker.android.ui.design.LarderButton
 import com.foodtracker.android.ui.design.LarderButtonStyle
@@ -121,13 +123,20 @@ internal fun pastDateFormWarning(resources: Resources, items: List<PastDateItem>
 fun recipeShareText(resources: Resources, recipe: Recipe): String = buildString {
     append(recipe.title)
     pastDateWarning(resources, recipe.pastDate)?.let { append("\n\n").append("⚠ ").append(it) }
+    // The person's own recipe kept as written: the text is the recipe (iOS `ownPlainText`).
+    val ownText = recipe.own?.text
+    if (recipe.isOwnText && ownText != null) {
+        if (ownText.isNotBlank()) append("\n\n").append(ownText)
+        return@buildString
+    }
     if (recipe.summary.isNotBlank()) append("\n\n").append(recipe.summary)
+    val own = recipe.source == RecipeSource.OWN
     val facts = listOfNotNull(
         recipe.minutes.takeIf { it > 0 }?.let { recipeDurationLabel(resources, it) },
-        resources.getQuantityString(R.plurals.recipe_servings_count, recipe.servings, recipe.servings),
-        recipeDifficultyLabel(resources, recipe.difficulty)
+        recipe.servings.takeIf { !own || it > 0 }?.let { resources.getQuantityString(R.plurals.recipe_servings_count, it, it) },
+        if (own) null else recipeDifficultyLabel(resources, recipe.difficulty)
     )
-    append("\n").append(facts.joinToString(" · "))
+    if (facts.isNotEmpty()) append("\n").append(facts.joinToString(" · "))
     append("\n\n").append(resources.getString(R.string.recipe_ingredients)).append("\n")
     append(recipe.ingredients.joinToString("\n") { "- " + listOf(it.amount, it.name).filter(String::isNotBlank).joinToString(" ") })
     append("\n\n").append(resources.getString(R.string.recipe_method)).append("\n")
@@ -188,20 +197,24 @@ fun RecipeResultScreen(
     onOpenDish: (day: Int, course: Int) -> Unit = { _, _ -> },
     shopping: RecipeShoppingActions = RecipeShoppingActions(),
     /** The person's own recipe: Edit reopens the editor. */
-    onEditOwn: (String) -> Unit = {}
+    onEditOwn: (String) -> Unit = {},
+    /** Shown right after it was written: the warning it was written with. Opened later (from the
+     *  list, a suggestion, after a relaunch), the past-date warning is worked out live from the
+     *  pantry ([withLivePastDate]). */
+    justWritten: Boolean = false
 ) {
     val state by stateHolder.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val saved = state.saved.firstOrNull { it.id == savedId }
-    val stored = saved?.recipe
+    val stored = saved?.recipe?.let { if (justWritten) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames) }
     // The person's own: which ingredients are at home is worked out live from the pantry.
     val ownAtHome = remember(stored, state.homeItems, state.stapleMatchNames) {
         stored?.takeIf { it.source == RecipeSource.OWN }?.let { recipeAtHome(it, state.homeItems, state.stapleMatchNames) }
     }
-    val recipe = remember(stored, state.homeItems) {
-        if (stored?.source == RecipeSource.OWN) stored.withPantryMarks(state.homeItems) else stored
+    val recipe = remember(stored, state.homeItems, state.stapleMatchNames) {
+        stored?.withOwnPantryMarks(state.homeItems, state.stapleMatchNames)
     }
-    val menu = saved?.menu
+    val menu = saved?.menu?.let { if (justWritten) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames) }
     val today = DateUtils.today()
     // Opened, so no longer new in Saved recipes (also once it arrives, if it was still loading).
     LaunchedEffect(savedId, saved != null) {
@@ -279,13 +292,15 @@ fun MenuDishScreen(
     day: Int,
     course: Int,
     onBack: () -> Unit,
-    shopping: RecipeShoppingActions = RecipeShoppingActions()
+    shopping: RecipeShoppingActions = RecipeShoppingActions(),
+    /** Opened from a menu that was just written: its stored warnings, as [RecipeResultScreen]. */
+    justWritten: Boolean = false
 ) {
     val state by stateHolder.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = context.resources
     val savedMenu = state.saved.firstOrNull { it.id == savedId }
-    val menuDays = savedMenu?.menu?.days
+    val menuDays = savedMenu?.menu?.let { if (justWritten) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames) }?.days
     val menuDay = menuDays?.getOrNull(day)
     val dish = menuDay?.courses?.getOrNull(course)
     Scaffold(
@@ -382,7 +397,7 @@ internal fun MenuDocument(
                     )
                 }
                 // The day's own share of the menu's past-date items, as each of its dishes says.
-                PastDateCallout(day.courses.firstOrNull()?.recipe?.pastDate.orEmpty(), Modifier.padding(bottom = LarderSpace.s2))
+                PastDateCallout(day.pastDateShare(), Modifier.padding(bottom = LarderSpace.s2))
                 LarderGroup {
                     day.courses.forEachIndexed { courseIndex, course ->
                         if (courseIndex > 0) LarderDivider()
@@ -878,11 +893,6 @@ internal fun MenuDocumentReportPreview() = LarderTheme {
     )
     Surface(color = MaterialTheme.colorScheme.background) { MenuDocument(menu, today, onOpenDish = { _, _ -> }, report = ReportFoot.AVAILABLE) }
 }
-
-/** The person's own recipe with its ingredients marked "In your pantry" from the pantry as it is
- *  now ([namesMatch]); nothing about it is stored. */
-internal fun Recipe.withPantryMarks(items: List<HomeItem>): Recipe =
-    copy(ingredients = ingredients.map { ingredient -> ingredient.copy(fromPantry = items.any { namesMatch(ingredient.name, it.name) }) })
 
 private val previewOwnText = "Gran's leek pie\n\nIngredients:\n3 leeks, sliced\n250 g flour\n125 g cold butter\n2 eggs\n200 ml cream\n\n1. Rub the butter into the flour, add a splash of water, chill.\n2. Soften the leeks in a knob of butter.\n3. Roll out, fill with leeks, eggs and cream, bake 35 min at 190 °C."
 

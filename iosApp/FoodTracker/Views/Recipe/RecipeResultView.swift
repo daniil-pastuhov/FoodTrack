@@ -15,13 +15,27 @@ struct RecipeResultView: View {
     @State private var sharing = false
     /// The entry's picture bytes once read (off the main actor); nil until then.
     @State private var pictures: SavedRecipePictures?
+    @Environment(\.recipeShopping) private var shopping
+
+    /// Shown right after it was written (or a preview): the warning it was written with. Opened
+    /// later, the past-date warning is worked out live from the pantry (`withLivePastDate`).
+    private var justWritten: Bool { model == nil || (entry != nil && model?.justArrivedId == entry?.id) }
+
+    private func shown(_ recipe: Recipe) -> Recipe {
+        justWritten ? recipe : recipe.withLivePastDate(shopping.homeItems, staples: shopping.stapleNames)
+    }
+
+    private func shown(_ menu: RecipeMenu) -> RecipeMenu {
+        justWritten ? menu : menu.withLivePastDate(shopping.homeItems, staples: shopping.stapleNames)
+    }
 
     var body: some View {
         Group {
             switch entry?.content {
-            case .recipe(let recipe)? where recipe.isOwn:
-                OwnRecipeResult(entry: entry!, recipe: recipe, model: model)
-            case .recipe(let recipe)?:
+            case .recipe(let stored)? where stored.isOwn:
+                OwnRecipeResult(entry: entry!, recipe: shown(stored), model: model)
+            case .recipe(let stored)?:
+                let recipe = shown(stored)
                 RecipeDocument(
                     recipe: recipe,
                     pictures: pictures,
@@ -44,7 +58,8 @@ struct RecipeResultView: View {
                         ActivityView(activityItems: [RecipePromptBuilder.plainText(recipe)])
                     }
                     .navigationTitle(L10n.recipeResultTitle)
-            case .menu(let menu)?:
+            case .menu(let stored)?:
+                let menu = shown(stored)
                 if let dish, let course = Self.course(in: menu, day: dish.day, course: dish.course) {
                     RecipeDishView(recipe: course, date: menu.days[dish.day].date, menuDays: menu.days.count, foot: reportFoot(isMenu: false))
                 } else {
@@ -395,7 +410,10 @@ struct RecipeShoppingContext {
     /// The pantry's names and the person's staples' shown names now: an own recipe's "at home"
     /// marks (`OwnRecipeMarks`).
     var pantryNames: [String] = []
+    /// Every name the person's staples answer to (`RecipeLibrary.stapleMatchNames`).
     var stapleNames: [String] = []
+    /// The pantry with each item's days left: a saved recipe's live past-date warning.
+    var homeItems: [RecipeLibrary.HomeItem] = []
     /// The person's staples not on the list (`Staples.currentKeys`): never offered.
     var stapleKeys: Set<String> = []
     var add: (([String]) -> Int)? = nil

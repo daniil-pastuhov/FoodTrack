@@ -6,7 +6,7 @@ package com.foodtracker.recipe
  * ("something warm, no oven"). Every route of the form carries the wish: the shared prompt and the
  * phone's model as a soft line, the server as the request's `wish` (only to a server that says
  * acceptsWish). It is a draft of that screen only: never kept in RecipeConfig, the backup file or
- * the saved recipe. One rule on both platforms; iOS twin: to be ported.
+ * the saved recipe. One rule on both platforms; iOS twin: `RecipeWish` in RecipeLibrary.swift.
  */
 
 /** At most this many Unicode code points, after trimming (functions/CONTRACT.md "wish"). */
@@ -52,7 +52,7 @@ fun wishInput(raw: String): String = cutCodePoints(raw.trimStart(), MAX_WISH_LEN
 private val WISH_INVISIBLE = Regex("[\\u200B-\\u200D\\u2060\\uFEFF\\u00AD]")
 
 /** Every kind of space, tab and line break: folded to one space, as the server does. */
-private val WISH_SPACES = Regex("[\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+")
+private val WISH_SPACES = Regex("[\\s\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]+")
 
 /**
  * The wish as every route sends it, normalised as the server does before it counts (functions/
@@ -62,6 +62,11 @@ private val WISH_SPACES = Regex("[\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029
  */
 fun wireWish(raw: String): String? =
     cutCodePoints(raw.replace(WISH_INVISIBLE, "").replace(WISH_SPACES, " ").trim(), MAX_WISH_LENGTH).trim().ifEmpty { null }
+
+/** Whether "Describe what you want" offers the server: it could write a recipe now
+ *  ([RecipeUiState.canGenerateOnServer] without the wish) and a reply said `acceptsWish`. Never
+ *  sent without the wish instead. iOS: `RecipeWish.serverOffered`. */
+fun wishServerOffered(canWrite: Boolean, takesWish: Boolean): Boolean = canWrite && takesWish
 
 /** "290 / 300" under the field, only near the cap; null otherwise. */
 fun wishCounter(raw: String): String? {

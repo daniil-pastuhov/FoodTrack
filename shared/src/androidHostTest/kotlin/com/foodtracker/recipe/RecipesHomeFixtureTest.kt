@@ -137,4 +137,72 @@ class RecipesHomeFixtureTest {
             assertEquals(o.opt("counter")?.str(), wishCounter(raw), raw.take(20))
         }
     }
+
+    @Test
+    fun wishServer() {
+        root.getValue("wishServer").jsonArray.forEach { case ->
+            val o = case.jsonObject
+            val can = o.getValue("canWrite").jsonPrimitive.boolean
+            val takes = o.getValue("takesWish").jsonPrimitive.boolean
+            assertEquals(o.getValue("offered").jsonPrimitive.boolean, wishServerOffered(can, takes), "$can $takes")
+        }
+    }
+
+    @Test
+    fun ownMarks() {
+        val s = root.getValue("ownMarks").jsonObject
+        val items = s.getValue("items").strings().map { HomeItem(it, it, 0) }
+        val staples = s.getValue("staples").strings()
+        s.getValue("cases").jsonArray.forEach { case ->
+            val o = case.jsonObject
+            val name = o.getValue("name").str()
+            assertEquals(o.getValue("atHome").jsonPrimitive.boolean, ownIngredientAtHome(name, items, staples), name)
+        }
+    }
+
+    private fun pastPairs(list: List<PastDateItem>): List<String> = list.map { "${it.name} ${it.daysOver}" }
+    private fun JsonElement.expectedPairs(): List<String> = jsonArray.map { p -> "${p.jsonArray[0].str()} ${p.jsonArray[1].jsonPrimitive.int}" }
+
+    @Test
+    fun livePastDate() {
+        val s = root.getValue("livePastDate").jsonObject
+        val items = s.getValue("items").jsonArray.map { val o = it.jsonObject; HomeItem(o.getValue("id").str(), o.getValue("name").str(), o.getValue("days").jsonPrimitive.int) }
+        val staples = s.getValue("staples").strings()
+        s.getValue("recipes").jsonArray.forEach { case ->
+            val o = case.jsonObject
+            val own = o.opt("own")?.jsonObject
+            val base = if (own != null) {
+                Recipe(title = "x", source = RecipeSource.OWN, own = OwnRecipeText(own.getValue("text").str(), own.getValue("ingredients").strings()))
+            } else {
+                Recipe(
+                    title = "x",
+                    steps = listOf("a"),
+                    ingredients = o.getValue("ingredients").jsonArray.map { i ->
+                        val io = i.jsonObject
+                        val name = io.getValue("name").str()
+                        RecipeIngredient(name = name, stapleName = if (io.opt("staple")?.jsonPrimitive?.boolean == true) name else null)
+                    }
+                )
+            }
+            val stored = o.opt("storedPastDate")?.jsonArray?.map { p -> PastDateItem(p.jsonArray[0].str(), p.jsonArray[1].jsonPrimitive.int) }.orEmpty()
+            val recipe = base.copy(pastDate = stored)
+            assertEquals(o.getValue("expected").expectedPairs(), pastPairs(recipe.withLivePastDate(items, staples).pastDate), o.getValue("name").str())
+            assertEquals(stored, recipe.pastDate, "the stored warning is left as it was")
+        }
+        val m = s.getValue("menu").jsonObject
+        val kinds = listOf(MenuCourseKind.MAIN, MenuCourseKind.STARTER, MenuCourseKind.DESSERT)
+        val menu = Menu(
+            m.getValue("days").jsonArray.mapIndexed { index, dishes ->
+                MenuDay(
+                    date = kotlinx.datetime.LocalDate(2026, 12, index + 1),
+                    courses = dishes.jsonArray.mapIndexed { c, names ->
+                        MenuCourse(kinds[c % 3], Recipe(title = "d$index$c", steps = listOf("a"), ingredients = names.strings().map { RecipeIngredient(name = it) }))
+                    }
+                )
+            }
+        )
+        val live = menu.withLivePastDate(items, staples)
+        assertEquals(m.getValue("expectedDays").jsonArray.map { it.expectedPairs() }, live.days.map { pastPairs(it.pastDateShare()) }, "menu days")
+        assertEquals(m.getValue("expectedMenu").expectedPairs(), pastPairs(live.pastDate), "menu")
+    }
 }

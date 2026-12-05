@@ -74,7 +74,8 @@ import com.foodtracker.recipe.canSaveOwnRecipe
 import com.foodtracker.recipe.codePointCount
 import com.foodtracker.recipe.cutCodePoints
 import com.foodtracker.recipe.findOwnIngredients
-import com.foodtracker.recipe.namesMatch
+import com.foodtracker.recipe.ownIngredientAtHome
+import com.foodtracker.recipe.withOwnPantryMarks
 import com.foodtracker.recipe.ownRecipeOf
 import com.foodtracker.recipe.recipeAtHome
 
@@ -170,6 +171,7 @@ fun OwnRecipeScreen(
         OwnRecipeEditor(
             draft = draft,
             homeItems = state.homeItems,
+            stapleNames = state.stapleMatchNames,
             canTidy = state.ownTidyAvailable,
             tidy = tidy,
             bottom = bottomClearance,
@@ -213,6 +215,7 @@ fun OwnRecipeScreen(
 internal fun OwnRecipeEditor(
     draft: OwnDraft,
     homeItems: List<HomeItem>,
+    stapleNames: List<String> = emptyList(),
     canTidy: Boolean,
     tidy: OwnTidy?,
     bottom: Dp,
@@ -279,7 +282,7 @@ internal fun OwnRecipeEditor(
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (canTidy) TidyRow(tidy, enabled = draft.text.isNotBlank(), onTidy = onTidy)
-                FoundIngredients(ingredients, found, draft.edits, homeItems, onEdits)
+                FoundIngredients(ingredients, found, draft.edits, homeItems, stapleNames, onEdits)
                 Text(
                     text = freeLine(stringResource(R.string.recipe_cost_free), stringResource(R.string.own_recipe_free)),
                     modifier = Modifier.padding(top = LarderSpace.s2),
@@ -332,6 +335,7 @@ private fun FoundIngredients(
     found: List<String>,
     edits: OwnIngredientEdits,
     homeItems: List<HomeItem>,
+    stapleNames: List<String>,
     onEdits: (OwnIngredientEdits) -> Unit
 ) {
     SectionHeader(stringResource(R.string.own_recipe_found_title))
@@ -345,7 +349,7 @@ private fun FoundIngredients(
     val atHomeLabel = stringResource(R.string.own_recipe_at_home)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2), verticalArrangement = Arrangement.spacedBy(LarderSpace.s2)) {
         ingredients.forEach { name ->
-            val atHome = homeItems.any { namesMatch(name, it.name) }
+            val atHome = ownIngredientAtHome(name, homeItems, stapleNames)
             val remove = stringResource(R.string.own_recipe_remove, name)
             LarderChip(
                 label = name,
@@ -409,8 +413,8 @@ internal fun OwnRecipeReview(
     onSave: () -> Unit,
     onKeepText: () -> Unit
 ) {
-    val recipe = remember(draft, tidied, homeItems) {
-        ownRecipeOf(draft.name, draft.meal, draft.text, draft.edits, tidied).withPantryMarks(homeItems)
+    val recipe = remember(draft, tidied, homeItems, stapleNames) {
+        ownRecipeOf(draft.name, draft.meal, draft.text, draft.edits, tidied).withOwnPantryMarks(homeItems, stapleNames)
     }
     val atHome = remember(recipe, homeItems, stapleNames) { recipeAtHome(recipe, homeItems, stapleNames) }
     Scaffold(

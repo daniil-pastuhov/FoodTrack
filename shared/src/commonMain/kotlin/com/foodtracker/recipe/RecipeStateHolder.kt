@@ -431,7 +431,7 @@ data class RecipeUiState(
 
     /** Whether the server can be asked now: a pack with enough left, nothing in the way. */
     val canGenerateOnServer: Boolean
-        get() = paid.available && paid.issue != ServerIssue.PAUSED && (paid.balance ?: 0) >= baseServerCost && (!forWish || paid.takesWish)
+        get() = (paid.available && paid.issue != ServerIssue.PAUSED && (paid.balance ?: 0) >= baseServerCost).let { canWrite -> if (forWish) wishServerOffered(canWrite, paid.takesWish) else canWrite }
 
     /** The form's Pictures row ([pictureChoice]): only while the server is the primary of a single
      *  recipe, says `acceptsRecipeImage` and prices a level. */
@@ -821,6 +821,7 @@ class RecipeStateHolder(
         // A wish only from "Describe what you want", where it is never empty.
         val wished = wish?.let(::wireWish)
         if (wish != null && wished == null) return
+        lastDeviceWish = wished
         val items = state.selectedRows.map { RecipePromptItem(it.item.name, it.daysRemaining) }
         val optional = if (state.options.sendAllItems) state.otherRows.map { RecipePromptItem(it.item.name, it.daysRemaining) } else emptyList()
         val staples = state.stapleNames
@@ -892,6 +893,21 @@ class RecipeStateHolder(
     fun generateOnServer(wish: String) {
         paid.generate(wireWish(wish) ?: return)
     }
+
+    /** The phone's model's last wish (null: the form's), for its failure's Try again. */
+    private var lastDeviceWish: String? = null
+
+    /** A failure snackbar's Try again for the phone's model: the same ask, wish included, wherever
+     *  the snackbar shows (the wish screen may have been left meanwhile). */
+    fun generateAgainOnDevice() = generateOnDevice(lastDeviceWish)
+
+    /** A server failure snackbar's Try again: the last ask again, with its wish when it had one
+     *  ([RecipePaid.lastWish]), so a wish is never dropped by a Try again on another screen. */
+    fun generateAgainOnServer() = paid.generate(paid.lastWish)
+
+    /** The last server ask's wish, if it had one: its failure is about one recipe, whatever the
+     *  form's mode ([RecipePaid.lastWish]). */
+    val lastServerWish: String? get() = paid.lastWish
 
     // --- Describe what you want (RecipeWish.kt) ----------------------------------------------
 
