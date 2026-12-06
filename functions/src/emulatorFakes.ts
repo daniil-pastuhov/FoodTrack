@@ -22,7 +22,7 @@
  * - Report emails: kept in memory (RecordingMailer), never sent.
  */
 import { randomBytes } from "node:crypto";
-import { coursesFor, menuDates, menuDaysOf, type GenerateRequest } from "./contract";
+import { coursesFor, menuDates, menuDaysOf, type GenerateRequest, type ImportRequest } from "./contract";
 import { JUDGE, PROMPT_REVIEW } from "./constants";
 import {
   type AppleTokenRevoker,
@@ -48,6 +48,7 @@ import {
   type RecipeGenerator,
   type RecipeImageGenerator,
   type ReportMail,
+  type TextRequest,
   type VoidedPurchase,
 } from "./ports";
 
@@ -137,8 +138,39 @@ function cannedRecipe(req: GenerateRequest, title: string) {
   };
 }
 
+/**
+ * The emulator's recipe read from photos: always the same short recipe, in the asked language's
+ * code, whatever the photos show (no model looks at them). Two photos or more: the second is
+ * reported unreadable, so the apps can draw the quiet line naming it.
+ */
+function cannedImport(req: ImportRequest) {
+  return {
+    outcome: "recipe",
+    unreadablePhotos: req.images.length > 1 ? [2] : [],
+    sourceLanguage: req.language,
+    title: "Emulator imported pancakes",
+    summary: "A test recipe the emulator fake read from your photos.",
+    minutes: 25,
+    servings: 4,
+    difficulty: "easy",
+    meal: "breakfast",
+    ingredients: [
+      { amount: "200 g", name: "flour" },
+      { amount: "2", name: "eggs" },
+      { amount: "300 ml", name: "milk" },
+      { amount: "", name: "salt" },
+    ],
+    steps: ["Whisk the flour, eggs, milk and salt to a smooth batter.", "Rest it for 10 minutes.", "Fry thin pancakes in a buttered pan."],
+  };
+}
+
 export class EmulatorGenerator implements RecipeGenerator {
-  async generate(req: GenerateRequest): Promise<GenerationResult> {
+  async generate(request: TextRequest): Promise<GenerationResult> {
+    if (request.kind === "import") {
+      await new Promise((r) => setTimeout(r, 1500));
+      return { output: cannedImport(request), usage: { inputTokens: 600 + 1100 * request.images.length, outputTokens: 700, thinkingTokens: 200, model: "emulator-fake", finishReason: "STOP" } };
+    }
+    const req: GenerateRequest = request;
     const usage = {
       inputTokens: 600,
       outputTokens: req.kind === "menu" ? 9000 : 1200,

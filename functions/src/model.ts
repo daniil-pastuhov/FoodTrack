@@ -7,6 +7,8 @@ import {
   COST_MAX,
   DEFAULT_COSTS,
   DEFAULT_IMAGE_SELECTION,
+  DEFAULT_RECIPE_IMPORT_COST,
+  IMPORT,
   DEFAULT_MENU_DAYS,
   MAX_STEP_IMAGES_LIMIT,
   DEFAULT_MENU_SETS,
@@ -30,7 +32,7 @@ import {
 import type { FailureClass, ImageTarget, LlmUsage, Logger, SealedSecret, TextTarget } from "./ports";
 import { defaultImagePrices, imageProviderIds, textDefaultPrices, textProviderById } from "./providers/registry";
 import type { TokenPrices } from "./providers/types";
-import type { Menu, Recipe } from "./contract";
+import type { ImportFailureReason, Menu, Recipe } from "./contract";
 
 export interface UserDoc {
   balance: number;
@@ -270,6 +272,17 @@ export interface GenerationDoc {
   stepImagesStored?: number[];
   /** Level "steps": set when some marked step's picture was not delivered (stepImagesCost is given back only when none was). */
   stepImagesFailed?: true;
+  /**
+   * An import (kind "import"): what the response says beside the recipe (CONTRACT.md "Recipe
+   * import (response)"): how many photos were read, the 0-based photos that could not be read,
+   * the photos' language and whether the recipe was translated. Never a photo, its text or a hash
+   * of one photo (the request's hash binds them all, inputHash).
+   */
+  imported?: { photos: number; unreadImages: number[]; sourceLanguage: string | null; translated: boolean };
+  /** A failed import: why, a fixed code (IMPORT_NO_RECIPE, IMPORT_SEVERAL_RECIPES, IMPORT_UNREADABLE, IMPORT_REFUSED). */
+  importReason?: ImportFailureReason;
+  /** A failed import with IMPORT_UNREADABLE: the 0-based photos the model could not read. */
+  importUnread?: number[];
 }
 
 /** The document id of a generation's picture: the dish's, or a step's (0-based index). */
@@ -447,10 +460,51 @@ export interface RuntimeConfig {
    * `wish` reads as off (never fail open).
    */
   wish: { enabled: boolean };
+  /**
+   * The recipe import from photos (importRecipe, CONTRACT.md "Recipe import", README "Recipe
+   * import"): `enabled` false by default (photos are a new kind of data leaving the phone: the
+   * privacy policy and the store forms must say so first), `maxImages` the photos one import may
+   * carry (IMPORT.maxImagesDefault, 1 to IMPORT.maxImagesLimit). Its price is `costs.recipeImport`,
+   * present only while this is on. An invalid `import` reads as off (never fail open).
+   */
+  import: ImportConfig;
 }
 
-export type HomeWaitKind = "recipe" | "menu" | "recipeImage";
-export const HOME_WAIT_KINDS: readonly HomeWaitKind[] = ["recipe", "menu", "recipeImage"];
+export interface ImportConfig {
+  enabled: boolean;
+  maxImages: number;
+}
+
+/** Whether the import is offered now: switched on and priced (`costs.recipeImport` present). */
+export const importOn = (config: Pick<RuntimeConfig, "import" | "costs">): boolean =>
+  config.import.enabled && config.costs.recipeImport !== undefined;
+
+/**
+ * `import`: `enabled` absent (off) or a boolean, `maxImages` absent (the default) or an integer
+ * from 1 to IMPORT.maxImagesLimit; anything else is refused as a whole.
+ */
+export function validImport(v: unknown): ImportConfig | null {
+  if (!isObj(v)) return null;
+  const enabled = v.enabled === undefined ? false : v.enabled;
+  if (typeof enabled !== "boolean") return null;
+  const maxImages = v.maxImages === undefined ? IMPORT.maxImagesDefault : v.maxImages;
+  if (typeof maxImages !== "number" || !Number.isInteger(maxImages) || maxImages < 1 || maxImages > IMPORT.maxImagesLimit) return null;
+  return { enabled, maxImages };
+}
+
+/**
+ * `costs.recipeImport`: absent or null is DEFAULT_RECIPE_IMPORT_COST, 0 turns the import off, else
+ * an integer from 1 to COST_MAX. undefined: off; null: invalid (also off, and logged).
+ */
+export function recipeImportCostOf(costs: unknown): number | undefined | null {
+  const v = isObj(costs) ? costs.recipeImport : undefined;
+  if (v === undefined || v === null) return DEFAULT_RECIPE_IMPORT_COST;
+  if (v === 0) return undefined;
+  return isCost(v) ? v : null;
+}
+
+export type HomeWaitKind = "recipe" | "menu" | "recipeImage" | "import";
+export const HOME_WAIT_KINDS: readonly HomeWaitKind[] = ["recipe", "menu", "recipeImage", "import"];
 
 export interface HomeWorkerConfig {
   enabled: boolean;
@@ -609,6 +663,7 @@ export const DEFAULT_RUNTIME_CONFIG: Readonly<RuntimeConfig> = {
   welcome: { recipes: 3, perDay: 200 },
   homeWorker: HOME_WORKER_OFF,
   wish: { enabled: true },
+  import: { enabled: false, maxImages: IMPORT.maxImagesDefault },
 };
 
 const COUNT_FIELDS = [
@@ -1061,6 +1116,15 @@ export function parseRuntimeConfig(
       bad.push("wish");
     }
   }
+  if (data.import !== undefined) {
+    const i = validImport(data.import);
+    if (i) out.import = i;
+    else {
+      // Never fail open: an invalid import setting turns the import off.
+      out.import = { enabled: false, maxImages: IMPORT.maxImagesDefault };
+      bad.push("import");
+    }
+  }
   if (data.reports !== undefined) {
     const r = validReports(data.reports);
     if (r) out.reports = r;
@@ -1100,6 +1164,11 @@ export function parseRuntimeConfig(
   // The table says a picture's price only while one can be made at a booked price.
   if (imageMicroUsdOf(out) === null) out.costs = withoutImage(out.costs);
   else if (out.image.maxStepImages === 0) out.costs = withoutStepImages(out.costs);
+  // The import's price, last (costsOf would drop it): only while the import is on. An invalid
+  // price turns it off; it never touches the rest of the table.
+  const importCost = recipeImportCostOf(data.costs);
+  if (importCost === null) bad.push("costs.recipeImport");
+  if (out.import.enabled && typeof importCost === "number") out.costs = { ...out.costs, recipeImport: importCost };
   if (bad.length) logger?.warn("config/runtime has invalid fields; safe values used", { fields: bad });
   return out;
 }

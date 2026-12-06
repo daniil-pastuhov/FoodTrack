@@ -23,7 +23,7 @@ import {
   HOME_WORKER,
   CONSUME_APP_CHECK_TOKENS,
   DEFAULT_IMAGE_SELECTION,
-  GENERATE_TIMEOUT_SECONDS,
+  GENERATE_TIMEOUT_SECONDS, IMPORT_TIMEOUT_SECONDS,
   IOS_BUNDLE_ID,
   JUDGE,
   KMS_APPLE_TOKEN_KEY,
@@ -63,6 +63,7 @@ import { gmailMailerOf } from "./adapters/gmailSmtp";
 import { sendWeeklyEmails } from "./core/reportEmail";
 import { registerAppleSignIn as registerAppleCore } from "./core/appleToken";
 import { generateRecipe as generateCore, getGeneration as getGenerationCore } from "./core/generation";
+import { importRecipe as importCore } from "./core/importRecipe";
 import { verifyPurchase as verifyCore } from "./core/purchases";
 import {
   deleteAccount as deleteCore,
@@ -460,6 +461,9 @@ const LIMITS = {
   deleteAccount: { maxInstances: 1, perMinute: 10 },
   registerAppleSignIn: { maxInstances: 1, perMinute: 10 },
   reportRecipe: { maxInstances: 1, perMinute: 20 },
+  // A recipe read from photos (README "Recipe import"): its own instances, so imports never take
+  // a slot of generateRecipe's, and the same per-account pace.
+  importRecipe: { maxInstances: 3, perMinute: 12, perUidPerMinute: 6 },
 } as const;
 
 const throttles = {
@@ -474,6 +478,7 @@ const throttles = {
   deleteAccount: new CallThrottle(LIMITS.deleteAccount.perMinute),
   registerAppleSignIn: new CallThrottle(LIMITS.registerAppleSignIn.perMinute),
   reportRecipe: new CallThrottle(LIMITS.reportRecipe.perMinute),
+  importRecipe: new CallThrottle(LIMITS.importRecipe.perMinute, LIMITS.importRecipe.perUidPerMinute),
 };
 
 // --- Callables --------------------------------------------------------------------------------
@@ -509,6 +514,24 @@ export const generateRecipe = onCall(
   (request) =>
     guarded("generateRecipe", () =>
       withCaller(callerOf(request, throttles.generateRecipe, CONSUME_APP_CHECK_TOKENS), (d, c) => generateCore(d, c, request.data))),
+);
+
+// A recipe read from photos (core/importRecipe.ts): a paid call like generateRecipe (App Check
+// enforced and its limited-use token consumed), one import per instance. 1 GiB: the photos arrive
+// as base64 in the request (up to about 16 MB of it) and are decoded one at a time (a photo of up
+// to IMPORT.maxInputPixels). Its answer is recovered with getGeneration, as every generation's.
+export const importRecipe = onCall(
+  {
+    ...callable,
+    consumeAppCheckToken: CONSUME_APP_CHECK_TOKENS,
+    memory: "1GiB",
+    timeoutSeconds: IMPORT_TIMEOUT_SECONDS,
+    maxInstances: LIMITS.importRecipe.maxInstances,
+    concurrency: 1,
+  },
+  (request) =>
+    guarded("importRecipe", () =>
+      withCaller(callerOf(request, throttles.importRecipe, CONSUME_APP_CHECK_TOKENS), (d, c) => importCore(d, c, request.data))),
 );
 
 // Polling: App Check enforced but the token is NOT consumed (limited-use tokens are for the paid calls).

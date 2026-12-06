@@ -17,7 +17,7 @@
  *   beside every `balance` (welcomeFlag) for an account that already exists.
  */
 import { FieldValue, Timestamp, type Transaction } from "firebase-admin/firestore";
-import { capabilitiesOf, fail, type WelcomeClaimResponse, type WelcomeOfferResponse, type WelcomeStatus } from "../contract";
+import { capabilitiesOf, fail, importFlag, type WelcomeClaimResponse, type WelcomeOfferResponse, type WelcomeStatus } from "../contract";
 import { CONFIG_CACHE_MS } from "../constants";
 import {
   assertOpen,
@@ -132,7 +132,14 @@ export async function welcomeFlag(deps: Deps, config: RuntimeConfig): Promise<{ 
  */
 export async function getWelcomeOffer(deps: Deps): Promise<WelcomeOfferResponse> {
   const config = await deps.config();
-  return { recipes: (await welcomeFlag(deps, config)).welcomeRecipes };
+  // The recipe import's flag, cap and price too (CONTRACT.md "Capability `acceptsRecipeImport`"),
+  // so an install with no account can show the feature: config only, nothing about the caller.
+  const imp = importFlag(config);
+  return {
+    recipes: (await welcomeFlag(deps, config)).welcomeRecipes,
+    ...imp,
+    ...(imp.acceptsRecipeImport ? { recipeImportCost: config.costs.recipeImport } : {}),
+  };
 }
 
 export interface Identity {

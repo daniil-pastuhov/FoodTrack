@@ -230,8 +230,13 @@ test("an import's body may be larger than a recipe's; its photos are checked", a
   assert.equal((await call({ body: importJob({ images: [{ mimeType: "image/jpeg", data: half }, { mimeType: "image/jpeg", data: half }] }) })).status, 413);
   // Photos on a recipe or a menu are refused.
   assert.equal((await call({ body: job({ images: [{ mimeType: "image/jpeg", data: "AAAA" }] }) })).status, 400);
-  // Over the import cap: 413 from content-length, before the body is read.
-  assert.equal((await call({ body: importJob({ images: [{ mimeType: "image/jpeg", data: "A".repeat(13 * 1024 * 1024) }] }) })).status, 413);
+  // Over the import cap: 413 from content-length, before the body is read (the connection is closed
+  // while the client may still be writing, so it can see the reset instead of the status).
+  const over = await call({ body: importJob({ images: [{ mimeType: "image/jpeg", data: "A".repeat(13 * 1024 * 1024) }] }) }).then(
+    (r) => r.status,
+    (e) => e.cause?.code,
+  );
+  assert.ok([413, "EPIPE", "ECONNRESET"].includes(over), String(over));
 });
 
 test("a recipe or a menu still goes as plain text with json output", async () => {

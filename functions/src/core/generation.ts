@@ -20,6 +20,7 @@ import {
   validateRequestId,
   type GenerateRequest,
   type GenerateResponse,
+  type ImportFailureReason,
   type Menu,
   type Recipe,
   type RecipeImageWire,
@@ -36,6 +37,7 @@ import {
   costOf,
   type CostKey,
   type Costs,
+  type GenerationKind,
 } from "../constants";
 import { buildPrompt, inputTokenBound, newCanary } from "../adapters/prompt";
 import { JUDGE_INSTRUCTION } from "../adapters/gemini";
@@ -81,6 +83,7 @@ import {
   type GenerationLimits,
   type GenerationResult,
   type LlmUsage,
+  type TextRequest,
   type TextTarget,
 } from "../ports";
 import type { Prompt } from "../adapters/prompt";
@@ -95,7 +98,7 @@ import { cleanJudgeNote } from "./judgeLog";
  * A generation's response without its picture, which withImage adds (it is in its own document).
  * `imageFailed` is set on a DONE recipe that was asked with a picture and delivered without one.
  */
-function fromDoc(doc: GenerationDoc, balance: number, costs: Costs): GenerateResponse {
+export function fromDoc(doc: GenerationDoc, balance: number, costs: Costs): GenerateResponse {
   switch (doc.state) {
     case "done":
       return {
@@ -104,6 +107,10 @@ function fromDoc(doc: GenerationDoc, balance: number, costs: Costs): GenerateRes
         ...(doc.menu ? { menu: doc.menu } : {}),
         ...(doc.imageFailed ? { imageFailed: true as const } : {}),
         ...(doc.stepImagesFailed ? { stepImagesFailed: true as const } : {}),
+        // A recipe read from photos (importRecipe): what the response says beside it.
+        ...(doc.imported
+          ? { unreadImages: doc.imported.unreadImages, sourceLanguage: doc.imported.sourceLanguage, translated: doc.imported.translated }
+          : {}),
         balance,
         charged: true,
         costs,
@@ -111,14 +118,22 @@ function fromDoc(doc: GenerationDoc, balance: number, costs: Costs): GenerateRes
     case "pending":
       return { status: "IN_PROGRESS", balance, charged: true, costs };
     case "failed":
-      return { status: "FAILED", balance, charged: doc.charged === true, costs };
+      return {
+        status: "FAILED",
+        ...(doc.importReason ? { reason: doc.importReason } : {}),
+        ...(doc.importReason === "IMPORT_UNREADABLE" ? { unreadImages: doc.importUnread ?? [] } : {}),
+        balance,
+        charged: doc.charged === true,
+        costs,
+      };
   }
 }
 
 
 /** What one request costs in credits, may spend in tokens, and reserves in estimated money. */
 export interface Plan {
-  costKey: CostKey;
+  /** "recipeImport": a recipe read from photos (core/importRecipe.ts importPlanFor). */
+  costKey: CostKey | "recipeImport";
   /** With a picture: the table's `recipeImage`. */
   cost: number;
   /** A listed tester's wait for the home server (core/homeWorker.ts), added to the reservation; absent: 0. */
@@ -133,7 +148,16 @@ export interface Plan {
    * provider and model): then the request is refused before anything is reserved.
    */
   image?: { share: number; stepsShare: number; stepsMax: number; reservedMicroUsd: number } | { unavailable: true };
+  /**
+   * A refusal decided by the plan (a recipe import switched off or unpriced since the client saw
+   * the table: IMPORT_UNAVAILABLE), raised in the reservation after a retry of an existing
+   * requestId has been answered and after GENERATION_DISABLED, before anything is reserved.
+   */
+  refuse?: { code: "unavailable"; reason: "IMPORT_UNAVAILABLE"; message: string };
 }
+
+/** What the reservation reads of a request: a recipe or menu (GenerateRequest) or a recipe import. */
+export type Reservable = Pick<GenerateRequest, "requestId" | "courses" | "days" | "image"> & { kind: GenerationKind };
 
 /**
  * The judge's worst case: its input is the validated answer, a subset of the generator's own
@@ -185,7 +209,7 @@ export function planFor(req: GenerateRequest, config: RuntimeConfig, judgeModel:
   };
 }
 
-const sameInputs = (doc: GenerationDoc, req: GenerateRequest, plan: Plan) =>
+const sameInputs = (doc: GenerationDoc, req: Reservable, plan: Plan) =>
   doc.inputHash !== undefined
     ? doc.inputHash === plan.inputHash
     : doc.kind === req.kind && (doc.courses ?? null) === (req.courses ?? null)
@@ -270,7 +294,7 @@ function flushReserveLogs(deps: Deps, logs: ReserveLogs): void {
  * the first refusal of a UTC day at the spend ceiling or at `dailyCap`, which records that once
  * (`spendAlerts["100"]`, `dailyCapReachedAt`) and logs it for the alerts (README "Alerts").
  */
-async function reserve(deps: Deps, uid: string, req: GenerateRequest, config: RuntimeConfig, plan: Plan): Promise<Reservation> {
+export async function reserve(deps: Deps, uid: string, req: Reservable, config: RuntimeConfig, plan: Plan): Promise<Reservation> {
   let logs: ReserveLogs = [];
   let result: Reservation | Refusal;
   try {
@@ -286,7 +310,7 @@ async function reserve(deps: Deps, uid: string, req: GenerateRequest, config: Ru
 async function reserveTx(
   deps: Deps,
   uid: string,
-  req: GenerateRequest,
+  req: Reservable,
   config: RuntimeConfig,
   plan: Plan,
   setLogs: (logs: ReserveLogs) => void,
@@ -314,6 +338,7 @@ async function reserveTx(
     }
 
     if (!config.generationEnabled) fail("unavailable", "GENERATION_DISABLED", "Recipe generation is paused");
+    if (plan.refuse) fail(plan.refuse.code, plan.refuse.reason, plan.refuse.message);
     // Pictures off (or switched to an unpriced model) since the client last saw the table.
     if (plan.image && "unavailable" in plan.image) fail("unavailable", "IMAGE_UNAVAILABLE", "Recipe pictures are not available");
     if (!user || user.balance < cost) fail("failed-precondition", "INSUFFICIENT_CREDITS", "Not enough recipes left");
@@ -384,6 +409,8 @@ async function reserveTx(
         // Menus apart, written on every reservation (0 included) so a day with the field is a day
         // it was counted (the weekly report's recipes / menus split; older days lack it).
         menuGenerations: FieldValue.increment(req.kind === "menu" ? 1 : 0),
+        // Recipes read from photos apart, likewise (0 included).
+        importGenerations: FieldValue.increment(req.kind === "import" ? 1 : 0),
         reservedMicroUsd: FieldValue.increment(reservedMicroUsd),
         // The ceiling this reservation was checked against, for the owner's board (a day's
         // history: config/runtime itself keeps none).
@@ -469,6 +496,8 @@ export type Outcome = OutcomeCosts & (
       stepBriefsRefused?: string[];
       /** A recipe asked with pictures: what came of them (core/recipeImage.ts). */
       picture?: PictureOutcome;
+      /** A recipe read from photos: what the response says beside it (GenerationDoc.imported). */
+      imported?: GenerationDoc["imported"];
     }
   | {
       ok: false;
@@ -487,6 +516,9 @@ export type Outcome = OutcomeCosts & (
        * safety block, a judge rejection): counted in the user's `promptRejections` at settle.
        */
       rejection?: string;
+      /** A recipe import's reason (GenerationDoc.importReason), and the photos it could not read. */
+      importReason?: ImportFailureReason;
+      importUnread?: number[];
     }
 );
 
@@ -592,6 +624,7 @@ export async function settle(
         expiresAt,
         ...(outcome.recipe ? { recipe: outcome.recipe } : {}),
         ...(outcome.menu ? { menu: outcome.menu } : {}),
+        ...(outcome.imported ? { imported: outcome.imported } : {}),
         ...(picture?.dish.ok ? { imageStored: true as const } : {}),
         ...(picture && !picture.dish.ok ? { imageFailed: true as const, imageFailure: picture.dish.failure.slice(0, 40) } : {}),
         ...(gen.imageLevel === "steps" && picture
@@ -676,6 +709,8 @@ export async function settle(
         charged: !refunded,
         failureClass: outcome.failureClass,
         failureReason: outcome.reason.slice(0, 200),
+        ...(outcome.importReason ? { importReason: outcome.importReason } : {}),
+        ...(outcome.importUnread ? { importUnread: outcome.importUnread } : {}),
         expiresAt,
       };
     }
@@ -737,7 +772,7 @@ export async function settle(
 }
 
 /** A checked answer, with the picture briefs when pictures were asked. */
-type CheckedAnswer = {
+export type CheckedAnswer = {
   recipe?: Recipe;
   menu?: Menu;
   imageBrief?: string;
@@ -806,10 +841,10 @@ export interface CallLedger {
  * The person's recipes follow the outcome's failure class as before (a known-usage infra failure
  * is refunded); the reservation already covers the dearer provider (planFor).
  */
-async function generateText(
+export async function generateText(
   deps: Pick<Deps, "generator" | "logger" | "homeWorker">,
   uid: string,
-  req: GenerateRequest,
+  req: TextRequest,
   prompt: Prompt,
   signal: AbortSignal,
   limits: GenerationLimits,
@@ -990,15 +1025,17 @@ export function promptHashOf(prompt: { systemInstruction: string; schema: unknow
  * failure and a prompt rejection; a judge that fails is an infrastructure failure (the answer is
  * never delivered unchecked). "shadow": the verdict is only logged and the answer is delivered.
  */
-async function runJudge(
+export async function runJudge(
   deps: Pick<Deps, "judge" | "judgeLog" | "logger">,
   uid: string,
-  req: GenerateRequest,
+  req: TextRequest,
   config: RuntimeConfig,
   checked: CheckedAnswer,
   genUsage: LlmUsage | undefined,
   ledger: CallLedger,
   about: { promptHash: string; gateRule: string | null },
+  /** The language the answer is in; absent: the request's config.language. */
+  language?: string,
 ): Promise<Outcome> {
   const enforce = config.outputJudge === "enforce";
   // The judge always runs on Gemini on Vertex AI (adapters/gemini.ts), at its own model's prices.
@@ -1008,7 +1045,7 @@ async function runJudge(
   const started = Date.now();
   // The judge sees the answer, the language asked for and, when a picture was asked, the brief that would draw it.
   const judged: JudgedOutput = {
-    language: req.config.language,
+    language: language ?? (req.kind === "import" ? req.language : req.config.language),
     ...(checked.recipe ? { recipe: checked.recipe } : {}),
     ...(checked.menu ? { menu: checked.menu } : {}),
     ...(checked.imageBrief ? { imageBrief: checked.imageBrief } : {}),
@@ -1051,7 +1088,7 @@ async function runJudge(
 function keepJudgeAnswer(
   deps: Pick<Deps, "judge" | "judgeLog" | "logger">,
   x: {
-    req: GenerateRequest;
+    req: TextRequest;
     config: RuntimeConfig;
     judged: JudgedOutput;
     ledger: CallLedger;
@@ -1071,8 +1108,8 @@ function keepJudgeAnswer(
     const entry: JudgeEntry = {
       kind: req.kind,
       ...(req.kind === "menu" ? { days: req.days ?? DEFAULT_MENU_DAYS, courses: req.courses ?? 3 } : {}),
-      ...(req.image ? { image: req.image } : {}),
-      language: req.config.language,
+      ...(req.kind !== "import" && req.image ? { image: req.image } : {}),
+      language: x.judged.language ?? (req.kind === "import" ? req.language : req.config.language),
       textProvider: text.provider,
       textModel: text.model,
       textModelVersion: x.genUsage?.model ?? null,
@@ -1140,7 +1177,7 @@ async function recordInputRejection(deps: Deps, uid: string, details: { field: s
 export function logLlmCall(
   deps: Deps,
   uid: string,
-  gen: Pick<GenerationDoc, "kind" | "courses" | "days" | "cost" | "reservedMicroUsd"> & { imageLevel?: string; taste?: boolean; staples?: number; wish?: boolean },
+  gen: Pick<GenerationDoc, "kind" | "courses" | "days" | "cost" | "reservedMicroUsd"> & { imageLevel?: string; taste?: boolean; staples?: number; wish?: boolean; photos?: number },
   outcome: Outcome,
   settled: Settled,
   durationMs: number | null,
@@ -1154,6 +1191,8 @@ export function logLlmCall(
     taste: gen.taste ?? null,
     staples: gen.staples ?? null,
     wish: gen.wish ?? null,
+    // A recipe read from photos: how many photos (never them), and its reason when it failed.
+    ...(gen.kind === "import" ? { photos: gen.photos ?? null, importReason: outcome.ok ? null : outcome.importReason ?? null } : {}),
     // Whether a picture was asked, and what came of it (the image_call line has the rest).
     image: gen.imageLevel ?? null,
     imageOutcome: outcome.ok && gen.imageLevel && outcome.picture ? (outcome.picture.dish.ok ? "done" : outcome.picture.dish.failure) : null,

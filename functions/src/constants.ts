@@ -38,7 +38,12 @@ export const PRODUCT_CREDITS: Readonly<Record<string, number>> = {
   recipes_100: 100,
 };
 
-export type GenerationKind = "recipe" | "menu";
+/**
+ * What a generation is: a recipe or a menu written from the pantry, or a recipe read from photos
+ * (`importRecipe`, CONTRACT.md "Recipe import"). Every generation shares the reservation, settle,
+ * recovery (getGeneration) and sweeper; an import has its own prompt, checks and price.
+ */
+export type GenerationKind = "recipe" | "menu" | "import";
 
 /** Days of a menu set (`generateRecipe` `days`); a request without `days` is a DEFAULT_MENU_DAYS menu. */
 export const MENU_DAYS = [1, 2, 3, 4] as const;
@@ -85,6 +90,15 @@ export interface Costs {
    * `recipeImage` is absent, `recipeImageSteps: 0`, or `maxStepImages` is 0.
    */
   readonly recipeImageSteps?: number;
+  /**
+   * A recipe read from photos (`importRecipe`, CONTRACT.md "Capability `acceptsRecipeImport`").
+   * Present only while the import is on (`config/runtime.import.enabled`) and priced
+   * (`config/runtime.costs.recipeImport`, default DEFAULT_RECIPE_IMPORT_COST; 0 turns it off);
+   * model.ts parseRuntimeConfig adds it last, so it never appears while the import is off. The apps
+   * offer the server's reader only while the table has this key and a response said
+   * `acceptsRecipeImport`.
+   */
+  readonly recipeImport?: number;
 }
 
 export function costsOf(recipe: number, menuSets: MenuSetCosts, recipeImage?: number, recipeImageSteps?: number): Costs {
@@ -146,6 +160,10 @@ export const COST_MAX = 100;
 export const TIMINGS: Readonly<Record<GenerationKind, { llmAbortMs: number; reservationMs: number }>> = {
   recipe: { llmAbortMs: 40_000, reservationMs: 60_000 },
   menu: { llmAbortMs: 120_000, reservationMs: 180_000 },
+  // A recipe read from up to IMPORT.maxImagesLimit photos (IMPORT): the vision call reads every
+  // photo and writes a whole recipe, so it gets longer than a recipe: 75 s + the judge's 15 s = 90 s
+  // inside the 105 s reservation.
+  import: { llmAbortMs: 75_000, reservationMs: 105_000 },
 };
 /**
  * The optional output judge (config/runtime `outputJudge`, README "Prompt injection defences"
@@ -192,7 +210,7 @@ export const JUDGE = {
   tokenCeiling: 320,
   maxIssues: 3,
   noteChars: 200,
-  abortMs: { recipe: 10_000, menu: 20_000 } as Readonly<Record<GenerationKind, number>>,
+  abortMs: { recipe: 10_000, menu: 20_000, import: 15_000 } as Readonly<Record<GenerationKind, number>>,
 } as const;
 
 /**
@@ -558,6 +576,60 @@ export const REVENUE_WINDOW_DAYS = 7;
 export const VOIDED_POLL_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 
 /**
+ * A recipe read from photos (importRecipe, README "Recipe import", CONTRACT.md "Recipe import").
+ *
+ * Transport: the photos travel inside the callable's JSON as base64 (a callable's body may be up to
+ * 32 MB on Cloud Functions 2nd gen; `maxTotalBytes` of photos is about 16 MB of base64). The phone
+ * downscales first (longest side 2048 px, JPEG); the server accepts JPEG, PNG and WebP (by their
+ * magic bytes, whatever the declared type), refuses HEIC/HEIF and anything else as INVALID_REQUEST,
+ * and refuses more than the runtime cap (`config/runtime.import.maxImages`, default
+ * `maxImagesDefault`, at most `maxImagesLimit`), a photo over `maxImageBytes`, all of them over
+ * `maxTotalBytes` or a photo over `maxInputPixels` as IMPORT_TOO_LARGE, before anything is
+ * reserved.
+ *
+ * Every photo is then decoded and re-encoded in memory (adapters/importImages.ts): turned upright,
+ * scaled to at most `maxEdge` on its longer side, a JPEG at `jpegQuality` (`retryQuality` and
+ * `retryEdge` when that is still over `maxNormalizedBytes`), with no metadata, so no EXIF or
+ * location reaches a provider and every photo has a bounded size and token count. Nothing is
+ * written anywhere; the bytes are dropped when the call ends.
+ *
+ * Tokens: every vision model counts a photo of at most 2048 px at under `inputTokensPerImage`
+ * (Gemini 3 at its default high media resolution about 1,120; Claude about 1,600 at 1568 px;
+ * OpenAI at high detail about 765), so the reservation books that per photo plus the prompt's
+ * bytes. `maxOutputTokens`: a long cookbook recipe of 60 ingredients and 40 steps is about 6,000
+ * tokens of JSON; output plus thinking above 2 x that aborts the call (THINKING_FACTOR).
+ *
+ * The answer's bounds (core/outputSafety.ts checkImportOutput): at most `maxIngredients`
+ * ingredients and `maxSteps` steps of at most `stepChars` characters each.
+ */
+export const IMPORT = {
+  maxImagesDefault: 6,
+  maxImagesLimit: 8,
+  maxImageBytes: 4 * 1024 * 1024,
+  maxTotalBytes: 12 * 1024 * 1024,
+  maxInputPixels: 40_000_000,
+  maxEdge: 2048,
+  jpegQuality: 82,
+  retryEdge: 1600,
+  retryQuality: 72,
+  // 8 photos at this size are 9.6 MB of base64: under the Claude CLI's 10 MB piped-input cap
+  // (home-worker/server.mjs), so a tester's import can always reach the home server.
+  maxNormalizedBytes: 900_000,
+  inputTokensPerImage: 3_000,
+  maxOutputTokens: 8_192,
+  maxIngredients: 80,
+  maxSteps: 40,
+  stepChars: 1_000,
+} as const;
+/** The import model's verdict on the photos (adapters/importPrompt.ts, the schema's enum). */
+export const IMPORT_OUTCOMES = ["recipe", "no_recipe", "several_recipes", "unreadable"] as const;
+export type ImportOutcome = (typeof IMPORT_OUTCOMES)[number];
+/** What a recipe read from photos costs by default (README "Recipe import", the arithmetic). */
+export const DEFAULT_RECIPE_IMPORT_COST = 2;
+/** importRecipe's function timeout: the home worker's longest wait, then the normal provider (HOME_WORKER). */
+export const IMPORT_TIMEOUT_SECONDS = 300;
+
+/**
  * The home worker (README "Home worker"): recipe text for the owner's own test accounts only,
  * written by a small HTTP server on the owner's computer (home-worker/server.mjs), reached through
  * a tunnel at the https address `config/runtime.homeWorker.url`. Only a request from a listed
@@ -580,6 +652,9 @@ export const VOIDED_POLL_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
  * - recipeImage (dish or steps): wait + text 40 + judge 10 + the pictures' budget (dish 50 s, steps
  *   100 s; a provider's own timing may lengthen it, imageTimingOf) + 10 s: with the 110 s maximum
  *   at most 270 s with step pictures, inside the apps' 270 s and the 300 s.
+ * - import (a recipe read from photos, importRecipe): wait + text 75 + judge 15 + 10 s = at most
+ *   220 s with the 120 s maximum, inside the 300 s; the default 90 s ends by 190 s, inside the
+ *   apps' 240 s (CONTRACT.md "Recipe import").
  * test/homeWorker.test.ts checks this arithmetic for every picture provider.
  * - `serverMarginMs`: the server is told to give up this much before the call stops waiting.
  * - `maxResultChars`: the longest answer text accepted (a 4 x 3 menu is about 60 000 characters of
@@ -596,9 +671,9 @@ export const HOME_WORKER = {
   functionTimeoutSeconds: 300,
   // Measured through the CLI (Sonnet, 2026-11-23): a plain recipe 7 to 55 s; a 3-day 2-course
   // menu 22 s (17 s at effort low), both passing the output checks (README "Home worker").
-  waitMs: { recipe: 90_000, menu: 90_000, recipeImage: 90_000 } as Readonly<Record<"recipe" | "menu" | "recipeImage", number>>,
+  waitMs: { recipe: 90_000, menu: 90_000, recipeImage: 90_000, import: 90_000 } as Readonly<Record<"recipe" | "menu" | "recipeImage" | "import", number>>,
   minWaitMs: 1_000,
-  maxWaitMs: { recipe: 120_000, menu: 150_000, recipeImage: 110_000 } as Readonly<Record<"recipe" | "menu" | "recipeImage", number>>,
+  maxWaitMs: { recipe: 120_000, menu: 150_000, recipeImage: 110_000, import: 120_000 } as Readonly<Record<"recipe" | "menu" | "recipeImage" | "import", number>>,
   serverMarginMs: 2_000,
   maxResultChars: 200_000,
   maxResponseBytes: 1024 * 1024,

@@ -146,8 +146,10 @@ describe("the registry", () => {
     const nested: Record<string, string> = {
       costs: "validCosts", prices: "validPrices", image: "validImageSelection", text: "validTextSelection",
       welcome: "validWelcome", reports: "validReports", tasteQuiz: "validTasteQuiz", homeWorker: "validHomeWorker", wish: "validWish",
+      import: "validImport",
     };
-    const out: string[] = [];
+    // The import's price is parsed apart from the table (recipeImportCostOf), from parseRuntimeConfig.
+    const out: string[] = parse.includes("recipeImportCostOf(data.costs)") ? ["costs.recipeImport"] : [];
     for (const k of top) {
       if (!nested[k]) {
         out.push(k);
@@ -195,7 +197,7 @@ describe("the registry", () => {
     dailyCap: 10, sandboxDailyCap: 1, sandboxDailyCredits: 2, perUserPerMinute: 1, perUserPerDay: 2, verifyPerMinute: 1, infraRefundsPerDay: 1,
     dailySpendBaseMicroUsd: 1, dailySpendMaxMicroUsd: 2, dailySpendRevenueFraction: 0.5, netMicroUsdPerCredit: 1, perUserDailySpendMicroUsd: 1,
     refundAbuseThreshold: 3, budgetKillFraction: 0.5, rejectedPromptsPerDay: 1, outputJudge: "enforce", outputJudgeKeepText: true, promptReviewEnabled: false, weeklyReportEnabled: false,
-    costs: { recipe: 2, menu2: 5, menu3: 7, recipeImage: 5, recipeImageSteps: 6, menuSets: { "4": { "3": 9 } } },
+    costs: { recipe: 2, menu2: 5, menu3: 7, recipeImage: 5, recipeImageSteps: 6, recipeImport: 3, menuSets: { "4": { "3": 9 } } },
     prices: { inputUsdPerMTok: 2, outputUsdPerMTok: 8, imageUsdPerImage: { "vertex/gemini-3.1-flash-image": 0.08 }, textUsdPerMTok: { "mistral/mistral-medium-latest": { inputUsdPerMTok: 1, outputUsdPerMTok: 3 } } },
     image: { provider: "vertex", model: "gemini-3.1-flash-lite-image", fallbackModel: "gemini-nano-banana-2.1", maxStepImages: 1 },
     providerBalanceAlerts: { bfl: 5 },
@@ -203,7 +205,8 @@ describe("the registry", () => {
     tasteQuiz: { hidden: ["units"] },
     welcome: { recipes: 1, perDay: 2 },
     wish: { enabled: false },
-    homeWorker: { enabled: true, testers: ["owner-uid"], emails: ["owner@example.com"], url: "https://home.example.com", waitMs: { recipe: 60_000, menu: 60_000, recipeImage: 60_000 } },
+    import: { enabled: true, maxImages: 4 },
+    homeWorker: { enabled: true, testers: ["owner-uid"], emails: ["owner@example.com"], url: "https://home.example.com", waitMs: { recipe: 60_000, menu: 60_000, recipeImage: 60_000, import: 60_000 } },
   };
 
   test("every leaf of the defaults and of a parsed maximal document is editable, read-only or excluded", () => {

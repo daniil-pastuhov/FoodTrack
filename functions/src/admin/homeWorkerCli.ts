@@ -5,7 +5,7 @@
  *   npm run admin -- home-worker add <uid> | remove <uid> [--apply] [--project <id>]
  *   npm run admin -- home-worker add-email <email> | remove-email <email> [--apply] [--project <id>]
  *   npm run admin -- home-worker on | off [--apply] [--project <id>]
- *   npm run admin -- home-worker wait <recipe|menu|recipeImage> <ms> [--apply] [--project <id>]
+ *   npm run admin -- home-worker wait <recipe|menu|recipeImage|import> <ms> [--apply] [--project <id>]
  *   npm run admin -- home-worker url <https-url> | url none [--apply] [--project <id>]
  *
  * Every change is a dry run without --apply. It writes only `config/runtime.homeWorker` (in a
@@ -28,7 +28,7 @@ export const HOME_WORKER_USAGE = `usage:
   npm run admin -- home-worker add <uid> | remove <uid> [--apply] [--project <id>]
   npm run admin -- home-worker add-email <email> | remove-email <email> [--apply] [--project <id>]
   npm run admin -- home-worker on | off [--apply] [--project <id>]
-  npm run admin -- home-worker wait <recipe|menu|recipeImage> <ms: ${HOME_WAIT_KINDS.map((k) => `${k} ${HOME_WORKER.minWaitMs}-${HOME_WORKER.maxWaitMs[k]}`).join(", ")}> [--apply] [--project <id>]
+  npm run admin -- home-worker wait <recipe|menu|recipeImage|import> <ms: ${HOME_WAIT_KINDS.map((k) => `${k} ${HOME_WORKER.minWaitMs}-${HOME_WORKER.maxWaitMs[k]}`).join(", ")}> [--apply] [--project <id>]
   npm run admin -- home-worker url <https://your-tunnel-address> | url none [--apply] [--project <id>]
 Only the owner's own accounts belong on the list (README "Home worker"). Changes are dry runs without --apply.`;
 
@@ -117,7 +117,7 @@ export async function runHomeWorkerCommand(args: HomeWorkerArgs, env: HomeWorker
   const ref = db.doc(RUNTIME);
   if (args.command === "list") {
     const now = current((await ref.get()).data());
-    print(`Home worker: ${now.enabled ? "ON" : "off"}; url ${maskedUrl(now.url)}; waits ${now.waitMs.recipe} ms (recipe), ${now.waitMs.menu} ms (menu), ${now.waitMs.recipeImage} ms (recipe with pictures).`);
+    print(`Home worker: ${now.enabled ? "ON" : "off"}; url ${maskedUrl(now.url)}; waits ${now.waitMs.recipe} ms (recipe), ${now.waitMs.menu} ms (menu), ${now.waitMs.recipeImage} ms (recipe with pictures), ${now.waitMs.import} ms (recipe from photos).`);
     if (now.enabled && !now.url) print("Note: on, but no url is set, so nothing goes to the server.");
     if (!now.testers.length && !now.emails.length) print("Testers: none (nobody's recipes go to the server).");
     for (const uid of now.testers) print(`  uid ${uid}  (${await describeUid(auth, uid)})`);
@@ -166,7 +166,7 @@ export async function runHomeWorkerCommand(args: HomeWorkerArgs, env: HomeWorker
     }
     return { before, after, changed };
   });
-  const line = (h: HomeWorkerConfig) => `${h.enabled ? "on" : "off"}, url ${maskedUrl(h.url)}, uids [${h.testers.join(", ")}], emails [${h.emails.join(", ")}], waits ${h.waitMs.recipe} / ${h.waitMs.menu} / ${h.waitMs.recipeImage} ms`;
+  const line = (h: HomeWorkerConfig) => `${h.enabled ? "on" : "off"}, url ${maskedUrl(h.url)}, uids [${h.testers.join(", ")}], emails [${h.emails.join(", ")}], waits ${h.waitMs.recipe} / ${h.waitMs.menu} / ${h.waitMs.recipeImage} / ${h.waitMs.import} ms`;
   print(`From: ${line(outcome.before)}`);
   print(`To:   ${line(outcome.after)}`);
   if (!outcome.changed) print("Already so: nothing to write.");

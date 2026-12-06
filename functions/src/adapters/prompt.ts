@@ -34,7 +34,7 @@ import { LIMITS, STEP_BOUNDS, breaksDietOrAllergens, idNamesFor, optionalIdsFor,
 import { catalogueOption, catalogueStep } from "../taste/quiz";
 import { IMAGE } from "../constants";
 
-const LANGUAGE_NAMES: Record<string, string> = {
+export const LANGUAGE_NAMES: Record<string, string> = {
   en: "English", nb: "Norwegian Bokmål", ru: "Russian", de: "German", es: "Spanish",
   fr: "French", it: "Italian", pl: "Polish", sv: "Swedish", uk: "Ukrainian", da: "Danish",
 };
@@ -526,6 +526,17 @@ export interface Prompt {
   systemInstruction: string;
   userText: string;
   schema: Record<string, unknown>;
+  /**
+   * A recipe read from photos only (adapters/importPrompt.ts): the photos, re-encoded as JPEG
+   * without metadata (adapters/importImages.ts), in order, sent before `userText` as "Photo k of
+   * N" parts. Absent on every other prompt, which is then exactly what it was before imports.
+   */
+  images?: readonly PromptImage[];
+}
+
+export interface PromptImage {
+  mimeType: "image/jpeg";
+  data: Buffer;
 }
 
 export function buildPrompt(req: GenerateRequest, canary: string): Prompt {

@@ -7,14 +7,17 @@
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import sharp from "sharp";
 import { generateRecipe } from "../src/core/generation";
+import { importRecipe } from "../src/core/importRecipe";
+import { WISH_DATA_LINE, responseSchema, systemInstruction, userText, wishLines } from "../src/adapters/prompt";
 import { HttpHomeWorker, homePlanOf, homeWorkerMatch, homeWorkerWaitMs, maskedUrl, parseHomeAnswer } from "../src/core/homeWorker";
-import { GENERATE_TIMEOUT_SECONDS, HOME_WORKER, JUDGE, TIMINGS } from "../src/constants";
+import { DEFAULT_MAX_STEP_IMAGES as HOME_DEFAULT_STEP_IMAGES, GENERATE_TIMEOUT_SECONDS, HOME_WORKER, IMPORT_TIMEOUT_SECONDS, JUDGE, TIMINGS } from "../src/constants";
 import { emptyUser, homeWorkerUrlOf, parseRuntimeConfig, testerEmailOf } from "../src/model";
 import { imageProviders, imageTimingOf } from "../src/providers/registry";
 import { parseHomeWorkerArgs, runHomeWorkerCommand } from "../src/admin/homeWorkerCli";
 import { AdminRefusal } from "../src/admin/accountRequests";
-import { SAMPLE_BRIEF, SAMPLE_STEP_BRIEFS, auth, callerFor, db, makeDeps, passwordUser, resetEmulators, sampleMenu, sampleRecipe, setConfig, type TestDeps } from "./helpers";
+import { SAMPLE_BRIEF, SAMPLE_STEP_BRIEFS, sampleImport, auth, callerFor, db, makeDeps, passwordUser, resetEmulators, sampleMenu, sampleRecipe, setConfig, type TestDeps } from "./helpers";
 import { validateGenerateRequest, type GenerateRequest } from "../src/contract";
 
 const OWNER = "owner-tester-uid";
@@ -455,5 +458,109 @@ describe("npm run admin -- home-worker", () => {
     await setConfig({ homeWorker: { enabled: "yes" } });
     await expect(cmd("on", "--apply")).rejects.toBeInstanceOf(AdminRefusal);
     expect(await runtime()).toEqual({ enabled: "yes" });
+  });
+});
+
+describe("every variant reaches the server as built (Part 1: the wish and the rest)", () => {
+  const CANARY = /LRD-[0-9A-F]{16}/;
+  const parsed = (raw: Record<string, unknown>) => validateGenerateRequest(raw, Date.now(), [], HOME_DEFAULT_STEP_IMAGES, true);
+  const variants: [string, Record<string, unknown>][] = [
+    ["a wish", { wish: "Something warm and filling, no oven" }],
+    ["a wish with a dish picture", { wish: "Something warm and filling, no oven", image: "dish" }],
+    ["a taste profile", { taste: { avoid: ["olives"] } }],
+    ["staples", { staples: ["Salt", "Olive oil"] }],
+    ["optional items", { optionalIngredients: [{ name: "Basil", expiresOn: null, quantity: 1 }] }],
+    ["Danish", { config: { difficulty: "easy", detail: "standard", servings: 2, maxMinutes: 30, mealType: "dinner", diet: "none", language: "da" } }],
+    ["everything at once", { wish: "Something warm", taste: { avoid: ["olives"] }, staples: ["Salt"], optionalIngredients: [{ name: "Basil", expiresOn: null, quantity: 1 }] }],
+    ...[1, 2, 3, 4].flatMap((days) => [1, 2, 3].map((courses): [string, Record<string, unknown>] => [`a ${days}-day menu of ${courses}`, { kind: "menu", days, courses }])),
+  ];
+
+  test.each(variants)("%s: the server gets exactly the provider's prompt, and writes it", async (_label, over) => {
+    await on({ waitMs: { recipe: 5_000, menu: 5_000, recipeImage: 5_000 } });
+    await seed(OWNER, 20);
+    const raw = request(over);
+    const req = parsed(raw);
+    const output = req.kind === "menu" ? sampleMenu(req) : { ...sampleRecipe("Home pasta"), ...(req.image ? { imageBrief: SAMPLE_BRIEF } : {}) };
+    handler = answer(JSON.stringify(output));
+    const res = await generateRecipe(deps, callerFor(OWNER), raw);
+    expect(res).toMatchObject({ status: "DONE", charged: true });
+    expect(deps.generator.calls).toBe(0);
+    const body = seen[0].body as { kind: string; systemInstruction: string; userText: string; schema: unknown };
+    const canary = CANARY.exec(body.systemInstruction)![0];
+    expect(body.kind).toBe(req.kind);
+    expect(body.systemInstruction).toBe(systemInstruction(req, canary));
+    expect(body.userText).toBe(userText(req));
+    expect(body.schema).toEqual(responseSchema(req));
+    expect(body).not.toHaveProperty("images");
+    if (req.wish) {
+      expect(body.userText).toContain("BEGIN_WISH_DATA");
+      expect(body.systemInstruction).toContain(WISH_DATA_LINE);
+      expect(body.userText).toContain(req.wish);
+      for (const line of wishLines(req)) expect(body.systemInstruction).toContain(line);
+    }
+    // Well inside the server's limits: each text under 100,000 characters, the body under 256 KiB,
+    // and the schema (passed as one command-line argument) far under Windows' 32,767 characters.
+    expect(body.systemInstruction.length).toBeLessThan(100_000);
+    expect(body.userText.length).toBeLessThan(100_000);
+    expect(JSON.stringify(seen[0].body).length).toBeLessThan(256 * 1024);
+    expect(JSON.stringify(body.schema).length).toBeLessThan(16_000);
+  });
+});
+
+describe("a recipe read from photos (importRecipe)", () => {
+  let JPEG: Buffer;
+  beforeAll(async () => {
+    JPEG = await sharp({ create: { width: 2600, height: 1800, channels: 3, background: { r: 240, g: 230, b: 210 } } })
+      .jpeg().withExif({ IFD0: { Make: "PhoneMaker" } }).toBuffer();
+  });
+  const importReq = () => ({ requestId: randomUUID(), images: [{ mimeType: "image/jpeg", data: JPEG.toString("base64") }, { mimeType: "image/jpeg", data: JPEG.toString("base64") }], language: "en" });
+
+  test("a tester's import goes to the server with its photos (re-encoded, no metadata) and its own wait; the usual checks follow", async () => {
+    await setConfig({ import: { enabled: true } });
+    await on({ waitMs: { import: 8_000 } });
+    await seed(OWNER, 10);
+    handler = answer(JSON.stringify(sampleImport({ unreadablePhotos: [2] })));
+    const res = await importRecipe(deps, callerFor(OWNER), importReq());
+    expect(res).toMatchObject({ status: "DONE", charged: true, balance: 8, unreadImages: [1], recipe: { source: "imported" } });
+    expect(deps.generator.calls).toBe(0);
+    const body = seen[0].body as { kind: string; images: { mimeType: string; data: string }[]; userText: string; systemInstruction: string; timeoutMs: number };
+    expect(body).toMatchObject({ kind: "import", timeoutMs: 8_000 - HOME_WORKER.serverMarginMs });
+    expect(body.images).toHaveLength(2);
+    for (const i of body.images) {
+      expect(i.mimeType).toBe("image/jpeg");
+      const m = await sharp(Buffer.from(i.data, "base64")).metadata();
+      expect(m.exif).toBeUndefined();
+      expect(Math.max(m.width!, m.height!)).toBeLessThanOrEqual(2048);
+    }
+    // Within the home server's caps (home-worker/server.mjs MAX_IMAGE_CHARS, MAX_IMPORT_BODY_BYTES).
+    expect(body.images.reduce((s, i) => s + i.data.length, 0)).toBeLessThan(9_800_000);
+    expect(logged("home_worker")[0].data).toMatchObject({ kind: "import", outcome: "answered" });
+    const gen = (await db.collection("users").doc(OWNER).collection("generations").get()).docs[0].data();
+    expect(gen.deadlineAt.toMillis() - gen.createdAt.toMillis()).toBe(TIMINGS.import.reservationMs + 8_000);
+  });
+
+  test("the server failing: the usual provider reads the photos; nobody else's import is ever sent", async () => {
+    await setConfig({ import: { enabled: true } });
+    await on({ waitMs: { import: 1_000 } });
+    await seed(OWNER, 10);
+    await seed(OTHER, 10);
+    handler = (_s, res) => {
+      res.writeHead(503);
+      res.end("{}");
+    };
+    expect(await importRecipe(deps, callerFor(OWNER), importReq())).toMatchObject({ status: "DONE" });
+    expect(deps.generator.calls).toBe(1);
+    seen = [];
+    expect(await importRecipe(deps, callerFor(OTHER), importReq())).toMatchObject({ status: "DONE" });
+    expect(seen).toHaveLength(0);
+  });
+
+  test("the import's longest wait, then the provider and the judge, fit the function's timeout", () => {
+    expect(HOME_WORKER.maxWaitMs.import + TIMINGS.import.llmAbortMs + JUDGE.abortMs.import + 10_000).toBeLessThanOrEqual(IMPORT_TIMEOUT_SECONDS * 1000);
+    expect(HOME_WORKER.waitMs.import).toBeLessThanOrEqual(HOME_WORKER.maxWaitMs.import);
+    expect(TIMINGS.import.llmAbortMs + JUDGE.abortMs.import).toBeLessThanOrEqual(TIMINGS.import.reservationMs);
+    const c = parseRuntimeConfig({ homeWorker: { enabled: true, testers: [OWNER], url: URL_OK, waitMs: { import: 40_000 } } });
+    expect(homePlanOf(c, { uid: OWNER }, { kind: "import" })?.waitMs).toBe(40_000);
+    expect(parseRuntimeConfig({ homeWorker: { enabled: true, testers: [OWNER], url: URL_OK, waitMs: { import: HOME_WORKER.maxWaitMs.import + 1 } } }).homeWorker.enabled).toBe(false);
   });
 });

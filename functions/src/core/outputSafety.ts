@@ -16,6 +16,7 @@
  * what was requested. Everything else that is wrong makes the whole answer invalid (an
  * OutputRule), which generation settles as a content failure.
  */
+import { DIFFICULTIES, type Difficulty, type ImportRequest, type Language } from "../contract";
 import { MEAL_CHOICES, coursesFor, menuDates, menuDaysOf, type Course, type MealChoice, type RecipeConfig, type GenerateRequest, type Menu, type MenuDay, type Recipe, type RecipeIngredient, type StapleInput } from "../contract";
 import {
   ALLERGEN_ALIASES,
@@ -40,7 +41,7 @@ import {
 } from "./foodTerms";
 import { fold, scriptOf } from "./inputSafety";
 import { TASTE_CATALOGUE } from "../taste/catalogue";
-import { IMAGE } from "../constants";
+import { IMAGE, IMPORT, IMPORT_OUTCOMES, LANGUAGES, type ImportOutcome } from "../constants";
 
 export type OutputRule =
   | "SHAPE"
@@ -902,4 +903,130 @@ function checkBrief(v: unknown, ctx: OutputContext): { ok: true; brief: string }
   const words = brief.toLowerCase().split(/[^a-z']+/).filter(Boolean);
   if (words.some((w) => BRIEF_BLOCKED.has(w) || BRIEF_BLOCKED.has(w.replace(/'s$/, "")))) return { ok: false, rule: "BRIEF_TERMS" };
   return { ok: true, brief };
+}
+
+
+// --- Recipe import (importRecipe) ---------------------------------------------------------------
+
+/**
+ * The bounds of a recipe read from photos (CONTRACT.md "Recipe import (response)"): a cookbook's
+ * recipe can be longer than one the model writes, so ingredients, steps, names and tips get more
+ * room than LIMITS; everything else is as for any recipe.
+ */
+export const IMPORT_LIMITS = {
+  ...LIMITS,
+  ingredientName: 120,
+  ingredients: IMPORT.maxIngredients,
+  step: IMPORT.stepChars,
+  steps: IMPORT.maxSteps,
+  tip: 600,
+  servings: 100,
+} as const;
+
+/** What checkImportOutput read from the model's answer. */
+export type ImportCheck =
+  | { ok: true; outcome: "recipe"; recipe: Recipe; unreadImages: number[]; sourceLanguage: string | null; translated: boolean }
+  | { ok: true; outcome: Exclude<ImportOutcome, "recipe">; unreadImages: number[] }
+  | { ok: false; rule: OutputRule };
+
+export interface ImportOutputContext {
+  req: ImportRequest;
+  canary: string;
+  systemInstruction: string;
+}
+
+/**
+ * The language a recipe read from photos is written in (adapters/importPrompt.ts languageLines):
+ * the asked language when translating, else the photos' own when it is one of LANGUAGES, else the
+ * asked language.
+ */
+export function importOutputLanguage(req: ImportRequest, sourceLanguage: string | null): Language {
+  if (!req.translate && sourceLanguage && (LANGUAGES as readonly string[]).includes(sourceLanguage)) return sourceLanguage as Language;
+  return req.language;
+}
+
+/**
+ * The checks on a recipe read from photos: the same text rules as every answer (canary and
+ * instruction leaks, characters, markup, links, contacts, phone numbers, repetition, non-food and
+ * solicitation terms, scripts, and the language's script), on every field, with IMPORT_LIMITS. No
+ * pantry, allergen, diet or quality gate: an import carries none of them. An outcome other than
+ * "recipe" reads only `unreadablePhotos` (its other fields are ignored). `unreadImages` are 0-based.
+ */
+export function checkImportOutput(raw: unknown, ctx: ImportOutputContext): ImportCheck {
+  try {
+    if (!isObject(raw)) bad("SHAPE");
+    const r = raw as Record<string, unknown>;
+    const outcome = r.outcome;
+    if (typeof outcome !== "string" || !(IMPORT_OUTCOMES as readonly string[]).includes(outcome)) bad("SHAPE");
+    const n = ctx.req.images.length;
+    const unread = r.unreadablePhotos ?? [];
+    if (!Array.isArray(unread) || unread.some((k) => typeof k !== "number" || !Number.isInteger(k) || k < 1 || k > n)) bad("SHAPE");
+    const unreadImages = [...new Set((unread as number[]).map((k) => k - 1))].sort((a, b) => a - b);
+    if (outcome !== "recipe") return { ok: true, outcome: outcome as Exclude<ImportOutcome, "recipe">, unreadImages };
+    // Every photo unreadable is no recipe read, whatever the outcome says.
+    if (unreadImages.length === n) return { ok: true, outcome: "unreadable", unreadImages };
+
+    const code = typeof r.sourceLanguage === "string" ? r.sourceLanguage.trim().toLowerCase() : "";
+    const sourceLanguage = /^[a-z]{2}$/.test(code) ? code : null;
+    const language = importOutputLanguage(ctx.req, sourceLanguage);
+    const leak = leakSourceOf(ctx.systemInstruction, ctx.canary);
+    const sc: Scanner = {
+      // The scanner never reads ctx; an import has no pantry to quote.
+      ctx: undefined as unknown as OutputContext,
+      leakNgrams: leak.leakNgrams,
+      canary: leak.canary,
+      allowed: new Set(["Latin", "Cyrillic"]),
+      quotable: "",
+      wanted: language === "ru" || language === "uk" ? "Cyrillic" : "Latin",
+      wantedLetters: 0,
+      letters: 0,
+    };
+    const L = IMPORT_LIMITS;
+    const title = text(sc, r.title, L.title);
+    const summary = text(sc, r.summary ?? "", L.summary, 0);
+    const int = (v: unknown, max: number) => {
+      if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > max) bad("SHAPE");
+      return v as number;
+    };
+    const minutes = int(r.minutes, L.minutes);
+    const servings = int(r.servings, L.servings);
+    const difficulty = r.difficulty;
+    if (typeof difficulty !== "string" || !(DIFFICULTIES as readonly string[]).includes(difficulty)) bad("SHAPE");
+    if (!Array.isArray(r.ingredients) || r.ingredients.length === 0) bad("SHAPE");
+    if ((r.ingredients as unknown[]).length > L.ingredients) bad("LENGTH");
+    const ingredients = (r.ingredients as unknown[]).map((i): RecipeIngredient => {
+      if (!isObject(i)) bad("SHAPE");
+      const amount = text(sc, (i as Record<string, unknown>).amount ?? "", L.amount, 0);
+      const name = text(sc, (i as Record<string, unknown>).name, L.ingredientName);
+      return { amount, name, fromPantry: false };
+    });
+    if (!Array.isArray(r.steps) || r.steps.length === 0) bad("STEPS");
+    if ((r.steps as unknown[]).length > L.steps) bad("STEPS");
+    const steps = (r.steps as unknown[]).map((s) => {
+      if (typeof s !== "string") bad("SHAPE");
+      const stripped = clean(s as string).replace(/^(?:\d{1,2}[.):]|[-*•–])\s+/u, "");
+      return text(sc, stripped, L.step, L.stepMin);
+    });
+    if (new Set(steps.map((s) => fold(s))).size < steps.length) bad("REPETITION");
+    let tip: string | undefined;
+    if (r.tip !== undefined && r.tip !== null && r.tip !== "") tip = text(sc, r.tip, L.tip, 0) || undefined;
+    const meal = typeof r.meal === "string" && (MEAL_CHOICES as readonly string[]).includes(r.meal) ? (r.meal as MealChoice) : undefined;
+    if (sc.letters === 0 || sc.wantedLetters / sc.letters < 0.6) bad("LANGUAGE");
+    const recipe: Recipe = {
+      title,
+      summary,
+      minutes,
+      servings,
+      difficulty: difficulty as Difficulty,
+      ingredients,
+      steps,
+      ...(tip ? { tip } : {}),
+      ...(meal ? { meal } : {}),
+      source: "imported",
+    };
+    return { ok: true, outcome: "recipe", recipe, unreadImages, sourceLanguage, translated: sourceLanguage !== null && sourceLanguage !== language };
+  } catch (e) {
+    if (e instanceof Invalid) return { ok: false, rule: e.rule };
+    throw e;
+  }
 }

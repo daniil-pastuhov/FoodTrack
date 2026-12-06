@@ -10,6 +10,7 @@ import {
   DEFAULT_MENU_DAYS,
   GenerationKind,
   IMAGE_LEVELS,
+  IMPORT,
   type ImageLevel,
   LANGUAGES,
   MAX_ALLERGENS,
@@ -128,7 +129,8 @@ export interface StapleInput {
 
 export interface GenerateRequest {
   requestId: string;
-  kind: GenerationKind;
+  /** A recipe or a menu from the pantry; a recipe read from photos is an ImportRequest (importRecipe). */
+  kind: Exclude<GenerationKind, "import">;
   courses?: MenuCourses;
   /**
    * A menu's number of days, set on every validated menu (DEFAULT_MENU_DAYS when the client sent
@@ -242,6 +244,11 @@ export interface Recipe {
    * any. Never on a menu's dishes; absent in answers from before it and when no label could be given.
    */
   meal?: MealChoice;
+  /**
+   * "imported": a recipe read from photos by importRecipe (CONTRACT.md "Recipe import"); absent
+   * on every recipe written from the pantry.
+   */
+  source?: "imported";
 }
 
 export interface MenuCourse {
@@ -350,6 +357,15 @@ export interface BlockFlag {
    * ignores the field and would write the recipe without it, and one with the switch off refuses it.
    */
   acceptsWish?: true;
+  /**
+   * Present and true on every response that carries `balance` from a server that has
+   * `importRecipe`, while the import is switched on and priced (`config/runtime.import.enabled`,
+   * `costs.recipeImport`; CONTRACT.md "Capability `acceptsRecipeImport`"), with `maxImportImages`,
+   * the photos one import may carry. Also in getWelcomeOffer's answer. A client sends photos only
+   * after a response said so.
+   */
+  acceptsRecipeImport?: true;
+  maxImportImages?: number;
 }
 
 /** Spread into every response that carries `balance` (see BlockFlag). */
@@ -371,12 +387,26 @@ export const CAPABILITIES = {
  * taste quiz's current version, which depends on the runtime config's hidden list.
  */
 export function capabilitiesOf(
-  config: { tasteQuiz: { hidden: readonly string[] }; wish: { enabled: boolean } },
-): Omit<typeof CAPABILITIES, "acceptsWish"> & { acceptsWish?: true; tasteQuizVersion: string } {
+  config: {
+    tasteQuiz: { hidden: readonly string[] };
+    wish: { enabled: boolean };
+    import?: { enabled: boolean; maxImages: number };
+    costs?: { recipeImport?: number };
+  },
+): Omit<typeof CAPABILITIES, "acceptsWish"> & { acceptsWish?: true; tasteQuizVersion: string } & ImportFlag {
   const { acceptsWish, ...rest } = CAPABILITIES;
   // The wish's kill switch (config/runtime `wish.enabled`): off withdraws the flag, so the apps
   // stop offering the server route on the wish screen.
-  return { ...rest, ...(config.wish.enabled ? { acceptsWish } : {}), tasteQuizVersion: tasteQuizVersion(config.tasteQuiz.hidden) };
+  return { ...rest, ...(config.wish.enabled ? { acceptsWish } : {}), ...importFlag(config), tasteQuizVersion: tasteQuizVersion(config.tasteQuiz.hidden) };
+}
+
+/** The import's flag and photo cap, present only while it is on and priced (model.ts importOn). */
+export type ImportFlag = { acceptsRecipeImport?: true; maxImportImages?: number };
+
+export function importFlag(config: { import?: { enabled: boolean; maxImages: number }; costs?: { recipeImport?: number } }): ImportFlag {
+  return config.import?.enabled && config.costs?.recipeImport !== undefined
+    ? { acceptsRecipeImport: true, maxImportImages: config.import.maxImages }
+    : {};
 }
 
 /** generateRecipe and getGeneration. */
@@ -402,6 +432,17 @@ export interface GenerateResponse extends BlockFlag {
    * share is given back when not one step picture was delivered, whether or not this is set.
    */
   stepImagesFailed?: true;
+  /**
+   * importRecipe only (CONTRACT.md "Recipe import (response)"). DONE: `unreadImages`, the 0-based
+   * photos that could not be read (empty when every one was), `sourceLanguage` (the photos'
+   * language code, or null when it is none of LANGUAGES or could not be told) and `translated`.
+   * FAILED: `reason` when the model's answer gave one (absent for a provider failure or a
+   * timeout), and `unreadImages` with IMPORT_UNREADABLE.
+   */
+  unreadImages?: number[];
+  sourceLanguage?: string | null;
+  translated?: boolean;
+  reason?: ImportFailureReason;
   balance: number;
   charged: boolean;
   costs: CostsWire;
@@ -412,8 +453,14 @@ export interface GenerateResponse extends BlockFlag {
  * grants are used up). The one call the apps make before any sign-in or purchase; it carries
  * nothing about the caller.
  */
-export interface WelcomeOfferResponse {
+export interface WelcomeOfferResponse extends ImportFlag {
   recipes: number;
+  /**
+   * While the import is on: what a recipe from photos costs (`costs.recipeImport`), beside
+   * `acceptsRecipeImport` and `maxImportImages`, so an install with no account can show the
+   * feature and its price. Absent otherwise.
+   */
+  recipeImportCost?: number;
 }
 
 export type WelcomeStatus = "GRANTED" | "ALREADY" | "OFF";
@@ -471,7 +518,18 @@ export type ErrorReason =
   | "SIGN_IN_REQUIRED"
   | "IMAGE_UNAVAILABLE"
   | "REPORT_LIMIT"
-  | "WISH_REFUSED";
+  | "WISH_REFUSED"
+  | "IMPORT_UNAVAILABLE"
+  | "IMPORT_TOO_LARGE"
+  | ImportFailureReason;
+
+/**
+ * Why an import ended FAILED (`reason` on its response, CONTRACT.md "Recipe import (failures)"):
+ * the model found no recipe, could not read the photos (`unreadImages` names them), found more than
+ * one recipe, or the answer was refused for safety.
+ */
+export const IMPORT_FAILURE_REASONS = ["IMPORT_NO_RECIPE", "IMPORT_UNREADABLE", "IMPORT_SEVERAL_RECIPES", "IMPORT_REFUSED"] as const;
+export type ImportFailureReason = (typeof IMPORT_FAILURE_REASONS)[number];
 
 export function fail(
   code: ConstructorParameters<typeof HttpsError>[0],
@@ -862,6 +920,102 @@ export function validateStaples(
  * Binds a requestId to its inputs: sha256 of the validated request without the id. A stored
  * generation is returned for a retry only when the hash matches.
  */
+/**
+ * importRecipe's request (CONTRACT.md "Recipe import (request)"), as validated: the photos decoded
+ * from base64 and sniffed by their first bytes, in the order sent (the pages of one recipe), the
+ * recipe language the app asked for and whether to translate into it. Nothing else: no pantry,
+ * allergens, diets, taste or staples ever travel with an import.
+ */
+export interface ImportRequest {
+  requestId: string;
+  kind: "import";
+  images: ImportImageInput[];
+  language: Language;
+  /** true: write the recipe in `language`; false: in the photos' own language when it is one of LANGUAGES, else in `language`. */
+  translate: boolean;
+}
+
+/** The formats an import accepts, by their magic bytes (the declared `mimeType` is not trusted). */
+export const IMPORT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export type ImportImageType = (typeof IMPORT_IMAGE_TYPES)[number];
+
+export interface ImportImageInput {
+  /** What the bytes are, sniffed (never the client's word). */
+  mimeType: ImportImageType;
+  bytes: Buffer;
+}
+
+/** HttpsError.details of IMPORT_TOO_LARGE: the limits the client must keep to. */
+export interface ImportTooLarge {
+  reason: "IMPORT_TOO_LARGE";
+  maxImages: number;
+  maxImageBytes: number;
+  maxTotalBytes: number;
+}
+
+function tooLarge(maxImages: number, message: string): never {
+  const details: ImportTooLarge = { reason: "IMPORT_TOO_LARGE", maxImages, maxImageBytes: IMPORT.maxImageBytes, maxTotalBytes: IMPORT.maxTotalBytes };
+  throw new HttpsError("invalid-argument", message, details);
+}
+
+/** The format of an image by its first bytes; null for anything else (HEIC/HEIF, GIF, PDF...). */
+export function sniffImageType(b: Buffer): ImportImageType | null {
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (b.length >= 12 && b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP") return "image/webp";
+  return null;
+}
+
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+
+/**
+ * Validates importRecipe's input. Too many photos, one over IMPORT.maxImageBytes or all of them
+ * over IMPORT.maxTotalBytes is IMPORT_TOO_LARGE (with the limits), checked on the base64 length
+ * before anything is decoded; a photo that is not JPEG, PNG or WebP by its bytes is
+ * INVALID_REQUEST with `field` "images[i]". `maxImages`: config/runtime.import.maxImages.
+ */
+export function validateImportRequest(v: unknown, maxImages: number): ImportRequest {
+  if (!isObject(v)) invalid("request must be an object");
+  const requestId = validateRequestId(v.requestId);
+  const language = oneOf(LANGUAGES, v.language, "language");
+  if (v.translate !== undefined && v.translate !== null && typeof v.translate !== "boolean") invalid("translate must be a boolean");
+  const translate = v.translate === true;
+  const raw = v.images;
+  if (!Array.isArray(raw) || raw.length === 0) invalid("images must be a non-empty list");
+  if (raw.length > maxImages) tooLarge(maxImages, "Too many photos");
+  let total = 0;
+  for (const [i, img] of raw.entries()) {
+    if (!isObject(img) || typeof img.data !== "string") invalid(`images[${i}].data must be a string`);
+    // The decoded size from the base64 length, before decoding anything.
+    const bytes = Math.floor((img.data.length * 3) / 4);
+    if (bytes > IMPORT.maxImageBytes) tooLarge(maxImages, "A photo is too large");
+    total += bytes;
+  }
+  if (total > IMPORT.maxTotalBytes) tooLarge(maxImages, "The photos are too large together");
+  const images = raw.map((img: { data: string; mimeType?: unknown }, i: number): ImportImageInput => {
+    const field = `images[${i}]`;
+    if (img.mimeType !== undefined && typeof img.mimeType !== "string") invalid(`${field}.mimeType must be a string`);
+    if (img.data.length === 0 || img.data.length % 4 !== 0 || !BASE64.test(img.data)) {
+      throw new HttpsError("invalid-argument", `${field}.data must be base64`, { reason: "INVALID_REQUEST", field });
+    }
+    const bytes = Buffer.from(img.data, "base64");
+    const mimeType = sniffImageType(bytes);
+    if (!mimeType) throw new HttpsError("invalid-argument", `${field} must be a JPEG, PNG or WebP image`, { reason: "INVALID_REQUEST", field });
+    return { mimeType, bytes };
+  });
+  return { requestId, kind: "import", images, language, translate };
+}
+
+/**
+ * The hash that binds an import's requestId to its inputs (REQUEST_ID_REUSED): every photo's own
+ * hash, in order, the language and `translate`. The photos themselves are never stored.
+ */
+export function importInputHashOf(req: ImportRequest): string {
+  const h = createHash("sha256").update(JSON.stringify({ kind: "import", language: req.language, translate: req.translate }));
+  for (const img of req.images) h.update(createHash("sha256").update(img.bytes).digest("hex"));
+  return h.digest("hex");
+}
+
 export function inputHashOf(req: GenerateRequest): string {
   const inputs = req;
   const canonical = JSON.stringify({
