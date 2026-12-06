@@ -362,9 +362,11 @@ absent in a later response withdraws them.
   reader, where there is one, is a client matter and sends nothing).
 - `IMPORT_UNAVAILABLE` (the switch turned off, or the price removed, since the client last looked)
   makes the apps hide the server's reader and refresh the balance.
-- **The client mirrors are not changed yet** (`RecipePaidServices.kt` / `FirebaseRecipeBackend.kt`,
-  iOS `RecipeWire.swift`): this is server-first, as `acceptsWish` and `acceptsReports` were. Old
-  clients ignore the flags, the unknown `costs` key and the new callable.
+- **The client mirrors** are `RecipePaidServices.kt` / `FirebaseRecipeBackend.kt` (Android, the
+  request held in `RecipePaidSnapshot.pendingImport`) and iOS `RecipeWire.swift` with
+  `Recipe/RecipeImport.swift` (held in `RecipeCreditsStorage.pendingImport`): both apps send
+  `importRecipe` (CLAUDE.md "Import from photos"). Older clients ignore the flags, the unknown
+  `costs` key and the new callable.
 
 ## Types
 

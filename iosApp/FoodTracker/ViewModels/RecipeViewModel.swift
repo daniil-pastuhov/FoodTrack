@@ -326,6 +326,8 @@ final class RecipeViewModel: ObservableObject {
     let onDeviceModel: OnDeviceRecipeModel
     let credits: RecipeCredits
     private var writeTask: Task<Void, Never>?
+    /// The last recipe, menu or import sent to our server or asked after (`queueServerWork`).
+    private var serverWorkTail: Task<Void, Never>?
     // "Import from photos" (RecipeViewModel+Import.swift).
     /// The photos being put together, the language choice, the phone's read and the last problem.
     @Published var importTray = ImportTray()
@@ -1123,6 +1125,39 @@ final class RecipeViewModel: ObservableObject {
 
     var hasInterruptedServerWrite: Bool { credits.storage.pendingGeneration != nil }
 
+    /// Recipes, menus and imports reach our server one at a time, each once the one before has
+    /// settled, so the two kinds never run at once (Android's `generationLock` in `RecipePaid`):
+    /// the server would answer BUSY to a second one meanwhile anyway, and an answer is never
+    /// asked after twice at once. `work` starts when the work queued before it has ended.
+    func queueServerWork(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let before = serverWorkTail
+        let task = Task { @MainActor in
+            await before?.value
+            await work()
+        }
+        serverWorkTail = task
+        return task
+    }
+
+    /// A recipe or menu sent earlier and never answered, settled before an import is sent (Android
+    /// `importRecipe`: `held()?.let { send(it, interactive = false) }`). Asked after as at launch
+    /// (sent again under its id only when the server never got it), but quietly, as an earlier
+    /// request is collected: a result saved unread and said in the "is ready" snackbar, never
+    /// opened over the import; a refusal that took sparks said; an answer not there yet, or a
+    /// failure that can't have decided it, kept for "Try again". Called from queued work only.
+    func settleHeldServerWrite() async {
+        guard let held = credits.storage.pendingGeneration else { return }
+        do {
+            try await credits.ensureUser()
+            guard let response = try await settle(held, start: false, mayStart: true) else { return }
+            collectEarlier(held, response, await Self.arrivedPictures(response, wire: held))
+        } catch is CancellationError {
+            return
+        } catch {
+            failServerWrite(held, error, interactive: false)
+        }
+    }
+
     /// `start`: a new request, sent with `generateRecipe`. Otherwise (resuming a held one) and
     /// for every IN_PROGRESS poll, `getGeneration` asks after it without spending a limited-use
     /// App Check token, falling back to `generateRecipe` with the same id and inputs when the
@@ -1136,7 +1171,19 @@ final class RecipeViewModel: ObservableObject {
         writingPictures = wire.image
         serverBusyRetrying = false
         let credits = credits
-        writeTask = Task { [weak self] in
+        writeTask = queueServerWork { [weak self] in
+            // Waited behind an import, which settles a held request first: one it settled is
+            // done with (its result already saved and said), never asked after a second time.
+            if !start, credits.storage.pendingGeneration?.requestId != wire.requestId {
+                self?.writeTask = nil
+                self?.phase = .idle
+                return
+            }
+            var earlier = earlier
+            if let held = earlier, credits.storage.pendingGeneration?.requestId != held.requestId {
+                earlier = nil
+                credits.storage.pendingGeneration = wire
+            }
             var collecting = earlier != nil
             do {
                 try await credits.ensureUser()
@@ -1235,10 +1282,15 @@ final class RecipeViewModel: ObservableObject {
 
     /// The answer for a request held from before the form changed: saved quietly when it
     /// arrived, the count updated either way. Nothing navigates; the new request follows.
+    /// Also a held request settled before an import (`settleHeldServerWrite`): let go once settled.
     private func collectEarlier(_ earlier: GenerateRequest, _ response: GenerateResponse, _ arrived: ArrivedPictures) {
         credits.apply(response)
         credits.callSucceeded()
-        switch Self.outcome(of: response, for: earlier, costs: credits.costs) {
+        let outcome = Self.outcome(of: response, for: earlier, costs: credits.costs)
+        if outcome.clearsRequest, credits.storage.pendingGeneration?.requestId == earlier.requestId {
+            credits.storage.pendingGeneration = nil
+        }
+        switch outcome {
         case .saved(let content):
             // Never shown: unread until opened; its picture lines wait for that, in this run.
             let (entry, notice) = Self.savedEntry(content, arrived: arrived, response: response, wire: earlier)
@@ -1374,10 +1426,15 @@ final class RecipeViewModel: ObservableObject {
 
     /// `retriesFresh`: the failure came while asking after an earlier request, so "Try again"
     /// builds the new one (of `kind`) again rather than resuming the stored one.
-    private func failServerWrite(_ wire: GenerateRequest, _ error: Error, retriesFresh: Bool = false, kind: RecipeKind? = nil) {
-        writeTask = nil
-        phase = .idle
-        serverBusyRetrying = false
+    /// `interactive` false: a held request settled before an import (`settleHeldServerWrite`),
+    /// which leaves the writing state alone and says nothing, as Android's non-interactive `send`;
+    /// what the failure means for the stored request and the server's flags is the same.
+    private func failServerWrite(_ wire: GenerateRequest, _ error: Error, retriesFresh: Bool = false, kind: RecipeKind? = nil, interactive: Bool = true) {
+        if interactive {
+            writeTask = nil
+            phase = .idle
+            serverBusyRetrying = false
+        }
         credits.note(error)
         let serverError = error as? RecipeServerError ?? .server
         if !serverError.isRetryableWithSameID { credits.storage.pendingGeneration = nil }
@@ -1414,6 +1471,7 @@ final class RecipeViewModel: ObservableObject {
             let credits = credits
             Task { await credits.refreshBalance() }
         }
+        guard interactive else { return }
         if serverError == .insufficientCredits {
             if credits.canBuy { showsBuySheet = true }
             return

@@ -147,11 +147,16 @@ extension RecipeViewModel {
         let translate = importTray.translate
         importProgress = ImportProgress(photos: photos.count, sending: true)
         let credits = credits
-        importTask = Task { [weak self] in
+        // After any recipe, menu or import already on its way to our server (`queueServerWork`).
+        importTask = queueServerWork { [weak self] in
             do {
                 try await credits.ensureUser()
                 guard let self else { return }
-                // An import held from before is settled first (saved, or said), never left behind.
+                // Anything sent earlier and never answered is settled first, a recipe or menu and
+                // then an import (saved unread, or said), never left behind and never opened over
+                // this one: the server would answer BUSY to a new one meanwhile anyway (Android
+                // `RecipePaid.importRecipe`).
+                await self.settleHeldServerWrite()
                 if let held = credits.storage.pendingImport {
                     await self.runImport(held, start: false, interactive: false)
                     self.importProgress = ImportProgress(photos: photos.count, sending: true)
@@ -181,7 +186,7 @@ extension RecipeViewModel {
         if let held = credits.storage.pendingImport {
             guard !isImporting else { return }
             importProgress = ImportProgress(photos: held.photos)
-            importTask = Task { [weak self] in await self?.runImport(held, start: false, interactive: true) }
+            importTask = queueServerWork { [weak self] in await self?.runHeldImport(held, interactive: true) }
         } else {
             importOnServer()
         }
@@ -194,7 +199,16 @@ extension RecipeViewModel {
         importPhotos.sweep(keep: importTray.photos, pending: held?.requestId)
         guard let held, credits.account.uid != nil, !isImporting else { return }
         importProgress = ImportProgress(photos: held.photos)
-        importTask = Task { [weak self] in await self?.runImport(held, start: false, interactive: false) }
+        importTask = queueServerWork { [weak self] in await self?.runHeldImport(held, interactive: false) }
+    }
+
+    /// `held` asked after once the work queued before it has ended, unless that settled it.
+    private func runHeldImport(_ held: PendingImport, interactive: Bool) async {
+        guard credits.storage.pendingImport?.requestId == held.requestId else {
+            importProgress = nil
+            return
+        }
+        await runImport(held, start: false, interactive: interactive)
     }
 
     /// Sends `pending` (`start`) or asks after it until it settles, then saves or says what
