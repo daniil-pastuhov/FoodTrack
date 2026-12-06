@@ -83,6 +83,34 @@ don't offer them). Checked against `functions/README.md` "Recipe pictures" and "
   expire, up to 90 days, but no longer linked to it. Recipes written on your device
   can't be reported and never leave it.
 
+- **Import from photos** ("Recipe from photos", the New recipe sheet's fourth choice; server
+  `importRecipe`, off until `config/runtime.import.enabled` is turned on). Prepared in
+  `bestbefore-privacy` on the branch `recipe-import`, all eight languages, as a pull request to
+  merge when the release that offers the import goes out, and before `import.enabled` is turned
+  on for anyone but the owner (functions/README.md "Recipe import", "Before switching it on").
+  Checked against that section, functions/CONTRACT.md `importRecipe` and the apps' photo
+  preparation (`ImportPhotoPreparer` on both). What it adds: "What the app stores" (the small copy
+  of an imported recipe's first photo, not in an exported backup or Android's cloud backup; photos
+  a person asks our server to read as the second request they send themselves); "Camera" (also
+  photographs recipes to import; the gallery picker gives only the photos picked; photos for an
+  import kept in the app's own storage, outside any backup, until the recipe is saved or they are
+  removed); "Recipes" (Import from photos read on the phone, free, nothing sent, "Try on this
+  device first" included, or by our server, paid, only when the person chooses it); "Recipes from
+  our server" (a new paragraph: only the photos, at most 8, the language and the translate choice
+  and a request number are sent, no pantry, staples, allergens, taste profile or other
+  preferences; photos turned upright, shrunk and re-saved without metadata on the phone and again
+  on the server; read by Google's Gemini on Vertex AI's global endpoint under the same terms,
+  Google may log the request, photos included, for abuse detection; handled in memory only, never
+  stored, logged or returned; the request hash, from which the photos can't be recovered, and the
+  recipe for 7 days with the number of photos, the unread ones, the photos' language and whether it
+  was translated; the phone keeps the recipe and a small copy of the first photo; photos show
+  everything in the frame, so photograph only the recipe and crop screenshots); a report of an
+  imported recipe copies the recipe, never the photos; a kept judge copy can be an imported recipe,
+  never its photos; the usage log line counts the photos and gives the failure reason, never the
+  photos; the processor list (Gemini also reads the photos) and the contract legal basis. Last
+  updated date 6 December 2026 (set it to the merge date if it goes out later). The home worker
+  (the owner's own test accounts) is not in the policy and changes nothing for other people.
+
 - **Output judge answers, only if `outputJudgeKeepText` is ever turned on** (functions/README.md
   "Prompt injection defences" item 5). With the judge on (`shadow` or `enforce`), our server
   asks Google's model on Vertex AI, a second time, to check the recipe it wrote, and keeps that
@@ -109,6 +137,7 @@ linked to the user, none used for tracking, purpose App Functionality:
 | Google account name (and photo link), Google sign-in only | Contact Info > Name | Personal info > Name |
 | Ticked items (all pantry items with "Send all products" on), the staples' names, settings, the recipe returned (and its pictures, once shipped) | User Content > Other User Content | App activity > Other user-generated content |
 | A report's reason and note, with a copy of the reported result (once shipped) | User Content > Other User Content | App activity > Other user-generated content |
+| Photos of a recipe a person asks our server to read (Import from photos, once shipped): handled in memory, never stored by us | Photos or Videos (see docs/app-privacy-apple.md) | Photos and videos > Photos, processed ephemerally, optional |
 | Allergens, only after the consent step | Health & Fitness > Health | Health and fitness > Health info (not ephemeral) |
 | App Check, IP-based rate limiting, request logs | no extra type (**Check**): the server stores no device identifier or IP address; Google's request logs keep the IP for 30 days | Device or other IDs (already declared): add Fraud prevention, security and compliance |
 | Crash reports (everyone, release builds) | Diagnostics > Crash Data, Other Diagnostic Data; Identifiers > Device ID; not linked | Crash logs, Diagnostics, Device or other IDs; required, purpose Analytics |
