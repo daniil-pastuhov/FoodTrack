@@ -1736,4 +1736,28 @@
     <string name="recipe_buy_import">На рецепт, прочитанный с ваших фото, уходит %1$s.</string>
     <string name="help_recipe_import_title">Рецепт с фотографий</string>
     <string name="help_recipe_import_body">Сфотографируйте рецепт или выберите его скриншоты и получите его рецептом в приложении. Там, где доступны пакеты искр, его читает наш сервер; устройства со своей моделью ИИ могут сначала попробовать бесплатно.</string>
+    <!-- Other measures: a recipe amount in other units (docs/design/src/pages/units.html) -->
+    <string name="recipe_units_title">Другие меры</string>
+    <string name="recipe_units_action">Показать в других мерах</string>
+    <string name="recipe_units_about">примерно %1$s</string>
+    <string name="recipe_units_read_as">Как прочитано: %1$s</string>
+    <string name="recipe_units_us_cup">чашка США = 237 мл</string>
+    <string name="recipe_units_metric_cup">метрическая чашка = 250 мл</string>
+    <string name="recipe_units_au_tbsp">австралийская столовая ложка = 20 мл</string>
+    <string name="recipe_units_us_fl_oz">жидкая унция США = 29,6 мл</string>
+    <string name="recipe_units_uk_fl_oz">британская жидкая унция = 28,4 мл</string>
+    <string name="recipe_units_weight_note">Вес и объём пересчитаны по типичному значению для «%1$s», поэтому они примерные. Для точности взвесьте.</string>
+    <string name="recipe_units_rounded_note">Округлено до того, что удобно отмерить.</string>
+    <string name="recipe_units_online_grams">Перевести в граммы онлайн</string>
+    <string name="recipe_units_online_ounces">Перевести в унции онлайн</string>
+    <string name="recipe_units_online_millilitres">Перевести в миллилитры онлайн</string>
+    <string name="recipe_units_online_decilitres">Перевести в децилитры онлайн</string>
+    <string name="recipe_units_online_cups">Перевести в чашки онлайн</string>
+    <string name="recipe_units_online_note">Откроет браузер с поиском этого количества и продукта.</string>
+    <string name="recipe_units_query_grams">%1$s %2$s в граммах</string>
+    <string name="recipe_units_query_ounces">%1$s %2$s в унциях</string>
+    <string name="recipe_units_query_millilitres">%1$s %2$s в миллилитрах</string>
+    <string name="recipe_units_query_decilitres">%1$s %2$s в децилитрах</string>
+    <string name="recipe_units_query_cups">%1$s %2$s в чашках</string>
+    <string name="recipe_units_no_browser">На этом устройстве нет приложения для поиска в интернете.</string>
 </resources>

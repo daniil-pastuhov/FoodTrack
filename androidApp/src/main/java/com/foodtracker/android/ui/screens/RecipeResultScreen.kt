@@ -698,22 +698,21 @@ private fun RecipeFact(icon: LarderIcons, text: String) {
     }
 }
 
-/** Amount in a fixed column so the names line up; items from the pantry are marked. */
+/** Amount in a fixed column so the names line up; items from the pantry are marked. An amount
+ *  that can be shown in other units makes the row a button for them (RecipeUnitsUi.kt). */
 @Composable
 private fun IngredientRow(ingredient: RecipeIngredient) {
+    val units = rememberAmountUnits(ingredient)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .amountUnitsClickable(units)
+            .heightIn(min = 48.dp)
             .padding(horizontal = LarderSpace.s4, vertical = LarderSpace.s3),
         horizontalArrangement = Arrangement.spacedBy(LarderSpace.s3),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = ingredient.amount,
-            modifier = Modifier.width(72.dp),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        IngredientAmountText(ingredient, units, Modifier.width(72.dp))
         Text(
             text = ingredient.name,
             modifier = Modifier.weight(1f),

@@ -1583,6 +1583,66 @@ expect(iSneaky.imported == nil && iSneaky.source == .server, true, "import: neve
 expect(iSaved.isPersons && !iSaved.isOwn, true, "import: the person's, not own")
 expect(SavedList.tabs([SavedRecipe(content: .recipe(iSaved))]), [.all, .own], "import: under Your own")
 
+// "Other measures" (KitchenUnits.swift) against Android's table (KitchenUnitsFixtureTest):
+// shared/src/androidHostTest/fixtures/kitchen_units.json, the density table generated into both apps
+// from it, reading amounts, matching names and what a tap offers in a region and language.
+let unitsPath = ProcessInfo.processInfo.environment["KITCHEN_UNITS_FIXTURE"] ?? "shared/src/androidHostTest/fixtures/kitchen_units.json"
+if let data = FileManager.default.contents(atPath: unitsPath),
+   let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+    func list(_ key: String) -> [[String: Any]] { root[key] as? [[String: Any]] ?? [] }
+    func str(_ v: Any?) -> String? { v as? String }
+    let entries = list("densities")
+    expect(entries.map { $0["id"] as! String }, KitchenUnits.densities.map(\.id), "units: the generated table's ids")
+    for (entry, density) in zip(entries, KitchenUnits.densities) {
+        expect((entry["gramsPerMl"] as! NSNumber).doubleValue, density.gramsPerMl, "units: \(density.id) g/ml")
+        expect(entry["liquid"] as! Bool, density.liquid, "units: \(density.id) liquid")
+        let names = (entry["names"] as! [String: [String]]).sorted { $0.key < $1.key }.flatMap(\.value)
+        expect(names, density.names, "units: \(density.id) names")
+    }
+    var owner: [String: String] = [:]
+    for d in KitchenUnits.densities {
+        for n in d.names {
+            let key = KitchenUnits.nameKey(n)
+            expect(key.isEmpty, false, "units: \(n) has words")
+            if let other = owner[key], other != d.id { expect(other, d.id, "units: \(n) is one food") }
+            owner[key] = d.id
+        }
+    }
+    for c in list("parse") {
+        let text = c["in"] as! String
+        let p = KitchenUnits.parse(text)
+        if let out = c["out"] as? [String: Any] {
+            expect(p?.low, (out["low"] as! NSNumber).doubleValue, "units parse low: \(text)")
+            expect(p?.high, (out["high"] as? NSNumber)?.doubleValue, "units parse high: \(text)")
+            expect(p?.unit.rawValue, out["unit"] as? String, "units parse unit: \(text)")
+        } else {
+            expect(p == nil, true, "units parse: \(text) is not read")
+        }
+    }
+    for c in list("match") {
+        let name = c["name"] as! String
+        expect(KitchenUnits.density(for: name)?.id, str(c["id"]), "units match: \(name)")
+    }
+    for c in list("convert") {
+        let label = "\(c["amount"]!) / \(c["name"]!) / \(c["region"]!) / \(c["language"]!)"
+        let got = KitchenUnits.convert(c["amount"] as! String, name: c["name"] as! String, context: .init(region: str(c["region"]), language: c["language"] as! String))
+        guard let out = c["out"] as? [String: Any] else {
+            expect(got == nil, true, "units convert: \(label) not offered")
+            continue
+        }
+        let rows = (out["rows"] as! [[String: Any]]).map { r in
+            [r["unit"] as! String, r["text"] as! String, "\(r["approximate"] as! Bool)", "\(r["byWeight"] as! Bool)", str(r["variant"]) ?? "-"]
+        }
+        expect(got?.rows.map { [$0.unit.rawValue, $0.text, "\($0.approximate)", "\($0.byWeight)", $0.variant?.rawValue ?? "-"] } ?? [], rows, "units convert: \(label)")
+        expect(got?.online?.rawValue, str(out["online"]), "units online: \(label)")
+        expect(got?.density?.id, str(out["density"]), "units density: \(label)")
+        expect(got?.readAs?.rawValue, str(out["readAs"]), "units readAs: \(label)")
+    }
+} else {
+    failures += 1
+    print("FAIL units: \(unitsPath) not found")
+}
+
 if failures > 0 {
     print("\(failures) failed")
     exit(1)

@@ -1641,4 +1641,28 @@
     <string name="recipe_buy_import">Una receta leída de tus fotos cuesta %1$s.</string>
     <string name="help_recipe_import_title">Una receta de fotos</string>
     <string name="help_recipe_import_body">Haz una foto de una receta o elige capturas de pantalla de ella, y tenla como receta en la app. Nuestro servidor la lee donde se ofrecen paquetes de chispas; los dispositivos con su propio modelo de IA pueden probar antes, gratis.</string>
+    <!-- Other measures: a recipe amount in other units (docs/design/src/pages/units.html) -->
+    <string name="recipe_units_title">Otras medidas</string>
+    <string name="recipe_units_action">Ver en otras medidas</string>
+    <string name="recipe_units_about">aprox. %1$s</string>
+    <string name="recipe_units_read_as">Se lee como: %1$s</string>
+    <string name="recipe_units_us_cup">taza de EE. UU. = 237 ml</string>
+    <string name="recipe_units_metric_cup">taza métrica = 250 ml</string>
+    <string name="recipe_units_au_tbsp">cucharada australiana = 20 ml</string>
+    <string name="recipe_units_us_fl_oz">onza líquida de EE. UU. = 29,6 ml</string>
+    <string name="recipe_units_uk_fl_oz">onza líquida británica = 28,4 ml</string>
+    <string name="recipe_units_weight_note">El peso y el volumen se convierten con un valor típico para %1$s, así que son aproximados. Pésalo para que sea exacto.</string>
+    <string name="recipe_units_rounded_note">Redondeado a cantidades que se pueden medir.</string>
+    <string name="recipe_units_online_grams">Convertir a gramos en línea</string>
+    <string name="recipe_units_online_ounces">Convertir a onzas en línea</string>
+    <string name="recipe_units_online_millilitres">Convertir a mililitros en línea</string>
+    <string name="recipe_units_online_decilitres">Convertir a decilitros en línea</string>
+    <string name="recipe_units_online_cups">Convertir a tazas en línea</string>
+    <string name="recipe_units_online_note">Abre el navegador y busca en la web esta cantidad y este ingrediente.</string>
+    <string name="recipe_units_query_grams">%1$s %2$s en gramos</string>
+    <string name="recipe_units_query_ounces">%1$s %2$s en onzas</string>
+    <string name="recipe_units_query_millilitres">%1$s %2$s en mililitros</string>
+    <string name="recipe_units_query_decilitres">%1$s %2$s en decilitros</string>
+    <string name="recipe_units_query_cups">%1$s %2$s en tazas</string>
+    <string name="recipe_units_no_browser">Ninguna app de este dispositivo puede buscar en internet.</string>
 </resources>

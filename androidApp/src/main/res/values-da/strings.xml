@@ -1551,4 +1551,28 @@
     <string name="recipe_buy_import">En opskrift læst fra dine billeder bruger %1$s.</string>
     <string name="help_recipe_import_title">En opskrift fra billeder</string>
     <string name="help_recipe_import_body">Tag et billede af en opskrift, eller vælg skærmbilleder af den, og få den som en opskrift i appen. Vores server læser den, hvor gnistpakker tilbydes; enheder med deres egen AI-model kan prøve først, gratis.</string>
+    <!-- Other measures: a recipe amount in other units (docs/design/src/pages/units.html) -->
+    <string name="recipe_units_title">Andre mål</string>
+    <string name="recipe_units_action">Vis i andre mål</string>
+    <string name="recipe_units_about">cirka %1$s</string>
+    <string name="recipe_units_read_as">Læst som: %1$s</string>
+    <string name="recipe_units_us_cup">amerikansk kop = 237 ml</string>
+    <string name="recipe_units_metric_cup">metrisk kop = 250 ml</string>
+    <string name="recipe_units_au_tbsp">australsk spiseske = 20 ml</string>
+    <string name="recipe_units_us_fl_oz">amerikansk fl oz = 29,6 ml</string>
+    <string name="recipe_units_uk_fl_oz">britisk fl oz = 28,4 ml</string>
+    <string name="recipe_units_weight_note">Vægt og rumfang er regnet om med en typisk værdi for %1$s, så tallene er omtrentlige. Vej det for at være præcis.</string>
+    <string name="recipe_units_rounded_note">Afrundet til mængder, du kan måle op.</string>
+    <string name="recipe_units_online_grams">Omregn til gram online</string>
+    <string name="recipe_units_online_ounces">Omregn til unser online</string>
+    <string name="recipe_units_online_millilitres">Omregn til milliliter online</string>
+    <string name="recipe_units_online_decilitres">Omregn til deciliter online</string>
+    <string name="recipe_units_online_cups">Omregn til kopper online</string>
+    <string name="recipe_units_online_note">Åbner browseren og søger på nettet efter denne mængde og ingrediens.</string>
+    <string name="recipe_units_query_grams">%1$s %2$s i gram</string>
+    <string name="recipe_units_query_ounces">%1$s %2$s i unser</string>
+    <string name="recipe_units_query_millilitres">%1$s %2$s i milliliter</string>
+    <string name="recipe_units_query_decilitres">%1$s %2$s i deciliter</string>
+    <string name="recipe_units_query_cups">%1$s %2$s i kopper</string>
+    <string name="recipe_units_no_browser">Ingen app på denne enhed kan søge på nettet.</string>
 </resources>

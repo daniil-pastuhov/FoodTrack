@@ -1,0 +1,19 @@
+/* Other measures (proposed 2026-12-06): amounts as links on a recipe's page, and their sheet. */
+.recipe.un .r-ings .un-link { appearance: none; border: 0; background: none; padding: 0; margin: 0; text-align: start; font: var(--type-label); color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.recipe.un .r-ings li.un-row { min-height: 48px; }
+.recipe.un .r-ings li.un-row:hover { background: var(--color-surface-container); }
+.recipe.un.un-large { --un-scale: 1.5; }
+.recipe.un.un-large .r-ings li, .recipe.un.un-large .r-title { font-size: calc(1em * var(--un-scale)); }
+.recipe.un.un-large .r-ings .un-link, .recipe.un.un-large .r-ings .r-amt { font-size: calc(14px * var(--un-scale)); width: 96px; }
+.un-sheet .un-head { margin: 0 0 var(--space-1); font: var(--type-title-sm, var(--type-title)); color: var(--color-on-surface); }
+.un-sheet .un-sub { margin: 0; font: var(--type-body-sm, var(--type-caption)); color: var(--color-on-surface-variant); }
+.un-sheet .un-list .un-val { min-height: 52px; }
+.un-sheet .un-list .un-val .text { display: flex; flex-direction: column; }
+.un-sheet .un-list .un-val .text > span + span { font: var(--type-caption); color: var(--color-on-surface-variant); }
+.un-sheet .un-list .un-online { width: 100%; color: var(--color-primary); border: 0; background: none; text-align: start; justify-content: flex-start; font: inherit; }
+.un-sheet .un-list .un-online .text { flex: 1; }
+.un-sheet .un-note + .un-note { margin-top: var(--space-1); }
+.un-sheet .un-list .un-online svg.lucide:last-child { color: var(--color-on-surface-variant); }
+.un-sheet .un-note { margin: 0; font: var(--type-caption); color: var(--color-on-surface-variant); }
+.un-sheet .un-err { margin: 0; font: var(--type-caption); color: var(--color-error); }
+.v-notes.un-rules .num { font-variant-numeric: tabular-nums; }

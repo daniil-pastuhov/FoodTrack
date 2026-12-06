@@ -1147,3 +1147,28 @@
 "recipe_buy_import" = "Ett recept som läses från dina foton drar %@.";
 "help_recipe_import_title" = "Ett recept från foton";
 "help_recipe_import_body" = "Fotografera ett recept eller välj skärmbilder av det, och få det som ett recept i appen. Vår server läser det där gnistpaket erbjuds; enheter med en egen AI-modell kan försöka först, gratis.";
+
+/* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
+"recipe_units_title" = "Andra mått";
+"recipe_units_action" = "Visa i andra mått";
+"recipe_units_about" = "ungefär %1$@";
+"recipe_units_read_as" = "Läses som: %1$@";
+"recipe_units_us_cup" = "amerikansk kopp = 237 ml";
+"recipe_units_metric_cup" = "metrisk kopp = 250 ml";
+"recipe_units_au_tbsp" = "australisk matsked = 20 ml";
+"recipe_units_us_fl_oz" = "amerikanskt fl oz = 29,6 ml";
+"recipe_units_uk_fl_oz" = "brittiskt fl oz = 28,4 ml";
+"recipe_units_weight_note" = "Vikt och volym räknas om med ett typiskt värde för %1$@, så siffrorna är ungefärliga. Väg för att få det exakt.";
+"recipe_units_rounded_note" = "Avrundat till mängder du kan mäta upp.";
+"recipe_units_online_grams" = "Räkna om till gram på nätet";
+"recipe_units_online_ounces" = "Räkna om till uns på nätet";
+"recipe_units_online_millilitres" = "Räkna om till milliliter på nätet";
+"recipe_units_online_decilitres" = "Räkna om till deciliter på nätet";
+"recipe_units_online_cups" = "Räkna om till koppar på nätet";
+"recipe_units_online_note" = "Öppnar webbläsaren och söker på webben efter den här mängden och ingrediensen.";
+"recipe_units_query_grams" = "%1$@ %2$@ i gram";
+"recipe_units_query_ounces" = "%1$@ %2$@ i uns";
+"recipe_units_query_millilitres" = "%1$@ %2$@ i milliliter";
+"recipe_units_query_decilitres" = "%1$@ %2$@ i deciliter";
+"recipe_units_query_cups" = "%1$@ %2$@ i koppar";
+"recipe_units_no_browser" = "Ingen app på den här enheten kan söka på webben.";

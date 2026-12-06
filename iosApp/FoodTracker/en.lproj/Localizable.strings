@@ -1147,3 +1147,28 @@
 "recipe_buy_import" = "A recipe read from your photos takes %@.";
 "help_recipe_import_title" = "A recipe from photos";
 "help_recipe_import_body" = "Photograph a recipe or pick screenshots of it, and get it as a recipe in the app. Our server reads it where spark packs are offered; devices with their own AI model can try first, for free.";
+
+/* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
+"recipe_units_title" = "Other measures";
+"recipe_units_action" = "Show in other measures";
+"recipe_units_about" = "about %1$@";
+"recipe_units_read_as" = "Read as: %1$@";
+"recipe_units_us_cup" = "US cup = 237 ml";
+"recipe_units_metric_cup" = "metric cup = 250 ml";
+"recipe_units_au_tbsp" = "Australian tablespoon = 20 ml";
+"recipe_units_us_fl_oz" = "US fl oz = 29.6 ml";
+"recipe_units_uk_fl_oz" = "UK fl oz = 28.4 ml";
+"recipe_units_weight_note" = "Weight and volume are swapped using a typical value for %1$@, so they are approximate. Weigh it to be exact.";
+"recipe_units_rounded_note" = "Rounded to amounts you can measure.";
+"recipe_units_online_grams" = "Convert to grams online";
+"recipe_units_online_ounces" = "Convert to ounces online";
+"recipe_units_online_millilitres" = "Convert to millilitres online";
+"recipe_units_online_decilitres" = "Convert to decilitres online";
+"recipe_units_online_cups" = "Convert to cups online";
+"recipe_units_online_note" = "Opens your browser to search the web for this amount and ingredient.";
+"recipe_units_query_grams" = "%1$@ %2$@ in grams";
+"recipe_units_query_ounces" = "%1$@ %2$@ in ounces";
+"recipe_units_query_millilitres" = "%1$@ %2$@ in millilitres";
+"recipe_units_query_decilitres" = "%1$@ %2$@ in decilitres";
+"recipe_units_query_cups" = "%1$@ %2$@ in cups";
+"recipe_units_no_browser" = "No app on this device can search the web.";

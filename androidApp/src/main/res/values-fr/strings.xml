@@ -1642,4 +1642,28 @@
     <string name="recipe_buy_import">Une recette lue à partir de vos photos décompte %1$s.</string>
     <string name="help_recipe_import_title">Une recette à partir de photos</string>
     <string name="help_recipe_import_body">Photographiez une recette ou choisissez-en des captures d\'écran, et retrouvez-la comme recette dans l\'appli. Notre serveur la lit là où des packs d\'étincelles sont proposés ; les appareils dotés de leur propre modèle d\'IA peuvent d\'abord essayer, gratuitement.</string>
+    <!-- Other measures: a recipe amount in other units (docs/design/src/pages/units.html) -->
+    <string name="recipe_units_title">Autres mesures</string>
+    <string name="recipe_units_action">Voir dans d’autres mesures</string>
+    <string name="recipe_units_about">environ %1$s</string>
+    <string name="recipe_units_read_as">Lu comme : %1$s</string>
+    <string name="recipe_units_us_cup">tasse US = 237 ml</string>
+    <string name="recipe_units_metric_cup">tasse métrique = 250 ml</string>
+    <string name="recipe_units_au_tbsp">cuillère à soupe australienne = 20 ml</string>
+    <string name="recipe_units_us_fl_oz">once liquide US = 29,6 ml</string>
+    <string name="recipe_units_uk_fl_oz">once liquide britannique = 28,4 ml</string>
+    <string name="recipe_units_weight_note">Le poids et le volume sont convertis avec une valeur typique pour %1$s : c’est approximatif. Pesez pour être exact.</string>
+    <string name="recipe_units_rounded_note">Arrondi à des quantités faciles à mesurer.</string>
+    <string name="recipe_units_online_grams">Convertir en grammes en ligne</string>
+    <string name="recipe_units_online_ounces">Convertir en onces en ligne</string>
+    <string name="recipe_units_online_millilitres">Convertir en millilitres en ligne</string>
+    <string name="recipe_units_online_decilitres">Convertir en décilitres en ligne</string>
+    <string name="recipe_units_online_cups">Convertir en tasses en ligne</string>
+    <string name="recipe_units_online_note">Ouvre le navigateur et recherche sur le web cette quantité et cet ingrédient.</string>
+    <string name="recipe_units_query_grams">%1$s %2$s en grammes</string>
+    <string name="recipe_units_query_ounces">%1$s %2$s en onces</string>
+    <string name="recipe_units_query_millilitres">%1$s %2$s en millilitres</string>
+    <string name="recipe_units_query_decilitres">%1$s %2$s en décilitres</string>
+    <string name="recipe_units_query_cups">%1$s %2$s en tasses</string>
+    <string name="recipe_units_no_browser">Aucune app de cet appareil ne peut faire de recherche sur le web.</string>
 </resources>
