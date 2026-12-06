@@ -1,0 +1,5 @@
+• Importa una receta a partir de fotos de una página de un libro de cocina o de una ficha.
+• Añade hasta 4 fotos tuyas a una receta guardada. Se quedan en tu móvil.
+• Toca la cantidad de un ingrediente para verla en otras unidades, como gramos o tazas.
+• Muestra una receta en una tele o un monitor conectado al móvil, paso a paso.
+• En iPhone, el escáner ahora vibra una vez por escaneo en lugar de una y otra vez.
