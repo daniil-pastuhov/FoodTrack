@@ -56,7 +56,8 @@ struct HelpView: View {
                     Topic(title: L10n.recipeSharePrompt, body: L10n.helpRecipePromptBody),
                     Topic(title: L10n.helpRecipeDeviceTitle, body: L10n.helpRecipeDeviceBody),
                     Topic(title: L10n.helpRecipePacksTitle, body: L10n.helpRecipePacksBody),
-                    Topic(title: L10n.helpRecipeImportTitle, body: L10n.helpRecipeImportBody)
+                    Topic(title: L10n.helpRecipeImportTitle, body: L10n.helpRecipeImportBody),
+                    Topic(title: L10n.helpRecipeCastTitle, body: L10n.helpRecipeCastBody)
                 ],
                 footer: L10n.helpRecipesMore
             ),

@@ -1550,4 +1550,18 @@
     <string name="recipe_buy_import">Ett recept som läses från dina foton drar %1$s.</string>
     <string name="help_recipe_import_title">Ett recept från foton</string>
     <string name="help_recipe_import_body">Fotografera ett recept eller välj skärmbilder av det, och få det som ett recept i appen. Vår server läser det där gnistpaket erbjuds; enheter med en egen AI-modell kan försöka först, gratis.</string>
+    <!-- Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) -->
+    <string name="recipe_cast_show">Visa på storskärmen</string>
+    <string name="recipe_cast_showing">På storskärmen</string>
+    <string name="recipe_cast_step">Steg %1$d av %2$d</string>
+    <string name="recipe_cast_previous">Föregående</string>
+    <string name="recipe_cast_next">Nästa</string>
+    <string name="recipe_cast_stop">Stoppa</string>
+    <plurals name="recipe_cast_more">
+        <item quantity="one">Och %d till</item>
+        <item quantity="other">Och %d till</item>
+    </plurals>
+    <string name="recipe_cast_hint">Byt steg på telefonen.</string>
+    <string name="help_recipe_cast_title">På en stor skärm</string>
+    <string name="help_recipe_cast_body">När telefonen visar sin skärm på en tv eller bildskärm, via kabel eller skärmspegling, kan ett sparat recept visas med Visa på storskärmen: ett steg i taget, stort nog att läsa från andra sidan köket. Inget skickas till oss.</string>
 </resources>

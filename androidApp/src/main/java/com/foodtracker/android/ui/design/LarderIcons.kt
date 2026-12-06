@@ -24,6 +24,7 @@ enum class LarderIcons(@DrawableRes val res: Int) {
     Camera(R.drawable.lucide_camera),
     CameraOff(R.drawable.lucide_camera_off),
     Carrot(R.drawable.lucide_carrot),
+    Cast(R.drawable.lucide_cast),
     Check(R.drawable.lucide_check),
     ChefHat(R.drawable.lucide_chef_hat),
     Cherry(R.drawable.lucide_cherry),

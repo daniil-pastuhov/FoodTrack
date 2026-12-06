@@ -1642,4 +1642,18 @@
     <string name="recipe_buy_import">Une recette lue à partir de vos photos décompte %1$s.</string>
     <string name="help_recipe_import_title">Une recette à partir de photos</string>
     <string name="help_recipe_import_body">Photographiez une recette ou choisissez-en des captures d\'écran, et retrouvez-la comme recette dans l\'appli. Notre serveur la lit là où des packs d\'étincelles sont proposés ; les appareils dotés de leur propre modèle d\'IA peuvent d\'abord essayer, gratuitement.</string>
+    <!-- Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) -->
+    <string name="recipe_cast_show">Afficher sur le grand écran</string>
+    <string name="recipe_cast_showing">Sur le grand écran</string>
+    <string name="recipe_cast_step">Étape %1$d sur %2$d</string>
+    <string name="recipe_cast_previous">Précédente</string>
+    <string name="recipe_cast_next">Suivante</string>
+    <string name="recipe_cast_stop">Arrêter</string>
+    <plurals name="recipe_cast_more">
+        <item quantity="one">Et %d de plus</item>
+        <item quantity="other">Et %d de plus</item>
+    </plurals>
+    <string name="recipe_cast_hint">Passez d\'une étape à l\'autre sur votre téléphone.</string>
+    <string name="help_recipe_cast_title">Sur un grand écran</string>
+    <string name="help_recipe_cast_body">Quand votre téléphone affiche son écran sur une télévision ou un moniteur, par câble ou par recopie de l\'écran, une recette enregistrée propose Afficher sur le grand écran : une étape à la fois, en assez grand pour être lue de l\'autre bout de la cuisine. Rien ne nous est envoyé.</string>
 </resources>

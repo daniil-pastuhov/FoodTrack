@@ -34,6 +34,7 @@ struct RecipeResultView: View {
             switch entry?.content {
             case .recipe(let stored)? where stored.isOwn:
                 OwnRecipeResult(entry: entry!, recipe: shown(stored), model: model)
+                    .recipeCast(owner: entry!.id, recipe: shown(stored), importPhoto: entry?.thumbnail)
             case .recipe(let stored)?:
                 let recipe = shown(stored)
                 RecipeDocument(
@@ -47,6 +48,7 @@ struct RecipeResultView: View {
                     guard recipe.hasPictures, let id = entry?.id, let model else { return }
                     pictures = await model.pictures(for: id)
                 }
+                .recipeCast(owner: entry?.id ?? "", recipe: recipe, pictures: pictures, importPhoto: recipe.isImported ? entry?.thumbnail : nil)
                     .toolbar {
                         ToolbarItem(placement: .primaryAction) {
                             LarderIconButton(.share2, label: L10n.recipeShareRecipe, color: LarderColor.primary) {
@@ -71,6 +73,7 @@ struct RecipeResultView: View {
                 let menu = shown(stored)
                 if let dish, let course = Self.course(in: menu, day: dish.day, course: dish.course) {
                     RecipeDishView(recipe: course, date: menu.days[dish.day].date, menuDays: menu.days.count, foot: reportFoot(isMenu: false))
+                        .recipeCast(owner: "\(entry?.id ?? "")/\(dish.day)/\(dish.course)", recipe: course.recipe)
                 } else {
                     RecipeMenuView(menu: menu, onOpenDish: onOpenDish, foot: reportFoot(isMenu: true))
                         .toolbar { favouriteItem }
@@ -145,6 +148,7 @@ struct RecipeDocument: View {
     var importNotes: AnyView? = nil
 
     @Environment(\.recipeShopping) private var shopping
+    @Environment(\.recipeCast) private var cast
 
     /// An own recipe's ingredients are marked from the pantry as it is now (`RecipeLibrary`),
     /// staples and water never; other recipes keep the marks they were written with.
@@ -180,6 +184,7 @@ struct RecipeDocument: View {
                         .padding(.bottom, LarderSpace.s3)
                 }
                 facts
+                RecipeCastButton().padding(.top, LarderSpace.s4)
                 if let importNotes { importNotes.padding(.top, LarderSpace.s3) }
                 if notice?.dishFailed == true {
                     RecipePictureLine(L10n.recipeImageFailed)
@@ -395,6 +400,16 @@ struct RecipeDocument: View {
             }
         }
         .accessibilityElement(children: hasPicture ? .contain : .combine)
+        // The step on the big screen, framed around it so the page doesn't move.
+        .background {
+            if cast.page == number {
+                RoundedRectangle(cornerRadius: LarderRadius.md)
+                    .fill(LarderColor.surfaceContainerHigh)
+                    .overlay(RoundedRectangle(cornerRadius: LarderRadius.md).strokeBorder(LarderColor.primary, lineWidth: 2))
+                    .padding(-LarderSpace.s2)
+            }
+        }
+        .accessibilityValue(cast.page == number ? L10n.recipeCastShowing : "")
     }
 }
 

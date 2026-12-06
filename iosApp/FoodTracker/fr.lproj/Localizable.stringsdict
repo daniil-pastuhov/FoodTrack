@@ -1664,5 +1664,21 @@
 			<string>%d étincelles ont été décomptées, car la lecture des photos nous a quand même coûté.</string>
 		</dict>
 	</dict>
+	<key>recipe_cast_more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Et %d de plus</string>
+			<key>other</key>
+			<string>Et %d de plus</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -1544,4 +1544,18 @@
     <string name="recipe_buy_import">En oppskrift lest fra bildene dine bruker %1$s.</string>
     <string name="help_recipe_import_title">En oppskrift fra bilder</string>
     <string name="help_recipe_import_body">Ta bilde av en oppskrift eller velg skjermbilder av den, og få den som en oppskrift i appen. Serveren vår leser den der gnistpakker tilbys; enheter med egen KI-modell kan prøve først, gratis.</string>
+    <!-- Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) -->
+    <string name="recipe_cast_show">Vis på storskjermen</string>
+    <string name="recipe_cast_showing">På storskjermen</string>
+    <string name="recipe_cast_step">Trinn %1$d av %2$d</string>
+    <string name="recipe_cast_previous">Forrige</string>
+    <string name="recipe_cast_next">Neste</string>
+    <string name="recipe_cast_stop">Stopp</string>
+    <plurals name="recipe_cast_more">
+        <item quantity="one">Og %d til</item>
+        <item quantity="other">Og %d til</item>
+    </plurals>
+    <string name="recipe_cast_hint">Bla mellom trinnene på telefonen.</string>
+    <string name="help_recipe_cast_title">På storskjerm</string>
+    <string name="help_recipe_cast_body">Når telefonen viser skjermen sin på en TV eller skjerm, med kabel eller skjermspeiling, kan en lagret oppskrift vises med Vis på storskjermen: ett trinn om gangen, stort nok til å lese fra andre siden av kjøkkenet. Ingenting sendes til oss.</string>
 </resources>

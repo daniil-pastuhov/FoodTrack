@@ -119,6 +119,13 @@ public final class QuickActionDelegate: NSObject, UIApplicationDelegate {
         configurationForConnecting connectingSceneSession: UISceneSession,
         options: UIScene.ConnectionOptions
     ) -> UISceneConfiguration {
+        // A TV or monitor on a cable or AirPlay: its own scene, which draws only while a recipe is
+        // shown on the big screen and otherwise leaves iOS mirroring the phone (RecipeCastViews.swift).
+        if connectingSceneSession.role == .windowExternalDisplayNonInteractive {
+            let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+            configuration.delegateClass = RecipeCastSceneDelegate.self
+            return configuration
+        }
         if let shortcut = options.shortcutItem,
            let route = AppRoute(externalName: shortcut.type) {
             Task { @MainActor in

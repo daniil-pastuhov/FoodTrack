@@ -385,6 +385,7 @@ struct OwnRecipeResult: View {
                     fact(.pencil, L10n.ownRecipeLabel)
                     if let meal = recipe.meal { fact(.utensils, L10n.recipeMealName(meal)) }
                 }
+                RecipeCastButton().padding(.top, LarderSpace.s1)
                 // As on every recipe page: the items it uses that are past their date now.
                 if let warning = L10n.recipePastDateWarning(recipe.pastDate) {
                     LarderCallout(.error, icon: .triangleAlert, message: warning)

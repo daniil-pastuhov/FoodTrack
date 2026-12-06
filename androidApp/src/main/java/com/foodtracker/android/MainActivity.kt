@@ -136,8 +136,16 @@ class MainActivity : ComponentActivity() {
      * `ownRecipe` / `ownRecipeReview` (the editor with a sample, or "Check the result"), and
      * `recipeWish` with `--es demoWish <text>` ("Describe what you want"). `--es demoTab recipe`
      * opens the Recipes tab, or the Recipe form over it when the form's demo extras are given.
+     *
+     * Recipe on a big screen: `--ei demoCastStep <n>` (with `demoRoute recipeResult`) starts
+     * showing the recipe at page n (0 the overview) once a screen is connected, as if Show on the
+     * big screen and Next had been tapped; `adb shell settings put global overlay_display_devices
+     * 1920x1080/320` gives the emulator one (iOS `-demoCastStep`).
      */
     private fun loadDemoFromIntent(intent: Intent) {
+        if (intent.hasExtra(EXTRA_DEMO_CAST_STEP)) {
+            com.foodtracker.android.recipe.RecipeCastDemo.startPage = intent.getIntExtra(EXTRA_DEMO_CAST_STEP, 0)
+        }
         // A rating prompt, or the Recipe introduction, must never appear in a store screenshot.
         if (intent.hasExtra(EXTRA_DEMO_BACKUP) || intent.hasExtra(EXTRA_DEMO_TAB) || intent.hasExtra(EXTRA_DEMO_ROUTE) ||
             intent.hasExtra(EXTRA_DEMO_RECIPE_INTRO)
@@ -667,6 +675,7 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_DEMO_TAB = "demoTab"
         private const val EXTRA_DEMO_RECIPE_INTRO = "demoRecipeIntro"
         private const val EXTRA_DEMO_ROUTE = "demoRoute"
+        private const val EXTRA_DEMO_CAST_STEP = "demoCastStep"
         private const val EXTRA_DEMO_UNREAD = "demoUnread"
         private const val EXTRA_DEMO_RECIPE_CREDITS = "demoRecipeCredits"
         private const val EXTRA_DEMO_WELCOME = "demoWelcome"

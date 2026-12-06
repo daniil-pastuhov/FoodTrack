@@ -1866,5 +1866,25 @@
 			<string>Списано %d искры: чтение фото всё равно потребовало работы сервера.</string>
 		</dict>
 	</dict>
+	<key>recipe_cast_more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>И ещё %d</string>
+			<key>few</key>
+			<string>И ещё %d</string>
+			<key>many</key>
+			<string>И ещё %d</string>
+			<key>other</key>
+			<string>И ещё %d</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

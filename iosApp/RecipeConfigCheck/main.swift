@@ -1583,6 +1583,71 @@ expect(iSneaky.imported == nil && iSneaky.source == .server, true, "import: neve
 expect(iSaved.isPersons && !iSaved.isOwn, true, "import: the person's, not own")
 expect(SavedList.tabs([SavedRecipe(content: .recipe(iSaved))]), [.all, .own], "import: under Your own")
 
+// "Show on the big screen" (RecipeCast.swift) against the shared table
+// shared/src/androidHostTest/fixtures/recipe_cast.json (RECIPE_CAST_FIXTURE=<path>).
+let castFixturePath = ProcessInfo.processInfo.environment["RECIPE_CAST_FIXTURE"] ?? "shared/src/androidHostTest/fixtures/recipe_cast.json"
+if let data = FileManager.default.contents(atPath: castFixturePath),
+   let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+    func int(_ any: Any?) -> Int? { (any as? NSNumber).flatMap { CFGetTypeID($0) == CFBooleanGetTypeID() ? nil : $0.intValue } }
+    func expand(_ text: String) -> String {
+        text.replacingOccurrences(of: "LINE200A", with: String(repeating: "a", count: 200))
+            .replacingOccurrences(of: "LINE200B", with: String(repeating: "b", count: 200))
+            .replacingOccurrences(of: "LINE100", with: String(repeating: "c", count: 100))
+            .replacingOccurrences(of: "SENT250", with: String(repeating: "x", count: 249) + ".")
+            .replacingOccurrences(of: "SENT50", with: String(repeating: "y", count: 49) + ".")
+            .replacingOccurrences(of: "WORDS500", with: Array(repeating: "lorem", count: 100).joined(separator: " "))
+            .replacingOccurrences(of: "WORD400", with: String(repeating: "w", count: 400))
+    }
+    let limits = root["limits"] as! [String: Any]
+    expect(RecipeCast.sideIngredients, int(limits["side"])!, "cast: side limit")
+    expect(RecipeCast.overviewIngredients, int(limits["overview"])!, "cast: overview limit")
+    expect(RecipeCast.pageChars, int(limits["pageChars"])!, "cast: page limit")
+    for case_ in root["decks"] as! [[String: Any]] {
+        let name = "cast: " + (case_["name"] as! String)
+        let r = case_["recipe"] as! [String: Any]
+        let ingredients: [RecipeIngredient]
+        if let n = int(r["ingredients"]) {
+            ingredients = (0..<n).map { RecipeIngredient(amount: "", name: "Item \($0 + 1)", fromPantry: false) }
+        } else {
+            ingredients = (r["ingredients"] as! [[String: Any]]).map {
+                RecipeIngredient(amount: $0["amount"] as! String, name: $0["name"] as! String, fromPantry: $0["fromPantry"] as! Bool)
+            }
+        }
+        let ownText = (r["ownText"] as? String).map(expand)
+        var recipe = Recipe(title: r["title"] as! String, summary: "", minutes: 0, servings: 0, difficulty: .easy,
+                            ingredients: ingredients, steps: (r["steps"] as! [String]).map(expand),
+                            tip: r["tip"] as? String, source: ownText == nil ? .server : .own)
+        if let ownText { recipe.own = OwnRecipeText(text: ownText, tidied: r["tidied"] as? Bool ?? false) }
+        let deck = RecipeCast.deck(of: recipe)
+        guard let e = case_["expect"] as? [String: Any] else {
+            expect(deck == nil, true, name)
+            continue
+        }
+        guard let deck else { expect(false, true, name + ": no deck"); continue }
+        if let t = e["title"] as? String { expect(deck.title, t, name + ": title") }
+        if let rows = e["ingredients"] as? [[Any]] {
+            expect(deck.ingredients, rows.map { RecipeCast.Ingredient(amount: $0[0] as! String, name: $0[1] as! String, atHome: $0[2] as! Bool) }, name + ": ingredients")
+        }
+        if let s = e["steps"] as? [String] { expect(deck.steps, s.map(expand), name + ": steps") }
+        if let l = e["stepLengths"] as? [Any] { expect(deck.steps.map(\.count), l.map { int($0)! }, name + ": lengths") }
+        if e.keys.contains("tip") { expect(deck.tip, e["tip"] as? String, name + ": tip") }
+        expect(deck.pageCount, int(e["pageCount"])!, name + ": pages")
+        expect(deck.numbered, e["numbered"] as! Bool, name + ": numbered")
+        if let s = e["side"] as? [Any] { let got = RecipeCast.side(deck); expect([got.shown.count, got.more], s.map { int($0)! }, name + ": side") }
+        if let s = e["overview"] as? [Any] { let got = RecipeCast.overview(deck); expect([got.shown.count, got.more], s.map { int($0)! }, name + ": overview") }
+    }
+    for n in root["navigation"] as! [[String: Any]] {
+        let deck = RecipeCast.Deck(title: "T", ingredients: [], steps: (0..<int(n["steps"])!).map { "Step \($0)" }, tip: nil)
+        let page = int(n["page"])!
+        expect(RecipeCast.next(page, deck), int(n["next"])!, "cast: next from \(page)")
+        expect(RecipeCast.previous(page, deck), int(n["previous"])!, "cast: previous from \(page)")
+        expect(RecipeCast.pageIn(page, deck), int(n["in"])!, "cast: in from \(page)")
+    }
+} else {
+    print("recipe_cast.json not found at \(castFixturePath)")
+    failures += 1
+}
+
 if failures > 0 {
     print("\(failures) failed")
     exit(1)

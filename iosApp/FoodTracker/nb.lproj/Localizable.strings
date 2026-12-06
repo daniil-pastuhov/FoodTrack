@@ -1147,3 +1147,14 @@
 "recipe_buy_import" = "En oppskrift lest fra bildene dine bruker %@.";
 "help_recipe_import_title" = "En oppskrift fra bilder";
 "help_recipe_import_body" = "Ta bilde av en oppskrift eller velg skjermbilder av den, og få den som en oppskrift i appen. Serveren vår leser den der gnistpakker tilbys; enheter med egen KI-modell kan prøve først, gratis.";
+
+/* Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) */
+"recipe_cast_show" = "Vis på storskjermen";
+"recipe_cast_showing" = "På storskjermen";
+"recipe_cast_step" = "Trinn %1$d av %2$d";
+"recipe_cast_previous" = "Forrige";
+"recipe_cast_next" = "Neste";
+"recipe_cast_stop" = "Stopp";
+"recipe_cast_hint" = "Bla mellom trinnene på telefonen.";
+"help_recipe_cast_title" = "På storskjerm";
+"help_recipe_cast_body" = "Når telefonen viser skjermen sin på en TV eller skjerm, med kabel eller skjermspeiling, kan en lagret oppskrift vises med Vis på storskjermen: ett trinn om gangen, stort nok til å lese fra andre siden av kjøkkenet. Ingenting sendes til oss.";

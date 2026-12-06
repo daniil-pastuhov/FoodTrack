@@ -19,6 +19,7 @@ enum LarderIconName: String, CaseIterable {
     case camera
     case cameraOff = "camera-off"
     case carrot
+    case cast
     case check
     case chefHat = "chef-hat"
     case cherry

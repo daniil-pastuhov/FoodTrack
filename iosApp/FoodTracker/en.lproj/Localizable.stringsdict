@@ -1494,5 +1494,21 @@
             <string>It used %d sparks, because reading the photos still cost us to run.</string>
         </dict>
     </dict>
+	<key>recipe_cast_more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>And %d more</string>
+			<key>other</key>
+			<string>And %d more</string>
+		</dict>
+	</dict>
 </dict>
 </plist>
