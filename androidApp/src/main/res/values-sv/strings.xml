@@ -1550,4 +1550,26 @@
     <string name="recipe_buy_import">Ett recept som läses från dina foton drar %1$s.</string>
     <string name="help_recipe_import_title">Ett recept från foton</string>
     <string name="help_recipe_import_body">Fotografera ett recept eller välj skärmbilder av det, och få det som ett recept i appen. Vår server läser det där gnistpaket erbjuds; enheter med en egen AI-modell kan försöka först, gratis.</string>
+
+    <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
+    <string name="recipe_photos_header">Dina foton</string>
+    <string name="recipe_photos_empty">Lägg till foton på hur din blev, upp till %1$d.</string>
+    <string name="recipe_photos_note">Sparas på den här enheten: inte i din säkerhetskopiefil och inte med när du delar receptet.</string>
+    <string name="recipe_photos_add">Lägg till ett foto</string>
+    <string name="recipe_photos_full">Det är %1$d foton, det mesta ett recept sparar. Ta bort ett för att lägga till ett annat.</string>
+    <string name="recipe_photos_take">Ta ett foto</string>
+    <string name="recipe_photo_desc">Ditt foto %1$d av %2$d</string>
+    <string name="recipe_photo_count">%1$d av %2$d</string>
+    <string name="recipe_photo_remove">Ta bort foto</string>
+    <string name="recipe_photo_removed">Fotot har tagits bort</string>
+    <string name="recipe_photos_failed">Det gick inte att lägga till fotot. Prova ett annat.</string>
+    <string name="recipe_photos_adding">Lägger till dina foton …</string>
+    <string name="recipe_photo_previous">Föregående foto</string>
+    <string name="recipe_photo_next">Nästa foto</string>
+    <string name="recipe_photo_camera_off_body">Du kan fortfarande välja ett foto från galleriet, eller slå på kameran i Inställningar.</string>
+    <string name="recipe_photo_shutter">Ta fotot</string>
+    <plurals name="recipe_photos_room">
+        <item quantity="one">Du kan lägga till 1 till.</item>
+        <item quantity="other">Du kan lägga till %d till.</item>
+    </plurals>
 </resources>

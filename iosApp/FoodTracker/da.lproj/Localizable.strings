@@ -1147,3 +1147,21 @@
 "recipe_buy_import" = "En opskrift læst fra dine billeder bruger %@.";
 "help_recipe_import_title" = "En opskrift fra billeder";
 "help_recipe_import_body" = "Tag et billede af en opskrift, eller vælg skærmbilleder af den, og få den som en opskrift i appen. Vores server læser den, hvor gnistpakker tilbydes; enheder med deres egen AI-model kan prøve først, gratis.";
+
+/* Your photos on a saved recipe */
+"recipe_photos_header" = "Dine billeder";
+"recipe_photos_empty" = "Tilføj billeder af, hvordan din blev, op til %1$d.";
+"recipe_photos_note" = "Gemmes på denne enhed: ikke i din sikkerhedskopifil og ikke med, når du deler opskriften.";
+"recipe_photos_add" = "Tilføj et billede";
+"recipe_photos_full" = "Det er %1$d billeder, det meste en opskrift gemmer. Fjern et for at tilføje et andet.";
+"recipe_photos_take" = "Tag et billede";
+"recipe_photo_desc" = "Dit billede %1$d af %2$d";
+"recipe_photo_count" = "%1$d af %2$d";
+"recipe_photo_remove" = "Fjern billede";
+"recipe_photo_removed" = "Billedet er fjernet";
+"recipe_photos_failed" = "Billedet kunne ikke tilføjes. Prøv et andet.";
+"recipe_photos_adding" = "Tilføjer dine billeder …";
+"recipe_photo_previous" = "Forrige billede";
+"recipe_photo_next" = "Næste billede";
+"recipe_photo_camera_off_body" = "Du kan stadig vælge et billede fra galleriet eller slå kameraet til i Indstillinger.";
+"recipe_photo_shutter" = "Tag billedet";

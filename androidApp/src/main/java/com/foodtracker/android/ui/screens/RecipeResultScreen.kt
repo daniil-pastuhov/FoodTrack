@@ -71,6 +71,7 @@ import com.foodtracker.recipe.withOwnPantryMarks
 import com.foodtracker.recipe.MenuDay
 import com.foodtracker.recipe.PictureNotice
 import com.foodtracker.recipe.ReportFoot
+import com.foodtracker.recipe.recipePhotosOffered
 import com.foodtracker.recipe.RecipeAtHome
 import com.foodtracker.recipe.HomeItem
 import com.foodtracker.recipe.recipeAtHome
@@ -218,6 +219,8 @@ fun RecipeResultScreen(
         stored?.withOwnPantryMarks(state.homeItems, state.stapleMatchNames)
     }
     val menu = saved?.menu?.let { if (justWritten) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames) }
+    // Every saved single recipe takes the person's own photos (RecipePhotos.kt).
+    val photosOf = saved?.takeIf(::recipePhotosOffered)?.recipe
     val today = DateUtils.today()
     // Opened, so no longer new in Saved recipes (also once it arrives, if it was still loading).
     LaunchedEffect(savedId, saved != null) {
@@ -278,7 +281,12 @@ fun RecipeResultScreen(
                         atHome = ownAtHome,
                         importPhoto = rememberImportPhoto(savedId, recipe),
                         allergens = state.allergens,
-                        justWritten = justWritten
+                        justWritten = justWritten,
+                        ownPhotos = if (photosOf != null) {
+                            { RecipePhotosHost(stateHolder, savedId, photosOf) }
+                        } else {
+                            null
+                        }
                     )
                 }
                 menu != null -> MenuDocument(menu, today, onOpenDish, shopping, report = saved?.let(state::reportFoot) ?: ReportFoot.HIDDEN, onReport = { stateHolder.openReport(savedId) })
@@ -445,7 +453,10 @@ internal fun RecipeDocument(
     /** The person's allergens, for an imported recipe's "Contains" callout. */
     allergens: List<String> = emptyList(),
     /** Just read: the photos that couldn't be read are said once. */
-    justWritten: Boolean = false
+    justWritten: Boolean = false,
+    /** A saved single recipe: the person's own photos ("Your photos", RecipePhotosUi.kt), at the
+     *  end of the recipe, before the source line and Report. */
+    ownPhotos: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val resources = LocalContext.current.resources
     val own = recipe.source.isPersons
@@ -525,6 +536,7 @@ internal fun RecipeDocument(
             if (recipe.isOwnText && ownText != null) {
                 SectionHeader(stringResource(R.string.own_recipe_text_header))
                 OwnTextBlock(ownText)
+                ownPhotos?.invoke(this)
                 endContent?.invoke(this)
                 return@Column
             }
@@ -598,6 +610,9 @@ internal fun RecipeDocument(
                 )
                 if (showText) OwnTextBlock(ownText)
             }
+
+            // The person's own photos: theirs, never captioned "made by AI".
+            ownPhotos?.invoke(this)
 
             // A dish says which menu it is part of; a recipe from the phone's model, under its chip,
             // that nothing was sent. A server-written recipe has no source line.

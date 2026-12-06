@@ -117,6 +117,10 @@ interface RecipePictureStore {
     /** Removes the folders of saved recipes that aren't in [keep] (and weren't written in the last
      *  minutes, so one being saved right now stays). */
     suspend fun sweep(keep: Set<String>)
+
+    /** Removes, from each kept folder, the person's own photos ([isRecipePhotoFile]) its row no
+     *  longer names ([keep]: saved id to file names), unless written in the last minutes. */
+    suspend fun sweepPhotos(keep: Map<String, Set<String>>) {}
 }
 
 /** What [RecipePictureStore.save] kept. */

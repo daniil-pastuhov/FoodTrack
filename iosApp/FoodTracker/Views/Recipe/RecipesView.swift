@@ -342,8 +342,9 @@ struct RecipesView: View {
                         .accessibilityHidden(true)
                         .padding(.horizontal, -LarderSpace.s2)
                 }
-                // A recipe saved with its dish picture shows it, cropped square; the others their icon.
-                if let thumbnail = entry.thumbnail {
+                // The person's first photo, else the dish picture (or an import's page photo), cropped
+                // square (`RecipePhotos.rowThumbnail`); the others their icon.
+                if let thumbnail = entry.rowThumbnail {
                     SavedRecipeThumbnail(id: entry.id, data: thumbnail)
                 } else {
                     LarderIcon(entry.kind == .menu ? .calendarRange : entry.recipe?.isOwn == true ? .pencil : entry.recipe?.isImported == true ? .camera : .utensils, size: .large)

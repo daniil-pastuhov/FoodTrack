@@ -19,7 +19,9 @@
 # shared/src/androidHostTest/fixtures/recipes_home.json (RECIPES_HOME_FIXTURE=<path> to use another),
 # and "Import from photos" (RecipeImport.swift: which reader leads, the entry row, the reply's
 # fields, failures, the batch, photo sizes, the language guess and the phone's read), which runs
-# shared/src/androidHostTest/fixtures/recipe_import.json (RECIPE_IMPORT_FIXTURE=<path>):
+# shared/src/androidHostTest/fixtures/recipe_import.json (RECIPE_IMPORT_FIXTURE=<path>), and the
+# person's own photos on a saved recipe (RecipePhotos.swift: which rows take them, the room, adding,
+# removing and Undo, the row's thumbnail, the viewer after a remove):
 #   iosApp/RecipeConfigCheck/check.sh
 # Compiles RecipeModels.swift, RecipeWire.swift, TasteProfile.swift, WelcomeRecipes.swift and Staple.swift (with a stub of the pantry item)
 # outside the Xcode project and runs main.swift, the same cases as Android's
@@ -35,6 +37,7 @@ swiftc -swift-version 5 -o "$work/check" \
   "$root/iosApp/FoodTracker/Recipe/RecipeWire.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipeLibrary.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipeImport.swift" \
+  "$root/iosApp/FoodTracker/Recipe/RecipePhotos.swift" \
   "$root/iosApp/FoodTracker/Recipe/TasteProfile.swift" \
   "$root/iosApp/FoodTracker/Recipe/WelcomeRecipes.swift" \
   "$root/iosApp/FoodTracker/Models/Staple.swift" \

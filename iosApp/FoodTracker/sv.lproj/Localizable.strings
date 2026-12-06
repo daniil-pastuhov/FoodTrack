@@ -1147,3 +1147,21 @@
 "recipe_buy_import" = "Ett recept som läses från dina foton drar %@.";
 "help_recipe_import_title" = "Ett recept från foton";
 "help_recipe_import_body" = "Fotografera ett recept eller välj skärmbilder av det, och få det som ett recept i appen. Vår server läser det där gnistpaket erbjuds; enheter med en egen AI-modell kan försöka först, gratis.";
+
+/* Your photos on a saved recipe */
+"recipe_photos_header" = "Dina foton";
+"recipe_photos_empty" = "Lägg till foton på hur din blev, upp till %1$d.";
+"recipe_photos_note" = "Sparas på den här enheten: inte i din säkerhetskopiefil och inte med när du delar receptet.";
+"recipe_photos_add" = "Lägg till ett foto";
+"recipe_photos_full" = "Det är %1$d foton, det mesta ett recept sparar. Ta bort ett för att lägga till ett annat.";
+"recipe_photos_take" = "Ta ett foto";
+"recipe_photo_desc" = "Ditt foto %1$d av %2$d";
+"recipe_photo_count" = "%1$d av %2$d";
+"recipe_photo_remove" = "Ta bort foto";
+"recipe_photo_removed" = "Fotot har tagits bort";
+"recipe_photos_failed" = "Det gick inte att lägga till fotot. Prova ett annat.";
+"recipe_photos_adding" = "Lägger till dina foton …";
+"recipe_photo_previous" = "Föregående foto";
+"recipe_photo_next" = "Nästa foto";
+"recipe_photo_camera_off_body" = "Du kan fortfarande välja ett foto från galleriet, eller slå på kameran i Inställningar.";
+"recipe_photo_shutter" = "Ta fotot";

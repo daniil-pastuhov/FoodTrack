@@ -1147,3 +1147,21 @@
 "recipe_buy_import" = "Ein Rezept, das von deinen Fotos gelesen wird, kostet %@.";
 "help_recipe_import_title" = "Ein Rezept aus Fotos";
 "help_recipe_import_body" = "Fotografiere ein Rezept oder wähle Screenshots davon und bekomme es als Rezept in der App. Wo Funkenpakete angeboten werden, liest unser Server es; Geräte mit eigenem KI-Modell können es zuerst kostenlos versuchen.";
+
+/* Your photos on a saved recipe */
+"recipe_photos_header" = "Deine Fotos";
+"recipe_photos_empty" = "Füge Fotos hinzu, wie es bei dir geworden ist, bis zu %1$d.";
+"recipe_photos_note" = "Bleiben auf diesem Gerät: nicht in deiner Sicherungsdatei und nicht dabei, wenn du das Rezept teilst.";
+"recipe_photos_add" = "Foto hinzufügen";
+"recipe_photos_full" = "Das sind %1$d Fotos, mehr behält ein Rezept nicht. Entferne eins, um ein anderes hinzuzufügen.";
+"recipe_photos_take" = "Foto aufnehmen";
+"recipe_photo_desc" = "Dein Foto %1$d von %2$d";
+"recipe_photo_count" = "%1$d von %2$d";
+"recipe_photo_remove" = "Foto entfernen";
+"recipe_photo_removed" = "Foto entfernt";
+"recipe_photos_failed" = "Das Foto konnte nicht hinzugefügt werden. Versuch ein anderes.";
+"recipe_photos_adding" = "Deine Fotos werden hinzugefügt …";
+"recipe_photo_previous" = "Vorheriges Foto";
+"recipe_photo_next" = "Nächstes Foto";
+"recipe_photo_camera_off_body" = "Du kannst trotzdem ein Foto aus deiner Galerie wählen oder die Kamera in den Einstellungen einschalten.";
+"recipe_photo_shutter" = "Auslösen";

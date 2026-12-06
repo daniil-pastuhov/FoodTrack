@@ -262,6 +262,15 @@ protocol SavedRecipeStore {
     func loadPictures(id: String) async -> SavedRecipePictures?
     /// Marks `id` a favourite or not, with one save; nothing for an id not saved.
     func setFavorite(id: String, _ isFavorite: Bool)
+    /// The person's own photos kept with `id`, in order, read now (for Undo, before a delete).
+    func photos(id: String) -> [RecipePhoto]
+    /// The same, read off the main actor (opening a saved recipe).
+    func loadPhotos(id: String) async -> [RecipePhoto]
+    /// Replaces the photos kept with `id` and the row's photo thumbnail, with one save; nothing
+    /// for an id not saved.
+    func setPhotos(id: String, _ photos: [RecipePhoto], thumbnail: Data?)
+    /// Sets only the row's photo thumbnail (made after the photos were written).
+    func setPhotoThumbnail(id: String, _ thumbnail: Data?)
 }
 
 /// Saved recipes in the shared SwiftData store, as `SavedRecipeRecord` rows.
@@ -295,6 +304,11 @@ final class SwiftDataSavedRecipeStore: SavedRecipeStore {
                 record.stepImages = old.stepImages
                 record.thumbnail = record.thumbnail ?? old.thumbnail
             }
+            // Likewise the person's own photos (an edited own or imported recipe keeps them).
+            if entry.photos == nil, let old = existing.first {
+                record.ownPhotos = old.ownPhotos
+                record.ownPhotoThumbnail = old.ownPhotoThumbnail
+            }
             // Saved again (not through `setFavorite`): a favourite stays one.
             if let old = existing.first, old.isFavorite { record.isFavorite = true }
             existing.forEach(context.delete)
@@ -313,6 +327,49 @@ final class SwiftDataSavedRecipeStore: SavedRecipeStore {
         guard !records.isEmpty else { return }
         records.forEach { $0.isFavorite = isFavorite }
         try? context.save()
+    }
+
+    func photos(id: String) -> [RecipePhoto] {
+        let records = (try? context.fetch(FetchDescriptor<SavedRecipeRecord>(predicate: #Predicate { $0.id == id }))) ?? []
+        return records.first.map(Self.photos(of:)) ?? []
+    }
+
+    func loadPhotos(id: String) async -> [RecipePhoto] {
+        let container = container
+        return await Task.detached(priority: .userInitiated) {
+            let context = ModelContext(container)
+            let records = (try? context.fetch(FetchDescriptor<SavedRecipeRecord>(predicate: #Predicate { $0.id == id }))) ?? []
+            return records.first.map(Self.photos(of:)) ?? []
+        }.value
+    }
+
+    func setPhotos(id: String, _ photos: [RecipePhoto], thumbnail: Data?) {
+        let records = (try? context.fetch(FetchDescriptor<SavedRecipeRecord>(predicate: #Predicate { $0.id == id }))) ?? []
+        guard !records.isEmpty else { return }
+        let encoded = Self.encodedPhotos(photos)
+        for record in records {
+            record.ownPhotos = encoded
+            record.ownPhotoThumbnail = photos.isEmpty ? nil : thumbnail
+        }
+        try? context.save()
+    }
+
+    func setPhotoThumbnail(id: String, _ thumbnail: Data?) {
+        let records = (try? context.fetch(FetchDescriptor<SavedRecipeRecord>(predicate: #Predicate { $0.id == id }))) ?? []
+        guard !records.isEmpty else { return }
+        records.forEach { $0.ownPhotoThumbnail = $0.ownPhotos == nil ? nil : thumbnail }
+        try? context.save()
+    }
+
+    nonisolated static func photos(of record: SavedRecipeRecord) -> [RecipePhoto] {
+        record.ownPhotos.flatMap { try? PropertyListDecoder().decode([RecipePhoto].self, from: $0) } ?? []
+    }
+
+    nonisolated static func encodedPhotos(_ photos: [RecipePhoto]) -> Data? {
+        guard !photos.isEmpty else { return nil }
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        return try? encoder.encode(photos)
     }
 
     func delete(ids: Set<String>) {
@@ -338,7 +395,7 @@ final class SwiftDataSavedRecipeStore: SavedRecipeStore {
         case nil:
             return nil
         }
-        return SavedRecipe(id: record.id, createdAt: record.createdAt, content: content, thumbnail: record.thumbnail, isFavorite: record.isFavorite)
+        return SavedRecipe(id: record.id, createdAt: record.createdAt, content: content, thumbnail: record.thumbnail, isFavorite: record.isFavorite, photoThumbnail: record.ownPhotoThumbnail)
     }
 
     func pictures(id: String) -> SavedRecipePictures? {
@@ -397,6 +454,10 @@ final class SwiftDataSavedRecipeStore: SavedRecipeStore {
         if let pictures = entry.pictures {
             record.dishImage = pictures.dish
             record.stepImages = encodedSteps(pictures.steps)
+        }
+        if let photos = entry.photos {
+            record.ownPhotos = encodedPhotos(photos)
+            record.ownPhotoThumbnail = photos.isEmpty ? nil : entry.photoThumbnail
         }
         return record
     }

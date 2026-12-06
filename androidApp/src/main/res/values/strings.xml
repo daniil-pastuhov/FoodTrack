@@ -1571,4 +1571,26 @@
     <string name="recipe_buy_import">A recipe read from your photos takes %1$s.</string>
     <string name="help_recipe_import_title">A recipe from photos</string>
     <string name="help_recipe_import_body">Photograph a recipe or pick screenshots of it, and get it as a recipe in the app. Our server reads it where spark packs are offered; devices with their own AI model can try first, for free.</string>
+
+    <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
+    <string name="recipe_photos_header">Your photos</string>
+    <string name="recipe_photos_empty">Add photos of how yours turned out, up to %1$d.</string>
+    <string name="recipe_photos_note">Kept on this device: not in your backup file, and not sent when you share the recipe.</string>
+    <string name="recipe_photos_add">Add a photo</string>
+    <string name="recipe_photos_full">That\'s %1$d photos, the most a recipe keeps. Remove one to add another.</string>
+    <string name="recipe_photos_take">Take a photo</string>
+    <string name="recipe_photo_desc">Your photo %1$d of %2$d</string>
+    <string name="recipe_photo_count">%1$d of %2$d</string>
+    <string name="recipe_photo_remove">Remove photo</string>
+    <string name="recipe_photo_removed">Photo removed</string>
+    <string name="recipe_photos_failed">Couldn\'t add that photo. Try another one.</string>
+    <string name="recipe_photos_adding">Adding your photos…</string>
+    <string name="recipe_photo_previous">Previous photo</string>
+    <string name="recipe_photo_next">Next photo</string>
+    <string name="recipe_photo_camera_off_body">You can still choose a photo from your gallery, or turn the camera on in Settings.</string>
+    <string name="recipe_photo_shutter">Take the photo</string>
+    <plurals name="recipe_photos_room">
+        <item quantity="one">You can add 1 more.</item>
+        <item quantity="other">You can add %d more.</item>
+    </plurals>
 </resources>

@@ -1664,5 +1664,21 @@
 			<string>Se han descontado %d chispas, porque leer las fotos nos costó igualmente.</string>
 		</dict>
 	</dict>
+    <key>recipe_photos_room</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>Puedes añadir 1 más.</string>
+            <key>other</key>
+            <string>Puedes añadir %d más.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

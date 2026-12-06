@@ -630,7 +630,11 @@ class RecipeStateHolder(
                 // never on delete itself, so Undo finds its pictures.
                 if (!swept) {
                     swept = true
-                    coroutineScope.launch { runCatching { pictureStore.sweep(saved.mapTo(HashSet()) { it.id }) } }
+                    coroutineScope.launch {
+                        runCatching { pictureStore.sweep(saved.mapTo(HashSet()) { it.id }) }
+                        // The person's photos a row no longer names (removed, and Undo long gone).
+                        runCatching { pictureStore.sweepPhotos(recipePhotosKept(saved)) }
+                    }
                     // Tray photos of an earlier run, and staged imports that have settled.
                     coroutineScope.launch {
                         runCatching { importPhotos.sweep(_uiState.value.importTray.photos.mapTo(HashSet()) { it.id }, setOfNotNull(paid.heldImportId)) }
@@ -1199,6 +1203,9 @@ class RecipeStateHolder(
         // its thumbnail.
         val recipe = ownRecipeOf(name, meal, text, edits, tidied).let { own ->
             existing?.recipe?.imported?.thumbnail?.let { own.copy(imported = ImportedFrom(thumbnail = it)) } ?: own
+        }.let { own ->
+            // The person's photos stay with the recipe whatever is edited (RecipePhotos.kt).
+            existing?.recipe?.photos?.takeIf { it.isNotEmpty() }?.let { own.copy(photos = it) } ?: own
         }
         val saved = if (existing != null) {
             existing.copy(title = recipe.title, source = RecipeSource.OWN, recipe = recipe)
@@ -1485,6 +1492,47 @@ class RecipeStateHolder(
     }
 
     fun restoreSaved(saved: SavedRecipe) {
+        coroutineScope.launch { savedRecipeRepository.save(saved) }
+    }
+
+    // --- The person's own photos (RecipePhotos.kt) -------------------------------------------
+
+    /**
+     * Adds [photos] (already written beside the row by the platform) to saved recipe [savedId], in
+     * the order given and up to [MAX_RECIPE_PHOTOS]; returns the ones not kept (the platform deletes
+     * their files), all of them when the row is gone or takes no photos. Nothing is sent.
+     */
+    fun addRecipePhotos(savedId: String, photos: List<RecipePicture>): List<RecipePicture> {
+        val saved = savedRecipe(savedId)
+        val recipe = saved?.recipe
+        if (!recipePhotosOffered(saved) || saved == null || recipe == null) return photos
+        val updated = recipe.withPhotosAdded(photos)
+        val kept = updated.photos.mapTo(HashSet()) { it.file }
+        val dropped = photos.filter { it.file !in kept }
+        if (updated != recipe) replaceSavedRecipe(saved.copy(recipe = updated))
+        return dropped
+    }
+
+    /** Removes the photo [file] from saved recipe [savedId] at once and returns it for Undo
+     *  ([restoreRecipePhoto]); its file stays until a later launch's sweep, so Undo finds it. */
+    fun removeRecipePhoto(savedId: String, file: String): RemovedPhoto? {
+        val saved = savedRecipe(savedId) ?: return null
+        val (updated, removed) = saved.recipe?.withoutPhoto(file) ?: return null
+        replaceSavedRecipe(saved.copy(recipe = updated))
+        return removed
+    }
+
+    /** Undo of [removeRecipePhoto]: back where it was, unless the recipe is full again or gone. */
+    fun restoreRecipePhoto(savedId: String, removed: RemovedPhoto) {
+        val saved = savedRecipe(savedId) ?: return
+        val recipe = saved.recipe ?: return
+        val updated = recipe.withPhotoRestored(removed)
+        if (updated != recipe) replaceSavedRecipe(saved.copy(recipe = updated))
+    }
+
+    /** [saved] in place of its row: in the state at once (its place in the list kept), then stored. */
+    private fun replaceSavedRecipe(saved: SavedRecipe) {
+        _uiState.update { state -> state.copy(saved = state.saved.map { if (it.id == saved.id) saved else it }) }
         coroutineScope.launch { savedRecipeRepository.save(saved) }
     }
 

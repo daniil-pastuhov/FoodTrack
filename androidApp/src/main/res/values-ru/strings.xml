@@ -1736,4 +1736,28 @@
     <string name="recipe_buy_import">На рецепт, прочитанный с ваших фото, уходит %1$s.</string>
     <string name="help_recipe_import_title">Рецепт с фотографий</string>
     <string name="help_recipe_import_body">Сфотографируйте рецепт или выберите его скриншоты и получите его рецептом в приложении. Там, где доступны пакеты искр, его читает наш сервер; устройства со своей моделью ИИ могут сначала попробовать бесплатно.</string>
+
+    <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
+    <string name="recipe_photos_header">Ваши фото</string>
+    <string name="recipe_photos_empty">Добавьте фото того, что у вас получилось, до %1$d.</string>
+    <string name="recipe_photos_note">Хранятся на этом устройстве: не попадают в файл резервной копии и не отправляются, когда вы делитесь рецептом.</string>
+    <string name="recipe_photos_add">Добавить фото</string>
+    <string name="recipe_photos_full">Здесь уже %1$d фото, больше рецепт не хранит. Удалите одно, чтобы добавить другое.</string>
+    <string name="recipe_photos_take">Сделать фото</string>
+    <string name="recipe_photo_desc">Ваше фото %1$d из %2$d</string>
+    <string name="recipe_photo_count">%1$d из %2$d</string>
+    <string name="recipe_photo_remove">Удалить фото</string>
+    <string name="recipe_photo_removed">Фото удалено</string>
+    <string name="recipe_photos_failed">Не удалось добавить это фото. Попробуйте другое.</string>
+    <string name="recipe_photos_adding">Добавляем ваши фото…</string>
+    <string name="recipe_photo_previous">Предыдущее фото</string>
+    <string name="recipe_photo_next">Следующее фото</string>
+    <string name="recipe_photo_camera_off_body">Можно выбрать фото из галереи или включить камеру в настройках.</string>
+    <string name="recipe_photo_shutter">Сделать снимок</string>
+    <plurals name="recipe_photos_room">
+        <item quantity="one">Можно добавить ещё %d.</item>
+        <item quantity="few">Можно добавить ещё %d.</item>
+        <item quantity="many">Можно добавить ещё %d.</item>
+        <item quantity="other">Можно добавить ещё %d.</item>
+    </plurals>
 </resources>

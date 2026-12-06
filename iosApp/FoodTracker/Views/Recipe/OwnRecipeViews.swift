@@ -330,8 +330,12 @@ struct OwnRecipeResult: View {
                 RecipeDocument(
                     recipe: recipe,
                     foot: AnyView(
-                        LarderButton(L10n.ownRecipeSeeText, icon: .pencil, variant: .text, fullWidth: true) { seeingText = true }
-                            .padding(.top, LarderSpace.s6)
+                        VStack(alignment: .leading, spacing: 0) {
+                            LarderButton(L10n.ownRecipeSeeText, icon: .pencil, variant: .text, fullWidth: true) { seeingText = true }
+                                .padding(.top, LarderSpace.s6)
+                            // "Your photos" after the own text's toggle (an own recipe has no source line).
+                            photos
+                        }
                     )
                 )
             } else {
@@ -423,6 +427,7 @@ struct OwnRecipeResult: View {
                 }
                 RecipeShoppingButton(recipes: [recipe])
                     .padding(.top, LarderSpace.s3)
+                photos
             }
             .padding(.horizontal, LarderSpace.s4)
             .padding(.top, LarderSpace.s2)
@@ -442,5 +447,13 @@ struct OwnRecipeResult: View {
         .padding(.horizontal, LarderSpace.s2)
         .background(LarderColor.surfaceContainer, in: RoundedRectangle(cornerRadius: LarderRadius.sm))
         .accessibilityElement(children: .combine)
+    }
+
+    /// "Your photos" at the end of the recipe; none in previews.
+    @ViewBuilder
+    private var photos: some View {
+        if let model, RecipePhotos.offered(entry) {
+            RecipePhotosSection(model: model, id: entry.id)
+        }
     }
 }
