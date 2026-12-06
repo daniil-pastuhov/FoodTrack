@@ -200,7 +200,9 @@ class ReviewPrompterTest {
             RecipeEvent.Failed, RecipeEvent.ServerFailed, RecipeEvent.ServerFailedLater, RecipeEvent.ServerBusy,
             RecipeEvent.ServerRateLimited, RecipeEvent.ServerLimitToday, RecipeEvent.ServerTroubleToday,
             RecipeEvent.ServerRefused(1), RecipeEvent.IngredientNotSent("x"), RecipeEvent.AllergenNotSent("x"),
-            RecipeEvent.TooManyAllergens(31, 30), RecipeEvent.AllergenConsentDeclined, RecipeEvent.PicturesUnavailable
+            RecipeEvent.TooManyAllergens(31, 30), RecipeEvent.AllergenConsentDeclined, RecipeEvent.PicturesUnavailable,
+            RecipeEvent.ImportFailed(com.foodtracker.recipe.ImportProblem(com.foodtracker.recipe.ImportFailure.UNREADABLE, listOf(0))),
+            RecipeEvent.ImportFailed(com.foodtracker.recipe.ImportProblem(com.foodtracker.recipe.ImportFailure.UPLOAD_FAILED))
         )
         failures.forEach { event ->
             val prompter = eligiblePrompter()

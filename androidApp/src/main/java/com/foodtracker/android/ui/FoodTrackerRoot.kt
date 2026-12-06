@@ -87,6 +87,9 @@ import com.foodtracker.android.ui.screens.TasteProfileScreen
 import com.foodtracker.android.ui.screens.RecipesScreen
 import com.foodtracker.android.ui.screens.RecipeWishScreen
 import com.foodtracker.android.ui.screens.OwnRecipeScreen
+import com.foodtracker.android.ui.screens.RecipeImportCameraScreen
+import com.foodtracker.android.ui.screens.RecipeImportCheckScreen
+import com.foodtracker.android.ui.screens.RecipeImportScreen
 import com.foodtracker.android.ui.screens.HelpScreen
 import com.foodtracker.android.ui.screens.StaplesScreen
 import com.foodtracker.staples.currentStapleKeys
@@ -371,7 +374,11 @@ fun FoodTrackerRoot(
                     }
                     is LarderRoute.RecipeResult -> {
                         if (currentScreen !is LarderRoute.RecipeResult && currentScreen !is LarderRoute.MenuDish && currentScreen !is LarderRoute.OwnRecipe) {
-                            recipeResultReturn = currentScreen
+                            // A recipe just read from photos goes back to the tab, not to the photos.
+                            recipeResultReturn = when (currentScreen) {
+                                LarderRoute.RecipeImportCamera, LarderRoute.RecipeImport, LarderRoute.RecipeImportCheck -> LarderRoute.Recipe
+                                else -> currentScreen
+                            }
                         }
                         currentScreen = route
                     }
@@ -393,7 +400,12 @@ fun FoodTrackerRoot(
                         currentScreen = route
                     }
                     is LarderRoute.OwnRecipe -> {
-                        ownRecipeReturn = if (currentScreen is LarderRoute.RecipeResult) currentScreen else LarderRoute.Recipe
+                        ownRecipeReturn = when (currentScreen) {
+                            is LarderRoute.RecipeResult -> currentScreen
+                            // From an import's "Write it down": back to its photos.
+                            LarderRoute.RecipeImport, LarderRoute.RecipeImportCheck -> LarderRoute.RecipeImport
+                            else -> LarderRoute.Recipe
+                        }
                         currentScreen = route
                     }
                     else -> currentScreen = route
@@ -805,10 +817,45 @@ fun FoodTrackerRoot(
                                         onBack = { currentScreen = LarderRoute.Recipe }
                                     )
                                 }
+                                LarderRoute.RecipeImportCamera -> {
+                                    RecipeImportCameraScreen(
+                                        stateHolder = recipeStateHolder,
+                                        onClose = {
+                                            if (!recipeStateHolder.uiState.value.isImporting) recipeStateHolder.clearImport()
+                                            currentScreen = LarderRoute.Recipe
+                                        },
+                                        onNext = { currentScreen = LarderRoute.RecipeImport }
+                                    )
+                                }
+                                LarderRoute.RecipeImport -> {
+                                    RecipeImportScreen(
+                                        stateHolder = recipeStateHolder,
+                                        bottomClearance = navBarInset + LarderSpace.s4,
+                                        onBack = { currentScreen = LarderRoute.RecipeImportCamera },
+                                        onAddPhotos = { currentScreen = LarderRoute.RecipeImportCamera },
+                                        onDeviceRead = { currentScreen = LarderRoute.RecipeImportCheck },
+                                        onWriteOwn = { navigate(LarderRoute.OwnRecipe(prefill = recipeStateHolder.importTextForOwnRecipe().ifEmpty { null })) }
+                                    )
+                                }
+                                LarderRoute.RecipeImportCheck -> {
+                                    RecipeImportCheckScreen(
+                                        stateHolder = recipeStateHolder,
+                                        bottomClearance = navBarInset + LarderSpace.s4,
+                                        onBack = { currentScreen = LarderRoute.RecipeImport },
+                                        onSaved = { id ->
+                                            recipeResultReturn = LarderRoute.Recipe
+                                            currentScreen = LarderRoute.RecipeResult(id, justWritten = true)
+                                        },
+                                        onServerRead = { currentScreen = LarderRoute.RecipeImport },
+                                        onWriteOwn = { text -> navigate(LarderRoute.OwnRecipe(prefill = text.ifEmpty { null })) },
+                                        onEdit = { text -> navigate(LarderRoute.OwnRecipe(prefill = text)) }
+                                    )
+                                }
                                 is LarderRoute.OwnRecipe -> {
                                     OwnRecipeScreen(
                                         stateHolder = recipeStateHolder,
                                         savedId = route.savedId,
+                                        prefill = route.prefill,
                                         bottomClearance = navBarInset + LarderSpace.s4,
                                         onBack = { currentScreen = ownRecipeReturn },
                                         onSaved = { id ->

@@ -110,14 +110,19 @@ fun OwnRecipeScreen(
     onSaved: (String) -> Unit,
     /** Debug demo launches only: the draft to start from, and the review open. */
     demoDraft: OwnDraft? = null,
-    demoReview: Boolean = false
+    demoReview: Boolean = false,
+    /** A new recipe from the text a read from photos found. */
+    prefill: String? = null
 ) {
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
     val state by stateHolder.uiState.collectAsStateWithLifecycle()
     val existing = remember(savedId) { savedId?.let(stateHolder::savedRecipe) }
     val initial = remember(savedId) {
-        demoDraft ?: existing?.recipe?.let { recipe ->
+        demoDraft ?: prefill?.let(::ownDraftFromImport) ?: existing?.recipe?.let { recipe ->
             val own = recipe.own
-            OwnDraft(recipe.title, recipe.meal, own?.text.orEmpty(), OwnIngredientEdits(own?.removed.orEmpty(), own?.added.orEmpty()))
+            // A recipe read from photos has no text of its own: it is edited as its recipe, written out.
+            val text = own?.text ?: if (recipe.source == com.foodtracker.recipe.RecipeSource.IMPORTED) importReadAsText(resources, recipe).removePrefix(recipe.title).trim() else ""
+            OwnDraft(recipe.title, recipe.meal, text, OwnIngredientEdits(own?.removed.orEmpty(), own?.added.orEmpty()))
         } ?: OwnDraft()
     }
     var name by rememberSaveable(savedId) { mutableStateOf(initial.name) }

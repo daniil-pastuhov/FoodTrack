@@ -1,0 +1,563 @@
+{
+  "_about": "Import from photos: the shared rules (shared/.../recipe/RecipeImport.kt), run by RecipeImportFixtureTest; the iOS port runs the same table.",
+  "importActions": [
+    {
+      "paid": true,
+      "cost": 2,
+      "balance": 5,
+      "issue": null,
+      "device": true,
+      "canBuy": true,
+      "primary": "SERVER",
+      "secondary": [
+        "DEVICE",
+        "BUY"
+      ],
+      "tooFew": false
+    },
+    {
+      "paid": true,
+      "cost": 2,
+      "balance": 5,
+      "issue": null,
+      "device": false,
+      "canBuy": true,
+      "primary": "SERVER",
+      "secondary": [
+        "BUY"
+      ],
+      "tooFew": false
+    },
+    {
+      "paid": true,
+      "cost": 2,
+      "balance": 1,
+      "issue": null,
+      "device": true,
+      "canBuy": true,
+      "primary": "DEVICE",
+      "secondary": [
+        "BUY"
+      ],
+      "tooFew": false
+    },
+    {
+      "paid": true,
+      "cost": 2,
+      "balance": 1,
+      "issue": null,
+      "device": false,
+      "canBuy": true,
+      "primary": "BUY",
+      "secondary": [
+        "WRITE_OWN"
+      ],
+      "tooFew": true
+    },
+    {
+      "paid": true,
+      "cost": 2,
+      "balance": 1,
+      "issue": null,
+      "device": false,
+      "canBuy": false,
+      "primary": null,
+      "secondary": [
+        "WRITE_OWN"
+      ],
+      "tooFew": true
+    },
+    {
+      "paid": true,
+      "cost": 2,
+      "balance": 5,
+      "issue": "OFFLINE",
+      "device": true,
+      "canBuy": true,
+      "primary": "DEVICE",
+      "secondary": [
+        "BUY"
+      ],
+      "tooFew": false
+    },
+    {
+      "paid": true,
+      "cost": 2,
+      "balance": 5,
+      "issue": "PAUSED",
+      "device": false,
+      "canBuy": true,
+      "primary": null,
+      "secondary": [
+        "WRITE_OWN"
+      ],
+      "tooFew": false
+    },
+    {
+      "paid": false,
+      "cost": null,
+      "balance": 0,
+      "issue": null,
+      "device": true,
+      "canBuy": false,
+      "primary": "DEVICE",
+      "secondary": [],
+      "tooFew": false
+    },
+    {
+      "paid": false,
+      "cost": null,
+      "balance": 0,
+      "issue": null,
+      "device": false,
+      "canBuy": false,
+      "primary": null,
+      "secondary": [
+        "WRITE_OWN"
+      ],
+      "tooFew": false
+    },
+    {
+      "paid": true,
+      "cost": null,
+      "balance": 50,
+      "issue": null,
+      "device": false,
+      "canBuy": true,
+      "primary": null,
+      "secondary": [
+        "WRITE_OWN"
+      ],
+      "tooFew": false
+    }
+  ],
+  "importEntry": [
+    {
+      "paid": true,
+      "cost": 2,
+      "device": false,
+      "out": "SERVER"
+    },
+    {
+      "paid": true,
+      "cost": 2,
+      "device": true,
+      "out": "SERVER"
+    },
+    {
+      "paid": true,
+      "cost": null,
+      "device": true,
+      "out": "DEVICE_ONLY"
+    },
+    {
+      "paid": false,
+      "cost": 2,
+      "device": true,
+      "out": "DEVICE_ONLY"
+    },
+    {
+      "paid": false,
+      "cost": null,
+      "device": false,
+      "out": "HIDDEN"
+    }
+  ],
+  "maxImportImages": [
+    {
+      "in": 6,
+      "out": 6
+    },
+    {
+      "in": 8,
+      "out": 8
+    },
+    {
+      "in": 9,
+      "out": null
+    },
+    {
+      "in": 0,
+      "out": null
+    },
+    {
+      "in": "6",
+      "out": null
+    },
+    {
+      "in": 6,
+      "out": 6
+    },
+    {
+      "in": 6.5,
+      "out": null
+    },
+    {
+      "in": null,
+      "out": null
+    },
+    {
+      "in": true,
+      "out": null
+    }
+  ],
+  "unreadImages": [
+    {
+      "in": [
+        2,
+        0,
+        2,
+        9,
+        "1",
+        -1
+      ],
+      "photos": 3,
+      "out": [
+        0,
+        2
+      ]
+    },
+    {
+      "in": "0",
+      "photos": 3,
+      "out": []
+    },
+    {
+      "in": null,
+      "photos": 3,
+      "out": []
+    }
+  ],
+  "problemOfReply": [
+    {
+      "reason": "IMPORT_NO_RECIPE",
+      "unread": [],
+      "charged": true,
+      "cost": 2,
+      "failure": "NO_RECIPE",
+      "unreadPhotos": [],
+      "taken": 2
+    },
+    {
+      "reason": "IMPORT_UNREADABLE",
+      "unread": [
+        1
+      ],
+      "charged": false,
+      "cost": 2,
+      "failure": "UNREADABLE",
+      "unreadPhotos": [
+        1
+      ],
+      "taken": 0
+    },
+    {
+      "reason": "IMPORT_SEVERAL_RECIPES",
+      "unread": [],
+      "charged": false,
+      "cost": 2,
+      "failure": "SEVERAL",
+      "unreadPhotos": [],
+      "taken": 0
+    },
+    {
+      "reason": "IMPORT_REFUSED",
+      "unread": [],
+      "charged": true,
+      "cost": 3,
+      "failure": "REFUSED",
+      "unreadPhotos": [],
+      "taken": 3
+    },
+    {
+      "reason": "SOMETHING_NEW",
+      "unread": [],
+      "charged": false,
+      "cost": 2,
+      "failure": "FAILED",
+      "unreadPhotos": [],
+      "taken": 0
+    },
+    {
+      "reason": null,
+      "unread": [],
+      "charged": true,
+      "cost": 2,
+      "failure": "FAILED",
+      "unreadPhotos": [],
+      "taken": 2
+    }
+  ],
+  "batch": [
+    {
+      "op": "add",
+      "photos": [
+        "a",
+        "b"
+      ],
+      "added": [
+        "c",
+        "d",
+        "e"
+      ],
+      "cap": 4,
+      "out": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    },
+    {
+      "op": "add",
+      "photos": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "added": [
+        "e"
+      ],
+      "cap": 4,
+      "out": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    },
+    {
+      "op": "remove",
+      "photos": [
+        "a",
+        "b",
+        "c"
+      ],
+      "index": 1,
+      "out": [
+        "a",
+        "c"
+      ]
+    },
+    {
+      "op": "remove",
+      "photos": [
+        "a",
+        "b",
+        "c"
+      ],
+      "index": 5,
+      "out": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "op": "moveUp",
+      "photos": [
+        "a",
+        "b",
+        "c"
+      ],
+      "index": 2,
+      "out": [
+        "a",
+        "c",
+        "b"
+      ]
+    },
+    {
+      "op": "moveUp",
+      "photos": [
+        "a",
+        "b",
+        "c"
+      ],
+      "index": 0,
+      "out": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "op": "moveDown",
+      "photos": [
+        "a",
+        "b",
+        "c"
+      ],
+      "index": 0,
+      "out": [
+        "b",
+        "a",
+        "c"
+      ]
+    },
+    {
+      "op": "moveDown",
+      "photos": [
+        "a",
+        "b",
+        "c"
+      ],
+      "index": 2,
+      "out": [
+        "a",
+        "b",
+        "c"
+      ]
+    }
+  ],
+  "scaledSize": [
+    {
+      "width": 4000,
+      "height": 3000,
+      "out": [
+        2048,
+        1536
+      ]
+    },
+    {
+      "width": 3000,
+      "height": 4000,
+      "out": [
+        1536,
+        2048
+      ]
+    },
+    {
+      "width": 1000,
+      "height": 800,
+      "out": [
+        1000,
+        800
+      ]
+    }
+  ],
+  "photoBudget": [
+    {
+      "cap": 1,
+      "out": 4194304
+    },
+    {
+      "cap": 6,
+      "out": 2097152
+    },
+    {
+      "cap": 8,
+      "out": 1572864
+    }
+  ],
+  "guessLanguage": [
+    {
+      "text": "Preheat the oven and add the flour with the butter until smooth",
+      "out": "en"
+    },
+    {
+      "text": "Mehl und Butter mit der Milch verrühren, dann 20 Minuten backen",
+      "out": "de"
+    },
+    {
+      "text": "Ajouter la farine et le beurre dans une jatte pendant 10 minutes",
+      "out": "fr"
+    },
+    {
+      "text": "Смешать муку с маслом и молоком",
+      "out": "ru"
+    },
+    {
+      "text": "Bland mel og sukker med egg i 10 minutter",
+      "out": null
+    },
+    {
+      "text": "Leek pie",
+      "out": null
+    },
+    {
+      "text": "",
+      "out": null
+    }
+  ],
+  "deviceReadsLanguage": [
+    {
+      "language": null,
+      "recipeLanguage": "en",
+      "translate": false,
+      "supports": [
+        "en"
+      ],
+      "out": true
+    },
+    {
+      "language": null,
+      "recipeLanguage": "de",
+      "translate": true,
+      "supports": [
+        "en"
+      ],
+      "out": false
+    },
+    {
+      "language": "de",
+      "recipeLanguage": "en",
+      "translate": true,
+      "supports": [
+        "en",
+        "de"
+      ],
+      "out": false
+    },
+    {
+      "language": "en",
+      "recipeLanguage": "en",
+      "translate": true,
+      "supports": [
+        "en"
+      ],
+      "out": true
+    },
+    {
+      "language": "de",
+      "recipeLanguage": "de",
+      "translate": false,
+      "supports": [
+        "en"
+      ],
+      "out": false
+    },
+    {
+      "language": "en",
+      "recipeLanguage": "de",
+      "translate": false,
+      "supports": [
+        "en"
+      ],
+      "out": true
+    }
+  ],
+  "parseRead": [
+    {
+      "text": "Leek pie\n3 leeks\n250 g flour\nSoften the leeks. Bake for 35 minutes.",
+      "reply": "{\"title\":\"Leek pie\",\"minutes\":0,\"servings\":0,\"ingredients\":[{\"amount\":\"3\",\"name\":\"leeks\"},{\"amount\":\"250 g\",\"name\":\"flour\"}],\"steps\":[\"Soften the leeks.\",\"Bake for 35 minutes.\"],\"tip\":\"\"}",
+      "photos": 2,
+      "title": "Leek pie",
+      "ingredients": 2,
+      "steps": 2
+    },
+    {
+      "text": "Leek pie\n3 leeks\n250 g flour\nSoften the leeks. Bake for 35 minutes.",
+      "reply": "{\"title\":\"Leek pie\",\"minutes\":0,\"servings\":0,\"ingredients\":[{\"amount\":\"3\",\"name\":\"leeks\"},{\"amount\":\"100 g\",\"name\":\"sugar\"}],\"steps\":[\"Soften the leeks.\"],\"tip\":\"\"}",
+      "photos": 1,
+      "title": null
+    },
+    {
+      "text": "Leek pie\n3 leeks",
+      "reply": "Sorry, I can't help with that.",
+      "photos": 1,
+      "title": null
+    }
+  ]
+}

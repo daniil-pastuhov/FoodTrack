@@ -1384,7 +1384,7 @@
     <string name="help_recipe_packs_body">Der gnistpakker tilbys, skriver serveren vår oppskriften og trekker gnister fra pakken din.</string>
     <string name="help_recipes_more">Oppskriftsinnstillinger › Slik fungerer oppskriftene forklarer hver måte.</string>
     <string name="help_data_header">Dataene dine</string>
-    <string name="help_data_sent">Når du skanner en strekkode, slås varen opp i Open Food Facts. En oppskrift fra en gnistpakke sender varene du krysser av, oppskriftsinnstillingene, basisvarene og allergenene dine til serveren vår.</string>
+    <string name="help_data_sent">Når du skanner en strekkode, slås varen opp i Open Food Facts. En oppskrift fra en gnistpakke sender varene du krysser av, oppskriftsinnstillingene, basisvarene og allergenene dine til serveren vår. En oppskrift lest fra bilder sender bare bildene, som serveren vår sletter når den har lest dem.</string>
     <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
     <string name="recipes_create">Lag en ny oppskrift</string>
     <string name="recipes_suggest_title">Lag mat av det du har</string>
@@ -1450,4 +1450,98 @@
         <item quantity="one">%1$d av %2$d hjemme</item>
         <item quantity="other">%1$d av %2$d hjemme</item>
     </plurals>
+
+    <!-- Import from photos -->
+    <string name="recipe_new_import_title">Importer fra bilder</string>
+    <string name="recipe_new_import_body">Ta bilde av en side i en kokebok eller et håndskrevet kort, eller velg skjermbilder. De blir til én oppskrift.</string>
+    <string name="recipe_new_import_body_device">Leses på denne enheten. Håndskrift kan bli lest feil.</string>
+    <string name="recipe_import_title">Importer fra bilder</string>
+    <string name="recipe_import_camera_hint">Få hele siden med i rammen</string>
+    <string name="recipe_import_camera_empty">Ta et bilde av hver side, i rekkefølge. Opptil %1$d.</string>
+    <string name="recipe_import_full">Det er %1$d bilder, det meste for én oppskrift. Trykk på Neste.</string>
+    <string name="recipe_import_next">Neste (%1$d)</string>
+    <string name="recipe_import_gallery">Velg fra galleriet</string>
+    <string name="recipe_import_take">Ta bilde %1$d</string>
+    <string name="recipe_import_taken">Bilde %1$d tatt, %1$d av %2$d</string>
+    <string name="recipe_import_camera_off_body">Du kan fortsatt velge bilder av en oppskrift fra galleriet, eller slå på kameraet i Innstillinger.</string>
+    <string name="recipe_import_choose_gallery">Velg fra galleriet</string>
+    <string name="recipe_import_photos">Bildene dine</string>
+    <string name="recipe_import_count">%1$d av %2$d</string>
+    <string name="recipe_import_photo">Bilde %1$d av %2$d</string>
+    <string name="recipe_import_remove">Fjern bilde %1$d</string>
+    <string name="recipe_import_add">Legg til bilder</string>
+    <string name="recipe_import_reorder">Endre rekkefølge</string>
+    <string name="recipe_import_reorder_title">Endre rekkefølgen på bildene</string>
+    <string name="recipe_import_reorder_note">Oppskriften leses i denne rekkefølgen. Legg siden med tittelen først.</string>
+    <string name="recipe_import_move_up">Flytt bilde %1$d opp</string>
+    <string name="recipe_import_move_down">Flytt bilde %1$d ned</string>
+    <string name="recipe_import_moved">Bilde %1$d er nå bilde %2$d</string>
+    <string name="recipe_import_language">Språket i oppskriften</string>
+    <string name="recipe_import_keep_language">Som på bildene</string>
+    <string name="recipe_import_translate">Oversett til %1$s</string>
+    <string name="recipe_import_privacy">Bildene dine går til serveren vår og KI-modellen der for å bli lest. De slettes så snart oppskriften er skrevet; bare oppskriften kommer tilbake, og den lagres på denne enheten.</string>
+    <string name="recipe_import_privacy_device">Leses på denne enheten. Bildene blir her, og ingenting sendes.</string>
+    <string name="recipe_import_go">Les oppskriften</string>
+    <string name="recipe_import_device">Les på denne enheten</string>
+    <string name="recipe_import_device_first">Prøv på denne enheten først</string>
+    <string name="recipe_import_device_caption">Svakere enn serveren vår, og håndskrift blir ofte lest feil. Ingenting forlater enheten.</string>
+    <string name="recipe_import_too_few">Å lese disse bildene bruker %1$s. Du har %2$s.</string>
+    <string name="recipe_import_write_own">Skriv den inn selv</string>
+    <string name="recipe_import_offline_body">Lesing på serveren vår krever internett. Denne enheten kan fortsatt prøve.</string>
+    <string name="recipe_import_sending">Sender bildene dine</string>
+    <string name="recipe_import_reading">Leser oppskriften din</string>
+    <string name="recipe_import_reading_body">Opptil ett minutt. Du kan forlate denne skjermen; oppskriften havner i Oppskrifter-fanen.</string>
+    <string name="recipe_import_reading_device">Leser på denne enheten</string>
+    <string name="recipe_import_reading_device_body">Leser teksten på bildene og sorterer den i ingredienser og trinn. Ingenting forlater enheten.</string>
+    <string name="recipe_import_check_note">Lest på denne enheten fra bildene dine. Sjekk mengder og trinn mot dem før du lagrer.</string>
+    <string name="recipe_import_on_server">Ikke riktig? Les den på serveren vår</string>
+    <string name="recipe_import_device_failed_title">Denne enheten klarte ikke å lese en oppskrift</string>
+    <string name="recipe_import_device_failed_body">Håndskrift, liten skrift og travle sider er vanskelige for den. Ingenting ble sendt noe sted.</string>
+    <string name="recipe_import_device_language">Denne enheten kan ikke lese oppskrifter på %1$s ennå</string>
+    <string name="recipe_import_device_language_body">Serveren vår kan det, og kan beholde den på %1$s eller oversette den.</string>
+    <string name="recipe_import_server_action">Les den på serveren vår</string>
+    <string name="recipe_import_from_text">Skriv den ned fra teksten som ble funnet</string>
+    <string name="recipe_import_from_text_body">Åpner Skriv ned min egen med det denne enheten leste</string>
+    <plurals name="recipe_import_fact_photos">
+        <item quantity="one">Fra %1$d bilde</item>
+        <item quantity="other">Fra %1$d bilder</item>
+    </plurals>
+    <string name="recipe_import_fact_translated">Oversatt fra %1$s</string>
+    <string name="recipe_import_blank_amounts">Mengder som står tomme, var ikke på bildene.</string>
+    <plurals name="recipe_import_partial">
+        <item quantity="one">Bilde %1$s kunne ikke leses, så denne oppskriften kommer fra de andre bildene. Sjekk at ingenting mangler.</item>
+        <item quantity="other">Bildene %1$s kunne ikke leses, så denne oppskriften kommer fra de andre bildene. Sjekk at ingenting mangler.</item>
+    </plurals>
+    <string name="recipe_import_photo_caption">Bildet ditt, lagret på denne enheten</string>
+    <string name="recipe_import_allergens_title">Inneholder: %1$s</string>
+    <string name="recipe_import_allergens_body">Dette samsvarer med allergenlisten din. Sammenligningen er grov, så sjekk ingrediensene.</string>
+    <string name="recipe_saved_imported">Importert</string>
+    <string name="recipe_import_no_recipe_title">Ingen oppskrift på disse bildene</string>
+    <string name="recipe_import_no_recipe_body">Vi fant ingen oppskrift på dem.</string>
+    <plurals name="recipe_import_unreadable_title">
+        <item quantity="one">Kunne ikke lese bilde %1$s</item>
+        <item quantity="other">Kunne ikke lese bildene %1$s</item>
+    </plurals>
+    <string name="recipe_import_unreadable_body">Det kan være uskarpt, mørkt eller kuttet. Ta det på nytt flatt, i godt lys, slik at det fyller rammen.</string>
+    <string name="recipe_import_several_title">Mer enn én oppskrift</string>
+    <string name="recipe_import_several_body">Disse bildene viser mer enn én oppskrift. Fjern bildene av de andre, eller importer dem én om gangen.</string>
+    <string name="recipe_import_refused_title">Vi kan ikke bruke disse bildene</string>
+    <string name="recipe_import_refused_body">Prøv bilder av bare oppskriften.</string>
+    <string name="recipe_import_too_large_title">Disse bildene er for store til å sendes</string>
+    <string name="recipe_import_too_large_body">Prøv med færre bilder.</string>
+    <string name="recipe_import_unavailable_title">Lesing av bilder på serveren vår er av akkurat nå</string>
+    <string name="recipe_import_unavailable_body">Prøv igjen senere, eller skriv inn oppskriften selv.</string>
+    <string name="recipe_import_nothing_taken">Ingen gnister ble trukket.</string>
+    <plurals name="recipe_import_used">
+        <item quantity="one">Det brukte %1$d gnist, fordi lesingen av bildene likevel kostet oss å kjøre.</item>
+        <item quantity="other">Det brukte %1$d gnister, fordi lesingen av bildene likevel kostet oss å kjøre.</item>
+    </plurals>
+    <string name="recipe_import_upload_failed">Kunne ikke sende bildene.</string>
+    <string name="recipe_import_failed">Kunne ikke lese oppskriften.</string>
+    <string name="recipe_intro_import_title">En oppskrift fra bilder</string>
+    <string name="recipe_intro_import_body">Ta bilde av en oppskrift i en bok eller på et kort, så leser serveren vår den inn som en oppskrift her. Det bruker %1$s.</string>
+    <string name="recipe_intro_import_device">Denne enheten kan prøve først, gratis.</string>
+    <string name="recipe_buy_import">En oppskrift lest fra bildene dine bruker %1$s.</string>
+    <string name="help_recipe_import_title">En oppskrift fra bilder</string>
+    <string name="help_recipe_import_body">Ta bilde av en oppskrift eller velg skjermbilder av den, og få den som en oppskrift i appen. Serveren vår leser den der gnistpakker tilbys; enheter med egen KI-modell kan prøve først, gratis.</string>
 </resources>

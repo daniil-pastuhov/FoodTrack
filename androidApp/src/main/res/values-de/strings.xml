@@ -1390,7 +1390,7 @@
     <string name="help_recipe_packs_body">Wo Funkenpakete angeboten werden, schreibt unser Server das Rezept und zieht Funken aus deinem Paket ab.</string>
     <string name="help_recipes_more">Rezepteinstellungen › So funktionieren Rezepte erklärt jeden Weg.</string>
     <string name="help_data_header">Deine Daten</string>
-    <string name="help_data_sent">Beim Scannen eines Barcodes wird das Produkt bei Open Food Facts nachgeschlagen. Ein Rezept aus einem Funkenpaket sendet die angehakten Artikel, deine Rezepteinstellungen, Grundzutaten und Allergene an unseren Server.</string>
+    <string name="help_data_sent">Beim Scannen eines Barcodes wird das Produkt bei Open Food Facts nachgeschlagen. Ein Rezept aus einem Funkenpaket sendet die angehakten Artikel, deine Rezepteinstellungen, Grundzutaten und Allergene an unseren Server. Ein Rezept aus Fotos sendet nur die Fotos, die unser Server löscht, sobald er sie gelesen hat.</string>
     <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
     <string name="recipes_create">Neues Rezept erstellen</string>
     <string name="recipes_suggest_title">Koch mit dem, was da ist</string>
@@ -1456,4 +1456,98 @@
         <item quantity="one">%1$d von %2$d zu Hause</item>
         <item quantity="other">%1$d von %2$d zu Hause</item>
     </plurals>
+
+    <!-- Import from photos -->
+    <string name="recipe_new_import_title">Aus Fotos importieren</string>
+    <string name="recipe_new_import_body">Fotografiere eine Kochbuchseite oder eine handgeschriebene Karte oder wähle Screenshots. Daraus wird ein Rezept.</string>
+    <string name="recipe_new_import_body_device">Wird auf diesem Gerät gelesen. Handschrift kann falsch erkannt werden.</string>
+    <string name="recipe_import_title">Aus Fotos importieren</string>
+    <string name="recipe_import_camera_hint">Bring die ganze Seite ins Bild</string>
+    <string name="recipe_import_camera_empty">Fotografiere jede Seite, der Reihe nach. Bis zu %1$d.</string>
+    <string name="recipe_import_full">Das sind %1$d Fotos, mehr geht für ein Rezept nicht. Tippe auf Weiter.</string>
+    <string name="recipe_import_next">Weiter (%1$d)</string>
+    <string name="recipe_import_gallery">Aus der Galerie wählen</string>
+    <string name="recipe_import_take">Foto %1$d aufnehmen</string>
+    <string name="recipe_import_taken">Foto %1$d aufgenommen, %1$d von %2$d</string>
+    <string name="recipe_import_camera_off_body">Du kannst trotzdem Fotos eines Rezepts aus deiner Galerie wählen oder die Kamera in den Einstellungen einschalten.</string>
+    <string name="recipe_import_choose_gallery">Aus der Galerie wählen</string>
+    <string name="recipe_import_photos">Deine Fotos</string>
+    <string name="recipe_import_count">%1$d von %2$d</string>
+    <string name="recipe_import_photo">Foto %1$d von %2$d</string>
+    <string name="recipe_import_remove">Foto %1$d entfernen</string>
+    <string name="recipe_import_add">Fotos hinzufügen</string>
+    <string name="recipe_import_reorder">Reihenfolge</string>
+    <string name="recipe_import_reorder_title">Reihenfolge der Fotos</string>
+    <string name="recipe_import_reorder_note">Das Rezept wird in dieser Reihenfolge gelesen. Leg die Seite mit dem Titel nach vorn.</string>
+    <string name="recipe_import_move_up">Foto %1$d nach oben</string>
+    <string name="recipe_import_move_down">Foto %1$d nach unten</string>
+    <string name="recipe_import_moved">Foto %1$d ist jetzt Foto %2$d</string>
+    <string name="recipe_import_language">Sprache des Rezepts</string>
+    <string name="recipe_import_keep_language">Wie auf den Fotos</string>
+    <string name="recipe_import_translate">Auf %1$s übersetzen</string>
+    <string name="recipe_import_privacy">Deine Fotos gehen an unseren Server und sein KI-Modell, um gelesen zu werden. Sie werden gelöscht, sobald das Rezept geschrieben ist; nur das Rezept kommt zurück und wird auf diesem Gerät gespeichert.</string>
+    <string name="recipe_import_privacy_device">Wird auf diesem Gerät gelesen. Deine Fotos bleiben hier, nichts wird gesendet.</string>
+    <string name="recipe_import_go">Rezept lesen</string>
+    <string name="recipe_import_device">Auf diesem Gerät lesen</string>
+    <string name="recipe_import_device_first">Erst auf diesem Gerät versuchen</string>
+    <string name="recipe_import_device_caption">Schwächer als unser Server, und Handschrift wird oft falsch erkannt. Nichts verlässt das Gerät.</string>
+    <string name="recipe_import_too_few">Diese Fotos zu lesen kostet %1$s. Du hast %2$s.</string>
+    <string name="recipe_import_write_own">Selbst eintippen</string>
+    <string name="recipe_import_offline_body">Zum Lesen auf unserem Server braucht es Internet. Dieses Gerät kann es trotzdem versuchen.</string>
+    <string name="recipe_import_sending">Deine Fotos werden gesendet</string>
+    <string name="recipe_import_reading">Dein Rezept wird gelesen</string>
+    <string name="recipe_import_reading_body">Bis zu einer Minute. Du kannst diesen Bildschirm verlassen; das Rezept landet im Tab Rezepte.</string>
+    <string name="recipe_import_reading_device">Wird auf diesem Gerät gelesen</string>
+    <string name="recipe_import_reading_device_body">Der Text wird von deinen Fotos gelesen und dann in Zutaten und Schritte sortiert. Nichts verlässt das Gerät.</string>
+    <string name="recipe_import_check_note">Auf diesem Gerät von deinen Fotos gelesen. Vergleich Mengen und Schritte mit ihnen, bevor du speicherst.</string>
+    <string name="recipe_import_on_server">Nicht richtig? Auf unserem Server lesen</string>
+    <string name="recipe_import_device_failed_title">Dieses Gerät konnte kein Rezept lesen</string>
+    <string name="recipe_import_device_failed_body">Handschrift, kleine Schrift und volle Seiten sind schwer für es. Es wurde nichts gesendet.</string>
+    <string name="recipe_import_device_language">Dieses Gerät kann noch keine Rezepte auf %1$s lesen</string>
+    <string name="recipe_import_device_language_body">Unser Server kann es und kann es auf %1$s lassen oder übersetzen.</string>
+    <string name="recipe_import_server_action">Auf unserem Server lesen</string>
+    <string name="recipe_import_from_text">Aus dem gefundenen Text aufschreiben</string>
+    <string name="recipe_import_from_text_body">Öffnet Mein eigenes aufschreiben mit dem, was dieses Gerät gelesen hat</string>
+    <plurals name="recipe_import_fact_photos">
+        <item quantity="one">Aus %1$d Foto</item>
+        <item quantity="other">Aus %1$d Fotos</item>
+    </plurals>
+    <string name="recipe_import_fact_translated">Übersetzt, Original auf %1$s</string>
+    <string name="recipe_import_blank_amounts">Leere Mengen standen nicht auf den Fotos.</string>
+    <plurals name="recipe_import_partial">
+        <item quantity="one">Foto %1$s ließ sich nicht lesen, daher stammt dieses Rezept aus den anderen Fotos. Prüfe, ob etwas fehlt.</item>
+        <item quantity="other">Die Fotos %1$s ließen sich nicht lesen, daher stammt dieses Rezept aus den anderen Fotos. Prüfe, ob etwas fehlt.</item>
+    </plurals>
+    <string name="recipe_import_photo_caption">Dein Foto, auf diesem Gerät gespeichert</string>
+    <string name="recipe_import_allergens_title">Enthält: %1$s</string>
+    <string name="recipe_import_allergens_body">Das passt zu deiner Allergenliste. Der Abgleich ist ungenau, also prüfe die Zutaten.</string>
+    <string name="recipe_saved_imported">Importiert</string>
+    <string name="recipe_import_no_recipe_title">Kein Rezept auf diesen Fotos</string>
+    <string name="recipe_import_no_recipe_body">Wir konnten darauf kein Rezept finden.</string>
+    <plurals name="recipe_import_unreadable_title">
+        <item quantity="one">Foto %1$s ließ sich nicht lesen</item>
+        <item quantity="other">Fotos %1$s ließen sich nicht lesen</item>
+    </plurals>
+    <string name="recipe_import_unreadable_body">Es ist vielleicht unscharf, dunkel oder abgeschnitten. Nimm es noch mal flach auf, bei gutem Licht und bildfüllend.</string>
+    <string name="recipe_import_several_title">Mehr als ein Rezept</string>
+    <string name="recipe_import_several_body">Diese Fotos zeigen mehr als ein Rezept. Entferne die Fotos der anderen oder importiere sie einzeln.</string>
+    <string name="recipe_import_refused_title">Diese Fotos können wir nicht verwenden</string>
+    <string name="recipe_import_refused_body">Versuch es mit Fotos, auf denen nur das Rezept ist.</string>
+    <string name="recipe_import_too_large_title">Diese Fotos sind zu groß zum Senden</string>
+    <string name="recipe_import_too_large_body">Versuch es mit weniger Fotos.</string>
+    <string name="recipe_import_unavailable_title">Fotos lesen auf unserem Server ist gerade aus</string>
+    <string name="recipe_import_unavailable_body">Versuch es später noch mal oder tipp das Rezept selbst ein.</string>
+    <string name="recipe_import_nothing_taken">Es wurden keine Funken abgezogen.</string>
+    <plurals name="recipe_import_used">
+        <item quantity="one">Dafür wurde %1$d Funke verbraucht, weil das Lesen der Fotos uns trotzdem etwas gekostet hat.</item>
+        <item quantity="other">Dafür wurden %1$d Funken verbraucht, weil das Lesen der Fotos uns trotzdem etwas gekostet hat.</item>
+    </plurals>
+    <string name="recipe_import_upload_failed">Die Fotos konnten nicht gesendet werden.</string>
+    <string name="recipe_import_failed">Das Rezept konnte nicht gelesen werden.</string>
+    <string name="recipe_intro_import_title">Ein Rezept aus Fotos</string>
+    <string name="recipe_intro_import_body">Fotografiere ein Rezept in einem Buch oder auf einer Karte, und unser Server liest es hier als Rezept ein. Das kostet %1$s.</string>
+    <string name="recipe_intro_import_device">Dieses Gerät kann es zuerst kostenlos versuchen.</string>
+    <string name="recipe_buy_import">Ein Rezept, das von deinen Fotos gelesen wird, kostet %1$s.</string>
+    <string name="help_recipe_import_title">Ein Rezept aus Fotos</string>
+    <string name="help_recipe_import_body">Fotografiere ein Rezept oder wähle Screenshots davon und bekomme es als Rezept in der App. Wo Funkenpakete angeboten werden, liest unser Server es; Geräte mit eigenem KI-Modell können es zuerst kostenlos versuchen.</string>
 </resources>

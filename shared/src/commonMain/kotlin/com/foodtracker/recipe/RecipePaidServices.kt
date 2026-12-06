@@ -50,7 +50,11 @@ data class RecipeCosts(
     val recipeImage: Int? = null,
     /** The same with pictures of tricky steps too (`image: "steps"`); null while that level is off,
      *  and always when [recipeImage] is. */
-    val recipeImageSteps: Int? = null
+    val recipeImageSteps: Int? = null,
+    /** One recipe read from photos (`importRecipe`), the whole price whatever the number of
+     *  photos; null while the server doesn't read imports (functions/CONTRACT.md "Capability
+     *  `acceptsRecipeImport`"). Never made up on the phone. */
+    val recipeImport: Int? = null
 ) {
     /** What one recipe at picture level [level] takes: [recipe] for none, else that level's price,
      *  null when the server doesn't price it (so it isn't offered). */
@@ -126,7 +130,7 @@ fun recipeCostsOf(json: JsonElement?): RecipeCosts? {
     val recipe = read("recipe", defaults.recipe)
     val dish = price(costs["recipeImage"])?.takeIf { it >= recipe }
     val steps = dish?.let { dishPrice -> price(costs["recipeImageSteps"])?.takeIf { it >= dishPrice } }
-    return RecipeCosts(recipe, read("menu2", defaults.menu2), read("menu3", defaults.menu3), sets, dish, steps)
+    return RecipeCosts(recipe, read("menu2", defaults.menu2), read("menu3", defaults.menu3), sets, dish, steps, price(costs["recipeImport"]))
 }
 
 private const val MAX_COST = 100
@@ -247,6 +251,19 @@ data class GenerateReply(
     val acceptsReports: JsonElement? = null,
     /** Read with [acceptsWishOf]. */
     val acceptsWish: JsonElement? = null,
+    /** Read with [acceptsRecipeImportOf]. */
+    val acceptsRecipeImport: JsonElement? = null,
+    /** Read with [maxImportImagesOf]. */
+    val maxImportImages: JsonElement? = null,
+    /** An import's FAILED reason (IMPORT_NO_RECIPE, IMPORT_UNREADABLE, IMPORT_SEVERAL_RECIPES,
+     *  IMPORT_REFUSED; absent for a provider failure): read with [importProblemOfReply]. */
+    val reason: String? = null,
+    /** An import's photos the server couldn't read, 0-based: read with [unreadImagesOf]. */
+    val unreadImages: JsonElement? = null,
+    /** An import's language as the server saw it: read with [importSourceLanguageOf]. */
+    val sourceLanguage: JsonElement? = null,
+    /** An import was translated into the recipe language: read with [purchasesBlockedOf]. */
+    val translated: JsonElement? = null,
     /** A recipe asked with pictures was delivered without the dish's picture: read with
      *  [acceptsRecipeImageOf] (only a JSON `true`). */
     val imageFailed: JsonElement? = null,
@@ -283,7 +300,9 @@ data class VerifyReply(
     val acceptsStaples: JsonElement? = null,
     val acceptsRecipeImage: JsonElement? = null,
     val acceptsReports: JsonElement? = null,
-    val acceptsWish: JsonElement? = null
+    val acceptsWish: JsonElement? = null,
+    val acceptsRecipeImport: JsonElement? = null,
+    val maxImportImages: JsonElement? = null
 )
 
 /** `getBalance`'s answer. */
@@ -308,7 +327,10 @@ data class BalanceReply(
     /** The server has `reportRecipe` ([acceptsReportsOf]). */
     val acceptsReports: Boolean = false,
     /** The server reads a request's `wish` ([acceptsWishOf]). */
-    val acceptsWish: Boolean = false
+    val acceptsWish: Boolean = false,
+    /** The server has `importRecipe` ([acceptsRecipeImportOf]), with at most [maxImportImages] photos. */
+    val acceptsRecipeImport: Boolean = false,
+    val maxImportImages: Int? = null
 )
 
 /** `mergeBalance`'s answer: the joined [balance], what [moved] from this install (negative when a
@@ -332,7 +354,9 @@ data class MergeReply(
     val acceptsStaples: Boolean = false,
     val acceptsRecipeImage: Boolean = false,
     val acceptsReports: Boolean = false,
-    val acceptsWish: Boolean = false
+    val acceptsWish: Boolean = false,
+    val acceptsRecipeImport: Boolean = false,
+    val maxImportImages: Int? = null
 )
 
 /** A reply's `purchasesBlocked`, read leniently: only a JSON `true` blocks; anything else
@@ -451,6 +475,14 @@ enum class ServerError {
      *  anything was reserved, nothing taken; the next try is a new request with a new id. */
     WISH_REFUSED,
 
+    /** `importRecipe`: the server doesn't read imports now (switched off, or its price withdrawn).
+     *  Refused before anything was reserved; the server's reader hides and the terms are asked again. */
+    IMPORT_UNAVAILABLE,
+
+    /** `importRecipe`: too many photos, or one or all of them too large. Refused before anything was
+     *  reserved; details carry the limits. */
+    IMPORT_TOO_LARGE,
+
     /** `reportRecipe`: this account's reports today, or the service's, reached the ceiling.
      *  Nothing was stored; not asked again by itself. */
     REPORT_LIMIT,
@@ -521,6 +553,18 @@ interface RecipeBackend {
      *  creates none: an ordinary App Check token only, and nothing about the person is sent. An older
      *  server answers [ServerError.CALLABLE_MISSING]. */
     suspend fun getWelcomeOffer(): ServerResult<Int> = ServerResult.Err(ServerError.CALLABLE_MISSING)
+
+    /** `getWelcomeOffer` with the import terms it carries (functions/CONTRACT.md: `acceptsRecipeImport`,
+     *  `maxImportImages`, `recipeImportCost`). By default only the number of free recipes. */
+    suspend fun getWelcomeTerms(): ServerResult<WelcomeOfferReply> = when (val offer = getWelcomeOffer()) {
+        is ServerResult.Ok -> ServerResult.Ok(WelcomeOfferReply(offer.value))
+        is ServerResult.Err -> offer
+    }
+
+    /** `importRecipe` (functions/CONTRACT.md): one batch of photos read into one recipe. Consumes a
+     *  limited-use App Check token; a lost answer is asked about with [getGeneration], never by
+     *  sending again, and sent again with the same id only after UNKNOWN_REQUEST. */
+    suspend fun importRecipe(request: ImportRequest): ServerResult<GenerateReply> = ServerResult.Err(ServerError.CALLABLE_MISSING)
 
     /** `claimWelcome`: the free recipes for the signed-in Google or Apple account, once ever. A
      *  limited-use App Check token; safe to ask again (it answers ALREADY). */
@@ -743,6 +787,16 @@ data class RecipePaidSnapshot(
      *  `wish` is sent. Cleared when a request that carried one is refused as INVALID_REQUEST
      *  without a field (a rolled-back server). */
     val serverTakesWish: Boolean = false,
+    /** The same for `acceptsRecipeImport`: only then (and while the costs price `recipeImport`) is
+     *  our server's reader of photos offered ([importTermsOf]). Cleared by IMPORT_UNAVAILABLE. */
+    val serverTakesImport: Boolean = false,
+    /** The `maxImportImages` beside it; null: [DEFAULT_MAX_IMPORT_IMAGES]. */
+    val maxImportImages: Int? = null,
+    /** An import sent and not settled ([PendingImport]): asked about before anything new. */
+    val pendingImport: PendingImport? = null,
+    /** The import terms `getWelcomeOffer` gave, for an install that has no balance yet (no
+     *  account, so nothing else says): used only until a balance arrives, and for a day. */
+    val importOffer: ImportOfferAnswer? = null,
     /** The last `tasteQuizVersion` a reply carried; null before one did. */
     val tasteQuizVersion: String? = null,
     /** The last `getWelcomeOffer` answer, with its time: shown while under a day old. */

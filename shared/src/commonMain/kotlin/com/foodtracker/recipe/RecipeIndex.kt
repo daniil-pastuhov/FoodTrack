@@ -229,7 +229,7 @@ fun ownIngredientAtHome(name: String, items: List<HomeItem>, stapleNames: Collec
  *  ([ownIngredientAtHome]); any other recipe as it is (its marks are the ones it was written with).
  *  Nothing about it is stored. iOS: `OwnRecipeMarks.marked`. */
 fun Recipe.withOwnPantryMarks(items: List<HomeItem>, stapleNames: Collection<String> = emptyList()): Recipe =
-    if (source != RecipeSource.OWN) this
+    if (source != RecipeSource.OWN && source != RecipeSource.IMPORTED) this
     else copy(ingredients = ingredients.map { it.copy(fromPantry = ownIngredientAtHome(it.name, items, stapleNames)) })
 
 /**

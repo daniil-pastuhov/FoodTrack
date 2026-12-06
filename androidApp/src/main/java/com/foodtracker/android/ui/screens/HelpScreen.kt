@@ -77,7 +77,8 @@ private val HelpSections = listOf(
         topics = listOf(
             HelpTopic(R.string.recipe_share_prompt, R.string.help_recipe_prompt_body),
             HelpTopic(R.string.help_recipe_device_title, R.string.help_recipe_device_body),
-            HelpTopic(R.string.help_recipe_packs_title, R.string.help_recipe_packs_body)
+            HelpTopic(R.string.help_recipe_packs_title, R.string.help_recipe_packs_body),
+            HelpTopic(R.string.help_recipe_import_title, R.string.help_recipe_import_body)
         ),
         footer = R.string.help_recipes_more
     ),

@@ -83,12 +83,14 @@ internal fun recipeCount(resources: Resources, count: Int): String =
 
 /** What a pack is and what a menu takes from it, with the server's costs: a menu set's range
  *  when the server writes them, else what a 3-day menu takes. */
-internal fun recipePacksBody(resources: Resources, costs: RecipeCosts): String =
+internal fun recipePacksBody(resources: Resources, costs: RecipeCosts, importCost: Int? = null): String =
     (
         costs.menuSetRange?.let { range ->
             resources.getQuantityString(R.plurals.recipe_packs_body_sets, range.last, range.first, range.last)
         } ?: resources.getString(R.string.recipe_packs_body, recipeCount(resources, costs.menu2), recipeCount(resources, costs.menu3))
-    ) + recipePictureCostLines(resources, costs)
+    ) + recipePictureCostLines(resources, costs) +
+        // A recipe read from photos, where the server reads them.
+        (importCost?.let { " " + resources.getString(R.string.recipe_buy_import, recipeCount(resources, it)) } ?: "")
 
 /** " A recipe with a picture of the dish, made by AI, takes 2 sparks. With pictures of tricky
  *  steps too, it takes 3 recipes.": one sentence per level the server prices, nothing without a
@@ -186,6 +188,7 @@ internal fun RecipePaidOverlays(state: RecipeUiState, stateHolder: RecipeStateHo
             providers = paid.providers,
             costs = paid.costs,
             welcome = welcome,
+            importCost = paid.importTerms?.cost,
             actions = BuySheetActions(
                 onSelect = stateHolder::selectPack,
                 onContinue = stateHolder::continuePurchase,
@@ -303,18 +306,18 @@ internal class BuySheetActions(
  *  payment sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun BuyRecipesSheet(sheet: BuySheet, providers: Set<SignInProvider>, costs: RecipeCosts, actions: BuySheetActions, welcome: WelcomeHint? = null) {
+internal fun BuyRecipesSheet(sheet: BuySheet, providers: Set<SignInProvider>, costs: RecipeCosts, actions: BuySheetActions, welcome: WelcomeHint? = null, importCost: Int? = null) {
     val title = if (sheet is BuySheet.Choice) stringResource(R.string.recipe_choice_title) else stringResource(R.string.recipe_buy)
     LarderSheet(onDismissRequest = actions.onDismiss, title = title) {
-        BuySheetBody(sheet, providers, actions, costs, welcome)
+        BuySheetBody(sheet, providers, actions, costs, welcome, importCost)
     }
 }
 
 @Composable
-internal fun BuySheetBody(sheet: BuySheet, providers: Set<SignInProvider>, actions: BuySheetActions, costs: RecipeCosts = RecipeCosts(), welcome: WelcomeHint? = null) {
+internal fun BuySheetBody(sheet: BuySheet, providers: Set<SignInProvider>, actions: BuySheetActions, costs: RecipeCosts = RecipeCosts(), welcome: WelcomeHint? = null, importCost: Int? = null) {
     when (sheet) {
-        BuySheet.Loading -> PacksList(packs = null, selected = null, purchasing = false, costs = costs, actions = actions)
-        is BuySheet.Packs -> PacksList(sheet.packs, sheet.selected, sheet.purchasing, costs, actions, welcome)
+        BuySheet.Loading -> PacksList(packs = null, selected = null, purchasing = false, costs = costs, actions = actions, importCost = importCost)
+        is BuySheet.Packs -> PacksList(sheet.packs, sheet.selected, sheet.purchasing, costs, actions, welcome, importCost)
         is BuySheet.Choice -> StorageChoice(sheet, providers, actions)
         BuySheet.StoreUnavailable -> {
             LarderCallout(
@@ -347,10 +350,10 @@ internal fun BuySheetBody(sheet: BuySheet, providers: Set<SignInProvider>, actio
 }
 
 @Composable
-private fun PacksList(packs: List<StorePack>?, selected: String?, purchasing: Boolean, costs: RecipeCosts, actions: BuySheetActions, welcome: WelcomeHint? = null) {
+private fun PacksList(packs: List<StorePack>?, selected: String?, purchasing: Boolean, costs: RecipeCosts, actions: BuySheetActions, welcome: WelcomeHint? = null, importCost: Int? = null) {
     val resources = LocalContext.current.resources
     Text(
-        text = recipePacksBody(resources, costs),
+        text = recipePacksBody(resources, costs, importCost),
         modifier = Modifier.padding(bottom = LarderSpace.s4),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant

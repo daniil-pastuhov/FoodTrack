@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,6 +57,8 @@ import com.foodtracker.recipe.Recipe
 import com.foodtracker.recipe.RecipeDifficulty
 import com.foodtracker.recipe.RecipeIngredient
 import com.foodtracker.recipe.RecipeSource
+import com.foodtracker.recipe.isPersons
+import com.foodtracker.recipe.translatedFrom
 import com.foodtracker.recipe.RecipeStateHolder
 import com.foodtracker.recipe.DEFAULT_MENU_DAYS
 import com.foodtracker.recipe.Menu
@@ -209,7 +212,7 @@ fun RecipeResultScreen(
     val stored = saved?.recipe?.let { if (justWritten) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames) }
     // The person's own: which ingredients are at home is worked out live from the pantry.
     val ownAtHome = remember(stored, state.homeItems, state.stapleMatchNames) {
-        stored?.takeIf { it.source == RecipeSource.OWN }?.let { recipeAtHome(it, state.homeItems, state.stapleMatchNames) }
+        stored?.takeIf { it.source.isPersons }?.let { recipeAtHome(it, state.homeItems, state.stapleMatchNames) }
     }
     val recipe = remember(stored, state.homeItems, state.stapleMatchNames) {
         stored?.withOwnPantryMarks(state.homeItems, state.stapleMatchNames)
@@ -226,7 +229,7 @@ fun RecipeResultScreen(
                 title = stringResource(if (menu != null) R.string.recipe_menu_bar_title else R.string.recipe_result_title),
                 onBack = onBack,
                 actions = {
-                    if (saved != null && recipe?.source == RecipeSource.OWN) {
+                    if (saved != null && recipe?.source?.isPersons == true) {
                         LarderIconButton(
                             icon = LarderIcons.Pencil,
                             contentDescription = stringResource(R.string.own_recipe_edit),
@@ -272,7 +275,10 @@ fun RecipeResultScreen(
                         notice = state.pictureNotices[savedId],
                         report = saved?.let(state::reportFoot) ?: ReportFoot.HIDDEN,
                         onReport = { stateHolder.openReport(savedId) },
-                        atHome = ownAtHome
+                        atHome = ownAtHome,
+                        importPhoto = rememberImportPhoto(savedId, recipe),
+                        allergens = state.allergens,
+                        justWritten = justWritten
                     )
                 }
                 menu != null -> MenuDocument(menu, today, onOpenDish, shopping, report = saved?.let(state::reportFoot) ?: ReportFoot.HIDDEN, onReport = { stateHolder.openReport(savedId) })
@@ -433,10 +439,17 @@ internal fun RecipeDocument(
     /** Above the title: the review's note. */
     topContent: (@Composable ColumnScope.() -> Unit)? = null,
     /** At the very end: the review's buttons. */
-    endContent: (@Composable ColumnScope.() -> Unit)? = null
+    endContent: (@Composable ColumnScope.() -> Unit)? = null,
+    /** A recipe read from photos: its first photo, kept on this device (a file, or null). */
+    importPhoto: Any? = null,
+    /** The person's allergens, for an imported recipe's "Contains" callout. */
+    allergens: List<String> = emptyList(),
+    /** Just read: the photos that couldn't be read are said once. */
+    justWritten: Boolean = false
 ) {
     val resources = LocalContext.current.resources
-    val own = recipe.source == RecipeSource.OWN
+    val own = recipe.source.isPersons
+    val imported = recipe.imported
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -476,8 +489,13 @@ internal fun RecipeDocument(
             ) {
                 // The person's own: said so, and how much is at home; time and servings only when
                 // the text gave them, never a difficulty nobody chose.
+                if (imported != null) {
+                    if (imported.photos > 0) RecipeFact(LarderIcons.Camera, pluralStringResource(R.plurals.recipe_import_fact_photos, imported.photos, imported.photos))
+                    if (imported.onDevice) RecipeFact(LarderIcons.Smartphone, stringResource(R.string.recipe_saved_from_phone))
+                    imported.translatedFrom()?.let { RecipeFact(LarderIcons.Languages, stringResource(R.string.recipe_import_fact_translated, importLanguageName(it))) }
+                }
                 if (own) {
-                    RecipeFact(LarderIcons.Pencil, stringResource(R.string.recipe_own_fact))
+                    if (recipe.source == RecipeSource.OWN) RecipeFact(LarderIcons.Pencil, stringResource(R.string.recipe_own_fact))
                     atHome?.takeIf { it.total > 0 }?.let {
                         RecipeFact(LarderIcons.House, pluralStringResource(R.plurals.own_recipe_at_home_count, it.total, it.matched, it.total))
                     }
@@ -500,6 +518,7 @@ internal fun RecipeDocument(
             }
             // Above the ingredients, never in a footer: seen as the recipe opens.
             PastDateCallout(recipe.pastDate, Modifier.padding(top = LarderSpace.s4))
+            if (imported != null) ImportedNotes(recipe, imported, importPhoto, allergens, justWritten)
 
             // The person's own recipe, kept as written: the text is the recipe.
             val ownText = recipe.own?.text
@@ -517,7 +536,8 @@ internal fun RecipeDocument(
                     IngredientRow(ingredient)
                 }
             }
-            NotFromPantryHint(recipe, Modifier.padding(top = LarderSpace.s2))
+            // Not on a read being checked: nothing has been matched against the pantry yet.
+            if (imported == null || atHome != null) NotFromPantryHint(recipe, Modifier.padding(top = LarderSpace.s2))
             AddToShoppingButton(listOf(recipe), shopping, Modifier.padding(top = LarderSpace.s3).fillMaxWidth())
 
             SectionHeader(stringResource(R.string.recipe_method))
@@ -934,4 +954,62 @@ internal fun OwnRecipeTidiedPreview() = LarderTheme {
             atHome = RecipeAtHome(2, 5, null)
         )
     }
+}
+
+
+/** A recipe read from photos: its photo (kept on this device), the photos that couldn't be read
+ *  (only as it arrives), its ingredients that match the person's allergens, and blank amounts. */
+@Composable
+private fun ImportedNotes(recipe: Recipe, imported: com.foodtracker.recipe.ImportedFrom, photo: Any?, allergens: List<String>, justWritten: Boolean) {
+    val matches = remember(recipe, allergens) { com.foodtracker.recipe.importAllergenMatches(recipe, allergens) }
+    if (photo != null) {
+        Row(
+            Modifier.padding(top = LarderSpace.s4),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(LarderSpace.s3)
+        ) {
+            coil.compose.AsyncImage(
+                model = photo,
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.size(72.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(LarderRadius.md))
+            )
+            Text(
+                stringResource(R.string.recipe_import_photo_caption),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+    if (justWritten && imported.unreadPhotos.isNotEmpty()) {
+        LarderCallout(
+            kind = LarderCalloutKind.Info,
+            message = pluralStringResource(R.plurals.recipe_import_partial, imported.unreadPhotos.size, photoNumbers(imported.unreadPhotos)),
+            modifier = Modifier.padding(top = LarderSpace.s4)
+        )
+    }
+    if (matches.isNotEmpty()) {
+        LarderCallout(
+            kind = LarderCalloutKind.Error,
+            title = stringResource(R.string.recipe_import_allergens_title, matches.joinToString(", ")),
+            message = stringResource(R.string.recipe_import_allergens_body),
+            modifier = Modifier.padding(top = LarderSpace.s4)
+        )
+    }
+    if (com.foodtracker.recipe.importHasBlankAmounts(recipe)) {
+        Text(
+            stringResource(R.string.recipe_import_blank_amounts),
+            modifier = Modifier.padding(top = LarderSpace.s3),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** An imported recipe's first photo, from the files kept with the saved recipe. */
+@Composable
+internal fun rememberImportPhoto(savedId: String, recipe: Recipe): java.io.File? {
+    val context = LocalContext.current
+    val thumbnail = recipe.imported?.thumbnail
+    return remember(savedId, thumbnail) { thumbnail?.let { com.foodtracker.android.recipe.RecipePictureFiles.file(context, savedId, it) } }
 }

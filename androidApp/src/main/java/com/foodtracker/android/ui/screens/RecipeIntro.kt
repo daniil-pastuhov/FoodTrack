@@ -122,6 +122,16 @@ internal fun RecipeIntroBody(content: RecipeIntroContent, paid: PaidUiState, onD
                 } else {
                     OnboardingRow(LarderIcons.Sparkles, stringResource(R.string.recipe_intro_packs_title), "$body $stays")
                 }
+                // A recipe from photos, priced by the server; only where it reads them.
+                paid.importTerms?.let { terms ->
+                    LarderDivider()
+                    OnboardingRow(
+                        LarderIcons.Camera,
+                        stringResource(R.string.recipe_intro_import_title),
+                        stringResource(R.string.recipe_intro_import_body, recipeCount(resources, terms.cost)) +
+                            if (content.onDevice) " " + stringResource(R.string.recipe_intro_import_device) else ""
+                    )
+                }
             }
         }
         Text(

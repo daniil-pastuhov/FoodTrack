@@ -56,7 +56,10 @@ data class RecipeOptions(
     val pictureLevel: PictureLevel = PictureLevel.NONE,
     /** Results reported from this device, by request id, oldest first and at most
      *  [REPORTED_REMEMBERED]: their foot reads "You've reported this" across launches. */
-    val reportedRequests: List<String> = emptyList()
+    val reportedRequests: List<String> = emptyList(),
+    /** "Import from photos"'s "Language of the recipe": translated into the recipe language, or
+     *  (false, the default) as in the photos. Remembered; not in backups. */
+    val importTranslate: Boolean = false
 )
 
 /** Recipes and menus written in the app, kept on this phone only. */

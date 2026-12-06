@@ -234,7 +234,9 @@ internal fun RecipeEventEffect(
     state: RecipeUiState,
     stateHolder: RecipeStateHolder,
     onRetryDevice: () -> Unit,
-    onRetryServer: () -> Unit
+    onRetryServer: () -> Unit,
+    /** The import's review screen, which shows an import's failures as a callout above the photos. */
+    onImportScreen: Boolean = false
 ) {
     val context = LocalContext.current
     val navigator = LocalLarderNavigator.current
@@ -351,6 +353,17 @@ internal fun RecipeEventEffect(
             RecipeEvent.ServerTroubleToday -> {
                 stateHolder.consumeEvent()
                 snackbars.show(resources.getString(R.string.recipe_failed_trouble_today), null, null)
+            }
+            is RecipeEvent.ImportFailed -> {
+                stateHolder.consumeEvent()
+                // Kept on the review screen, above the photos it is about; said here too when the
+                // person is elsewhere, or when it is a one-line failure.
+                stateHolder.showImportProblem(event.problem.takeIf { it.isCallout })
+                if (!onImportScreen || !event.problem.isCallout) {
+                    val (title, body) = importProblemText(resources, event.problem)
+                    val text = listOfNotNull(title, body).joinToString(". ")
+                    if (event.problem.canRetry) snackbars.show(text, tryAgain) { stateHolder.importOnServer() } else snackbars.show(text, null, null)
+                }
             }
             is RecipeEvent.ServerRefused -> {
                 stateHolder.consumeEvent()
