@@ -1510,5 +1510,21 @@
 			<string>And %d more</string>
 		</dict>
 	</dict>
+    <key>recipe_photos_room</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>You can add 1 more.</string>
+            <key>other</key>
+            <string>You can add %d more.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

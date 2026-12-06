@@ -278,6 +278,17 @@ final class RecipeViewModel: ObservableObject {
     /// them back. Only the last few.
     private var pictureCache: [String: SavedRecipePictures] = [:]
     private var pictureCacheOrder: [String] = []
+    /// "Your photos" of the saved recipes opened lately, by saved id: read once off the main actor
+    /// (`loadRecipePhotos`), then kept in step with every add, remove and Undo, which write the
+    /// store at once. Only the last few; a page whose photos were let go reads them again.
+    @Published private(set) var recipePhotos: [String: [RecipePhoto]] = [:]
+    private var recipePhotoOrder: [String] = []
+    /// The saved recipe whose photos are being prepared and added: its add tile spins, and adding
+    /// more waits until it is done.
+    @Published private(set) var addingPhotosTo: String?
+    /// Debug demo launches (`-demoPhotoViewer`, `-demoPhotoSheet`): what the photos section opens
+    /// once it appears. Nil otherwise.
+    @Published var photoDemo: RecipePhotoDemo?
     /// Whether the Recipe tab is on screen with the app active (`RecipeView` says so): a result
     /// arriving then, with nothing pushed over the writing screen, is shown and so read.
     private var tabOnScreen = false
@@ -1664,6 +1675,8 @@ final class RecipeViewModel: ObservableObject {
     func deleteSaved(id: String) -> SavedRecipe? {
         guard var entry = savedRecipe(id: id) else { return nil }
         entry.pictures = pictureCache[id] ?? savedStore.pictures(id: id)
+        entry.photos = recipePhotos[id] ?? savedStore.photos(id: id)
+        forgetRecipePhotos(id)
         savedStore.delete(id: id)
         saved = savedStore.all()
         updateOptions { $0.unreadSaved = RecipeUnread.afterOpen($0.unreadSaved, id: id) }
@@ -1684,8 +1697,10 @@ final class RecipeViewModel: ObservableObject {
             // Read before they go, so one Undo brings the pictures back too.
             var entry = entry
             entry.pictures = pictureCache[entry.id] ?? savedStore.pictures(id: entry.id)
+            entry.photos = recipePhotos[entry.id] ?? savedStore.photos(id: entry.id)
             return entry
         }
+        removed.forEach { forgetRecipePhotos($0.id) }
         guard !removed.isEmpty else { return [] }
         let removedIDs = Set(removed.map(\.id))
         savedStore.delete(ids: removedIDs)
@@ -1699,6 +1714,88 @@ final class RecipeViewModel: ObservableObject {
         guard !entries.isEmpty else { return }
         savedStore.save(entries)
         saved = savedStore.all()
+    }
+
+    // MARK: Your photos
+
+    /// Reads the photos kept with saved recipe `id` (off the main actor), unless they are in hand.
+    func loadRecipePhotos(id: String) async {
+        guard recipePhotos[id] == nil else { return }
+        let photos = await savedStore.loadPhotos(id: id)
+        guard recipePhotos[id] == nil, savedRecipe(id: id) != nil else { return }
+        keepRecipePhotos(photos, id: id)
+    }
+
+    /// Prepares `datas` (from the camera or the photo picker) one by one off the main actor, as the
+    /// import does (`ImportPhotoPreparer`, `RecipePhotos.photoBudget`), and adds them in order to
+    /// saved recipe `id`, up to the room left. Returns how many couldn't be read or prepared (the
+    /// others are still added). Nothing is sent anywhere.
+    @discardableResult
+    func addRecipePhotos(_ datas: [Data], to id: String) async -> Int {
+        guard addingPhotosTo == nil, RecipePhotos.offered(savedRecipe(id: id)), !datas.isEmpty else { return 0 }
+        addingPhotosTo = id
+        defer { addingPhotosTo = nil }
+        if recipePhotos[id] == nil { keepRecipePhotos(await savedStore.loadPhotos(id: id), id: id) }
+        let room = RecipePhotos.room(count: recipePhotos[id]?.count ?? 0)
+        let budget = RecipePhotos.photoBudget
+        var fresh: [RecipePhoto] = []
+        var failed = 0
+        for data in datas.prefix(room) {
+            let prepared = await Task.detached(priority: .userInitiated) { ImportPhotoPreparer.prepare(data, budget: budget) }.value
+            if let prepared { fresh.append(RecipePhoto(data: prepared.data)) } else { failed += 1 }
+        }
+        // Deleted while they were prepared: nothing to add them to.
+        guard !fresh.isEmpty, savedRecipe(id: id) != nil else { return failed }
+        let current = recipePhotos[id] ?? []
+        persistRecipePhotos(RecipePhotos.added(current, fresh), id: id, previousFirst: current.first?.id)
+        return failed
+    }
+
+    /// Takes the photo off saved recipe `id` at once (no confirmation) and returns what Undo
+    /// (`restoreRecipePhoto`) puts back; its bytes are held only in what is returned.
+    func removeRecipePhoto(_ photoID: String, from id: String) -> RemovedRecipePhoto? {
+        guard let current = recipePhotos[id], let result = RecipePhotos.removed(current, id: photoID) else { return nil }
+        persistRecipePhotos(result.photos, id: id, previousFirst: current.first?.id)
+        return result.removed
+    }
+
+    /// Undo of `removeRecipePhoto`: back at its place, unless four are there again or the row went.
+    func restoreRecipePhoto(_ removed: RemovedRecipePhoto, to id: String) {
+        guard savedRecipe(id: id) != nil, let current = recipePhotos[id] else { return }
+        let restored = RecipePhotos.restored(current, removed)
+        guard restored != current else { return }
+        persistRecipePhotos(restored, id: id, previousFirst: current.first?.id)
+    }
+
+    /// Writes `photos` for `id` now. The row's thumbnail stays while the first photo does; else it
+    /// is made again off the main actor and set once it is still the first photo's.
+    private func persistRecipePhotos(_ photos: [RecipePhoto], id: String, previousFirst: String?) {
+        keepRecipePhotos(photos, id: id)
+        let kept = photos.first?.id == previousFirst ? savedRecipe(id: id)?.photoThumbnail : nil
+        savedStore.setPhotos(id: id, photos, thumbnail: kept)
+        saved = savedStore.all()
+        guard kept == nil, let first = photos.first else { return }
+        Task {
+            let data = first.data
+            let thumbnail = await Task.detached(priority: .userInitiated) { RecipePictureThumbnail.make(from: data) }.value
+            guard let thumbnail, recipePhotos[id]?.first?.id == first.id else { return }
+            savedStore.setPhotoThumbnail(id: id, thumbnail)
+            saved = savedStore.all()
+        }
+    }
+
+    private func keepRecipePhotos(_ photos: [RecipePhoto], id: String) {
+        recipePhotos[id] = photos
+        recipePhotoOrder.removeAll { $0 == id }
+        recipePhotoOrder.append(id)
+        while recipePhotoOrder.count > 3 {
+            recipePhotos[recipePhotoOrder.removeFirst()] = nil
+        }
+    }
+
+    private func forgetRecipePhotos(_ id: String) {
+        recipePhotos[id] = nil
+        recipePhotoOrder.removeAll { $0 == id }
     }
 
     // MARK: Recipes screen
@@ -1955,6 +2052,17 @@ final class RecipeViewModel: ObservableObject {
         cachePictures(entry)
         saved = savedStore.all()
         return entry.id
+    }
+
+    /// `-demoRecipePhotos <0-4>` on a demo result: that many sample photos drawn on the device
+    /// (`RecipePhotoSample`) kept on saved recipe `id`, replacing any; `adding` (`-demoPhotoAdding
+    /// YES`) leaves its add tile busy. Nothing is read from the library or sent.
+    func saveDemoRecipePhotos(_ count: Int, to id: String, adding: Bool = false) {
+        let photos = (0..<min(max(count, 0), RecipePhotos.maxCount)).compactMap { RecipePhotoSample.make(seed: $0).map { RecipePhoto(data: $0) } }
+        savedStore.setPhotos(id: id, photos, thumbnail: photos.first.flatMap { RecipePictureThumbnail.make(from: $0.data) })
+        keepRecipePhotos(photos, id: id)
+        saved = savedStore.all()
+        if adding { addingPhotosTo = id }
     }
 
     /// The lines of a result that arrived with fewer pictures (`-demoRecipePictures failed|stepsFailed`).

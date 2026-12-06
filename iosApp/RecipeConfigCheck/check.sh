@@ -22,6 +22,12 @@
 # shared/src/androidHostTest/fixtures/recipe_import.json (RECIPE_IMPORT_FIXTURE=<path>), and "Show on
 # the big screen" (RecipeCast.swift: the pages, the own text as pages, the ingredient lists, moving
 # between pages), which runs shared/src/androidHostTest/fixtures/recipe_cast.json (RECIPE_CAST_FIXTURE=<path>):
+# shared/src/androidHostTest/fixtures/recipe_import.json (RECIPE_IMPORT_FIXTURE=<path>), the
+# person's own photos on a saved recipe (RecipePhotos.swift: which rows take them, the room, adding,
+# removing and Undo, the row's thumbnail, the viewer after a remove), and "Other measures"
+# (KitchenUnits.swift and the generated KitchenDensities.swift: reading amounts, the density table
+# and its names, what a tap offers), which runs shared/src/androidHostTest/fixtures/kitchen_units.json
+# (KITCHEN_UNITS_FIXTURE=<path>):
 #   iosApp/RecipeConfigCheck/check.sh
 # Compiles RecipeModels.swift, RecipeWire.swift, TasteProfile.swift, WelcomeRecipes.swift and Staple.swift (with a stub of the pantry item)
 # outside the Xcode project and runs main.swift, the same cases as Android's
@@ -38,6 +44,9 @@ swiftc -swift-version 5 -o "$work/check" \
   "$root/iosApp/FoodTracker/Recipe/RecipeLibrary.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipeImport.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipeCast.swift" \
+  "$root/iosApp/FoodTracker/Recipe/RecipePhotos.swift" \
+  "$root/iosApp/FoodTracker/Recipe/KitchenUnits.swift" \
+  "$root/iosApp/FoodTracker/Recipe/KitchenDensities.swift" \
   "$root/iosApp/FoodTracker/Recipe/TasteProfile.swift" \
   "$root/iosApp/FoodTracker/Recipe/WelcomeRecipes.swift" \
   "$root/iosApp/FoodTracker/Models/Staple.swift" \
@@ -46,3 +55,4 @@ swiftc -swift-version 5 -o "$work/check" \
 RECIPES_HOME_FIXTURE="${RECIPES_HOME_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipes_home.json}" \
 RECIPE_IMPORT_FIXTURE="${RECIPE_IMPORT_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipe_import.json}" \
 RECIPE_CAST_FIXTURE="${RECIPE_CAST_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipe_cast.json}" "$work/check"
+KITCHEN_UNITS_FIXTURE="${KITCHEN_UNITS_FIXTURE:-$root/shared/src/androidHostTest/fixtures/kitchen_units.json}" "$work/check"

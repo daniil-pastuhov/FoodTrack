@@ -1158,3 +1158,45 @@
 "recipe_cast_hint" = "Pasa de un paso a otro desde el teléfono.";
 "help_recipe_cast_title" = "En una pantalla grande";
 "help_recipe_cast_body" = "Cuando el teléfono muestra su pantalla en un televisor o monitor, con un cable o duplicando la pantalla, una receta guardada ofrece Mostrar en la pantalla grande: un paso cada vez, con letra lo bastante grande para leerla desde el otro lado de la cocina. No se nos envía nada.";
+/* Your photos on a saved recipe */
+"recipe_photos_header" = "Tus fotos";
+"recipe_photos_empty" = "Añade fotos de cómo te ha quedado, hasta %1$d.";
+"recipe_photos_note" = "Se guardan en este dispositivo: no van en tu archivo de copia de seguridad ni cuando compartes la receta.";
+"recipe_photos_add" = "Añadir una foto";
+"recipe_photos_full" = "Ya hay %1$d fotos, el máximo de una receta. Quita una para añadir otra.";
+"recipe_photos_take" = "Hacer una foto";
+"recipe_photo_desc" = "Tu foto %1$d de %2$d";
+"recipe_photo_count" = "%1$d de %2$d";
+"recipe_photo_remove" = "Quitar foto";
+"recipe_photo_removed" = "Foto quitada";
+"recipe_photos_failed" = "No se ha podido añadir esa foto. Prueba con otra.";
+"recipe_photos_adding" = "Añadiendo tus fotos…";
+"recipe_photo_previous" = "Foto anterior";
+"recipe_photo_next" = "Foto siguiente";
+"recipe_photo_camera_off_body" = "Aún puedes elegir una foto de tu galería, o activar la cámara en Ajustes.";
+"recipe_photo_shutter" = "Hacer la foto";
+
+/* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
+"recipe_units_title" = "Otras medidas";
+"recipe_units_action" = "Ver en otras medidas";
+"recipe_units_about" = "aprox. %1$@";
+"recipe_units_read_as" = "Se lee como: %1$@";
+"recipe_units_us_cup" = "taza de EE. UU. = 237 ml";
+"recipe_units_metric_cup" = "taza métrica = 250 ml";
+"recipe_units_au_tbsp" = "cucharada australiana = 20 ml";
+"recipe_units_us_fl_oz" = "onza líquida de EE. UU. = 29,6 ml";
+"recipe_units_uk_fl_oz" = "onza líquida británica = 28,4 ml";
+"recipe_units_weight_note" = "El peso y el volumen se convierten con un valor típico para %1$@, así que son aproximados. Pésalo para que sea exacto.";
+"recipe_units_rounded_note" = "Redondeado a cantidades que se pueden medir.";
+"recipe_units_online_grams" = "Convertir a gramos en línea";
+"recipe_units_online_ounces" = "Convertir a onzas en línea";
+"recipe_units_online_millilitres" = "Convertir a mililitros en línea";
+"recipe_units_online_decilitres" = "Convertir a decilitros en línea";
+"recipe_units_online_cups" = "Convertir a tazas en línea";
+"recipe_units_online_note" = "Abre el navegador y busca en la web esta cantidad y este ingrediente.";
+"recipe_units_query_grams" = "%1$@ %2$@ en gramos";
+"recipe_units_query_ounces" = "%1$@ %2$@ en onzas";
+"recipe_units_query_millilitres" = "%1$@ %2$@ en mililitros";
+"recipe_units_query_decilitres" = "%1$@ %2$@ en decilitros";
+"recipe_units_query_cups" = "%1$@ %2$@ en tazas";
+"recipe_units_no_browser" = "Ninguna app de este dispositivo puede buscar en internet.";

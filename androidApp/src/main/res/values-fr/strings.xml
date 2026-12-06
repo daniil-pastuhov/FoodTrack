@@ -1656,4 +1656,51 @@
     <string name="recipe_cast_hint">Passez d\'une étape à l\'autre sur votre téléphone.</string>
     <string name="help_recipe_cast_title">Sur un grand écran</string>
     <string name="help_recipe_cast_body">Quand votre téléphone affiche son écran sur une télévision ou un moniteur, par câble ou par recopie de l\'écran, une recette enregistrée propose Afficher sur le grand écran : une étape à la fois, en assez grand pour être lue de l\'autre bout de la cuisine. Rien ne nous est envoyé.</string>
+
+    <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
+    <string name="recipe_photos_header">Vos photos</string>
+    <string name="recipe_photos_empty">Ajoutez des photos de votre réussite, jusqu\'à %1$d.</string>
+    <string name="recipe_photos_note">Conservées sur cet appareil : ni dans votre fichier de sauvegarde, ni envoyées quand vous partagez la recette.</string>
+    <string name="recipe_photos_add">Ajouter une photo</string>
+    <string name="recipe_photos_full">Cela fait %1$d photos, le maximum pour une recette. Retirez-en une pour en ajouter une autre.</string>
+    <string name="recipe_photos_take">Prendre une photo</string>
+    <string name="recipe_photo_desc">Votre photo %1$d sur %2$d</string>
+    <string name="recipe_photo_count">%1$d sur %2$d</string>
+    <string name="recipe_photo_remove">Retirer la photo</string>
+    <string name="recipe_photo_removed">Photo retirée</string>
+    <string name="recipe_photos_failed">Impossible d\'ajouter cette photo. Essayez-en une autre.</string>
+    <string name="recipe_photos_adding">Ajout de vos photos…</string>
+    <string name="recipe_photo_previous">Photo précédente</string>
+    <string name="recipe_photo_next">Photo suivante</string>
+    <string name="recipe_photo_camera_off_body">Vous pouvez quand même choisir une photo dans votre galerie, ou activer l\'appareil photo dans les Réglages.</string>
+    <string name="recipe_photo_shutter">Prendre la photo</string>
+    <plurals name="recipe_photos_room">
+        <item quantity="one">Vous pouvez en ajouter encore %d.</item>
+        <item quantity="other">Vous pouvez en ajouter encore %d.</item>
+    </plurals>
+
+    <!-- Other measures: a recipe amount in other units (docs/design/src/pages/units.html) -->
+    <string name="recipe_units_title">Autres mesures</string>
+    <string name="recipe_units_action">Voir dans d’autres mesures</string>
+    <string name="recipe_units_about">environ %1$s</string>
+    <string name="recipe_units_read_as">Lu comme : %1$s</string>
+    <string name="recipe_units_us_cup">tasse US = 237 ml</string>
+    <string name="recipe_units_metric_cup">tasse métrique = 250 ml</string>
+    <string name="recipe_units_au_tbsp">cuillère à soupe australienne = 20 ml</string>
+    <string name="recipe_units_us_fl_oz">once liquide US = 29,6 ml</string>
+    <string name="recipe_units_uk_fl_oz">once liquide britannique = 28,4 ml</string>
+    <string name="recipe_units_weight_note">Le poids et le volume sont convertis avec une valeur typique pour %1$s : c’est approximatif. Pesez pour être exact.</string>
+    <string name="recipe_units_rounded_note">Arrondi à des quantités faciles à mesurer.</string>
+    <string name="recipe_units_online_grams">Convertir en grammes en ligne</string>
+    <string name="recipe_units_online_ounces">Convertir en onces en ligne</string>
+    <string name="recipe_units_online_millilitres">Convertir en millilitres en ligne</string>
+    <string name="recipe_units_online_decilitres">Convertir en décilitres en ligne</string>
+    <string name="recipe_units_online_cups">Convertir en tasses en ligne</string>
+    <string name="recipe_units_online_note">Ouvre le navigateur et recherche sur le web cette quantité et cet ingrédient.</string>
+    <string name="recipe_units_query_grams">%1$s %2$s en grammes</string>
+    <string name="recipe_units_query_ounces">%1$s %2$s en onces</string>
+    <string name="recipe_units_query_millilitres">%1$s %2$s en millilitres</string>
+    <string name="recipe_units_query_decilitres">%1$s %2$s en décilitres</string>
+    <string name="recipe_units_query_cups">%1$s %2$s en tasses</string>
+    <string name="recipe_units_no_browser">Aucune app de cet appareil ne peut faire de recherche sur le web.</string>
 </resources>

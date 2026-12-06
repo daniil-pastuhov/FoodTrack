@@ -1158,3 +1158,45 @@
 "recipe_cast_hint" = "Zwischen den Schritten wechselst du am Handy.";
 "help_recipe_cast_title" = "Auf einem großen Bildschirm";
 "help_recipe_cast_body" = "Wenn dein Handy seinen Bildschirm auf einem Fernseher oder Monitor zeigt, per Kabel oder Bildschirmspiegelung, bietet ein gespeichertes Rezept „Auf dem großen Bildschirm zeigen“: ein Schritt nach dem anderen, groß genug, um ihn quer durch die Küche zu lesen. An uns wird nichts gesendet.";
+/* Your photos on a saved recipe */
+"recipe_photos_header" = "Deine Fotos";
+"recipe_photos_empty" = "Füge Fotos hinzu, wie es bei dir geworden ist, bis zu %1$d.";
+"recipe_photos_note" = "Bleiben auf diesem Gerät: nicht in deiner Sicherungsdatei und nicht dabei, wenn du das Rezept teilst.";
+"recipe_photos_add" = "Foto hinzufügen";
+"recipe_photos_full" = "Das sind %1$d Fotos, mehr behält ein Rezept nicht. Entferne eins, um ein anderes hinzuzufügen.";
+"recipe_photos_take" = "Foto aufnehmen";
+"recipe_photo_desc" = "Dein Foto %1$d von %2$d";
+"recipe_photo_count" = "%1$d von %2$d";
+"recipe_photo_remove" = "Foto entfernen";
+"recipe_photo_removed" = "Foto entfernt";
+"recipe_photos_failed" = "Das Foto konnte nicht hinzugefügt werden. Versuch ein anderes.";
+"recipe_photos_adding" = "Deine Fotos werden hinzugefügt …";
+"recipe_photo_previous" = "Vorheriges Foto";
+"recipe_photo_next" = "Nächstes Foto";
+"recipe_photo_camera_off_body" = "Du kannst trotzdem ein Foto aus deiner Galerie wählen oder die Kamera in den Einstellungen einschalten.";
+"recipe_photo_shutter" = "Auslösen";
+
+/* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
+"recipe_units_title" = "Andere Maße";
+"recipe_units_action" = "In anderen Maßen zeigen";
+"recipe_units_about" = "etwa %1$@";
+"recipe_units_read_as" = "Gelesen als: %1$@";
+"recipe_units_us_cup" = "US-Cup = 237 ml";
+"recipe_units_metric_cup" = "metrischer Cup = 250 ml";
+"recipe_units_au_tbsp" = "australischer Esslöffel = 20 ml";
+"recipe_units_us_fl_oz" = "US-Flüssigunze = 29,6 ml";
+"recipe_units_uk_fl_oz" = "britische Flüssigunze = 28,4 ml";
+"recipe_units_weight_note" = "Gewicht und Volumen werden mit einem typischen Wert für %1$@ umgerechnet und sind deshalb ungefähr. Wiege es, wenn es genau sein soll.";
+"recipe_units_rounded_note" = "Auf Mengen gerundet, die sich abmessen lassen.";
+"recipe_units_online_grams" = "Online in Gramm umrechnen";
+"recipe_units_online_ounces" = "Online in Unzen umrechnen";
+"recipe_units_online_millilitres" = "Online in Milliliter umrechnen";
+"recipe_units_online_decilitres" = "Online in Deziliter umrechnen";
+"recipe_units_online_cups" = "Online in Cups umrechnen";
+"recipe_units_online_note" = "Öffnet den Browser und sucht im Web nach dieser Menge und Zutat.";
+"recipe_units_query_grams" = "%1$@ %2$@ in Gramm";
+"recipe_units_query_ounces" = "%1$@ %2$@ in Unzen";
+"recipe_units_query_millilitres" = "%1$@ %2$@ in Milliliter";
+"recipe_units_query_decilitres" = "%1$@ %2$@ in Deziliter";
+"recipe_units_query_cups" = "%1$@ %2$@ in Cups";
+"recipe_units_no_browser" = "Keine App auf diesem Gerät kann im Web suchen.";

@@ -1558,4 +1558,51 @@
     <string name="recipe_cast_hint">Bla mellom trinnene på telefonen.</string>
     <string name="help_recipe_cast_title">På storskjerm</string>
     <string name="help_recipe_cast_body">Når telefonen viser skjermen sin på en TV eller skjerm, med kabel eller skjermspeiling, kan en lagret oppskrift vises med Vis på storskjermen: ett trinn om gangen, stort nok til å lese fra andre siden av kjøkkenet. Ingenting sendes til oss.</string>
+
+    <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
+    <string name="recipe_photos_header">Bildene dine</string>
+    <string name="recipe_photos_empty">Legg til bilder av hvordan din ble, opptil %1$d.</string>
+    <string name="recipe_photos_note">Lagres på denne enheten: ikke i sikkerhetskopifilen din, og ikke med når du deler oppskriften.</string>
+    <string name="recipe_photos_add">Legg til et bilde</string>
+    <string name="recipe_photos_full">Det er %1$d bilder, det meste en oppskrift tar vare på. Fjern ett for å legge til et annet.</string>
+    <string name="recipe_photos_take">Ta et bilde</string>
+    <string name="recipe_photo_desc">Bildet ditt, %1$d av %2$d</string>
+    <string name="recipe_photo_count">%1$d av %2$d</string>
+    <string name="recipe_photo_remove">Fjern bildet</string>
+    <string name="recipe_photo_removed">Bildet er fjernet</string>
+    <string name="recipe_photos_failed">Kunne ikke legge til bildet. Prøv et annet.</string>
+    <string name="recipe_photos_adding">Legger til bildene dine …</string>
+    <string name="recipe_photo_previous">Forrige bilde</string>
+    <string name="recipe_photo_next">Neste bilde</string>
+    <string name="recipe_photo_camera_off_body">Du kan fortsatt velge et bilde fra galleriet, eller slå på kameraet i Innstillinger.</string>
+    <string name="recipe_photo_shutter">Ta bildet</string>
+    <plurals name="recipe_photos_room">
+        <item quantity="one">Du kan legge til 1 til.</item>
+        <item quantity="other">Du kan legge til %d til.</item>
+    </plurals>
+
+    <!-- Other measures: a recipe amount in other units (docs/design/src/pages/units.html) -->
+    <string name="recipe_units_title">Andre mål</string>
+    <string name="recipe_units_action">Vis i andre mål</string>
+    <string name="recipe_units_about">omtrent %1$s</string>
+    <string name="recipe_units_read_as">Lest som: %1$s</string>
+    <string name="recipe_units_us_cup">amerikansk kopp = 237 ml</string>
+    <string name="recipe_units_metric_cup">metrisk kopp = 250 ml</string>
+    <string name="recipe_units_au_tbsp">australsk spiseskje = 20 ml</string>
+    <string name="recipe_units_us_fl_oz">amerikansk fl oz = 29,6 ml</string>
+    <string name="recipe_units_uk_fl_oz">britisk fl oz = 28,4 ml</string>
+    <string name="recipe_units_weight_note">Vekt og volum er regnet om med en typisk verdi for %1$s, så tallene er omtrentlige. Vei for å være nøyaktig.</string>
+    <string name="recipe_units_rounded_note">Rundet av til mengder du kan måle opp.</string>
+    <string name="recipe_units_online_grams">Gjør om til gram på nettet</string>
+    <string name="recipe_units_online_ounces">Gjør om til unser på nettet</string>
+    <string name="recipe_units_online_millilitres">Gjør om til milliliter på nettet</string>
+    <string name="recipe_units_online_decilitres">Gjør om til desiliter på nettet</string>
+    <string name="recipe_units_online_cups">Gjør om til kopper på nettet</string>
+    <string name="recipe_units_online_note">Åpner nettleseren og søker etter denne mengden og ingrediensen.</string>
+    <string name="recipe_units_query_grams">%1$s %2$s i gram</string>
+    <string name="recipe_units_query_ounces">%1$s %2$s i unser</string>
+    <string name="recipe_units_query_millilitres">%1$s %2$s i milliliter</string>
+    <string name="recipe_units_query_decilitres">%1$s %2$s i desiliter</string>
+    <string name="recipe_units_query_cups">%1$s %2$s i kopper</string>
+    <string name="recipe_units_no_browser">Ingen app på denne enheten kan søke på nettet.</string>
 </resources>

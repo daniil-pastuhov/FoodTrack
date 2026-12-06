@@ -249,7 +249,7 @@ fun ownRecipeOf(name: String, meal: RecipeMealType?, text: String, edits: OwnIng
     val title = cutCodePoints(name.trim().replace(Regex("\\s+"), " "), OWN_RECIPE_NAME_MAX)
     val mealKept = meal?.takeIf { it != RecipeMealType.ANY }
     return if (tidied != null) {
-        tidied.copy(title = title, meal = mealKept, source = RecipeSource.OWN, own = own, pastDate = emptyList(), requestId = null, picture = null, stepPictures = emptyList())
+        tidied.copy(title = title, meal = mealKept, source = RecipeSource.OWN, own = own, pastDate = emptyList(), requestId = null, picture = null, stepPictures = emptyList(), photos = emptyList())
     } else {
         Recipe(title = title, servings = 0, source = RecipeSource.OWN, meal = mealKept, own = own)
     }

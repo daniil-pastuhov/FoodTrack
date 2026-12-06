@@ -34,7 +34,7 @@ struct RecipeResultView: View {
             switch entry?.content {
             case .recipe(let stored)? where stored.isOwn:
                 OwnRecipeResult(entry: entry!, recipe: shown(stored), model: model)
-                    .recipeCast(owner: entry!.id, recipe: shown(stored), importPhoto: entry?.thumbnail)
+                    .recipeCast(owner: entry!.id, recipe: shown(stored), importPhoto: entry?.thumbnail ?? ownPhoto)
             case .recipe(let stored)?:
                 let recipe = shown(stored)
                 RecipeDocument(
@@ -42,13 +42,14 @@ struct RecipeResultView: View {
                     pictures: pictures,
                     notice: entry.flatMap { model?.pictureNotices[$0.id] },
                     foot: reportFoot(isMenu: false),
-                    importNotes: recipe.isImported ? AnyView(RecipeImportedNotes(recipe: recipe, thumbnail: entry?.thumbnail, justWritten: justWritten)) : nil
+                    importNotes: recipe.isImported ? AnyView(RecipeImportedNotes(recipe: recipe, thumbnail: entry?.thumbnail, justWritten: justWritten)) : nil,
+                    photos: photosSection
                 )
                 .task(id: entry?.id) {
                     guard recipe.hasPictures, let id = entry?.id, let model else { return }
                     pictures = await model.pictures(for: id)
                 }
-                .recipeCast(owner: entry?.id ?? "", recipe: recipe, pictures: pictures, importPhoto: recipe.isImported ? entry?.thumbnail : nil)
+                .recipeCast(owner: entry?.id ?? "", recipe: recipe, pictures: pictures, importPhoto: (recipe.isImported ? entry?.thumbnail : nil) ?? ownPhoto)
                     .toolbar {
                         ToolbarItem(placement: .primaryAction) {
                             LarderIconButton(.share2, label: L10n.recipeShareRecipe, color: LarderColor.primary) {
@@ -100,6 +101,20 @@ struct RecipeResultView: View {
         }
     }
 
+    /// The person's first own photo, which stands in on the big screen when the recipe has no other
+    /// picture (no AI dish picture, no imported page photo); uncaptioned, as theirs. The full photo
+    /// once the section has read it, its row thumbnail until then.
+    private var ownPhoto: Data? {
+        guard let entry, RecipePhotos.offered(entry) else { return nil }
+        return model?.recipePhotos[entry.id]?.first?.data ?? entry.photoThumbnail
+    }
+
+    /// "Your photos" on a saved single recipe (`RecipePhotos.offered`); none in previews.
+    private var photosSection: AnyView? {
+        guard let model, let entry, RecipePhotos.offered(entry) else { return nil }
+        return AnyView(RecipePhotosSection(model: model, id: entry.id))
+    }
+
     /// "Report this recipe / menu" at the very end, where it applies (`RecipeViewModel.reportFoot`).
     private func reportFoot(isMenu: Bool) -> AnyView? {
         guard let model, let entry else { return nil }
@@ -146,6 +161,9 @@ struct RecipeDocument: View {
     var header: AnyView? = nil
     /// An imported recipe's photo and lines, after its facts (`RecipeImportedNotes`).
     var importNotes: AnyView? = nil
+    /// "Your photos" (`RecipePhotosSection`): after the method and the tip, before the source line
+    /// and "Report this recipe".
+    var photos: AnyView? = nil
 
     @Environment(\.recipeShopping) private var shopping
     @Environment(\.recipeCast) private var cast
@@ -248,6 +266,8 @@ struct RecipeDocument: View {
                         .padding(.top, LarderSpace.s4)
                 }
 
+                if let photos { photos }
+
                 // A dish says which menu it is part of; a recipe from the phone's model, under its
                 // chip, that nothing was sent. A server-written recipe has no source line.
                 if let line = footer ?? (recipe.source == .device || (recipe.isImported && recipe.imported?.onDevice == true) ? L10n.recipeSourceDevice : nil) {
@@ -313,7 +333,15 @@ struct RecipeDocument: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// An amount that can be shown in other units makes the row a button for them
+    /// (IngredientUnitsView.swift), its amount drawn as a link.
     private func ingredientRow(_ ingredient: RecipeIngredient) -> some View {
+        IngredientUnitsButton(ingredient: ingredient) { link in
+            ingredientRowContent(ingredient, link: link)
+        }
+    }
+
+    private func ingredientRowContent(_ ingredient: RecipeIngredient, link: Bool) -> some View {
         // At accessibility sizes the chip goes under the name: beside it, the amount column, the
         // name and the chip are wider than a phone and the whole recipe would scroll sideways.
         let stacked = dynamicTypeSize.isAccessibilitySize
@@ -321,7 +349,8 @@ struct RecipeDocument: View {
             Text(ingredient.amount)
                 .larderFont(.label)
                 .monospacedDigit()
-                .foregroundStyle(LarderColor.onSurfaceVariant)
+                .underline(link)
+                .foregroundStyle(link ? LarderColor.primary : LarderColor.onSurfaceVariant)
                 .frame(width: stacked ? amountWidth * 0.75 : amountWidth, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             if stacked {

@@ -1158,3 +1158,45 @@
 "recipe_cast_hint" = "Byt steg på telefonen.";
 "help_recipe_cast_title" = "På en stor skärm";
 "help_recipe_cast_body" = "När telefonen visar sin skärm på en tv eller bildskärm, via kabel eller skärmspegling, kan ett sparat recept visas med Visa på storskärmen: ett steg i taget, stort nog att läsa från andra sidan köket. Inget skickas till oss.";
+/* Your photos on a saved recipe */
+"recipe_photos_header" = "Dina foton";
+"recipe_photos_empty" = "Lägg till foton på hur din blev, upp till %1$d.";
+"recipe_photos_note" = "Sparas på den här enheten: inte i din säkerhetskopiefil och inte med när du delar receptet.";
+"recipe_photos_add" = "Lägg till ett foto";
+"recipe_photos_full" = "Det är %1$d foton, det mesta ett recept sparar. Ta bort ett för att lägga till ett annat.";
+"recipe_photos_take" = "Ta ett foto";
+"recipe_photo_desc" = "Ditt foto %1$d av %2$d";
+"recipe_photo_count" = "%1$d av %2$d";
+"recipe_photo_remove" = "Ta bort foto";
+"recipe_photo_removed" = "Fotot har tagits bort";
+"recipe_photos_failed" = "Det gick inte att lägga till fotot. Prova ett annat.";
+"recipe_photos_adding" = "Lägger till dina foton …";
+"recipe_photo_previous" = "Föregående foto";
+"recipe_photo_next" = "Nästa foto";
+"recipe_photo_camera_off_body" = "Du kan fortfarande välja ett foto från galleriet, eller slå på kameran i Inställningar.";
+"recipe_photo_shutter" = "Ta fotot";
+
+/* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
+"recipe_units_title" = "Andra mått";
+"recipe_units_action" = "Visa i andra mått";
+"recipe_units_about" = "ungefär %1$@";
+"recipe_units_read_as" = "Läses som: %1$@";
+"recipe_units_us_cup" = "amerikansk kopp = 237 ml";
+"recipe_units_metric_cup" = "metrisk kopp = 250 ml";
+"recipe_units_au_tbsp" = "australisk matsked = 20 ml";
+"recipe_units_us_fl_oz" = "amerikanskt fl oz = 29,6 ml";
+"recipe_units_uk_fl_oz" = "brittiskt fl oz = 28,4 ml";
+"recipe_units_weight_note" = "Vikt och volym räknas om med ett typiskt värde för %1$@, så siffrorna är ungefärliga. Väg för att få det exakt.";
+"recipe_units_rounded_note" = "Avrundat till mängder du kan mäta upp.";
+"recipe_units_online_grams" = "Räkna om till gram på nätet";
+"recipe_units_online_ounces" = "Räkna om till uns på nätet";
+"recipe_units_online_millilitres" = "Räkna om till milliliter på nätet";
+"recipe_units_online_decilitres" = "Räkna om till deciliter på nätet";
+"recipe_units_online_cups" = "Räkna om till koppar på nätet";
+"recipe_units_online_note" = "Öppnar webbläsaren och söker på webben efter den här mängden och ingrediensen.";
+"recipe_units_query_grams" = "%1$@ %2$@ i gram";
+"recipe_units_query_ounces" = "%1$@ %2$@ i uns";
+"recipe_units_query_millilitres" = "%1$@ %2$@ i milliliter";
+"recipe_units_query_decilitres" = "%1$@ %2$@ i deciliter";
+"recipe_units_query_cups" = "%1$@ %2$@ i koppar";
+"recipe_units_no_browser" = "Ingen app på den här enheten kan söka på webben.";

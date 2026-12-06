@@ -669,15 +669,28 @@ extension RootTabView {
         // `-demoReport sheet|noReason|sending|failed|limit|unknown|sent` (with `-demoRecipeCredits`, which
         // gives the demo an account and a server that says acceptsReports): the report sheet over
         // it, or its foot once reported. Nothing is sent.
+        //
+        // "Your photos" on it: `-demoRecipePhotos <0-4>` sample photos drawn on the device (kept on
+        // that saved recipe), `-demoPhotoViewer <index>` the viewer open at one, `-demoPhotoSheet YES`
+        // the Add sheet open, `-demoPhotoAdding YES` the add tile busy. Nothing is read or sent.
         case "recipeResult":
             selectedTab = .recipe
+            let id: String
             if let kind = arguments.string(forKey: "demoRecipePictures") {
-                let id = recipeViewModel.saveDemoPictureRecipe(kind, given: demoFile(Recipe.self))
+                id = recipeViewModel.saveDemoPictureRecipe(kind, given: demoFile(Recipe.self))
                 recipeViewModel.openAsJustWritten(id)
                 recipeViewModel.showDemoPictureNotice(kind, entryID: id)
                 if let report = arguments.string(forKey: "demoReport") { recipeViewModel.showReportDemo(report, entryID: id, isMenu: false) }
             } else {
-                recipeViewModel.openAsJustWritten(recipeViewModel.saveDemoRecipe(demoFile(Recipe.self)))
+                id = recipeViewModel.saveDemoRecipe(demoFile(Recipe.self))
+                recipeViewModel.openAsJustWritten(id)
+            }
+            if arguments.object(forKey: "demoRecipePhotos") != nil || arguments.bool(forKey: "demoPhotoAdding") {
+                recipeViewModel.saveDemoRecipePhotos(arguments.integer(forKey: "demoRecipePhotos"), to: id, adding: arguments.bool(forKey: "demoPhotoAdding"))
+            }
+            let viewer = arguments.object(forKey: "demoPhotoViewer") == nil ? nil : arguments.integer(forKey: "demoPhotoViewer")
+            if viewer != nil || arguments.bool(forKey: "demoPhotoSheet") {
+                recipeViewModel.photoDemo = RecipePhotoDemo(viewer: viewer, sheet: arguments.bool(forKey: "demoPhotoSheet"))
             }
         case "recipeMenu":
             selectedTab = .recipe

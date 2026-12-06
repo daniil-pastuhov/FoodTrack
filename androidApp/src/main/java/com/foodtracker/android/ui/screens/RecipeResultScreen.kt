@@ -72,6 +72,7 @@ import com.foodtracker.recipe.withOwnPantryMarks
 import com.foodtracker.recipe.MenuDay
 import com.foodtracker.recipe.PictureNotice
 import com.foodtracker.recipe.ReportFoot
+import com.foodtracker.recipe.recipePhotosOffered
 import com.foodtracker.recipe.RecipeAtHome
 import com.foodtracker.recipe.HomeItem
 import com.foodtracker.recipe.recipeAtHome
@@ -220,6 +221,8 @@ fun RecipeResultScreen(
         stored?.withOwnPantryMarks(state.homeItems, state.stapleMatchNames)
     }
     val menu = saved?.menu?.let { if (justWritten) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames) }
+    // Every saved single recipe takes the person's own photos (RecipePhotos.kt).
+    val photosOf = saved?.takeIf(::recipePhotosOffered)?.recipe
     val today = DateUtils.today()
     // Opened, so no longer new in Saved recipes (also once it arrives, if it was still loading).
     LaunchedEffect(savedId, saved != null) {
@@ -227,11 +230,17 @@ fun RecipeResultScreen(
     }
     val documentPictures = recipe?.let { rememberRecipePictures(savedId, it) } ?: RecipeDocumentPictures()
     val importPhoto = recipe?.let { rememberImportPhoto(savedId, it) }
+    // The person's first own photo stands in on the big screen when the recipe has no other
+    // picture (no AI dish picture, no imported page photo); uncaptioned, as theirs.
+    val firstOwnPhoto = recipe?.photos?.firstOrNull()
+    val ownPhoto = remember(savedId, firstOwnPhoto) {
+        firstOwnPhoto?.let { com.foodtracker.android.recipe.RecipePictureFiles.file(context, savedId, it) }
+    }
     // "Show on the big screen": a recipe only (a menu's dishes each have their own page).
     val castDeck = remember(recipe) { recipe?.let(::castDeckOf) }
     val cast = rememberRecipeCast(
         deck = castDeck,
-        pictures = CastPictures(dish = documentPictures.dish ?: importPhoto, dishMadeByAi = documentPictures.dish != null, steps = documentPictures.steps),
+        pictures = CastPictures(dish = documentPictures.dish ?: importPhoto ?: ownPhoto, dishMadeByAi = documentPictures.dish != null, steps = documentPictures.steps),
         facts = recipe?.let { castFacts(context.resources, it) } ?: emptyList()
     )
     Scaffold(
@@ -292,7 +301,12 @@ fun RecipeResultScreen(
                         allergens = state.allergens,
                         justWritten = justWritten,
                         castAction = castActionOf(cast),
-                        castPage = cast.page
+                        castPage = cast.page,
+                        ownPhotos = if (photosOf != null) {
+                            { RecipePhotosHost(stateHolder, savedId, photosOf) }
+                        } else {
+                            null
+                        }
                     )
                 }
                 menu != null -> MenuDocument(menu, today, onOpenDish, shopping, report = saved?.let(state::reportFoot) ?: ReportFoot.HIDDEN, onReport = { stateHolder.openReport(savedId) })
@@ -468,7 +482,10 @@ internal fun RecipeDocument(
     /** "Show on the big screen", under the facts, only while a screen is connected. */
     castAction: (@Composable () -> Unit)? = null,
     /** The page the big screen shows (0 the overview, n step n): that step is marked here too. */
-    castPage: Int? = null
+    castPage: Int? = null,
+    /** A saved single recipe: the person's own photos ("Your photos", RecipePhotosUi.kt), at the
+     *  end of the recipe, before the source line and Report. */
+    ownPhotos: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val resources = LocalContext.current.resources
     val own = recipe.source.isPersons
@@ -549,6 +566,7 @@ internal fun RecipeDocument(
             if (recipe.isOwnText && ownText != null) {
                 SectionHeader(stringResource(R.string.own_recipe_text_header))
                 OwnTextBlock(ownText)
+                ownPhotos?.invoke(this)
                 endContent?.invoke(this)
                 return@Column
             }
@@ -630,6 +648,9 @@ internal fun RecipeDocument(
                 )
                 if (showText) OwnTextBlock(ownText)
             }
+
+            // The person's own photos: theirs, never captioned "made by AI".
+            ownPhotos?.invoke(this)
 
             // A dish says which menu it is part of; a recipe from the phone's model, under its chip,
             // that nothing was sent. A server-written recipe has no source line.
@@ -730,22 +751,21 @@ private fun RecipeFact(icon: LarderIcons, text: String) {
     }
 }
 
-/** Amount in a fixed column so the names line up; items from the pantry are marked. */
+/** Amount in a fixed column so the names line up; items from the pantry are marked. An amount
+ *  that can be shown in other units makes the row a button for them (RecipeUnitsUi.kt). */
 @Composable
 private fun IngredientRow(ingredient: RecipeIngredient) {
+    val units = rememberAmountUnits(ingredient)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .amountUnitsClickable(units)
+            .heightIn(min = 48.dp)
             .padding(horizontal = LarderSpace.s4, vertical = LarderSpace.s3),
         horizontalArrangement = Arrangement.spacedBy(LarderSpace.s3),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = ingredient.amount,
-            modifier = Modifier.width(72.dp),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        IngredientAmountText(ingredient, units, Modifier.width(72.dp))
         Text(
             text = ingredient.name,
             modifier = Modifier.weight(1f),

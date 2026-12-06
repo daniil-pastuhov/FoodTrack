@@ -904,3 +904,28 @@ extension L10n {
     /// The shared prompt's line after the items.
     static func recipePromptWish(_ wish: String) -> String { String(format: NSLocalizedString("recipe_prompt_wish", comment: ""), wish) }
 }
+
+// "Your photos" on a saved recipe (Android: the recipe_photo* strings, the same keys). Never a
+// "made by AI" caption: these are the person's own.
+extension L10n {
+    private static func photo(_ key: String) -> String { NSLocalizedString(key, comment: "") }
+
+    static var recipePhotosHeader: String { photo("recipe_photos_header") }
+    static func recipePhotosEmpty(_ max: Int) -> String { String(format: photo("recipe_photos_empty"), max) }
+    static var recipePhotosNote: String { photo("recipe_photos_note") }
+    static var recipePhotosAdd: String { photo("recipe_photos_add") }
+    static func recipePhotosFull(_ max: Int) -> String { String(format: photo("recipe_photos_full"), max) }
+    static var recipePhotosTake: String { photo("recipe_photos_take") }
+    static func recipePhotosRoom(_ room: Int) -> String { String.localizedStringWithFormat(photo("recipe_photos_room"), room) }
+    static func recipePhotoDescription(_ number: Int, of count: Int) -> String { String(format: photo("recipe_photo_desc"), number, count) }
+    static func recipePhotoCount(_ number: Int, of count: Int) -> String { String(format: photo("recipe_photo_count"), number, count) }
+    static var recipePhotoRemove: String { photo("recipe_photo_remove") }
+    static var recipePhotoRemoved: String { photo("recipe_photo_removed") }
+    static var recipePhotosFailed: String { photo("recipe_photos_failed") }
+    static var recipePhotosAdding: String { photo("recipe_photos_adding") }
+    static var recipePhotoPrevious: String { photo("recipe_photo_previous") }
+    static var recipePhotoNext: String { photo("recipe_photo_next") }
+    static var recipePhotoCameraOffBody: String { photo("recipe_photo_camera_off_body") }
+    static var recipePhotoShutter: String { photo("recipe_photo_shutter") }
+}
+

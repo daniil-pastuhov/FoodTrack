@@ -1648,6 +1648,103 @@ if let data = FileManager.default.contents(atPath: castFixturePath),
     failures += 1
 }
 
+// "Your photos" on a saved recipe (Android RecipePhotosTest, the same cases).
+func ph(_ id: String) -> RecipePhoto { RecipePhoto(id: id, data: Data(id.utf8)) }
+let phRecipe = SavedRecipe(content: .recipe(iRecipe))
+expect(RecipePhotos.offered(phRecipe), true, "photos: a saved recipe takes them")
+expect(RecipePhotos.offered(SavedRecipe(content: .recipe(iSaved))), true, "photos: an imported one too")
+expect(RecipePhotos.offered(sMenu("m", 0)), false, "photos: never a menu")
+expect(RecipePhotos.offered(nil), false, "photos: no row")
+expect(RecipePhotos.maxCount, 4, "photos: four at most")
+expect(RecipePhotos.photoBudget, 3 * 1024 * 1024, "photos: 3 MiB each, as Android's importPhotoBudget(4)")
+expect([0, 1, 3, 4, 5].map { RecipePhotos.room(count: $0) }, [4, 3, 1, 0, 0], "photos: the room left")
+expect(RecipePhotos.added([], [ph("a"), ph("b")]).map(\.id), ["a", "b"], "photos: added in the order given")
+expect(RecipePhotos.added([ph("a")], [ph("a"), ph("b")]).map(\.id), ["a", "b"], "photos: one already there is skipped")
+expect(RecipePhotos.added([ph("a"), ph("b"), ph("c")], [ph("d"), ph("e")]).map(\.id), ["a", "b", "c", "d"], "photos: nothing past four")
+expect(RecipePhotos.added([ph("a"), ph("b"), ph("c"), ph("d")], [ph("e")]).map(\.id), ["a", "b", "c", "d"], "photos: full stays full")
+expect(RecipePhotos.added([], [RecipePhoto(id: "x", data: Data())]).isEmpty, true, "photos: an empty photo is never kept")
+let phRemoved = RecipePhotos.removed([ph("a"), ph("b"), ph("c")], id: "b")
+expect(phRemoved?.photos.map(\.id), ["a", "c"], "photos: removed")
+expect(phRemoved?.removed, RemovedRecipePhoto(photo: ph("b"), index: 1), "photos: what Undo needs")
+expect(RecipePhotos.removed([ph("a")], id: "z") == nil, true, "photos: removing one not there")
+expect(RecipePhotos.restored([ph("a"), ph("c")], RemovedRecipePhoto(photo: ph("b"), index: 1)).map(\.id), ["a", "b", "c"], "photos: Undo puts it back in its place")
+expect(RecipePhotos.restored([ph("a")], RemovedRecipePhoto(photo: ph("b"), index: 3)).map(\.id), ["a", "b"], "photos: last when fewer are there")
+expect(RecipePhotos.restored([ph("a"), ph("b")], RemovedRecipePhoto(photo: ph("b"), index: 0)).map(\.id), ["a", "b"], "photos: not twice")
+expect(RecipePhotos.restored([ph("a"), ph("c"), ph("d"), ph("e")], RemovedRecipePhoto(photo: ph("b"), index: 1)).map(\.id), ["a", "c", "d", "e"], "photos: not when four are there again")
+expect(RecipePhotos.rowThumbnail(photo: Data([1]), picture: Data([2])), Data([1]), "photos: the person's photo wins the row")
+expect(RecipePhotos.rowThumbnail(photo: nil, picture: Data([2])), Data([2]), "photos: else the dish or page picture")
+expect(RecipePhotos.rowThumbnail(photo: nil, picture: nil), nil, "photos: else the icon")
+expect(SavedRecipe(content: .recipe(iRecipe), thumbnail: Data([2]), photoThumbnail: Data([1])).rowThumbnail, Data([1]), "photos: the saved row's thumbnail")
+expect(RecipePhotos.viewerIndex(afterRemoving: 1, count: 2), 1, "photos: the viewer stays on the next photo")
+expect(RecipePhotos.viewerIndex(afterRemoving: 2, count: 2), 1, "photos: the last removed shows the one before")
+expect(RecipePhotos.viewerIndex(afterRemoving: 0, count: 0), nil, "photos: none left closes the viewer")
+expect([false, true].map { RecipePhotos.columns(accessibilitySize: $0) }, [4, 2], "photos: four a row, two at large text")
+// The photos never go into the payload: the saved recipe's JSON is the same with or without them.
+let phEntry = SavedRecipe(content: .recipe(iRecipe), photoThumbnail: Data([1]), photos: [ph("a")])
+let phEncoder = JSONEncoder()
+phEncoder.outputFormatting = .sortedKeys
+expect(try! phEncoder.encode(phEntry.recipe!), try! phEncoder.encode(iRecipe), "photos: never in the payload")
+
+// "Other measures" (KitchenUnits.swift) against Android's table (KitchenUnitsFixtureTest):
+// shared/src/androidHostTest/fixtures/kitchen_units.json, the density table generated into both apps
+// from it, reading amounts, matching names and what a tap offers in a region and language.
+let unitsPath = ProcessInfo.processInfo.environment["KITCHEN_UNITS_FIXTURE"] ?? "shared/src/androidHostTest/fixtures/kitchen_units.json"
+if let data = FileManager.default.contents(atPath: unitsPath),
+   let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+    func list(_ key: String) -> [[String: Any]] { root[key] as? [[String: Any]] ?? [] }
+    func str(_ v: Any?) -> String? { v as? String }
+    let entries = list("densities")
+    expect(entries.map { $0["id"] as! String }, KitchenUnits.densities.map(\.id), "units: the generated table's ids")
+    for (entry, density) in zip(entries, KitchenUnits.densities) {
+        expect((entry["gramsPerMl"] as! NSNumber).doubleValue, density.gramsPerMl, "units: \(density.id) g/ml")
+        expect(entry["liquid"] as! Bool, density.liquid, "units: \(density.id) liquid")
+        let names = (entry["names"] as! [String: [String]]).sorted { $0.key < $1.key }.flatMap(\.value)
+        expect(names, density.names, "units: \(density.id) names")
+    }
+    var owner: [String: String] = [:]
+    for d in KitchenUnits.densities {
+        for n in d.names {
+            let key = KitchenUnits.nameKey(n)
+            expect(key.isEmpty, false, "units: \(n) has words")
+            if let other = owner[key], other != d.id { expect(other, d.id, "units: \(n) is one food") }
+            owner[key] = d.id
+        }
+    }
+    for c in list("parse") {
+        let text = c["in"] as! String
+        let p = KitchenUnits.parse(text)
+        if let out = c["out"] as? [String: Any] {
+            expect(p?.low, (out["low"] as! NSNumber).doubleValue, "units parse low: \(text)")
+            expect(p?.high, (out["high"] as? NSNumber)?.doubleValue, "units parse high: \(text)")
+            expect(p?.unit.rawValue, out["unit"] as? String, "units parse unit: \(text)")
+        } else {
+            expect(p == nil, true, "units parse: \(text) is not read")
+        }
+    }
+    for c in list("match") {
+        let name = c["name"] as! String
+        expect(KitchenUnits.density(for: name)?.id, str(c["id"]), "units match: \(name)")
+    }
+    for c in list("convert") {
+        let label = "\(c["amount"]!) / \(c["name"]!) / \(c["region"]!) / \(c["language"]!)"
+        let got = KitchenUnits.convert(c["amount"] as! String, name: c["name"] as! String, context: .init(region: str(c["region"]), language: c["language"] as! String))
+        guard let out = c["out"] as? [String: Any] else {
+            expect(got == nil, true, "units convert: \(label) not offered")
+            continue
+        }
+        let rows = (out["rows"] as! [[String: Any]]).map { r in
+            [r["unit"] as! String, r["text"] as! String, "\(r["approximate"] as! Bool)", "\(r["byWeight"] as! Bool)", str(r["variant"]) ?? "-"]
+        }
+        expect(got?.rows.map { [$0.unit.rawValue, $0.text, "\($0.approximate)", "\($0.byWeight)", $0.variant?.rawValue ?? "-"] } ?? [], rows, "units convert: \(label)")
+        expect(got?.online?.rawValue, str(out["online"]), "units online: \(label)")
+        expect(got?.density?.id, str(out["density"]), "units density: \(label)")
+        expect(got?.readAs?.rawValue, str(out["readAs"]), "units readAs: \(label)")
+    }
+} else {
+    failures += 1
+    print("FAIL units: \(unitsPath) not found")
+}
+
 if failures > 0 {
     print("\(failures) failed")
     exit(1)

@@ -92,8 +92,8 @@ import kotlin.math.min
  * sent anywhere: the system draws the window on that screen.
  */
 
-/** The pictures the big screen shows: the dish's (AI, captioned) or an imported recipe's photo
- *  (the person's, no caption), and the step pictures by step index (0-based). Files, or painters
+/** The pictures the big screen shows: the dish's (AI, captioned), else an imported recipe's photo,
+ *  else the person's first own photo ("Your photos"; both theirs, no caption), and the step pictures by step index (0-based). Files, or painters
  *  in previews. */
 internal data class CastPictures(
     val dish: Any? = null,
