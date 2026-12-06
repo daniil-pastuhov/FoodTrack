@@ -38,6 +38,8 @@
 		5B1E0C1D2B3F4A5968770001 /* WelcomeRecipes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B1E0C1D2B3F4A5968770002 /* WelcomeRecipes.swift */; };
 		7A3C0D1E2F4B5A6978880001 /* RecipeLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A6978880002 /* RecipeLibrary.swift */; };
 		7A3C0D1E2F4B5A69788800A3 /* ImportPhotos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788800A4 /* ImportPhotos.swift */; };
+		7A3C0D1E2F4B5A69788800B1 /* RecipePhotos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788800B2 /* RecipePhotos.swift */; };
+		7A3C0D1E2F4B5A69788800B3 /* RecipePhotoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788800B4 /* RecipePhotoViews.swift */; };
 		7A3C0D1E2F4B5A69788800A1 /* RecipeImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788800A2 /* RecipeImport.swift */; };
 		7A3C0D1E2F4B5A69788801A1 /* KitchenUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788801A2 /* KitchenUnits.swift */; };
 		7A3C0D1E2F4B5A69788801A3 /* KitchenDensities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788801A4 /* KitchenDensities.swift */; };
@@ -228,6 +230,8 @@
 		5B1E0C1D2B3F4A5968770002 /* WelcomeRecipes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WelcomeRecipes.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A6978880002 /* RecipeLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeLibrary.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A69788800A4 /* ImportPhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImportPhotos.swift"; sourceTree = "<group>"; };
+		7A3C0D1E2F4B5A69788800B2 /* RecipePhotos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipePhotos.swift"; sourceTree = "<group>"; };
+		7A3C0D1E2F4B5A69788800B4 /* RecipePhotoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipePhotoViews.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A69788800A2 /* RecipeImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeImport.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A69788801A2 /* KitchenUnits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KitchenUnits.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A69788801A4 /* KitchenDensities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KitchenDensities.swift"; sourceTree = "<group>"; };
@@ -671,6 +675,7 @@
 				5B1E0C1D2B3F4A5968770002 /* WelcomeRecipes.swift */,
 				7A3C0D1E2F4B5A6978880002 /* RecipeLibrary.swift */,
 				7A3C0D1E2F4B5A69788800A4 /* ImportPhotos.swift */,
+				7A3C0D1E2F4B5A69788800B2 /* RecipePhotos.swift */,
 				7A3C0D1E2F4B5A69788800A2 /* RecipeImport.swift */,
 				7A3C0D1E2F4B5A69788801A2 /* KitchenUnits.swift */,
 				7A3C0D1E2F4B5A69788801A4 /* KitchenDensities.swift */,
@@ -692,6 +697,7 @@
 				5B1E0C1D2B3F4A5968770004 /* WelcomeViews.swift */,
 				7A3C0D1E2F4B5A6978880004 /* OwnRecipeViews.swift */,
 				7A3C0D1E2F4B5A69788800AA /* RecipeImportViews.swift */,
+				7A3C0D1E2F4B5A69788800B4 /* RecipePhotoViews.swift */,
 				7A3C0D1E2F4B5A69788801A6 /* IngredientUnitsView.swift */,
 				583BDAC0FA4AC195D4C0DAD7 /* RecipeSettingsView.swift */,
 				C9A89B547599520C7C9A2B5B /* RecipesView.swift */,
@@ -925,6 +931,8 @@
 				5B1E0C1D2B3F4A5968770001 /* WelcomeRecipes.swift in Sources */,
 				7A3C0D1E2F4B5A6978880001 /* RecipeLibrary.swift in Sources */,
 				7A3C0D1E2F4B5A69788800A3 /* ImportPhotos.swift in Sources */,
+				7A3C0D1E2F4B5A69788800B1 /* RecipePhotos.swift in Sources */,
+				7A3C0D1E2F4B5A69788800B3 /* RecipePhotoViews.swift in Sources */,
 				7A3C0D1E2F4B5A69788800A1 /* RecipeImport.swift in Sources */,
 				7A3C0D1E2F4B5A69788801A1 /* KitchenUnits.swift in Sources */,
 				7A3C0D1E2F4B5A69788801A3 /* KitchenDensities.swift in Sources */,

@@ -702,14 +702,23 @@ public struct SavedRecipe: Identifiable, Equatable, Sendable {
     /// Marked a favourite (Saved recipes' star): kept with the row (`SavedRecipeRecord.isFavorite`),
     /// so it comes back with an Undo of a delete. Never in a backup.
     public var isFavorite: Bool = false
+    /// The person's first own photo cropped small (`SavedRecipeRecord.ownPhotoThumbnail`): the
+    /// row's thumbnail before `thumbnail` (`RecipePhotos.rowThumbnail`). Nil without photos.
+    public var photoThumbnail: Data? = nil
+    /// The person's own photos' bytes, only where they are in hand (read back for Undo of a
+    /// delete): saving an entry with nil keeps what the store already holds for its id, as
+    /// `pictures` does.
+    public var photos: [RecipePhoto]? = nil
 
-    public init(id: String = UUID().uuidString, createdAt: Date = Date(), content: Content, thumbnail: Data? = nil, pictures: SavedRecipePictures? = nil, isFavorite: Bool = false) {
+    public init(id: String = UUID().uuidString, createdAt: Date = Date(), content: Content, thumbnail: Data? = nil, pictures: SavedRecipePictures? = nil, isFavorite: Bool = false, photoThumbnail: Data? = nil, photos: [RecipePhoto]? = nil) {
         self.id = id
         self.createdAt = createdAt
         self.content = content
         self.thumbnail = thumbnail
         self.pictures = pictures
         self.isFavorite = isFavorite
+        self.photoThumbnail = photoThumbnail
+        self.photos = photos
     }
 
     /// A single recipe's meal; nil for a menu and for a recipe without one.
@@ -741,6 +750,23 @@ public struct SavedRecipe: Identifiable, Equatable, Sendable {
         if case .recipe(let recipe) = content { return recipe }
         return nil
     }
+}
+
+/// One of the person's own photos on a saved recipe ("Your photos"): a JPEG prepared on this
+/// device (upright, at most 2048 px, no metadata: `ImportPhotoPreparer`) and an id of its own, so
+/// a photo removed and held for Undo is never mistaken for another. Kept in
+/// `SavedRecipeRecord.ownPhotos` (external storage), never in the payload, a backup file, a
+/// report or shared text. Android: `Recipe.photos` naming `mine-<token>.jpg` files.
+public struct RecipePhoto: Codable, Equatable, Identifiable, Sendable, CustomStringConvertible {
+    public var id: String
+    public var data: Data
+
+    public init(id: String = UUID().uuidString.lowercased(), data: Data) {
+        self.id = id
+        self.data = data
+    }
+
+    public var description: String { "RecipePhoto(\(id), \(data.count) bytes)" }
 }
 
 /// A saved recipe's picture bytes (JPEG): the dish's, and each step's by its index. Kept in

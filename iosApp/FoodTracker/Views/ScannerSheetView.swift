@@ -563,21 +563,26 @@ public struct ScannerSheetView: View {
             guard let onShoppingListScanned else {
                 // Say so rather than drop it: doing nothing is indistinguishable from the camera
                 // having failed to read the code.
+                CameraScannerViewController.confirmBarcodeRead()
                 snackbar = LarderSnackbarContent(message: L10n.shoppingListScanUnsupported)
                 return
             }
+            CameraScannerViewController.confirmBarcodeRead()
             onShoppingListScanned(barcode)
             dismiss()
             return
         }
         guard mode != .batch else {
+            CameraScannerViewController.confirmBarcodeRead()
             if let entry = viewModel.enqueueBatchScan(barcode) { confirmBatchDate(on: entry) }
             return
         }
         // The camera keeps reading barcodes while a result is on screen, so without this,
         // nudging the phone towards the next product on the shelf would swap the card out from
         // under the user. "Scan again" lets the held one go.
+        // Nor vibrate: only a scan that is taken does, once.
         guard !viewModel.isHoldingBarcodeResult else { return }
+        CameraScannerViewController.confirmBarcodeRead()
         if let gs1Date = GS1BarcodeParser.extractExpiryDate(from: barcode) {
             viewModel.detectedDate = gs1Date
             // The same pack's printed date, read next, must not wait for the next barcode.

@@ -1583,6 +1583,43 @@ expect(iSneaky.imported == nil && iSneaky.source == .server, true, "import: neve
 expect(iSaved.isPersons && !iSaved.isOwn, true, "import: the person's, not own")
 expect(SavedList.tabs([SavedRecipe(content: .recipe(iSaved))]), [.all, .own], "import: under Your own")
 
+// "Your photos" on a saved recipe (Android RecipePhotosTest, the same cases).
+func ph(_ id: String) -> RecipePhoto { RecipePhoto(id: id, data: Data(id.utf8)) }
+let phRecipe = SavedRecipe(content: .recipe(iRecipe))
+expect(RecipePhotos.offered(phRecipe), true, "photos: a saved recipe takes them")
+expect(RecipePhotos.offered(SavedRecipe(content: .recipe(iSaved))), true, "photos: an imported one too")
+expect(RecipePhotos.offered(sMenu("m", 0)), false, "photos: never a menu")
+expect(RecipePhotos.offered(nil), false, "photos: no row")
+expect(RecipePhotos.maxCount, 4, "photos: four at most")
+expect(RecipePhotos.photoBudget, 3 * 1024 * 1024, "photos: 3 MiB each, as Android's importPhotoBudget(4)")
+expect([0, 1, 3, 4, 5].map { RecipePhotos.room(count: $0) }, [4, 3, 1, 0, 0], "photos: the room left")
+expect(RecipePhotos.added([], [ph("a"), ph("b")]).map(\.id), ["a", "b"], "photos: added in the order given")
+expect(RecipePhotos.added([ph("a")], [ph("a"), ph("b")]).map(\.id), ["a", "b"], "photos: one already there is skipped")
+expect(RecipePhotos.added([ph("a"), ph("b"), ph("c")], [ph("d"), ph("e")]).map(\.id), ["a", "b", "c", "d"], "photos: nothing past four")
+expect(RecipePhotos.added([ph("a"), ph("b"), ph("c"), ph("d")], [ph("e")]).map(\.id), ["a", "b", "c", "d"], "photos: full stays full")
+expect(RecipePhotos.added([], [RecipePhoto(id: "x", data: Data())]).isEmpty, true, "photos: an empty photo is never kept")
+let phRemoved = RecipePhotos.removed([ph("a"), ph("b"), ph("c")], id: "b")
+expect(phRemoved?.photos.map(\.id), ["a", "c"], "photos: removed")
+expect(phRemoved?.removed, RemovedRecipePhoto(photo: ph("b"), index: 1), "photos: what Undo needs")
+expect(RecipePhotos.removed([ph("a")], id: "z") == nil, true, "photos: removing one not there")
+expect(RecipePhotos.restored([ph("a"), ph("c")], RemovedRecipePhoto(photo: ph("b"), index: 1)).map(\.id), ["a", "b", "c"], "photos: Undo puts it back in its place")
+expect(RecipePhotos.restored([ph("a")], RemovedRecipePhoto(photo: ph("b"), index: 3)).map(\.id), ["a", "b"], "photos: last when fewer are there")
+expect(RecipePhotos.restored([ph("a"), ph("b")], RemovedRecipePhoto(photo: ph("b"), index: 0)).map(\.id), ["a", "b"], "photos: not twice")
+expect(RecipePhotos.restored([ph("a"), ph("c"), ph("d"), ph("e")], RemovedRecipePhoto(photo: ph("b"), index: 1)).map(\.id), ["a", "c", "d", "e"], "photos: not when four are there again")
+expect(RecipePhotos.rowThumbnail(photo: Data([1]), picture: Data([2])), Data([1]), "photos: the person's photo wins the row")
+expect(RecipePhotos.rowThumbnail(photo: nil, picture: Data([2])), Data([2]), "photos: else the dish or page picture")
+expect(RecipePhotos.rowThumbnail(photo: nil, picture: nil), nil, "photos: else the icon")
+expect(SavedRecipe(content: .recipe(iRecipe), thumbnail: Data([2]), photoThumbnail: Data([1])).rowThumbnail, Data([1]), "photos: the saved row's thumbnail")
+expect(RecipePhotos.viewerIndex(afterRemoving: 1, count: 2), 1, "photos: the viewer stays on the next photo")
+expect(RecipePhotos.viewerIndex(afterRemoving: 2, count: 2), 1, "photos: the last removed shows the one before")
+expect(RecipePhotos.viewerIndex(afterRemoving: 0, count: 0), nil, "photos: none left closes the viewer")
+expect([false, true].map { RecipePhotos.columns(accessibilitySize: $0) }, [4, 2], "photos: four a row, two at large text")
+// The photos never go into the payload: the saved recipe's JSON is the same with or without them.
+let phEntry = SavedRecipe(content: .recipe(iRecipe), photoThumbnail: Data([1]), photos: [ph("a")])
+let phEncoder = JSONEncoder()
+phEncoder.outputFormatting = .sortedKeys
+expect(try! phEncoder.encode(phEntry.recipe!), try! phEncoder.encode(iRecipe), "photos: never in the payload")
+
 // "Other measures" (KitchenUnits.swift) against Android's table (KitchenUnitsFixtureTest):
 // shared/src/androidHostTest/fixtures/kitchen_units.json, the density table generated into both apps
 // from it, reading amounts, matching names and what a tap offers in a region and language.

@@ -1148,6 +1148,24 @@
 "help_recipe_import_title" = "Рецепт с фотографий";
 "help_recipe_import_body" = "Сфотографируйте рецепт или выберите его скриншоты и получите его рецептом в приложении. Там, где доступны пакеты искр, его читает наш сервер; устройства со своей моделью ИИ могут сначала попробовать бесплатно.";
 
+/* Your photos on a saved recipe */
+"recipe_photos_header" = "Ваши фото";
+"recipe_photos_empty" = "Добавьте фото того, что у вас получилось, до %1$d.";
+"recipe_photos_note" = "Хранятся на этом устройстве: не попадают в файл резервной копии и не отправляются, когда вы делитесь рецептом.";
+"recipe_photos_add" = "Добавить фото";
+"recipe_photos_full" = "Здесь уже %1$d фото, больше рецепт не хранит. Удалите одно, чтобы добавить другое.";
+"recipe_photos_take" = "Сделать фото";
+"recipe_photo_desc" = "Ваше фото %1$d из %2$d";
+"recipe_photo_count" = "%1$d из %2$d";
+"recipe_photo_remove" = "Удалить фото";
+"recipe_photo_removed" = "Фото удалено";
+"recipe_photos_failed" = "Не удалось добавить это фото. Попробуйте другое.";
+"recipe_photos_adding" = "Добавляем ваши фото…";
+"recipe_photo_previous" = "Предыдущее фото";
+"recipe_photo_next" = "Следующее фото";
+"recipe_photo_camera_off_body" = "Можно выбрать фото из галереи или включить камеру в настройках.";
+"recipe_photo_shutter" = "Сделать снимок";
+
 /* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
 "recipe_units_title" = "Другие меры";
 "recipe_units_action" = "Показать в других мерах";

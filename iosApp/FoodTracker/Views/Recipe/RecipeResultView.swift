@@ -41,7 +41,8 @@ struct RecipeResultView: View {
                     pictures: pictures,
                     notice: entry.flatMap { model?.pictureNotices[$0.id] },
                     foot: reportFoot(isMenu: false),
-                    importNotes: recipe.isImported ? AnyView(RecipeImportedNotes(recipe: recipe, thumbnail: entry?.thumbnail, justWritten: justWritten)) : nil
+                    importNotes: recipe.isImported ? AnyView(RecipeImportedNotes(recipe: recipe, thumbnail: entry?.thumbnail, justWritten: justWritten)) : nil,
+                    photos: photosSection
                 )
                 .task(id: entry?.id) {
                     guard recipe.hasPictures, let id = entry?.id, let model else { return }
@@ -97,6 +98,12 @@ struct RecipeResultView: View {
         }
     }
 
+    /// "Your photos" on a saved single recipe (`RecipePhotos.offered`); none in previews.
+    private var photosSection: AnyView? {
+        guard let model, let entry, RecipePhotos.offered(entry) else { return nil }
+        return AnyView(RecipePhotosSection(model: model, id: entry.id))
+    }
+
     /// "Report this recipe / menu" at the very end, where it applies (`RecipeViewModel.reportFoot`).
     private func reportFoot(isMenu: Bool) -> AnyView? {
         guard let model, let entry else { return nil }
@@ -143,6 +150,9 @@ struct RecipeDocument: View {
     var header: AnyView? = nil
     /// An imported recipe's photo and lines, after its facts (`RecipeImportedNotes`).
     var importNotes: AnyView? = nil
+    /// "Your photos" (`RecipePhotosSection`): after the method and the tip, before the source line
+    /// and "Report this recipe".
+    var photos: AnyView? = nil
 
     @Environment(\.recipeShopping) private var shopping
 
@@ -242,6 +252,8 @@ struct RecipeDocument: View {
                     LarderCallout(.info, icon: .lightbulb, title: L10n.recipeTipTitle, message: tip)
                         .padding(.top, LarderSpace.s4)
                 }
+
+                if let photos { photos }
 
                 // A dish says which menu it is part of; a recipe from the phone's model, under its
                 // chip, that nothing was sent. A server-written recipe has no source line.

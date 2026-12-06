@@ -28,6 +28,13 @@ final class SavedRecipeRecord {
     var thumbnail: Data? = nil
     /// Marked a favourite in Saved recipes. False in rows from before favourites came.
     var isFavorite: Bool = false
+    /// The person's own photos ("Your photos", at most 4), a binary property list of id and JPEG
+    /// pairs in the order added, kept on this device only (never in the app's backup file),
+    /// outside the store's file like `dishImage`. Nil without any, and in rows from before.
+    @Attribute(.externalStorage) var ownPhotos: Data? = nil
+    /// The first of them cropped small for the row (it wins over `thumbnail`, which an import's
+    /// page photo or the dish picture keeps). Nil without photos.
+    var ownPhotoThumbnail: Data? = nil
 
     init(id: String, kind: String, payload: Data, title: String, createdAt: Date, source: String) {
         self.id = id

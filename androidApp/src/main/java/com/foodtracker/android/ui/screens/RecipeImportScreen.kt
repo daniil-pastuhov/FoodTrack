@@ -399,7 +399,15 @@ private fun CameraBar(
 }
 
 @Composable
-private fun ImportCameraOff(modifier: Modifier, canAsk: Boolean, onGallery: () -> Unit, onAllow: () -> Unit, onSettings: () -> Unit) {
+internal fun ImportCameraOff(
+    modifier: Modifier,
+    canAsk: Boolean,
+    onGallery: () -> Unit,
+    onAllow: () -> Unit,
+    onSettings: () -> Unit,
+    /** What still works: the import's photos of a recipe, or one photo for a saved recipe. */
+    body: String = stringResource(R.string.recipe_import_camera_off_body)
+) {
     Column(
         modifier.fillMaxWidth().padding(LarderSpace.s6),
         verticalArrangement = Arrangement.spacedBy(LarderSpace.s3, Alignment.CenterVertically),
@@ -407,7 +415,7 @@ private fun ImportCameraOff(modifier: Modifier, canAsk: Boolean, onGallery: () -
     ) {
         LarderIcon(LarderIcons.CameraOff, contentDescription = null, size = 40.dp, tint = Color.White)
         Text(stringResource(R.string.camera_off_title), style = MaterialTheme.typography.titleLarge, color = Color.White, textAlign = TextAlign.Center)
-        Text(stringResource(R.string.recipe_import_camera_off_body), style = MaterialTheme.typography.bodyLarge, color = Color.White, textAlign = TextAlign.Center)
+        Text(body, style = MaterialTheme.typography.bodyLarge, color = Color.White, textAlign = TextAlign.Center)
         LarderButton(text = stringResource(R.string.recipe_import_choose_gallery), onClick = onGallery, leadingIcon = LarderIcons.Images)
         LarderButton(
             text = stringResource(if (canAsk) R.string.camera_off_allow else R.string.camera_off_open_settings),

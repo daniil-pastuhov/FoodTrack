@@ -166,6 +166,34 @@ class RecipeStateHolderTest {
     private fun runUnconfined(block: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) { block() }
 
     @Test
+    fun thePersonsPhotosAreAddedRemovedWithUndoAndKeptWhenTheirOwnRecipeIsEdited() = runUnconfined {
+        val photo = { n: Int -> RecipePicture(recipePhotoFileName("abcdef0$n"), 10, 10) }
+        saved.rows.value = listOf(
+            SavedRecipe.of("own", ownRecipeOf("Soup", null, "Leeks, stock. Simmer.", OwnIngredientEdits()), 5L).copy(favorite = true),
+            SavedRecipe.of("m", "Menu", Menu(days = emptyList()), 6L)
+        )
+        val holder = holder()
+
+        assertEquals(emptyList(), holder.addRecipePhotos("own", listOf(photo(1), photo(2), photo(3))))
+        val dropped = holder.addRecipePhotos("own", listOf(photo(4), photo(5)))
+        assertEquals(listOf(photo(5)), dropped, "the fifth isn't kept: the app deletes its file")
+        assertEquals((1..4).map(photo), saved.rows.value.single { it.id == "own" }.recipe!!.photos)
+        assertEquals(listOf(photo(1)), holder.addRecipePhotos("m", listOf(photo(1))), "a menu takes none")
+        assertEquals(listOf(photo(1)), holder.addRecipePhotos("gone", listOf(photo(1))))
+
+        val removed = holder.removeRecipePhoto("own", photo(2).file)!!
+        assertEquals(listOf(1, 3, 4).map(photo), holder.savedRecipe("own")!!.recipe!!.photos)
+        holder.restoreRecipePhoto("own", removed)
+        assertEquals((1..4).map(photo), saved.rows.value.single { it.id == "own" }.recipe!!.photos)
+
+        holder.saveOwnRecipe("own", "Leek soup", null, "Leeks, stock. Simmer 20 min.", OwnIngredientEdits(), null)
+        val edited = saved.rows.value.single { it.id == "own" }
+        assertEquals("Leek soup", edited.title)
+        assertEquals((1..4).map(photo), edited.recipe!!.photos, "editing keeps the photos")
+        assertTrue(edited.favorite)
+    }
+
+    @Test
     fun ticksTheThreeSoonestAndListsFiveUntilTheSelectionIsChanged() = runUnconfined {
         val state = holder().uiState.value
 

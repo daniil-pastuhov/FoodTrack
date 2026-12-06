@@ -22,6 +22,7 @@ import com.foodtracker.android.ui.screens.ScanDemo
 import com.foodtracker.android.ui.screens.ScanDemoFeed
 import com.foodtracker.android.ui.screens.TasteDemo
 import com.foodtracker.recipe.menuSavedTitle
+import com.foodtracker.recipe.withPhotosAdded
 import com.foodtracker.recipe.AccountKind
 import com.foodtracker.recipe.AccountState
 import com.foodtracker.recipe.DEFAULT_MENU_COURSES
@@ -193,8 +194,15 @@ class MainActivity : ComponentActivity() {
                 // recipe when no file is given.
                 val pictures = intent.getStringExtra(EXTRA_DEMO_RECIPE_PICTURES)
                 val report = intent.getStringExtra(EXTRA_DEMO_REPORT)
+                // The person's own photos (`demoRecipePhotos`, with `demoPhotoViewer` / `demoPhotoSheet` / `demoPhotoAdding`).
+                val ownPhotos = intent.getIntExtra(EXTRA_DEMO_RECIPE_PHOTOS, -1)
+                if (route == "recipeResult" && ownPhotos >= 0) {
+                    com.foodtracker.android.ui.screens.RecipePhotosDemo.viewerAt = intent.getIntExtra(EXTRA_DEMO_PHOTO_VIEWER, -1).takeIf { it >= 0 }
+                    com.foodtracker.android.ui.screens.RecipePhotosDemo.sheet = intent.getBooleanExtra(EXTRA_DEMO_PHOTO_SHEET, false)
+                    com.foodtracker.android.ui.screens.RecipePhotosDemo.adding = intent.getBooleanExtra(EXTRA_DEMO_PHOTO_ADDING, false)
+                }
                 val raw = intent.getStringExtra(EXTRA_DEMO_RECIPE)?.let { runCatching { java.io.File(it).readText() }.getOrNull() }
-                    ?: if (route == "recipeResult" && (pictures != null || report != null)) {
+                    ?: if (route == "recipeResult" && (pictures != null || report != null || ownPhotos >= 0)) {
                         RecipeJson.encodeToString(Recipe.serializer(), com.foodtracker.android.recipe.RecipePictureDemo.sampleRecipe)
                     } else if (route == "recipeResult" && intent.hasExtra(EXTRA_DEMO_UNITS)) {
                         RecipeJson.encodeToString(Recipe.serializer(), com.foodtracker.android.ui.screens.UnitsDemo.sampleRecipe)
@@ -216,7 +224,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 if (pictures != null && saved.recipe != null) {
-                    showPictureDemo(saved, pictures, report)
+                    showPictureDemo(saved, pictures, report, ownPhotos)
+                    return
+                }
+                if (ownPhotos > 0 && saved.recipe != null) {
+                    lifecycleScope.launch {
+                        recipeStateHolder.restoreSaved(withDemoPhotos(saved, ownPhotos))
+                        recipeStateHolder.uiState.first { state -> state.saved.any { it.id == id } }
+                        currentScreenState.value = LarderRoute.RecipeResult(id)
+                    }
                     return
                 }
                 recipeStateHolder.restoreSaved(saved)
@@ -318,7 +334,7 @@ class MainActivity : ComponentActivity() {
      * or 12 recipes when not given) shows the report foot, or the report sheet in that state, or
      * "You've reported this" with the snackbar; `recipeMenu` takes it too.
      */
-    private fun showPictureDemo(saved: SavedRecipe, pictures: String, report: String?) {
+    private fun showPictureDemo(saved: SavedRecipe, pictures: String, report: String?, ownPhotos: Int = 0) {
         val recipe = saved.recipe ?: return
         lifecycleScope.launch {
             val reply = when (pictures) {
@@ -328,7 +344,7 @@ class MainActivity : ComponentActivity() {
             }
             val kept = reply?.let { recipePictureStore.save(saved.id, it, recipe.steps.size) }
             val stepsShown = if (pictures == "stepsFailed") kept?.steps?.take(1).orEmpty() else kept?.steps.orEmpty()
-            val withPictures = saved.copy(recipe = recipe.copy(picture = kept?.dish, stepPictures = stepsShown))
+            val withPictures = withDemoPhotos(saved.copy(recipe = recipe.copy(picture = kept?.dish, stepPictures = stepsShown)), ownPhotos)
             recipeStateHolder.restoreSaved(withPictures)
             when (pictures) {
                 "dishFailed" -> recipeStateHolder.showPictureNoticeDemo(saved.id, com.foodtracker.recipe.PictureNotice(dishFailed = true, stepsFailed = false))
@@ -338,6 +354,24 @@ class MainActivity : ComponentActivity() {
             currentScreenState.value = LarderRoute.RecipeResult(saved.id, justWritten = true)
             if (report != null) showReportDemo(withPictures, report)
         }
+    }
+
+    /**
+     * The person's own photos (debug builds only, nothing sent; with `--es demoRoute recipeResult`):
+     * `--ei demoRecipePhotos <0-4>` keeps that many photos drawn in code (RecipePictureDemo) in the
+     * shown recipe's folder, as the camera or the picker would; `--ei demoPhotoViewer <index>` opens
+     * the full-size view, `--ez demoPhotoSheet true` the Add sheet, `--ez demoPhotoAdding true` the
+     * busy Add tile. Combines with `demoRecipePictures`.
+     */
+    private suspend fun withDemoPhotos(saved: SavedRecipe, count: Int): SavedRecipe {
+        val recipe = saved.recipe ?: return saved
+        if (count <= 0) return saved
+        val root = com.foodtracker.android.recipe.RecipePictureFiles.root(this)
+        val kept = com.foodtracker.android.recipe.RecipePictureDemo.ownPhotos(count).mapNotNull {
+            com.foodtracker.android.recipe.RecipePictureFiles.keepPhoto(root, saved.id, it.bytes, it.width, it.height)
+        }
+        // A repeated launch replaces the photos of the last one.
+        return saved.copy(recipe = recipe.copy(photos = emptyList()).withPhotosAdded(kept))
     }
 
     /** The report foot or sheet in [state] on [saved] (see [showPictureDemo]). */
@@ -690,6 +724,10 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_DEMO_RECIPE_COURSES = "demoRecipeCourses"
         private const val EXTRA_DEMO_RECIPE = "demoRecipe"
         private const val EXTRA_DEMO_RECIPE_PICTURES = "demoRecipePictures"
+        private const val EXTRA_DEMO_RECIPE_PHOTOS = "demoRecipePhotos"
+        private const val EXTRA_DEMO_PHOTO_VIEWER = "demoPhotoViewer"
+        private const val EXTRA_DEMO_PHOTO_SHEET = "demoPhotoSheet"
+        private const val EXTRA_DEMO_PHOTO_ADDING = "demoPhotoAdding"
         private const val EXTRA_DEMO_RECIPE_PICTURE_LEVEL = "demoRecipePictureLevel"
         private const val EXTRA_DEMO_RECIPE_PICTURE_SHEET = "demoRecipePictureSheet"
         private const val EXTRA_DEMO_REPORT = "demoReport"

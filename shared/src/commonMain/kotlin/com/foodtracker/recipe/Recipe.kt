@@ -114,13 +114,17 @@ data class Recipe(
     val own: OwnRecipeText? = null,
     /** Local only: set on recipes read from photos ([RecipeSource.IMPORTED]): how many photos, the
      *  first one's thumbnail, the language. Never read from a reply ([withoutLocalFields]). */
-    val imported: ImportedFrom? = null
+    val imported: ImportedFrom? = null,
+    /** Local only: the person's own photos of this saved recipe, in the order added, at most
+     *  [MAX_RECIPE_PHOTOS] ([RecipePhotos.kt]): files kept beside the saved row, never sent, never
+     *  in shared text or the backup file. Never read from a reply ([withoutLocalFields]). */
+    val photos: List<RecipePicture> = emptyList()
 ) {
     /** The same recipe with nothing local a reply or a model's text could have carried: no request
      *  id, no pictures, no own text. Applied to everything that arrives before the app sets its own. */
     fun withoutLocalFields(): Recipe =
-        if (requestId == null && picture == null && stepPictures.isEmpty() && own == null && imported == null) this
-        else copy(requestId = null, picture = null, stepPictures = emptyList(), own = null, imported = null)
+        if (requestId == null && picture == null && stepPictures.isEmpty() && own == null && imported == null && photos.isEmpty()) this
+        else copy(requestId = null, picture = null, stepPictures = emptyList(), own = null, imported = null, photos = emptyList())
 
     /** The person's own recipe, not (or no longer) tidied: shown as their text. */
     val isOwnText: Boolean get() = own != null && !own.tidied
@@ -193,7 +197,8 @@ fun recipeStepPictureFile(step: Int): String = "step-$step.jpg"
 
 /** Whether [name] is one this app writes ([RECIPE_PICTURE_DISH], [recipeStepPictureFile]): only
  *  such a name is ever opened, so a saved payload can't point outside its folder. */
-fun isRecipePictureFile(name: String): Boolean = name == RECIPE_PICTURE_DISH || name == IMPORT_THUMBNAIL_FILE || Regex("step-[0-9]{1,2}\\.jpg").matches(name)
+fun isRecipePictureFile(name: String): Boolean =
+    name == RECIPE_PICTURE_DISH || name == IMPORT_THUMBNAIL_FILE || Regex("step-[0-9]{1,2}\\.jpg").matches(name) || isRecipePhotoFile(name)
 
 /** Each ingredient's [RecipeIngredient.stapleName]: the staple at its [RecipeIngredient.stapleIndex]
  *  in [staples] (the request's `staples`, as sent), null otherwise. iOS: `RecipeWire.withStapleNames`. */

@@ -1494,5 +1494,21 @@
 			<string>Dafür wurden %d Funken verbraucht, weil das Lesen der Fotos uns trotzdem etwas gekostet hat.</string>
 		</dict>
 	</dict>
+    <key>recipe_photos_room</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>Du kannst noch 1 hinzufügen.</string>
+            <key>other</key>
+            <string>Du kannst noch %d hinzufügen.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

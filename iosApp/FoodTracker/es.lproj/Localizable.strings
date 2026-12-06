@@ -1148,6 +1148,24 @@
 "help_recipe_import_title" = "Una receta de fotos";
 "help_recipe_import_body" = "Haz una foto de una receta o elige capturas de pantalla de ella, y tenla como receta en la app. Nuestro servidor la lee donde se ofrecen paquetes de chispas; los dispositivos con su propio modelo de IA pueden probar antes, gratis.";
 
+/* Your photos on a saved recipe */
+"recipe_photos_header" = "Tus fotos";
+"recipe_photos_empty" = "Añade fotos de cómo te ha quedado, hasta %1$d.";
+"recipe_photos_note" = "Se guardan en este dispositivo: no van en tu archivo de copia de seguridad ni cuando compartes la receta.";
+"recipe_photos_add" = "Añadir una foto";
+"recipe_photos_full" = "Ya hay %1$d fotos, el máximo de una receta. Quita una para añadir otra.";
+"recipe_photos_take" = "Hacer una foto";
+"recipe_photo_desc" = "Tu foto %1$d de %2$d";
+"recipe_photo_count" = "%1$d de %2$d";
+"recipe_photo_remove" = "Quitar foto";
+"recipe_photo_removed" = "Foto quitada";
+"recipe_photos_failed" = "No se ha podido añadir esa foto. Prueba con otra.";
+"recipe_photos_adding" = "Añadiendo tus fotos…";
+"recipe_photo_previous" = "Foto anterior";
+"recipe_photo_next" = "Foto siguiente";
+"recipe_photo_camera_off_body" = "Aún puedes elegir una foto de tu galería, o activar la cámara en Ajustes.";
+"recipe_photo_shutter" = "Hacer la foto";
+
 /* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
 "recipe_units_title" = "Otras medidas";
 "recipe_units_action" = "Ver en otras medidas";

@@ -1148,6 +1148,24 @@
 "help_recipe_import_title" = "En oppskrift fra bilder";
 "help_recipe_import_body" = "Ta bilde av en oppskrift eller velg skjermbilder av den, og få den som en oppskrift i appen. Serveren vår leser den der gnistpakker tilbys; enheter med egen KI-modell kan prøve først, gratis.";
 
+/* Your photos on a saved recipe */
+"recipe_photos_header" = "Bildene dine";
+"recipe_photos_empty" = "Legg til bilder av hvordan din ble, opptil %1$d.";
+"recipe_photos_note" = "Lagres på denne enheten: ikke i sikkerhetskopifilen din, og ikke med når du deler oppskriften.";
+"recipe_photos_add" = "Legg til et bilde";
+"recipe_photos_full" = "Det er %1$d bilder, det meste en oppskrift tar vare på. Fjern ett for å legge til et annet.";
+"recipe_photos_take" = "Ta et bilde";
+"recipe_photo_desc" = "Bildet ditt, %1$d av %2$d";
+"recipe_photo_count" = "%1$d av %2$d";
+"recipe_photo_remove" = "Fjern bildet";
+"recipe_photo_removed" = "Bildet er fjernet";
+"recipe_photos_failed" = "Kunne ikke legge til bildet. Prøv et annet.";
+"recipe_photos_adding" = "Legger til bildene dine …";
+"recipe_photo_previous" = "Forrige bilde";
+"recipe_photo_next" = "Neste bilde";
+"recipe_photo_camera_off_body" = "Du kan fortsatt velge et bilde fra galleriet, eller slå på kameraet i Innstillinger.";
+"recipe_photo_shutter" = "Ta bildet";
+
 /* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
 "recipe_units_title" = "Andre mål";
 "recipe_units_action" = "Vis i andre mål";
