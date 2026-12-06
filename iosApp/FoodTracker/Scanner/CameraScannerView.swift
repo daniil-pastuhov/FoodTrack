@@ -179,13 +179,19 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
         AudioServicesPlaySystemSound(SystemSoundID(1519)) // subtle haptic
     }
 
-    private var lastBarcode: String?
+    /// The vibration a barcode scan gets, played by the sheet only for a scan it takes (a lookup,
+    /// a queued row, a shopping list): never for one it ignores while a result is held.
+    public static func confirmBarcodeRead() {
+        AudioServicesPlaySystemSound(SystemSoundID(kSystemSoundID_Vibrate))
+    }
+
+    /// Barcodes in view, for `handleCodes`; main thread only, like the metadata delegate.
+    private var sightings = BarcodeSightings()
     private var lastDateString: String?
-    /// The date reads' own clock, apart from `lastScanTime`'s barcodes: both now run at once.
+    /// The date reads' own clock, apart from the barcodes': both run at once.
     /// Touched only on the OCR queue, like `lastTextReadAt`.
     private var lastDateTime: Date = Date()
     private var lastTextReadAt: Date = .distantPast
-    private var lastScanTime: Date = Date()
     private var photoCaptureCompletion: ((URL?) -> Void)?
     private var isPhotoOutputConfigured = false
 
@@ -391,20 +397,19 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
 
     // MARK: - Barcode Delegate
     public func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {
+        // Nothing for a scanner that is going or gone: no result, and so no vibration.
+        guard isOnScreen else { return }
+        handleCodes(metadataObjects.compactMap { ($0 as? AVMetadataMachineReadableCodeObject)?.stringValue })
+    }
+
+    /// The codes in one frame. A code is handed on once, when it comes into view, and not again
+    /// while it stays there (`BarcodeSightings`): the sheet's result and its one vibration are
+    /// for that moment, and two codes on one pack (an EAN beside a QR or DataMatrix) no longer
+    /// take turns frame after frame.
+    func handleCodes(_ codes: [String]) {
         guard mode == .barcode || mode == .batch else { return }
-
-        for metadata in metadataObjects {
-            guard let readableObject = metadata as? AVMetadataMachineReadableCodeObject,
-                  let stringValue = readableObject.stringValue else { continue }
-
-            let now = Date()
-            if stringValue != lastBarcode || now.timeIntervalSince(lastScanTime) > 2.0 {
-                lastBarcode = stringValue
-                lastScanTime = now
-                AudioServicesPlaySystemSound(SystemSoundID(kSystemSoundID_Vibrate))
-                onBarcodeFound?(stringValue)
-                break
-            }
+        if let code = sightings.sighted(codes, at: Date()) {
+            onBarcodeFound?(code)
         }
     }
 
@@ -577,6 +582,7 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
     public override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         isOnScreen = false
+        sightings.forget()
         stopSession()
     }
 }
@@ -671,3 +677,27 @@ enum TextualMonthDate {
         return nil
     }
 }
+
+// MARK: - BarcodeSightings
+/// Which barcodes the camera has in view, so each is reported once as it comes into view and not
+/// again while it stays there, whatever else is in view with it. A code counts as new again only
+/// after `goneAfter` out of view: a pack taken away and brought back (the next of the same
+/// product in Batch), not a code that drops out for a few frames. Checked by
+/// iosApp/BarcodeSightingsCheck/check.sh.
+struct BarcodeSightings {
+    static let goneAfter: TimeInterval = 1.0
+    private var lastSeen: [String: Date] = [:]
+
+    /// Notes every code in this frame and returns the first one that has just come into view.
+    mutating func sighted(_ codes: [String], at now: Date) -> String? {
+        lastSeen = lastSeen.filter { now.timeIntervalSince($0.value) < Self.goneAfter }
+        let new = codes.first { lastSeen[$0] == nil }
+        for code in codes { lastSeen[code] = now }
+        return new
+    }
+
+    mutating func forget() {
+        lastSeen = [:]
+    }
+}
+// MARK: - End BarcodeSightings
