@@ -144,6 +144,15 @@ final class ReviewPrompter {
     /// not asked to rate the app in that session. As Android's `ReviewPrompter.onReportSent`.
     func reportSent() { sessionBlocked = true }
 
+    /// "Import from photos" failed in front of the person (the server's reasons, an upload that
+    /// failed, a read on this device that came to nothing): a problem moment, as Android's
+    /// `RecipeEvent.ImportFailed`.
+    func importFailed() { problemShown() }
+
+    /// A recipe read from photos was saved and opened: leaving it is the recipe moment, as for
+    /// one just written (Android: `RecipeEvent.Written` for the import's result).
+    func recipeImported() { recipeArrived() }
+
     func pantrySize(_ count: Int) {
         guard count > record.mostItemsSeen else { return }
         record.mostItemsSeen = count

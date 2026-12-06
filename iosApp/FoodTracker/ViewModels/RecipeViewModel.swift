@@ -92,6 +92,9 @@ enum RecipeFailure: Equatable {
     /// `WISH_REFUSED`: the server won't use the description ("Describe what you want"). Nothing
     /// taken; the next try is a new request.
     case wishRefused
+    /// "Import from photos" ended without a recipe while its screen wasn't showing (there it is
+    /// a callout above the photos): a snackbar, with Try again where that can help.
+    case importFailed(ImportProblem)
 }
 
 extension RecipeFailure {
@@ -185,6 +188,10 @@ enum RecipeDestination: Hashable {
     case tasteQuiz
     /// The Staples screen, from the form's staples line.
     case staples
+    /// "Import from photos": the photos, how to read them (the camera opens over it).
+    case importReview
+    /// "Check the result" of a read on this device.
+    case importCheck
 }
 
 /// The definition the open quiz shows.
@@ -219,6 +226,8 @@ final class RecipeViewModel: ObservableObject {
             if let id = justArrivedId, !path.contains(.result(id: id)) { justArrivedId = nil }
             // The tidied layout lives only while the editor is open.
             if ownStructure != nil, !path.contains(where: { if case .ownRecipe = $0 { return true }; return false }) { ownStructure = nil }
+            // What an import handed the editor lives only while the editor is open.
+            if ownImportDraft != nil, !path.contains(where: { if case .ownRecipe = $0 { return true }; return false }) { ownImportDraft = nil }
             guard !pictureNotices.isEmpty else { return }
             func results(_ path: [RecipeDestination]) -> Set<String> {
                 Set(path.compactMap { destination -> String? in
@@ -235,7 +244,7 @@ final class RecipeViewModel: ObservableObject {
     /// The saved id of the result that has just arrived and is on screen (with its dishes), until
     /// it is left: it shows its stored past-date warning; any other opening works it out live
     /// (`Recipe.withLivePastDate`). Android: `LarderRoute.RecipeResult.justWritten`.
-    @Published private(set) var justArrivedId: String?
+    @Published var justArrivedId: String?
     /// The Pictures sheet, from the form's Pictures row.
     @Published var showsPicturesSheet = false
     /// "New recipe": Create a new recipe's sheet of choices.
@@ -313,10 +322,22 @@ final class RecipeViewModel: ObservableObject {
     private(set) var selectionIsCustom = false
 
     private let configStore: RecipeConfigStore
-    private let savedStore: SavedRecipeStore
-    private let onDeviceModel: OnDeviceRecipeModel
+    let savedStore: SavedRecipeStore
+    let onDeviceModel: OnDeviceRecipeModel
     let credits: RecipeCredits
     private var writeTask: Task<Void, Never>?
+    // "Import from photos" (RecipeViewModel+Import.swift).
+    /// The photos being put together, the language choice, the phone's read and the last problem.
+    @Published var importTray = ImportTray()
+    /// An import our server is reading now; nil otherwise.
+    @Published var importProgress: ImportProgress?
+    /// The camera over the review screen.
+    @Published var showsImportCamera = false
+    /// "Write it down from the text found" / Edit of a read: what the own-recipe editor opens with.
+    @Published var ownImportDraft: OwnImportDraft?
+    var importTask: Task<Void, Never>?
+    var importDeviceTask: Task<Void, Never>?
+    let importPhotos = ImportPhotoStore()
     /// Item names the server refused this session (lower-cased, as sent), left out of later
     /// requests so a refused name is never sent twice.
     private var refusedNames = Set<String>()
@@ -411,6 +432,7 @@ final class RecipeViewModel: ObservableObject {
         if credits.storage.pendingGeneration != nil, credits.account.uid != nil {
             resumeServerWrite()
         }
+        startImport()
     }
 
     var routes: RecipeRoutes { RecipeRoutes.from(onDeviceAvailability) }
@@ -645,7 +667,7 @@ final class RecipeViewModel: ObservableObject {
         updateOptions { $0.sendAllItems = on }
     }
 
-    private func updateOptions(_ transform: (inout RecipeOptions) -> Void) {
+    func updateOptions(_ transform: (inout RecipeOptions) -> Void) {
         var updated = options
         transform(&updated)
         guard updated != options else { return }
@@ -787,9 +809,10 @@ final class RecipeViewModel: ObservableObject {
     func setTabOnScreen(_ onScreen: Bool) { tabOnScreen = onScreen }
     func setSceneActive(_ active: Bool) { sceneActive = active }
 
-    /// Whether a result arriving now would be seen: the writing screen is what is on screen.
-    private var writingScreenOnScreen: Bool {
-        tabOnScreen && sceneActive && (path.last == .create || path.last == .wish)
+    /// Whether a result arriving now would be seen: the writing screen (or the import's) is what
+    /// is on screen.
+    var writingScreenOnScreen: Bool {
+        tabOnScreen && sceneActive && (path.last == .create || path.last == .wish || path.last == .importReview)
     }
 
     /// Saves a result that just arrived. Shown on the writing screen when that is on screen (and
@@ -1423,7 +1446,8 @@ final class RecipeViewModel: ObservableObject {
             // Nothing was decided on the server for this attempt: ask again under the same id.
             return .serverFailed(kind, sameRequest: true)
         case .requestIdReused, .unauthenticated, .invalidRequest, .recentSignInRequired, .mergeNotAllowed,
-             .storeMismatch, .purchaseAccountMismatch, .refusedName, .allergenConsentRequired, .signInRequired, .reportLimit:
+             .storeMismatch, .purchaseAccountMismatch, .refusedName, .allergenConsentRequired, .signInRequired, .reportLimit,
+             .importUnavailable, .importTooLarge:
             // REQUEST_ID_REUSED: the stored request is already dropped, so "Try again" builds a
             // new one under a new id.
             return .serverFailed(kind, sameRequest: false)
@@ -1657,17 +1681,29 @@ final class RecipeViewModel: ObservableObject {
     @discardableResult
     func saveOwnRecipe(id: String?, name: String, meal: RecipeMealType?, text: String, edits: OwnIngredientEdits) -> String {
         let tidied = ownStructure.flatMap { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) == text.trimmingCharacters(in: .whitespacesAndNewlines) ? $0.recipe : nil }
-        let recipe = OwnRecipeText.recipe(name: name, meal: meal, text: text, edits: edits, tidied: tidied)
+        var recipe = OwnRecipeText.recipe(name: name, meal: meal, text: text, edits: edits, tidied: tidied)
         let existing = id.flatMap(savedRecipe(id:))
+        // From an import (edited, or written down from what was read): the person's own now,
+        // keeping the photo as its thumbnail. Android: `saveOwnRecipe` with `ImportedFrom(thumbnail)`.
+        let draft = existing == nil ? ownImportDraft : nil
+        let thumbnail = draft?.thumbnail
+        if let kept = existing?.recipe?.imported?.thumbnail ?? thumbnail.map({ _ in RecipePictureSize(width: RecipePictureThumbnail.edge, height: RecipePictureThumbnail.edge) }) {
+            recipe.imported = ImportedFrom(thumbnail: kept)
+        }
         let entry = SavedRecipe(
             id: existing?.id ?? id ?? UUID().uuidString,
             createdAt: existing?.createdAt ?? Date(),
             content: .recipe(recipe),
+            thumbnail: thumbnail,
             isFavorite: existing?.isFavorite ?? false
         )
         savedStore.save(entry)
         saved = savedStore.all()
         ownStructure = nil
+        if draft != nil {
+            ownImportDraft = nil
+            clearImportTray()
+        }
         return entry.id
     }
 

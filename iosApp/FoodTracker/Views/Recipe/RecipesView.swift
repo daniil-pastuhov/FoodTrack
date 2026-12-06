@@ -346,7 +346,7 @@ struct RecipesView: View {
                 if let thumbnail = entry.thumbnail {
                     SavedRecipeThumbnail(id: entry.id, data: thumbnail)
                 } else {
-                    LarderIcon(entry.kind == .menu ? .calendarRange : entry.recipe?.isOwn == true ? .pencil : .utensils, size: .large)
+                    LarderIcon(entry.kind == .menu ? .calendarRange : entry.recipe?.isOwn == true ? .pencil : entry.recipe?.isImported == true ? .camera : .utensils, size: .large)
                         .foregroundStyle(LarderColor.onSurfaceVariant)
                         .frame(width: 44, height: 44)
                         .background(isSelected ? LarderColor.surface : LarderColor.surfaceContainer, in: RoundedRectangle(cornerRadius: LarderRadius.md))
@@ -458,6 +458,7 @@ struct RecipesView: View {
         if entry.source == .device { parts.append(L10n.recipeSavedFromPhone) }
         // The person's own: said in its details, never another source.
         if entry.source == .own { parts.append(L10n.ownRecipeLabel) }
+        if entry.source == .imported { parts.append(L10n.importSavedLabel) }
         return parts.joined(separator: " · ")
     }
 
@@ -534,6 +535,21 @@ struct NewRecipeChoices: View {
             }
             RecipeWayRow(L10n.recipeNewOwn, icon: .pencil, free: L10n.recipeCostFree, supporting: L10n.recipeNewOwnDescription, chevron: true, showsTile: showsTiles) {
                 open(.ownRecipe(id: nil))
+            }
+            // Import from photos, where some reader is here: as free with no spark packs here.
+            switch model.importEntry {
+            case .hidden:
+                EmptyView()
+            case .server:
+                RecipeWayRow(L10n.importNewTitle, icon: .camera, supporting: L10n.importNewBody, chevron: true, showsTile: showsTiles) {
+                    onChoose(.importReview)
+                    model.openImport()
+                }
+            case .deviceOnly:
+                RecipeWayRow(L10n.importNewTitle, icon: .camera, free: L10n.recipeCostFree, supporting: L10n.importNewBodyDevice, chevron: true, showsTile: showsTiles) {
+                    onChoose(.importReview)
+                    model.openImport()
+                }
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }

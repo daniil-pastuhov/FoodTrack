@@ -688,6 +688,14 @@ struct RecipeIntroSheet: View {
                     if credits.serverTakesRecipeImage, let pictures = L10n.recipeImageCostLines(credits.costs) {
                         OnboardingRow(.image, title: L10n.recipeImageTitle, supporting: pictures)
                     }
+                    // A recipe from photos, priced by the server; only where it reads them.
+                    if let terms = credits.importTerms {
+                        OnboardingRow(
+                            .camera,
+                            title: L10n.importIntroTitle,
+                            supporting: L10n.importIntroBody(cost: terms.cost) + (onDevice ? " " + L10n.importIntroDevice : "")
+                        )
+                    }
                 }
             }
             Text(L10n.recipeIntroAgain)

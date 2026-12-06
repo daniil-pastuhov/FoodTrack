@@ -240,7 +240,8 @@ enum RecipeLibrary {
 /// staple. Other recipes keep the marks they were written with.
 enum OwnRecipeMarks {
     static func marked(_ recipe: Recipe, pantryNames: [String], staples: [String]) -> Recipe {
-        guard recipe.isOwn else { return recipe }
+        // The person's: written down, or imported from photos (whose amounts carry no marks).
+        guard recipe.isPersons else { return recipe }
         var marked = recipe
         marked.ingredients = recipe.ingredients.map { ingredient in
             var ingredient = ingredient

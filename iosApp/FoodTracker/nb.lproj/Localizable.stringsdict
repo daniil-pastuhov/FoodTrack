@@ -1430,5 +1430,69 @@
 			<string>{at_home} av %d ingredienser hjemme</string>
 		</dict>
 	</dict>
+	<key>recipe_import_fact_photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Fra %d bilde</string>
+			<key>other</key>
+			<string>Fra %d bilder</string>
+		</dict>
+	</dict>
+	<key>recipe_import_partial</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Bilde {photos} kunne ikke leses, så denne oppskriften kommer fra de andre bildene. Sjekk at ingenting mangler.</string>
+			<key>other</key>
+			<string>Bildene {photos} kunne ikke leses, så denne oppskriften kommer fra de andre bildene. Sjekk at ingenting mangler.</string>
+		</dict>
+	</dict>
+	<key>recipe_import_unreadable_title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Kunne ikke lese bilde {photos}</string>
+			<key>other</key>
+			<string>Kunne ikke lese bildene {photos}</string>
+		</dict>
+	</dict>
+	<key>recipe_import_used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Det brukte %d gnist, fordi lesingen av bildene likevel kostet oss å kjøre.</string>
+			<key>other</key>
+			<string>Det brukte %d gnister, fordi lesingen av bildene likevel kostet oss å kjøre.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

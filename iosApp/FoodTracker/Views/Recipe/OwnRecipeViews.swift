@@ -196,6 +196,15 @@ struct OwnRecipeEditorView: View {
             edits = OwnIngredientEdits(removed: recipe.own?.removed ?? [], added: recipe.own?.added ?? [])
             // A laid-out one keeps its layout while its text stays the same.
             if recipe.isTidied { model.ownStructure = OwnRecipeStructure(text: text, recipe: recipe, editingID: editing?.id) }
+            // An imported recipe (no text of its own) is edited as its text; saved, it is the
+            // person's own and keeps its photo.
+            if recipe.isImported, recipe.own == nil {
+                text = RecipeLibrary.cut(ImportRules.recipeAsText(recipe, ingredientsHeading: L10n.recipeIngredientsTitle, methodHeading: L10n.recipeMethodTitle), max: OwnRecipeText.maxText)
+            }
+        } else if let draft = model.ownImportDraft {
+            // From "Import from photos": what was read, as text.
+            name = RecipeLibrary.cut(draft.name, max: OwnRecipeText.maxName)
+            text = draft.text
         }
         #if DEBUG
         if let draft = model.demoOwnDraft {

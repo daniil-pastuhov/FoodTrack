@@ -76,6 +76,10 @@ struct RecipeView: View {
                         TasteQuizView(model: model)
                     case .staples:
                         StaplesView(viewModel: pantry)
+                    case .importReview:
+                        RecipeImportReviewView(pantry: pantry, model: model)
+                    case .importCheck:
+                        RecipeImportCheckView(pantry: pantry, model: model)
                     }
                 }
         }
@@ -114,7 +118,7 @@ struct RecipeView: View {
             let showsRecipe = path.contains { destination in
                 switch destination {
                 case .result, .dish: return true
-                case .create, .wish, .ownRecipe, .ownRecipeReview, .settings, .tasteQuiz, .staples: return false
+                case .create, .wish, .ownRecipe, .ownRecipeReview, .settings, .tasteQuiz, .staples, .importReview, .importCheck: return false
                 }
             }
             if !showsRecipe { ReviewPrompter.shared.recipeLeft { requestReview() } }
@@ -513,6 +517,14 @@ struct RecipeView: View {
             showSnackbar(L10n.recipeReportSent)
         case .wishRefused:
             showSnackbar(L10n.wishRefused)
+        case .importFailed(let problem):
+            let text = L10n.importProblem(problem)
+            let message = [text.title, text.body].compactMap { $0 }.joined(separator: ". ")
+            if problem.canRetry {
+                showSnackbar(message, actionTitle: L10n.settingsTryAgain) { model.retryImport() }
+            } else {
+                showSnackbar(message)
+            }
         }
     }
 

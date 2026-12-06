@@ -1430,5 +1430,69 @@
 			<string>{at_home} of %d ingredients at home</string>
 		</dict>
 	</dict>
+    <key>recipe_import_fact_photos</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>From %d photo</string>
+            <key>other</key>
+            <string>From %d photos</string>
+        </dict>
+    </dict>
+    <key>recipe_import_partial</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>Photo {photos} couldn't be read, so this recipe comes from the other photos. Check nothing is missing.</string>
+            <key>other</key>
+            <string>Photos {photos} couldn't be read, so this recipe comes from the other photos. Check nothing is missing.</string>
+        </dict>
+    </dict>
+    <key>recipe_import_unreadable_title</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>Couldn't read photo {photos}</string>
+            <key>other</key>
+            <string>Couldn't read photos {photos}</string>
+        </dict>
+    </dict>
+    <key>recipe_import_used</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>It used %d spark, because reading the photos still cost us to run.</string>
+            <key>other</key>
+            <string>It used %d sparks, because reading the photos still cost us to run.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

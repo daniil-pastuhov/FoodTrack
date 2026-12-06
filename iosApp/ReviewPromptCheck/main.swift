@@ -67,6 +67,14 @@ MainActor.assumeIsolated {
     check(!u.recipeLeft { asks += 1 }, "a sent report blocks the recipe moment")
     check(!u.usedOne(daysRemaining: 2) { asks += 1 }, "a sent report blocks the use-one moment")
     check(u.sessionBlocked, "a sent report rules the session out")
+    // Import from photos: a recipe read from photos is a recipe moment; a failed import blocks.
+    let v = ReviewPrompter(store: { let s = MemStore(); s.record = ReviewPromptRecord(firstLaunch: start, mostItemsSeen: 2); return s }(), appVersion: "2.1.0", now: { now }, suppressed: false)
+    v.recipeImported()
+    check(v.recipeLeft { asks += 1 }, "leaving a just-imported recipe asks")
+    let w = ReviewPrompter(store: { let s = MemStore(); s.record = ReviewPromptRecord(firstLaunch: start, mostItemsSeen: 2, usesBeforeDate: 5); return s }(), appVersion: "2.1.0", now: { now }, suppressed: false)
+    w.importFailed(); w.recipeImported()
+    check(!w.recipeLeft { asks += 1 }, "a failed import blocks the recipe moment")
+    check(!w.usedOne(daysRemaining: 2) { asks += 1 }, "a failed import blocks the use-one moment")
 
     // Codable round trip through UserDefaults
     let defaults = UserDefaults(suiteName: "reviewcheck-\(UUID().uuidString)")!

@@ -40,7 +40,8 @@ struct RecipeResultView: View {
                     recipe: recipe,
                     pictures: pictures,
                     notice: entry.flatMap { model?.pictureNotices[$0.id] },
-                    foot: reportFoot(isMenu: false)
+                    foot: reportFoot(isMenu: false),
+                    importNotes: recipe.isImported ? AnyView(RecipeImportedNotes(recipe: recipe, thumbnail: entry?.thumbnail, justWritten: justWritten)) : nil
                 )
                 .task(id: entry?.id) {
                     guard recipe.hasPictures, let id = entry?.id, let model else { return }
@@ -53,6 +54,14 @@ struct RecipeResultView: View {
                             }
                         }
                         favouriteItem
+                        // An imported recipe is the person's: Edit makes it their own (Android: the pencil on `isPersons`).
+                        if stored.isImported, let model, let id = entry?.id {
+                            ToolbarItem(placement: .primaryAction) {
+                                LarderIconButton(.pencil, label: L10n.ownRecipeEdit, color: LarderColor.primary) {
+                                    model.path.append(.ownRecipe(id: id))
+                                }
+                            }
+                        }
                     }
                     .sheet(isPresented: $sharing) {
                         ActivityView(activityItems: [RecipePromptBuilder.plainText(recipe)])
@@ -132,6 +141,8 @@ struct RecipeDocument: View {
     var foot: AnyView? = nil
     /// Above the title: "Check the result"'s callout.
     var header: AnyView? = nil
+    /// An imported recipe's photo and lines, after its facts (`RecipeImportedNotes`).
+    var importNotes: AnyView? = nil
 
     @Environment(\.recipeShopping) private var shopping
 
@@ -169,6 +180,7 @@ struct RecipeDocument: View {
                         .padding(.bottom, LarderSpace.s3)
                 }
                 facts
+                if let importNotes { importNotes.padding(.top, LarderSpace.s3) }
                 if notice?.dishFailed == true {
                     RecipePictureLine(L10n.recipeImageFailed)
                         .padding(.top, LarderSpace.s2)
@@ -180,7 +192,7 @@ struct RecipeDocument: View {
                 }
 
                 SectionHeader(L10n.recipeIngredientsTitle) {
-                    if recipe.isOwn {
+                    if recipe.isPersons {
                         let stand = OwnRecipeMarks.atHome(recipe, pantryNames: shopping.pantryNames, staples: shopping.stapleNames)
                         if stand.total > 0 {
                             Text(L10n.recipesAtHome(stand.atHome, of: stand.total))
@@ -197,7 +209,9 @@ struct RecipeDocument: View {
                 }
                 // True for staples and extras alike, so no row is labelled wrongly; not needed when
                 // every such row says it is one of the person's staples.
-                if !recipe.isOwn, recipe.ingredients.contains(where: { !$0.fromPantry && $0.stapleName == nil }) {
+                // An import's ingredients are marked live; the line only once one of them is at home.
+                if !recipe.isOwn, !recipe.isImported || recipe.ingredients.contains(where: { $0.fromPantry }),
+                   recipe.ingredients.contains(where: { !$0.fromPantry && $0.stapleName == nil }) {
                     Text(L10n.recipeNotFromPantryHint)
                         .larderFont(.caption)
                         .foregroundStyle(LarderColor.onSurfaceVariant)
@@ -231,7 +245,7 @@ struct RecipeDocument: View {
 
                 // A dish says which menu it is part of; a recipe from the phone's model, under its
                 // chip, that nothing was sent. A server-written recipe has no source line.
-                if let line = footer ?? (recipe.source == .device ? L10n.recipeSourceDevice : nil) {
+                if let line = footer ?? (recipe.source == .device || (recipe.isImported && recipe.imported?.onDevice == true) ? L10n.recipeSourceDevice : nil) {
                     HStack(alignment: .top, spacing: LarderSpace.s2) {
                         LarderIcon(footer == nil ? .smartphone : .utensils, size: .custom(16))
                         Text(line)
@@ -269,12 +283,16 @@ struct RecipeDocument: View {
     private var facts: some View {
         FlowLayout(spacing: LarderSpace.s2, rowSpacing: LarderSpace.s2) {
             if recipe.isOwn { fact(.pencil, L10n.ownRecipeLabel) }
+            if recipe.isImported, let imported = recipe.imported, imported.photos > 0 { fact(.camera, L10n.importFactPhotos(imported.photos)) }
             if recipe.minutes > 0 { fact(.timer, L10n.recipeMinutes(recipe.minutes)) }
             if recipe.servings > 0 { fact(.users, L10n.recipeServings(recipe.servings)) }
-            // An own recipe's difficulty isn't the person's to have chosen: not shown.
-            if !recipe.isOwn { fact(.gauge, L10n.recipeDifficultyName(recipe.difficulty)) }
+            // An own recipe's difficulty isn't the person's to have chosen, nor is one the phone
+            // copied off photos: not shown.
+            if !recipe.isOwn, !(recipe.isImported && recipe.imported?.onDevice == true) { fact(.gauge, L10n.recipeDifficultyName(recipe.difficulty)) }
             // Never mistaken for one from our server: the phone's model is the weaker writer.
             if recipe.source == .device, footer == nil { fact(.smartphone, L10n.recipeSavedFromPhone) }
+            if recipe.isImported, recipe.imported?.onDevice == true { fact(.smartphone, L10n.recipeSavedFromPhone) }
+            if recipe.isImported, let language = recipe.imported?.translatedFrom { fact(.languages, L10n.importFactTranslated(L10n.importLanguageName(language))) }
         }
     }
 
@@ -527,5 +545,51 @@ struct RecipeShoppingSheet: View {
         .padding(.horizontal, LarderSpace.s2)
         .padding(.vertical, LarderSpace.s1)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// An imported recipe's notes under its facts (Android `ImportedNotes`): the first photo, kept on
+/// this device; the photos that couldn't be read (only on the result that just arrived); the
+/// person's allergens its ingredients seem to contain (loose, and said so); and the line about
+/// amounts left blank.
+struct RecipeImportedNotes: View {
+    let recipe: Recipe
+    let thumbnail: Data?
+    let justWritten: Bool
+
+    @ObservedObject private var settingsStore = SettingsStore.shared
+
+    var body: some View {
+        let allergens = ImportRules.allergenMatches(recipe, allergens: settingsStore.settings.allergens.sorted())
+        let unread = recipe.imported?.unreadPhotos ?? []
+        VStack(alignment: .leading, spacing: LarderSpace.s3) {
+            if let thumbnail, let image = UIImage(data: thumbnail) {
+                HStack(spacing: LarderSpace.s3) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 72, height: 72)
+                        .clipShape(RoundedRectangle(cornerRadius: LarderRadius.md))
+                        .accessibilityHidden(true)
+                    Text(L10n.importPhotoCaption)
+                        .larderFont(.caption)
+                        .foregroundStyle(LarderColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if justWritten, !unread.isEmpty {
+                LarderCallout(.info, icon: .camera, message: L10n.importPartial(unread))
+            }
+            if !allergens.isEmpty {
+                LarderCallout(.error, icon: .triangleAlert, title: L10n.importAllergensTitle(allergens), message: L10n.importAllergensBody)
+            }
+            if ImportRules.hasBlankAmounts(recipe) {
+                Text(L10n.importBlankAmounts)
+                    .larderFont(.caption)
+                    .foregroundStyle(LarderColor.onSurfaceVariant)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }

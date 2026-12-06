@@ -650,6 +650,16 @@ extension RootTabView {
             selectedTab = .recipe
             recipeViewModel.path = [.wish]
             recipeViewModel.wishDraft = RecipeWish.cut(arguments.string(forKey: "demoWish") ?? "")
+        // "Import from photos": the photos to read, "Check the result" of the phone's read, or the
+        // camera over them; `-demoImportPhotos <n>` drawn sample pages (3 by default) and
+        // `-demoImportState unreadable|refused|noRecipe|translate|sending|readingServer` (review) or
+        // `failed|language|reading` (check). Nothing is sent or read.
+        case "recipeImport", "recipeImportCheck", "recipeImportCamera", "recipeImportResult":
+            selectedTab = .recipe
+            let route = arguments.string(forKey: "demoRoute") ?? ""
+            let photos = arguments.object(forKey: "demoImportPhotos") == nil ? 3 : arguments.integer(forKey: "demoImportPhotos")
+            let state = arguments.string(forKey: "demoImportState")
+            Task { await recipeViewModel.showImportDemo(route: route, photos: photos, state: state) }
         // The Staples screen, over the Recipe tab (its line under Cook with opens it there too).
         case "staples":
             selectedTab = .recipe

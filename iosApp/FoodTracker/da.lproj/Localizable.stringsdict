@@ -1430,5 +1430,69 @@
 			<string>{at_home} af %d ingredienser derhjemme</string>
 		</dict>
 	</dict>
+	<key>recipe_import_fact_photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Fra %d billede</string>
+			<key>other</key>
+			<string>Fra %d billeder</string>
+		</dict>
+	</dict>
+	<key>recipe_import_partial</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Billede {photos} kunne ikke læses, så denne opskrift kommer fra de andre billeder. Tjek, at intet mangler.</string>
+			<key>other</key>
+			<string>Billederne {photos} kunne ikke læses, så denne opskrift kommer fra de andre billeder. Tjek, at intet mangler.</string>
+		</dict>
+	</dict>
+	<key>recipe_import_unreadable_title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Kunne ikke læse billede {photos}</string>
+			<key>other</key>
+			<string>Kunne ikke læse billederne {photos}</string>
+		</dict>
+	</dict>
+	<key>recipe_import_used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Det brugte %d gnist, da læsningen af billederne alligevel kostede os penge at køre.</string>
+			<key>other</key>
+			<string>Det brugte %d gnister, da læsningen af billederne alligevel kostede os penge at køre.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

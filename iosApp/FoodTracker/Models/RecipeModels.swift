@@ -327,6 +327,11 @@ public enum RecipeSource: String, Codable, Sendable {
     /// Written down by the person ("Write down my own"): never sent anywhere, never reported, no
     /// source label but "Your own". Android: `RecipeSource.OWN` (reconcile).
     case own
+    /// Read from the person's photos ("Import from photos"): by our server or on this device
+    /// (`Recipe.imported`). Saved in the "Your own" tab, never with a source label but its facts.
+    /// An older build reads it as `.server` (its decoder's fallback), which only shows it as a
+    /// written recipe. Android: `RecipeSource.IMPORTED`.
+    case imported
 }
 
 public struct Recipe: Codable, Equatable, Sendable {
@@ -362,6 +367,11 @@ public struct Recipe: Codable, Equatable, Sendable {
     /// written, "Ingredients found" and their changes to it, and whether it was tidied. Nil on
     /// every written recipe; never read from a reply (`withoutLocalFields`). Android: `Recipe.own`.
     public var own: OwnRecipeText? = nil
+    /// Local only: what makes a saved recipe an imported one (`source == .imported`, or an import
+    /// the person edited into their own, which keeps only the thumbnail): how many photos, read
+    /// on this device or not, the language and the photos that couldn't be read. Never read from a
+    /// reply (`withoutLocalFields`). Android: `Recipe.imported`.
+    public var imported: ImportedFrom? = nil
 
     public init(
         title: String,
@@ -387,7 +397,7 @@ public struct Recipe: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case title, summary, minutes, servings, difficulty, ingredients, steps, tip, source, pastDate
-        case requestId, picture, stepPictures, meal, own
+        case requestId, picture, stepPictures, meal, own, imported
     }
 
     public init(from decoder: Decoder) throws {
@@ -408,6 +418,7 @@ public struct Recipe: Codable, Equatable, Sendable {
         stepPictures = (try? c.decodeIfPresent([RecipeStepPictureSize].self, forKey: .stepPictures)).flatMap { $0 } ?? []
         meal = RecipeMeal.parsed((try? c.decodeIfPresent(String.self, forKey: .meal)).flatMap { $0 })
         own = (try? c.decodeIfPresent(OwnRecipeText.self, forKey: .own)).flatMap { $0 }
+        imported = (try? c.decodeIfPresent(ImportedFrom.self, forKey: .imported)).flatMap { $0 }
     }
 
     /// The same recipe with nothing local a reply or a model's text could have carried: no request
@@ -419,12 +430,18 @@ public struct Recipe: Codable, Equatable, Sendable {
         recipe.picture = nil
         recipe.stepPictures = []
         recipe.own = nil
-        if recipe.source == .own { recipe.source = .server }
+        recipe.imported = nil
+        if recipe.source == .own || recipe.source == .imported { recipe.source = .server }
         return recipe
     }
 
     /// Written down by the person.
     var isOwn: Bool { source == .own }
+    /// Read from photos (by our server or on this device), not edited since.
+    var isImported: Bool { source == .imported }
+    /// The person's: written down or imported ("Your own" tab, Edit, the at-home marks).
+    /// Android: `isPersons`.
+    var isPersons: Bool { source == .own || source == .imported }
     /// An own recipe the phone's model laid out into ingredients and steps (and the person kept).
     var isTidied: Bool { own?.tidied == true }
     /// An own recipe shown as the person's text (not, or no longer, tidied). Android: `isOwnText`.
@@ -479,6 +496,43 @@ struct OwnRecipeStructure: Equatable, Sendable {
 }
 
 /// A picture kept on this device with a saved recipe, by its size in pixels as the server said.
+/// Local only: an imported recipe's facts (Android `ImportedFrom`, the same JSON under
+/// "imported"). `photos` read from; `onDevice` read on this device; `sourceLanguage` (ISO 639-1)
+/// and `translated` as our server said; `unreadPhotos` (0-based) shown only on the result that
+/// just arrived; `thumbnail` the first photo's size (its bytes are `SavedRecipeRecord.thumbnail`).
+public struct ImportedFrom: Codable, Equatable, Hashable, Sendable {
+    public var photos: Int = 0
+    public var onDevice = false
+    public var sourceLanguage: String? = nil
+    public var translated = false
+    public var unreadPhotos: [Int] = []
+    public var thumbnail: RecipePictureSize? = nil
+
+    public init(photos: Int = 0, onDevice: Bool = false, sourceLanguage: String? = nil, translated: Bool = false, unreadPhotos: [Int] = [], thumbnail: RecipePictureSize? = nil) {
+        self.photos = photos
+        self.onDevice = onDevice
+        self.sourceLanguage = sourceLanguage
+        self.translated = translated
+        self.unreadPhotos = unreadPhotos
+        self.thumbnail = thumbnail
+    }
+
+    private enum CodingKeys: String, CodingKey { case photos, onDevice, sourceLanguage, translated, unreadPhotos, thumbnail }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        photos = (try? c.decodeIfPresent(Int.self, forKey: .photos)).flatMap { $0 } ?? 0
+        onDevice = (try? c.decodeIfPresent(Bool.self, forKey: .onDevice)).flatMap { $0 } ?? false
+        sourceLanguage = (try? c.decodeIfPresent(String.self, forKey: .sourceLanguage)).flatMap { $0 }
+        translated = (try? c.decodeIfPresent(Bool.self, forKey: .translated)).flatMap { $0 } ?? false
+        unreadPhotos = (try? c.decodeIfPresent([Int].self, forKey: .unreadPhotos)).flatMap { $0 } ?? []
+        thumbnail = (try? c.decodeIfPresent(RecipePictureSize.self, forKey: .thumbnail)).flatMap { $0 }
+    }
+
+    /// The "Translated from German" fact: only when our server translated and named the language.
+    var translatedFrom: String? { translated ? sourceLanguage : nil }
+}
+
 public struct RecipePictureSize: Codable, Equatable, Hashable, Sendable {
     public var width: Int
     public var height: Int
