@@ -541,7 +541,6 @@ struct ImportCameraView: View {
     @State private var access = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var picking = false
     @State private var busy = false
-    @Environment(\.scenePhase) private var scenePhase
 
     private var count: Int { model.importTray.photos.count }
     private var cap: Int { model.importCap }
@@ -549,25 +548,8 @@ struct ImportCameraView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            switch access {
-            case .authorized:
-                ImportCameraPreview(session: camera.session).ignoresSafeArea()
-            case .notDetermined:
-                EmptyView()
-            default:
-                VStack(spacing: LarderSpace.s3) {
-                    LarderIcon(.cameraOff, size: .custom(40))
-                    Text(L10n.cameraOffTitle).larderFont(.title)
-                    Text(L10n.importCameraOffBody).larderFont(.body).multilineTextAlignment(.center)
-                    LarderButton(L10n.cameraOffOpenSettings, variant: .outline) {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    }
-                    LarderButton(L10n.importChooseGallery) { picking = true }
-                        .disabled(full)
-                }
-                .foregroundStyle(Color.white)
-                .padding(LarderSpace.s6)
+            CameraStage(camera: camera, access: $access) {
+                CameraOffPanel(message: L10n.importCameraOffBody, galleryTitle: L10n.importChooseGallery, galleryDisabled: full) { picking = true }
             }
             VStack {
                 HStack {
@@ -600,20 +582,6 @@ struct ImportCameraView: View {
             .ignoresSafeArea()
         }
         .statusBarHidden()
-        .task {
-            if access == .notDetermined {
-                _ = await AVCaptureDevice.requestAccess(for: .video)
-                access = AVCaptureDevice.authorizationStatus(for: .video)
-            }
-            if access == .authorized { camera.start() }
-        }
-        .onChange(of: access, initial: true) { _, value in
-            if value == .denied || value == .restricted { ReviewPrompter.shared.problemShown() }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { access = AVCaptureDevice.authorizationStatus(for: .video) }
-        }
-        .onDisappear { camera.stop() }
     }
 
     private var tray: some View {
@@ -699,6 +667,68 @@ struct ImportCameraView: View {
     }
 }
 
+/// The camera's stage, shared by the import's camera and "Your photos"' one-shot camera
+/// (`RecipePhotoCameraView`): black, the live preview once access is given, `off` when it is
+/// refused. Access is asked in context as the camera opens (no explanation first), read again when
+/// the app comes back, a refusal rules the rating prompt out, and the session stops when it goes.
+struct CameraStage<Off: View>: View {
+    @ObservedObject var camera: ImportCamera
+    @Binding var access: AVAuthorizationStatus
+    @ViewBuilder let off: () -> Off
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            switch access {
+            case .authorized:
+                ImportCameraPreview(session: camera.session).ignoresSafeArea()
+            case .notDetermined:
+                EmptyView()
+            default:
+                off()
+            }
+        }
+        .task {
+            if access == .notDetermined {
+                _ = await AVCaptureDevice.requestAccess(for: .video)
+                access = AVCaptureDevice.authorizationStatus(for: .video)
+            }
+            if access == .authorized { camera.start() }
+        }
+        .onChange(of: access, initial: true) { _, value in
+            if value == .denied || value == .restricted { ReviewPrompter.shared.problemShown() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { access = AVCaptureDevice.authorizationStatus(for: .video) }
+        }
+        .onDisappear { camera.stop() }
+    }
+}
+
+/// "The camera is off": what still works (the gallery) and the Settings app a tap away.
+struct CameraOffPanel: View {
+    let message: String
+    let galleryTitle: String
+    var galleryDisabled = false
+    let onGallery: () -> Void
+
+    var body: some View {
+        VStack(spacing: LarderSpace.s3) {
+            LarderIcon(.cameraOff, size: .custom(40))
+            Text(L10n.cameraOffTitle).larderFont(.title)
+            Text(message).larderFont(.body).multilineTextAlignment(.center)
+            LarderButton(L10n.cameraOffOpenSettings, variant: .outline) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            LarderButton(galleryTitle, action: onGallery)
+                .disabled(galleryDisabled)
+        }
+        .foregroundStyle(Color.white)
+        .padding(LarderSpace.s6)
+    }
+}
+
 /// The capture session and one photo output; started off the main thread.
 @MainActor
 final class ImportCamera: NSObject, ObservableObject {
@@ -754,7 +784,7 @@ extension ImportCamera: AVCapturePhotoCaptureDelegate {
     }
 }
 
-private struct ImportCameraPreview: UIViewRepresentable {
+struct ImportCameraPreview: UIViewRepresentable {
     let session: AVCaptureSession
 
     final class PreviewView: UIView {

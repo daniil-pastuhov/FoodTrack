@@ -1544,4 +1544,26 @@
     <string name="recipe_buy_import">En oppskrift lest fra bildene dine bruker %1$s.</string>
     <string name="help_recipe_import_title">En oppskrift fra bilder</string>
     <string name="help_recipe_import_body">Ta bilde av en oppskrift eller velg skjermbilder av den, og få den som en oppskrift i appen. Serveren vår leser den der gnistpakker tilbys; enheter med egen KI-modell kan prøve først, gratis.</string>
+
+    <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
+    <string name="recipe_photos_header">Bildene dine</string>
+    <string name="recipe_photos_empty">Legg til bilder av hvordan din ble, opptil %1$d.</string>
+    <string name="recipe_photos_note">Lagres på denne enheten: ikke i sikkerhetskopifilen din, og ikke med når du deler oppskriften.</string>
+    <string name="recipe_photos_add">Legg til et bilde</string>
+    <string name="recipe_photos_full">Det er %1$d bilder, det meste en oppskrift tar vare på. Fjern ett for å legge til et annet.</string>
+    <string name="recipe_photos_take">Ta et bilde</string>
+    <string name="recipe_photo_desc">Bildet ditt, %1$d av %2$d</string>
+    <string name="recipe_photo_count">%1$d av %2$d</string>
+    <string name="recipe_photo_remove">Fjern bildet</string>
+    <string name="recipe_photo_removed">Bildet er fjernet</string>
+    <string name="recipe_photos_failed">Kunne ikke legge til bildet. Prøv et annet.</string>
+    <string name="recipe_photos_adding">Legger til bildene dine …</string>
+    <string name="recipe_photo_previous">Forrige bilde</string>
+    <string name="recipe_photo_next">Neste bilde</string>
+    <string name="recipe_photo_camera_off_body">Du kan fortsatt velge et bilde fra galleriet, eller slå på kameraet i Innstillinger.</string>
+    <string name="recipe_photo_shutter">Ta bildet</string>
+    <plurals name="recipe_photos_room">
+        <item quantity="one">Du kan legge til 1 til.</item>
+        <item quantity="other">Du kan legge til %d til.</item>
+    </plurals>
 </resources>

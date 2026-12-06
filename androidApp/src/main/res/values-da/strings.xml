@@ -1551,4 +1551,26 @@
     <string name="recipe_buy_import">En opskrift læst fra dine billeder bruger %1$s.</string>
     <string name="help_recipe_import_title">En opskrift fra billeder</string>
     <string name="help_recipe_import_body">Tag et billede af en opskrift, eller vælg skærmbilleder af den, og få den som en opskrift i appen. Vores server læser den, hvor gnistpakker tilbydes; enheder med deres egen AI-model kan prøve først, gratis.</string>
+
+    <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
+    <string name="recipe_photos_header">Dine billeder</string>
+    <string name="recipe_photos_empty">Tilføj billeder af, hvordan din blev, op til %1$d.</string>
+    <string name="recipe_photos_note">Gemmes på denne enhed: ikke i din sikkerhedskopifil og ikke med, når du deler opskriften.</string>
+    <string name="recipe_photos_add">Tilføj et billede</string>
+    <string name="recipe_photos_full">Det er %1$d billeder, det meste en opskrift gemmer. Fjern et for at tilføje et andet.</string>
+    <string name="recipe_photos_take">Tag et billede</string>
+    <string name="recipe_photo_desc">Dit billede %1$d af %2$d</string>
+    <string name="recipe_photo_count">%1$d af %2$d</string>
+    <string name="recipe_photo_remove">Fjern billede</string>
+    <string name="recipe_photo_removed">Billedet er fjernet</string>
+    <string name="recipe_photos_failed">Billedet kunne ikke tilføjes. Prøv et andet.</string>
+    <string name="recipe_photos_adding">Tilføjer dine billeder …</string>
+    <string name="recipe_photo_previous">Forrige billede</string>
+    <string name="recipe_photo_next">Næste billede</string>
+    <string name="recipe_photo_camera_off_body">Du kan stadig vælge et billede fra galleriet eller slå kameraet til i Indstillinger.</string>
+    <string name="recipe_photo_shutter">Tag billedet</string>
+    <plurals name="recipe_photos_room">
+        <item quantity="one">Du kan tilføje 1 mere.</item>
+        <item quantity="other">Du kan tilføje %d mere.</item>
+    </plurals>
 </resources>

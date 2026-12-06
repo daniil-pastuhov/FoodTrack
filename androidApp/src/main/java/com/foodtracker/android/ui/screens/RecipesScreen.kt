@@ -77,6 +77,7 @@ import com.foodtracker.android.ui.theme.LarderTheme
 import com.foodtracker.android.util.formatDayMonth
 import com.foodtracker.android.util.recipeMealLabel
 import com.foodtracker.recipe.DEFAULT_MENU_DAYS
+import com.foodtracker.recipe.savedThumbnailOf
 import com.foodtracker.recipe.Menu
 import com.foodtracker.recipe.MenuCourse
 import com.foodtracker.recipe.MenuCourseKind
@@ -723,7 +724,8 @@ private fun LazyListScope.savedRecipeRows(
         val tiles = otherWayTiles()
         // The dish's picture, kept with the saved recipe, when it has one.
         // Or, for a recipe read from photos, its first photo (kept beside the row, never backed up).
-        val picture = item.recipe?.picture ?: item.recipe?.imported?.thumbnail
+        // The person's own first photo comes first (savedThumbnailOf, RecipePhotos.kt).
+        val picture = savedThumbnailOf(item.recipe)
         val thumbnail = remember(item.id, picture) {
             picture?.let { RecipePictureFiles.file(context, item.id, it) }?.let { Uri.fromFile(it).toString() }
         }

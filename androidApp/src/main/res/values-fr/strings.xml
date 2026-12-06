@@ -1642,4 +1642,26 @@
     <string name="recipe_buy_import">Une recette lue à partir de vos photos décompte %1$s.</string>
     <string name="help_recipe_import_title">Une recette à partir de photos</string>
     <string name="help_recipe_import_body">Photographiez une recette ou choisissez-en des captures d\'écran, et retrouvez-la comme recette dans l\'appli. Notre serveur la lit là où des packs d\'étincelles sont proposés ; les appareils dotés de leur propre modèle d\'IA peuvent d\'abord essayer, gratuitement.</string>
+
+    <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
+    <string name="recipe_photos_header">Vos photos</string>
+    <string name="recipe_photos_empty">Ajoutez des photos de votre réussite, jusqu\'à %1$d.</string>
+    <string name="recipe_photos_note">Conservées sur cet appareil : ni dans votre fichier de sauvegarde, ni envoyées quand vous partagez la recette.</string>
+    <string name="recipe_photos_add">Ajouter une photo</string>
+    <string name="recipe_photos_full">Cela fait %1$d photos, le maximum pour une recette. Retirez-en une pour en ajouter une autre.</string>
+    <string name="recipe_photos_take">Prendre une photo</string>
+    <string name="recipe_photo_desc">Votre photo %1$d sur %2$d</string>
+    <string name="recipe_photo_count">%1$d sur %2$d</string>
+    <string name="recipe_photo_remove">Retirer la photo</string>
+    <string name="recipe_photo_removed">Photo retirée</string>
+    <string name="recipe_photos_failed">Impossible d\'ajouter cette photo. Essayez-en une autre.</string>
+    <string name="recipe_photos_adding">Ajout de vos photos…</string>
+    <string name="recipe_photo_previous">Photo précédente</string>
+    <string name="recipe_photo_next">Photo suivante</string>
+    <string name="recipe_photo_camera_off_body">Vous pouvez quand même choisir une photo dans votre galerie, ou activer l\'appareil photo dans les Réglages.</string>
+    <string name="recipe_photo_shutter">Prendre la photo</string>
+    <plurals name="recipe_photos_room">
+        <item quantity="one">Vous pouvez en ajouter encore %d.</item>
+        <item quantity="other">Vous pouvez en ajouter encore %d.</item>
+    </plurals>
 </resources>

@@ -1550,4 +1550,26 @@
     <string name="recipe_buy_import">Ein Rezept, das von deinen Fotos gelesen wird, kostet %1$s.</string>
     <string name="help_recipe_import_title">Ein Rezept aus Fotos</string>
     <string name="help_recipe_import_body">Fotografiere ein Rezept oder wähle Screenshots davon und bekomme es als Rezept in der App. Wo Funkenpakete angeboten werden, liest unser Server es; Geräte mit eigenem KI-Modell können es zuerst kostenlos versuchen.</string>
+
+    <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
+    <string name="recipe_photos_header">Deine Fotos</string>
+    <string name="recipe_photos_empty">Füge Fotos hinzu, wie es bei dir geworden ist, bis zu %1$d.</string>
+    <string name="recipe_photos_note">Bleiben auf diesem Gerät: nicht in deiner Sicherungsdatei und nicht dabei, wenn du das Rezept teilst.</string>
+    <string name="recipe_photos_add">Foto hinzufügen</string>
+    <string name="recipe_photos_full">Das sind %1$d Fotos, mehr behält ein Rezept nicht. Entferne eins, um ein anderes hinzuzufügen.</string>
+    <string name="recipe_photos_take">Foto aufnehmen</string>
+    <string name="recipe_photo_desc">Dein Foto %1$d von %2$d</string>
+    <string name="recipe_photo_count">%1$d von %2$d</string>
+    <string name="recipe_photo_remove">Foto entfernen</string>
+    <string name="recipe_photo_removed">Foto entfernt</string>
+    <string name="recipe_photos_failed">Das Foto konnte nicht hinzugefügt werden. Versuch ein anderes.</string>
+    <string name="recipe_photos_adding">Deine Fotos werden hinzugefügt …</string>
+    <string name="recipe_photo_previous">Vorheriges Foto</string>
+    <string name="recipe_photo_next">Nächstes Foto</string>
+    <string name="recipe_photo_camera_off_body">Du kannst trotzdem ein Foto aus deiner Galerie wählen oder die Kamera in den Einstellungen einschalten.</string>
+    <string name="recipe_photo_shutter">Auslösen</string>
+    <plurals name="recipe_photos_room">
+        <item quantity="one">Du kannst noch 1 hinzufügen.</item>
+        <item quantity="other">Du kannst noch %d hinzufügen.</item>
+    </plurals>
 </resources>

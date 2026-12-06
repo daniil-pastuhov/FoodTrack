@@ -59,6 +59,34 @@ object RecipePictureDemo {
         )
     }
 
+    /** [count] of the person's own photos (`demoRecipePhotos`), portrait 3:4 as a phone takes
+     *  them, each its own plate, drawn off the main thread. */
+    suspend fun ownPhotos(count: Int): List<PictureBytes> = withContext(Dispatchers.Default) {
+        val backgrounds = listOf(0xFF8A6A4F, 0xFF5E7A64, 0xFF6F6A8C, 0xFF9A5B4A)
+        (0 until count.coerceIn(0, com.foodtracker.recipe.MAX_RECIPE_PHOTOS)).map { index ->
+            val width = 900
+            val height = 1200
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            canvas.drawColor(backgrounds[index % backgrounds.size].toInt())
+            fun circle(color: Long, radius: Float, x: Float, y: Float) {
+                paint.color = color.toInt()
+                canvas.drawCircle(x, y, radius, paint)
+            }
+            val cx = width * (0.45f + index * 0.04f)
+            val cy = height * 0.55f
+            circle(0xFFF4EFE6, width * 0.38f, cx, cy)
+            circle(0xFFE9C46A, width * 0.26f, cx, cy)
+            circle(0xFF4E7D3A, width * 0.07f, cx - width * 0.08f, cy - width * 0.05f)
+            circle(0xFFF6F1E7, width * 0.05f, cx + width * 0.1f, cy + width * 0.06f)
+            val out = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, out)
+            bitmap.recycle()
+            PictureBytes(out.toByteArray(), width, height)
+        }
+    }
+
     private fun picture(width: Int, height: Int, step: Int?): PictureBytes {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)

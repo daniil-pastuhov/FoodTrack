@@ -8,11 +8,14 @@ import com.foodtracker.recipe.RecipeStepPicture
 import com.foodtracker.recipe.ReplyPictures
 import com.foodtracker.recipe.SavedPictures
 import com.foodtracker.recipe.forSteps
+import com.foodtracker.recipe.isRecipePhotoFile
 import com.foodtracker.recipe.isRecipePictureFile
+import com.foodtracker.recipe.recipePhotoFileName
 import com.foodtracker.recipe.recipeStepPictureFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.UUID
 
 /**
  * Recipe pictures on this device: `filesDir/recipe_pictures/<savedId>/dish.jpg` and
@@ -38,6 +41,28 @@ object RecipePictureFiles {
     }
 
     internal fun folder(root: File, savedId: String): File? = if (SAFE_ID.matches(savedId)) File(root, savedId) else null
+
+    /**
+     * Keeps [jpeg] (already prepared: upright, at most 2048 px, a fresh JPEG with no metadata) as a
+     * new photo of the person's in saved recipe [savedId]'s folder, whole or not at all, and returns
+     * it as the payload names it ([Recipe.photos]); null when it couldn't be written. Its name is
+     * new each time ([recipePhotoFileName]), so a removed photo held for Undo is never overwritten.
+     */
+    suspend fun keepPhoto(root: File, savedId: String, jpeg: ByteArray, width: Int, height: Int): RecipePicture? = withContext(Dispatchers.IO) {
+        val folder = folder(root, savedId) ?: return@withContext null
+        if (!folder.isDirectory && !folder.mkdirs()) return@withContext null
+        val name = recipePhotoFileName(UUID.randomUUID().toString().replace("-", ""))
+        runCatching {
+            val part = File(folder, "$name.part")
+            part.writeBytes(jpeg)
+            if (part.renameTo(File(folder, name))) RecipePicture(name, width, height) else { part.delete(); null }
+        }.getOrNull()
+    }
+
+    /** Deletes photo files the state holder didn't keep (past the cap, or the row gone meanwhile). */
+    suspend fun discardPhotos(root: File, savedId: String, photos: List<RecipePicture>) = withContext(Dispatchers.IO) {
+        photos.forEach { photo -> file(root, savedId, photo.file)?.takeIf { isRecipePhotoFile(photo.file) }?.delete() }
+    }
 }
 
 /** [RecipePictureStore] on files under [root] ([RecipePictureFiles.root]). [nowMillis] for the
@@ -75,6 +100,21 @@ class AndroidRecipePictureStore(
             val newest = (folder.listFiles()?.maxOfOrNull { it.lastModified() } ?: 0L).coerceAtLeast(folder.lastModified())
             if (now - newest < SWEEP_GRACE_MILLIS) continue
             folder.deleteRecursively()
+        }
+    }
+
+    override suspend fun sweepPhotos(keep: Map<String, Set<String>>) = withContext(Dispatchers.IO) {
+        val now = nowMillis()
+        for ((savedId, names) in keep) {
+            val folder = RecipePictureFiles.folder(root, savedId) ?: continue
+            val files = folder.listFiles() ?: continue
+            for (file in files) {
+                // The person's photos the row no longer names, and halves of ones never finished.
+                val name = file.name.removeSuffix(".part")
+                if (!isRecipePhotoFile(name) || (file.name == name && name in names)) continue
+                if (now - file.lastModified() < SWEEP_GRACE_MILLIS) continue
+                file.delete()
+            }
         }
     }
 
