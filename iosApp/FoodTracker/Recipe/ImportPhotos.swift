@@ -147,8 +147,8 @@ enum ImportTextReader {
         var pages: [String] = []
         for data in photos {
             try? Task.checkCancellation()
-            let lines = await Task.detached(priority: .userInitiated) { lines(in: data) }.value
-            let page = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            let found: [String] = await Task.detached(priority: .userInitiated) { ImportTextReader.lines(in: data) }.value
+            let page = found.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
             if !page.isEmpty { pages.append(page) }
         }
         return pages.joined(separator: "\n\n")
