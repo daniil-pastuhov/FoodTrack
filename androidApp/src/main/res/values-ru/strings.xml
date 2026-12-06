@@ -1736,6 +1736,22 @@
     <string name="recipe_buy_import">На рецепт, прочитанный с ваших фото, уходит %1$s.</string>
     <string name="help_recipe_import_title">Рецепт с фотографий</string>
     <string name="help_recipe_import_body">Сфотографируйте рецепт или выберите его скриншоты и получите его рецептом в приложении. Там, где доступны пакеты искр, его читает наш сервер; устройства со своей моделью ИИ могут сначала попробовать бесплатно.</string>
+    <!-- Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) -->
+    <string name="recipe_cast_show">Показать на большом экране</string>
+    <string name="recipe_cast_showing">На большом экране</string>
+    <string name="recipe_cast_step">Шаг %1$d из %2$d</string>
+    <string name="recipe_cast_previous">Назад</string>
+    <string name="recipe_cast_next">Далее</string>
+    <string name="recipe_cast_stop">Остановить</string>
+    <plurals name="recipe_cast_more">
+        <item quantity="one">И ещё %d</item>
+        <item quantity="few">И ещё %d</item>
+        <item quantity="many">И ещё %d</item>
+        <item quantity="other">И ещё %d</item>
+    </plurals>
+    <string name="recipe_cast_hint">Шаги переключаются на телефоне.</string>
+    <string name="help_recipe_cast_title">На большом экране</string>
+    <string name="help_recipe_cast_body">Когда телефон выводит изображение на телевизор или монитор, по кабелю или через повтор экрана, у сохранённого рецепта появляется кнопка «Показать на большом экране»: по одному шагу, достаточно крупно, чтобы читать через всю кухню. Нам ничего не отправляется.</string>
 
     <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
     <string name="recipe_photos_header">Ваши фото</string>

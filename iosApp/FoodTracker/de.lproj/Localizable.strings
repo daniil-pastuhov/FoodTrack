@@ -1148,6 +1148,16 @@
 "help_recipe_import_title" = "Ein Rezept aus Fotos";
 "help_recipe_import_body" = "Fotografiere ein Rezept oder wähle Screenshots davon und bekomme es als Rezept in der App. Wo Funkenpakete angeboten werden, liest unser Server es; Geräte mit eigenem KI-Modell können es zuerst kostenlos versuchen.";
 
+/* Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) */
+"recipe_cast_show" = "Auf dem großen Bildschirm zeigen";
+"recipe_cast_showing" = "Auf dem großen Bildschirm";
+"recipe_cast_step" = "Schritt %1$d von %2$d";
+"recipe_cast_previous" = "Zurück";
+"recipe_cast_next" = "Weiter";
+"recipe_cast_stop" = "Beenden";
+"recipe_cast_hint" = "Zwischen den Schritten wechselst du am Handy.";
+"help_recipe_cast_title" = "Auf einem großen Bildschirm";
+"help_recipe_cast_body" = "Wenn dein Handy seinen Bildschirm auf einem Fernseher oder Monitor zeigt, per Kabel oder Bildschirmspiegelung, bietet ein gespeichertes Rezept „Auf dem großen Bildschirm zeigen“: ein Schritt nach dem anderen, groß genug, um ihn quer durch die Küche zu lesen. An uns wird nichts gesendet.";
 /* Your photos on a saved recipe */
 "recipe_photos_header" = "Deine Fotos";
 "recipe_photos_empty" = "Füge Fotos hinzu, wie es bei dir geworden ist, bis zu %1$d.";

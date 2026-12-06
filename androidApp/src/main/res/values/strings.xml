@@ -1571,6 +1571,20 @@
     <string name="recipe_buy_import">A recipe read from your photos takes %1$s.</string>
     <string name="help_recipe_import_title">A recipe from photos</string>
     <string name="help_recipe_import_body">Photograph a recipe or pick screenshots of it, and get it as a recipe in the app. Our server reads it where spark packs are offered; devices with their own AI model can try first, for free.</string>
+    <!-- Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) -->
+    <string name="recipe_cast_show">Show on the big screen</string>
+    <string name="recipe_cast_showing">On the big screen</string>
+    <string name="recipe_cast_step">Step %1$d of %2$d</string>
+    <string name="recipe_cast_previous">Previous</string>
+    <string name="recipe_cast_next">Next</string>
+    <string name="recipe_cast_stop">Stop</string>
+    <plurals name="recipe_cast_more">
+        <item quantity="one">And %d more</item>
+        <item quantity="other">And %d more</item>
+    </plurals>
+    <string name="recipe_cast_hint">Move between steps on your phone.</string>
+    <string name="help_recipe_cast_title">On a big screen</string>
+    <string name="help_recipe_cast_body">When your phone shows its screen on a TV or monitor, through a cable or screen mirroring, a saved recipe offers Show on the big screen: one step at a time, large enough to read across the kitchen. Nothing is sent to us.</string>
 
     <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
     <string name="recipe_photos_header">Your photos</string>

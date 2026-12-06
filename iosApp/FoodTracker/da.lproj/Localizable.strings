@@ -1148,6 +1148,16 @@
 "help_recipe_import_title" = "En opskrift fra billeder";
 "help_recipe_import_body" = "Tag et billede af en opskrift, eller vælg skærmbilleder af den, og få den som en opskrift i appen. Vores server læser den, hvor gnistpakker tilbydes; enheder med deres egen AI-model kan prøve først, gratis.";
 
+/* Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) */
+"recipe_cast_show" = "Vis på storskærmen";
+"recipe_cast_showing" = "På storskærmen";
+"recipe_cast_step" = "Trin %1$d af %2$d";
+"recipe_cast_previous" = "Forrige";
+"recipe_cast_next" = "Næste";
+"recipe_cast_stop" = "Stop";
+"recipe_cast_hint" = "Skift trin på telefonen.";
+"help_recipe_cast_title" = "På en stor skærm";
+"help_recipe_cast_body" = "Når telefonen viser sin skærm på et tv eller en skærm, via kabel eller skærmspejling, kan en gemt opskrift vises med Vis på storskærmen: ét trin ad gangen, stort nok til at læse fra den anden ende af køkkenet. Intet sendes til os.";
 /* Your photos on a saved recipe */
 "recipe_photos_header" = "Dine billeder";
 "recipe_photos_empty" = "Tilføj billeder af, hvordan din blev, op til %1$d.";

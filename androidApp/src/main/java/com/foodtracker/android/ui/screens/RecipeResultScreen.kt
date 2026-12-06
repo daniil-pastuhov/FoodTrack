@@ -33,6 +33,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -75,6 +76,7 @@ import com.foodtracker.recipe.recipePhotosOffered
 import com.foodtracker.recipe.RecipeAtHome
 import com.foodtracker.recipe.HomeItem
 import com.foodtracker.recipe.recipeAtHome
+import com.foodtracker.recipe.castDeckOf
 import com.foodtracker.android.ui.design.LarderButton
 import com.foodtracker.android.ui.design.LarderButtonStyle
 import androidx.compose.foundation.layout.ColumnScope
@@ -226,7 +228,23 @@ fun RecipeResultScreen(
     LaunchedEffect(savedId, saved != null) {
         if (saved != null) stateHolder.markSavedRead(savedId)
     }
+    val documentPictures = recipe?.let { rememberRecipePictures(savedId, it) } ?: RecipeDocumentPictures()
+    val importPhoto = recipe?.let { rememberImportPhoto(savedId, it) }
+    // The person's first own photo stands in on the big screen when the recipe has no other
+    // picture (no AI dish picture, no imported page photo); uncaptioned, as theirs.
+    val firstOwnPhoto = recipe?.photos?.firstOrNull()
+    val ownPhoto = remember(savedId, firstOwnPhoto) {
+        firstOwnPhoto?.let { com.foodtracker.android.recipe.RecipePictureFiles.file(context, savedId, it) }
+    }
+    // "Show on the big screen": a recipe only (a menu's dishes each have their own page).
+    val castDeck = remember(recipe) { recipe?.let(::castDeckOf) }
+    val cast = rememberRecipeCast(
+        deck = castDeck,
+        pictures = CastPictures(dish = documentPictures.dish ?: importPhoto ?: ownPhoto, dishMadeByAi = documentPictures.dish != null, steps = documentPictures.steps),
+        facts = recipe?.let { castFacts(context.resources, it) } ?: emptyList()
+    )
     Scaffold(
+        bottomBar = { cast.page?.let { CastControlBar(it, cast.lastPage, cast.previous, cast.next, cast.stop) } },
         topBar = {
             LarderTopBar(
                 title = stringResource(if (menu != null) R.string.recipe_menu_bar_title else R.string.recipe_result_title),
@@ -274,14 +292,16 @@ fun RecipeResultScreen(
                     RecipeDocument(
                         recipe,
                         shopping = shopping,
-                        pictures = rememberRecipePictures(savedId, recipe),
+                        pictures = documentPictures,
                         notice = state.pictureNotices[savedId],
                         report = saved?.let(state::reportFoot) ?: ReportFoot.HIDDEN,
                         onReport = { stateHolder.openReport(savedId) },
                         atHome = ownAtHome,
-                        importPhoto = rememberImportPhoto(savedId, recipe),
+                        importPhoto = importPhoto,
                         allergens = state.allergens,
                         justWritten = justWritten,
+                        castAction = castActionOf(cast),
+                        castPage = cast.page,
                         ownPhotos = if (photosOf != null) {
                             { RecipePhotosHost(stateHolder, savedId, photosOf) }
                         } else {
@@ -317,7 +337,10 @@ fun MenuDishScreen(
     val menuDays = savedMenu?.menu?.let { if (justWritten) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames) }?.days
     val menuDay = menuDays?.getOrNull(day)
     val dish = menuDay?.courses?.getOrNull(course)
+    val castDeck = remember(dish) { dish?.recipe?.let(::castDeckOf) }
+    val cast = rememberRecipeCast(castDeck, CastPictures(), dish?.recipe?.let { castFacts(resources, it) } ?: emptyList())
     Scaffold(
+        bottomBar = { cast.page?.let { CastControlBar(it, cast.lastPage, cast.previous, cast.next, cast.stop) } },
         topBar = {
             LarderTopBar(
                 title = if (menuDay != null && dish != null) {
@@ -348,7 +371,9 @@ fun MenuDishScreen(
                     shopping = shopping,
                     // A dish reports its menu's generation, in the recipe's own words.
                     report = savedMenu?.let(state::reportFoot) ?: ReportFoot.HIDDEN,
-                    onReport = { stateHolder.openReport(savedId, asDish = true) }
+                    onReport = { stateHolder.openReport(savedId, asDish = true) },
+                    castAction = castActionOf(cast),
+                    castPage = cast.page
                 )
                 state.savedLoaded -> EmptyState(title = stringResource(R.string.recipe_not_found), art = null)
             }
@@ -454,6 +479,10 @@ internal fun RecipeDocument(
     allergens: List<String> = emptyList(),
     /** Just read: the photos that couldn't be read are said once. */
     justWritten: Boolean = false,
+    /** "Show on the big screen", under the facts, only while a screen is connected. */
+    castAction: (@Composable () -> Unit)? = null,
+    /** The page the big screen shows (0 the overview, n step n): that step is marked here too. */
+    castPage: Int? = null,
     /** A saved single recipe: the person's own photos ("Your photos", RecipePhotosUi.kt), at the
      *  end of the recipe, before the source line and Report. */
     ownPhotos: (@Composable ColumnScope.() -> Unit)? = null
@@ -524,6 +553,7 @@ internal fun RecipeDocument(
                     RecipeFact(LarderIcons.Smartphone, stringResource(R.string.recipe_saved_from_phone))
                 }
             }
+            castAction?.let { Box(Modifier.padding(top = LarderSpace.s4)) { it() } }
             if (notice?.dishFailed == true) {
                 PictureLine(stringResource(R.string.recipe_image_failed), Modifier.padding(top = LarderSpace.s3), icon = LarderIcons.ImageOff)
             }
@@ -560,8 +590,16 @@ internal fun RecipeDocument(
                 PictureLine(stringResource(R.string.recipe_image_steps_failed), Modifier.padding(bottom = LarderSpace.s3), icon = LarderIcons.ImageOff)
             }
             Column(verticalArrangement = Arrangement.spacedBy(LarderSpace.s4)) {
+                val markedFill = MaterialTheme.colorScheme.surfaceContainerHigh
+                val markedOutline = MaterialTheme.colorScheme.primary
                 recipe.steps.forEachIndexed { index, step ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(LarderSpace.s3)) {
+                    // The step on the big screen, marked without moving anything.
+                    val marked = castPage == index + 1
+                    val castStepState = stringResource(R.string.recipe_cast_showing)
+                    Row(
+                        modifier = if (marked) Modifier.markedStep(markedFill, markedOutline).semantics { stateDescription = castStepState } else Modifier,
+                        horizontalArrangement = Arrangement.spacedBy(LarderSpace.s3)
+                    ) {
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
@@ -874,6 +912,29 @@ internal fun MenuDishPreview() = LarderTheme {
 }
 
 /** A server recipe with the dish's picture and two step pictures, as it arrived (captions), and its report foot. */
+/** A saved recipe while a big screen is connected: the button under the facts; then while showing
+ *  step 2, that step framed and the control bar at the foot. */
+@PreviewLightDark
+@Composable
+internal fun RecipeDocumentCastPreview() = LarderTheme {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column {
+            RecipeDocument(previewRecipe.copy(source = RecipeSource.SERVER), castAction = { CastShowButton(onClick = {}) })
+        }
+    }
+}
+
+@Preview(heightDp = 1100)
+@Composable
+internal fun RecipeDocumentCastingPreview() = LarderTheme {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        Column {
+            Box(Modifier.weight(1f)) { RecipeDocument(previewRecipe.copy(source = RecipeSource.SERVER), castPage = 2) }
+            CastControlBar(page = 2, lastPage = previewRecipe.steps.size, onPrevious = {}, onNext = {}, onStop = {})
+        }
+    }
+}
+
 @PreviewLightDark
 @Composable
 internal fun RecipeDocumentPicturesPreview() = LarderTheme {

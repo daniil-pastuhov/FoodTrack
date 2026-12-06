@@ -19,6 +19,9 @@
 # shared/src/androidHostTest/fixtures/recipes_home.json (RECIPES_HOME_FIXTURE=<path> to use another),
 # and "Import from photos" (RecipeImport.swift: which reader leads, the entry row, the reply's
 # fields, failures, the batch, photo sizes, the language guess and the phone's read), which runs
+# shared/src/androidHostTest/fixtures/recipe_import.json (RECIPE_IMPORT_FIXTURE=<path>), and "Show on
+# the big screen" (RecipeCast.swift: the pages, the own text as pages, the ingredient lists, moving
+# between pages), which runs shared/src/androidHostTest/fixtures/recipe_cast.json (RECIPE_CAST_FIXTURE=<path>):
 # shared/src/androidHostTest/fixtures/recipe_import.json (RECIPE_IMPORT_FIXTURE=<path>), the
 # person's own photos on a saved recipe (RecipePhotos.swift: which rows take them, the room, adding,
 # removing and Undo, the row's thumbnail, the viewer after a remove), and "Other measures"
@@ -40,6 +43,7 @@ swiftc -swift-version 5 -o "$work/check" \
   "$root/iosApp/FoodTracker/Recipe/RecipeWire.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipeLibrary.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipeImport.swift" \
+  "$root/iosApp/FoodTracker/Recipe/RecipeCast.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipePhotos.swift" \
   "$root/iosApp/FoodTracker/Recipe/KitchenUnits.swift" \
   "$root/iosApp/FoodTracker/Recipe/KitchenDensities.swift" \
@@ -50,4 +54,5 @@ swiftc -swift-version 5 -o "$work/check" \
   "$here/main.swift"
 RECIPES_HOME_FIXTURE="${RECIPES_HOME_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipes_home.json}" \
 RECIPE_IMPORT_FIXTURE="${RECIPE_IMPORT_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipe_import.json}" \
+RECIPE_CAST_FIXTURE="${RECIPE_CAST_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipe_cast.json}" "$work/check"
 KITCHEN_UNITS_FIXTURE="${KITCHEN_UNITS_FIXTURE:-$root/shared/src/androidHostTest/fixtures/kitchen_units.json}" "$work/check"

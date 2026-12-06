@@ -1148,6 +1148,16 @@
 "help_recipe_import_title" = "A recipe from photos";
 "help_recipe_import_body" = "Photograph a recipe or pick screenshots of it, and get it as a recipe in the app. Our server reads it where spark packs are offered; devices with their own AI model can try first, for free.";
 
+/* Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) */
+"recipe_cast_show" = "Show on the big screen";
+"recipe_cast_showing" = "On the big screen";
+"recipe_cast_step" = "Step %1$d of %2$d";
+"recipe_cast_previous" = "Previous";
+"recipe_cast_next" = "Next";
+"recipe_cast_stop" = "Stop";
+"recipe_cast_hint" = "Move between steps on your phone.";
+"help_recipe_cast_title" = "On a big screen";
+"help_recipe_cast_body" = "When your phone shows its screen on a TV or monitor, through a cable or screen mirroring, a saved recipe offers Show on the big screen: one step at a time, large enough to read across the kitchen. Nothing is sent to us.";
 /* Your photos on a saved recipe */
 "recipe_photos_header" = "Your photos";
 "recipe_photos_empty" = "Add photos of how yours turned out, up to %1$d.";

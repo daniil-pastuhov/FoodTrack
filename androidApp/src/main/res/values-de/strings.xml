@@ -1550,6 +1550,20 @@
     <string name="recipe_buy_import">Ein Rezept, das von deinen Fotos gelesen wird, kostet %1$s.</string>
     <string name="help_recipe_import_title">Ein Rezept aus Fotos</string>
     <string name="help_recipe_import_body">Fotografiere ein Rezept oder wähle Screenshots davon und bekomme es als Rezept in der App. Wo Funkenpakete angeboten werden, liest unser Server es; Geräte mit eigenem KI-Modell können es zuerst kostenlos versuchen.</string>
+    <!-- Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) -->
+    <string name="recipe_cast_show">Auf dem großen Bildschirm zeigen</string>
+    <string name="recipe_cast_showing">Auf dem großen Bildschirm</string>
+    <string name="recipe_cast_step">Schritt %1$d von %2$d</string>
+    <string name="recipe_cast_previous">Zurück</string>
+    <string name="recipe_cast_next">Weiter</string>
+    <string name="recipe_cast_stop">Beenden</string>
+    <plurals name="recipe_cast_more">
+        <item quantity="one">Und %d weitere</item>
+        <item quantity="other">Und %d weitere</item>
+    </plurals>
+    <string name="recipe_cast_hint">Zwischen den Schritten wechselst du am Handy.</string>
+    <string name="help_recipe_cast_title">Auf einem großen Bildschirm</string>
+    <string name="help_recipe_cast_body">Wenn dein Handy seinen Bildschirm auf einem Fernseher oder Monitor zeigt, per Kabel oder Bildschirmspiegelung, bietet ein gespeichertes Rezept „Auf dem großen Bildschirm zeigen“: ein Schritt nach dem anderen, groß genug, um ihn quer durch die Küche zu lesen. An uns wird nichts gesendet.</string>
 
     <!-- Your own photos on a saved recipe (2026-12-06, docs/design/src/pages/photos.html) -->
     <string name="recipe_photos_header">Deine Fotos</string>

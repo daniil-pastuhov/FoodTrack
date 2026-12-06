@@ -1,0 +1,400 @@
+{
+  "_comment": "One table for both platforms: Android RecipeCastFixtureTest (shared/src/androidHostTest), iOS iosApp/RecipeConfigCheck/check.sh. A case's recipe is the minimal shape both build their Recipe from; ownText makes it the person's own recipe kept as written (tidied: true, tidied). Placeholders, expanded the same way by both: LINE200A / LINE200B 'a' / 'b' x 200; LINE100 'c' x 100; SENT250 'x' x 249 then '.'; SENT50 'y' x 49 then '.'; WORD400 'w' x 400; WORDS500 'lorem' x 100 joined by single spaces (599 characters). An ingredients value given as a number N is N ingredients 'Item 1'..'Item N', amount '', not from the pantry. numbered: false only for an own recipe kept as written.",
+  "limits": {
+    "side": 10,
+    "overview": 16,
+    "pageChars": 360
+  },
+  "decks": [
+    {
+      "name": "steps and ingredients",
+      "recipe": {
+        "title": " Spinach eggs ",
+        "ingredients": [
+          {
+            "amount": "4 slices",
+            "name": "Sourdough bread",
+            "fromPantry": true
+          },
+          {
+            "amount": "",
+            "name": "Salt",
+            "fromPantry": false
+          }
+        ],
+        "steps": [
+          "Toast the bread.",
+          "  ",
+          "Fry the eggs. "
+        ],
+        "tip": " "
+      },
+      "expect": {
+        "title": "Spinach eggs",
+        "ingredients": [
+          [
+            "4 slices",
+            "Sourdough bread",
+            true
+          ],
+          [
+            "",
+            "Salt",
+            false
+          ]
+        ],
+        "steps": [
+          "Toast the bread.",
+          "Fry the eggs."
+        ],
+        "tip": null,
+        "pageCount": 3,
+        "side": [
+          2,
+          0
+        ],
+        "overview": [
+          2,
+          0
+        ],
+        "numbered": true
+      }
+    },
+    {
+      "name": "blank ingredient names dropped, tip kept",
+      "recipe": {
+        "title": "Soup",
+        "ingredients": [
+          {
+            "amount": "1",
+            "name": "  ",
+            "fromPantry": true
+          },
+          {
+            "amount": " 2 ",
+            "name": " Leeks ",
+            "fromPantry": false
+          }
+        ],
+        "steps": [
+          "Simmer."
+        ],
+        "tip": " Season late. "
+      },
+      "expect": {
+        "title": "Soup",
+        "ingredients": [
+          [
+            "2",
+            "Leeks",
+            false
+          ]
+        ],
+        "steps": [
+          "Simmer."
+        ],
+        "tip": "Season late.",
+        "pageCount": 2,
+        "side": [
+          1,
+          0
+        ],
+        "overview": [
+          1,
+          0
+        ],
+        "numbered": true
+      }
+    },
+    {
+      "name": "nothing to show",
+      "recipe": {
+        "title": "Empty",
+        "ingredients": [],
+        "steps": [
+          "",
+          " "
+        ]
+      },
+      "expect": null
+    },
+    {
+      "name": "ingredients only",
+      "recipe": {
+        "title": "Salad",
+        "ingredients": [
+          {
+            "amount": "",
+            "name": "Lettuce",
+            "fromPantry": true
+          }
+        ],
+        "steps": []
+      },
+      "expect": {
+        "title": "Salad",
+        "ingredients": [
+          [
+            "",
+            "Lettuce",
+            true
+          ]
+        ],
+        "steps": [],
+        "tip": null,
+        "pageCount": 1,
+        "side": [
+          1,
+          0
+        ],
+        "overview": [
+          1,
+          0
+        ],
+        "numbered": true
+      }
+    },
+    {
+      "name": "eleven beside a step: all listed",
+      "recipe": {
+        "title": "Many",
+        "ingredients": 11,
+        "steps": [
+          "Mix."
+        ]
+      },
+      "expect": {
+        "pageCount": 2,
+        "side": [
+          11,
+          0
+        ],
+        "overview": [
+          11,
+          0
+        ],
+        "numbered": true
+      }
+    },
+    {
+      "name": "twelve beside a step: ten and 2 more",
+      "recipe": {
+        "title": "Many",
+        "ingredients": 12,
+        "steps": [
+          "Mix."
+        ]
+      },
+      "expect": {
+        "pageCount": 2,
+        "side": [
+          10,
+          2
+        ],
+        "overview": [
+          12,
+          0
+        ],
+        "numbered": true
+      }
+    },
+    {
+      "name": "twenty: overview sixteen and 4 more",
+      "recipe": {
+        "title": "Many",
+        "ingredients": 20,
+        "steps": [
+          "Mix."
+        ]
+      },
+      "expect": {
+        "pageCount": 2,
+        "side": [
+          10,
+          10
+        ],
+        "overview": [
+          16,
+          4
+        ],
+        "numbered": true
+      }
+    },
+    {
+      "name": "own text: paragraphs, CRLF and CR, control characters",
+      "recipe": {
+        "title": "Gran's scones",
+        "ingredients": [
+          {
+            "amount": "",
+            "name": "Flour",
+            "fromPantry": false
+          }
+        ],
+        "steps": [
+          "ignored"
+        ],
+        "ownText": "Rub the butter\r\ninto the flour.\r\n\r\nAdd milk.\u0007\r\r  \rBake 12 min."
+      },
+      "expect": {
+        "title": "Gran's scones",
+        "ingredients": [
+          [
+            "",
+            "Flour",
+            false
+          ]
+        ],
+        "steps": [
+          "Rub the butter\ninto the flour.",
+          "Add milk.",
+          "Bake 12 min."
+        ],
+        "tip": null,
+        "pageCount": 4,
+        "side": [
+          1,
+          0
+        ],
+        "overview": [
+          1,
+          0
+        ],
+        "numbered": false
+      }
+    },
+    {
+      "name": "own text: a long paragraph split at its lines",
+      "recipe": {
+        "title": "Long",
+        "ingredients": [],
+        "steps": [],
+        "ownText": "LINE200A\nLINE200B\nLINE100"
+      },
+      "expect": {
+        "steps": [
+          "LINE200A",
+          "LINE200B\nLINE100"
+        ],
+        "pageCount": 3,
+        "numbered": false
+      }
+    },
+    {
+      "name": "own text: a long line split at its sentences",
+      "recipe": {
+        "title": "Long",
+        "ingredients": [],
+        "steps": [],
+        "ownText": "SENT250 SENT250 SENT50"
+      },
+      "expect": {
+        "steps": [
+          "SENT250",
+          "SENT250 SENT50"
+        ],
+        "pageCount": 3,
+        "numbered": false
+      }
+    },
+    {
+      "name": "own text: one very long word cut",
+      "recipe": {
+        "title": "Long",
+        "ingredients": [],
+        "steps": [],
+        "ownText": "WORD400"
+      },
+      "expect": {
+        "stepLengths": [
+          360,
+          40
+        ],
+        "pageCount": 3,
+        "numbered": false
+      }
+    },
+    {
+      "name": "own text: a long sentence cut at a space",
+      "recipe": {
+        "title": "Long",
+        "ingredients": [],
+        "steps": [],
+        "ownText": "WORDS500"
+      },
+      "expect": {
+        "stepLengths": [
+          359,
+          239
+        ],
+        "pageCount": 3,
+        "numbered": false
+      }
+    },
+    {
+      "name": "own recipe tidied: its steps",
+      "recipe": {
+        "title": "Tidied",
+        "ingredients": [],
+        "steps": [
+          "One.",
+          "Two."
+        ],
+        "ownText": "One. Two.",
+        "tidied": true
+      },
+      "expect": {
+        "steps": [
+          "One.",
+          "Two."
+        ],
+        "pageCount": 3,
+        "numbered": true
+      }
+    }
+  ],
+  "navigation": [
+    {
+      "steps": 3,
+      "page": 0,
+      "next": 1,
+      "previous": 0,
+      "in": 0
+    },
+    {
+      "steps": 3,
+      "page": 2,
+      "next": 3,
+      "previous": 1,
+      "in": 2
+    },
+    {
+      "steps": 3,
+      "page": 3,
+      "next": 3,
+      "previous": 2,
+      "in": 3
+    },
+    {
+      "steps": 0,
+      "page": 0,
+      "next": 0,
+      "previous": 0,
+      "in": 0
+    },
+    {
+      "steps": 2,
+      "page": 5,
+      "next": 2,
+      "previous": 2,
+      "in": 2
+    },
+    {
+      "steps": 2,
+      "page": -1,
+      "next": 0,
+      "previous": 0,
+      "in": 0
+    }
+  ]
+}

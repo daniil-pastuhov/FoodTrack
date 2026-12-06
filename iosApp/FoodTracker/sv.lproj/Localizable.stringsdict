@@ -1494,6 +1494,22 @@
 			<string>Det drog %d gnistor, eftersom läsningen av fotona ändå kostade oss pengar att köra.</string>
 		</dict>
 	</dict>
+	<key>recipe_cast_more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Och %d till</string>
+			<key>other</key>
+			<string>Och %d till</string>
+		</dict>
+	</dict>
     <key>recipe_photos_room</key>
     <dict>
         <key>NSStringLocalizedFormatKey</key>

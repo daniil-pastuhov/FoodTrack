@@ -1148,6 +1148,16 @@
 "help_recipe_import_title" = "Ett recept från foton";
 "help_recipe_import_body" = "Fotografera ett recept eller välj skärmbilder av det, och få det som ett recept i appen. Vår server läser det där gnistpaket erbjuds; enheter med en egen AI-modell kan försöka först, gratis.";
 
+/* Recipe on a big screen (2026-12-06, docs/design/src/pages/cast.html) */
+"recipe_cast_show" = "Visa på storskärmen";
+"recipe_cast_showing" = "På storskärmen";
+"recipe_cast_step" = "Steg %1$d av %2$d";
+"recipe_cast_previous" = "Föregående";
+"recipe_cast_next" = "Nästa";
+"recipe_cast_stop" = "Stoppa";
+"recipe_cast_hint" = "Byt steg på telefonen.";
+"help_recipe_cast_title" = "På en stor skärm";
+"help_recipe_cast_body" = "När telefonen visar sin skärm på en tv eller bildskärm, via kabel eller skärmspegling, kan ett sparat recept visas med Visa på storskärmen: ett steg i taget, stort nog att läsa från andra sidan köket. Inget skickas till oss.";
 /* Your photos on a saved recipe */
 "recipe_photos_header" = "Dina foton";
 "recipe_photos_empty" = "Lägg till foton på hur din blev, upp till %1$d.";

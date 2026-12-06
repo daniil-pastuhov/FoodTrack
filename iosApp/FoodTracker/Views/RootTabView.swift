@@ -753,6 +753,9 @@ extension RootTabView {
         // `-demoRecipeIntro YES`: "How recipes work" as on a first visit (demo launches never
         // open it by themselves).
         if arguments.bool(forKey: "demoRecipeIntro") { recipeViewModel.showIntroForDemo() }
+        // `-demoCastStep <n>` (with `-demoRoute recipeResult`): the recipe starts showing at page n
+        // (0 the overview) once a screen is connected (Simulator: I/O › External Displays).
+        if arguments.object(forKey: "demoCastStep") != nil { RecipeCastController.shared.demoStartPage = arguments.integer(forKey: "demoCastStep") }
         // `-demoRecipeUnread YES`: a recipe and a menu saved unseen (the badge, the list's dots).
         if arguments.bool(forKey: "demoRecipeUnread") { recipeViewModel.showDemoUnread() }
         // `-demoSavedTabs YES`: saved recipes of two meals, an older one without, a menu, a
