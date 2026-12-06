@@ -1165,3 +1165,28 @@
 "recipe_photo_next" = "Следующее фото";
 "recipe_photo_camera_off_body" = "Можно выбрать фото из галереи или включить камеру в настройках.";
 "recipe_photo_shutter" = "Сделать снимок";
+
+/* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
+"recipe_units_title" = "Другие меры";
+"recipe_units_action" = "Показать в других мерах";
+"recipe_units_about" = "примерно %1$@";
+"recipe_units_read_as" = "Как прочитано: %1$@";
+"recipe_units_us_cup" = "чашка США = 237 мл";
+"recipe_units_metric_cup" = "метрическая чашка = 250 мл";
+"recipe_units_au_tbsp" = "австралийская столовая ложка = 20 мл";
+"recipe_units_us_fl_oz" = "жидкая унция США = 29,6 мл";
+"recipe_units_uk_fl_oz" = "британская жидкая унция = 28,4 мл";
+"recipe_units_weight_note" = "Вес и объём пересчитаны по типичному значению для «%1$@», поэтому они примерные. Для точности взвесьте.";
+"recipe_units_rounded_note" = "Округлено до того, что удобно отмерить.";
+"recipe_units_online_grams" = "Перевести в граммы онлайн";
+"recipe_units_online_ounces" = "Перевести в унции онлайн";
+"recipe_units_online_millilitres" = "Перевести в миллилитры онлайн";
+"recipe_units_online_decilitres" = "Перевести в децилитры онлайн";
+"recipe_units_online_cups" = "Перевести в чашки онлайн";
+"recipe_units_online_note" = "Откроет браузер с поиском этого количества и продукта.";
+"recipe_units_query_grams" = "%1$@ %2$@ в граммах";
+"recipe_units_query_ounces" = "%1$@ %2$@ в унциях";
+"recipe_units_query_millilitres" = "%1$@ %2$@ в миллилитрах";
+"recipe_units_query_decilitres" = "%1$@ %2$@ в децилитрах";
+"recipe_units_query_cups" = "%1$@ %2$@ в чашках";
+"recipe_units_no_browser" = "На этом устройстве нет приложения для поиска в интернете.";

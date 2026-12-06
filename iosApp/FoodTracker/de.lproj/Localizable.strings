@@ -1165,3 +1165,28 @@
 "recipe_photo_next" = "Nächstes Foto";
 "recipe_photo_camera_off_body" = "Du kannst trotzdem ein Foto aus deiner Galerie wählen oder die Kamera in den Einstellungen einschalten.";
 "recipe_photo_shutter" = "Auslösen";
+
+/* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
+"recipe_units_title" = "Andere Maße";
+"recipe_units_action" = "In anderen Maßen zeigen";
+"recipe_units_about" = "etwa %1$@";
+"recipe_units_read_as" = "Gelesen als: %1$@";
+"recipe_units_us_cup" = "US-Cup = 237 ml";
+"recipe_units_metric_cup" = "metrischer Cup = 250 ml";
+"recipe_units_au_tbsp" = "australischer Esslöffel = 20 ml";
+"recipe_units_us_fl_oz" = "US-Flüssigunze = 29,6 ml";
+"recipe_units_uk_fl_oz" = "britische Flüssigunze = 28,4 ml";
+"recipe_units_weight_note" = "Gewicht und Volumen werden mit einem typischen Wert für %1$@ umgerechnet und sind deshalb ungefähr. Wiege es, wenn es genau sein soll.";
+"recipe_units_rounded_note" = "Auf Mengen gerundet, die sich abmessen lassen.";
+"recipe_units_online_grams" = "Online in Gramm umrechnen";
+"recipe_units_online_ounces" = "Online in Unzen umrechnen";
+"recipe_units_online_millilitres" = "Online in Milliliter umrechnen";
+"recipe_units_online_decilitres" = "Online in Deziliter umrechnen";
+"recipe_units_online_cups" = "Online in Cups umrechnen";
+"recipe_units_online_note" = "Öffnet den Browser und sucht im Web nach dieser Menge und Zutat.";
+"recipe_units_query_grams" = "%1$@ %2$@ in Gramm";
+"recipe_units_query_ounces" = "%1$@ %2$@ in Unzen";
+"recipe_units_query_millilitres" = "%1$@ %2$@ in Milliliter";
+"recipe_units_query_decilitres" = "%1$@ %2$@ in Deziliter";
+"recipe_units_query_cups" = "%1$@ %2$@ in Cups";
+"recipe_units_no_browser" = "Keine App auf diesem Gerät kann im Web suchen.";

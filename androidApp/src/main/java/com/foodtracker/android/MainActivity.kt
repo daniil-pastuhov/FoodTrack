@@ -137,6 +137,9 @@ class MainActivity : ComponentActivity() {
      * `ownRecipe` / `ownRecipeReview` (the editor with a sample, or "Check the result"), and
      * `recipeWish` with `--es demoWish <text>` ("Describe what you want"). `--es demoTab recipe`
      * opens the Recipes tab, or the Recipe form over it when the form's demo extras are given.
+     *
+     * Other measures: `--es demoRoute recipeResult --es demoUnits <name>` opens the sheet of the
+     * first ingredient whose name contains it (the `demoRecipe` file, or a sample, UnitsDemo).
      */
     private fun loadDemoFromIntent(intent: Intent) {
         // A rating prompt, or the Recipe introduction, must never appear in a store screenshot.
@@ -172,6 +175,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        com.foodtracker.android.ui.screens.UnitsDemo.openFor = intent.getStringExtra(EXTRA_DEMO_UNITS)
         val tab = intent.getStringExtra(EXTRA_DEMO_TAB)
         when {
             tab == null -> Unit
@@ -200,6 +204,8 @@ class MainActivity : ComponentActivity() {
                 val raw = intent.getStringExtra(EXTRA_DEMO_RECIPE)?.let { runCatching { java.io.File(it).readText() }.getOrNull() }
                     ?: if (route == "recipeResult" && (pictures != null || report != null || ownPhotos >= 0)) {
                         RecipeJson.encodeToString(Recipe.serializer(), com.foodtracker.android.recipe.RecipePictureDemo.sampleRecipe)
+                    } else if (route == "recipeResult" && intent.hasExtra(EXTRA_DEMO_UNITS)) {
+                        RecipeJson.encodeToString(Recipe.serializer(), com.foodtracker.android.ui.screens.UnitsDemo.sampleRecipe)
                     } else {
                         return
                     }
@@ -725,6 +731,7 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_DEMO_RECIPE_PICTURE_LEVEL = "demoRecipePictureLevel"
         private const val EXTRA_DEMO_RECIPE_PICTURE_SHEET = "demoRecipePictureSheet"
         private const val EXTRA_DEMO_REPORT = "demoReport"
+        private const val EXTRA_DEMO_UNITS = "demoUnits"
         private const val EXTRA_DEMO_WISH = "demoWish"
         private const val EXTRA_DEMO_IMPORT_PHOTOS = "demoImportPhotos"
         private const val EXTRA_DEMO_IMPORT_STATE = "demoImportState"

@@ -1,0 +1,4536 @@
+{
+  "_comment": "Other measures (docs/design/src/pages/units.html). The density table is the one source of KitchenDensities.kt and KitchenDensities.swift (scripts/gen_kitchen_units.py). gramsPerMl = source.grams / the portion's volume in US measures; every source is USDA FoodData Central, SR Legacy (public domain, CC0 1.0), fdc.nal.usda.gov/fdc-app.html#/food-details/<fdcId>. The cases below are checked by KitchenUnitsFixtureTest (Android) and iosApp/RecipeConfigCheck/check.sh (iOS).",
+  "densities": [
+    {
+      "id": "flour",
+      "gramsPerMl": 0.5283,
+      "liquid": false,
+      "source": {
+        "fdcId": 168894,
+        "ndb": "20081",
+        "description": "Wheat flour, white, all-purpose, enriched, bleached",
+        "portion": "1 cup",
+        "grams": 125
+      },
+      "names": {
+        "en": [
+          "flour",
+          "plain flour",
+          "all-purpose flour",
+          "all purpose flour",
+          "white flour",
+          "wheat flour",
+          "plain white flour"
+        ],
+        "ru": [
+          "мука",
+          "муки",
+          "пшеничная мука",
+          "пшеничной муки",
+          "мука пшеничная"
+        ],
+        "nb": [
+          "hvetemel",
+          "mel"
+        ],
+        "sv": [
+          "vetemjöl",
+          "mjöl"
+        ],
+        "da": [
+          "hvedemel",
+          "mel"
+        ],
+        "de": [
+          "mehl",
+          "weizenmehl",
+          "weizenmehl type 405"
+        ],
+        "fr": [
+          "farine",
+          "farine de blé",
+          "farine t45",
+          "farine t55"
+        ],
+        "es": [
+          "harina",
+          "harina de trigo",
+          "harina común",
+          "harina de todo uso"
+        ],
+        "it": [
+          "farina",
+          "farina 00",
+          "farina di grano tenero"
+        ],
+        "pl": [
+          "mąka",
+          "mąka pszenna",
+          "mąki pszennej"
+        ],
+        "uk": [
+          "борошно",
+          "пшеничне борошно",
+          "борошна"
+        ]
+      }
+    },
+    {
+      "id": "wholemeal_flour",
+      "gramsPerMl": 0.5072,
+      "liquid": false,
+      "source": {
+        "fdcId": 168893,
+        "ndb": "20080",
+        "description": "Wheat flour, whole-grain",
+        "portion": "1 cup",
+        "grams": 120
+      },
+      "names": {
+        "en": [
+          "wholemeal flour",
+          "whole wheat flour",
+          "whole-wheat flour",
+          "wholewheat flour",
+          "wholemeal plain flour"
+        ],
+        "ru": [
+          "цельнозерновая мука",
+          "цельнозерновой муки"
+        ],
+        "nb": [
+          "sammalt hvetemel"
+        ],
+        "sv": [
+          "fullkornsvetemjöl",
+          "grahamsmjöl"
+        ],
+        "da": [
+          "fuldkornshvedemel",
+          "grahamsmel"
+        ],
+        "de": [
+          "vollkornmehl",
+          "weizenvollkornmehl"
+        ],
+        "fr": [
+          "farine complète",
+          "farine de blé complet"
+        ],
+        "es": [
+          "harina integral",
+          "harina de trigo integral"
+        ],
+        "it": [
+          "farina integrale"
+        ],
+        "pl": [
+          "mąka pełnoziarnista"
+        ],
+        "uk": [
+          "цільнозернове борошно"
+        ]
+      }
+    },
+    {
+      "id": "bread_flour",
+      "gramsPerMl": 0.5791,
+      "liquid": false,
+      "source": {
+        "fdcId": 168896,
+        "ndb": "20083",
+        "description": "Wheat flour, white, bread, enriched",
+        "portion": "1 cup",
+        "grams": 137
+      },
+      "names": {
+        "en": [
+          "bread flour",
+          "strong flour",
+          "strong white flour",
+          "strong bread flour",
+          "strong white bread flour"
+        ],
+        "fr": [
+          "farine de force"
+        ],
+        "es": [
+          "harina de fuerza"
+        ],
+        "it": [
+          "farina manitoba"
+        ],
+        "pl": [
+          "mąka chlebowa"
+        ]
+      }
+    },
+    {
+      "id": "self_raising_flour",
+      "gramsPerMl": 0.5283,
+      "liquid": false,
+      "source": {
+        "fdcId": 168895,
+        "ndb": "20082",
+        "description": "Wheat flour, white, all-purpose, self-rising, enriched",
+        "portion": "1 cup",
+        "grams": 125
+      },
+      "names": {
+        "en": [
+          "self-raising flour",
+          "self raising flour",
+          "self-rising flour",
+          "self rising flour"
+        ],
+        "fr": [
+          "farine à levure incorporée"
+        ],
+        "es": [
+          "harina leudante"
+        ],
+        "it": [
+          "farina autolievitante"
+        ]
+      }
+    },
+    {
+      "id": "sugar",
+      "gramsPerMl": 0.8454,
+      "liquid": false,
+      "source": {
+        "fdcId": 169655,
+        "ndb": "19335",
+        "description": "Sugars, granulated",
+        "portion": "1 cup",
+        "grams": 200
+      },
+      "names": {
+        "en": [
+          "sugar",
+          "white sugar",
+          "granulated sugar"
+        ],
+        "ru": [
+          "сахар",
+          "сахара",
+          "сахарный песок",
+          "сахарного песка",
+          "белый сахар"
+        ],
+        "nb": [
+          "sukker",
+          "hvitt sukker",
+          "strøsukker"
+        ],
+        "sv": [
+          "socker",
+          "strösocker",
+          "vitt socker"
+        ],
+        "da": [
+          "sukker",
+          "hvidt sukker"
+        ],
+        "de": [
+          "zucker",
+          "weißer zucker",
+          "kristallzucker",
+          "haushaltszucker"
+        ],
+        "fr": [
+          "sucre",
+          "sucre blanc",
+          "sucre en poudre",
+          "sucre semoule"
+        ],
+        "es": [
+          "azúcar",
+          "azúcar blanco",
+          "azúcar blanca",
+          "azúcar granulado"
+        ],
+        "it": [
+          "zucchero",
+          "zucchero semolato",
+          "zucchero bianco"
+        ],
+        "pl": [
+          "cukier",
+          "cukru",
+          "biały cukier"
+        ],
+        "uk": [
+          "цукор",
+          "цукру",
+          "білий цукор"
+        ]
+      }
+    },
+    {
+      "id": "brown_sugar",
+      "gramsPerMl": 0.9299,
+      "liquid": false,
+      "source": {
+        "fdcId": 168833,
+        "ndb": "19334",
+        "description": "Sugars, brown (packed)",
+        "portion": "1 cup",
+        "grams": 220
+      },
+      "names": {
+        "en": [
+          "brown sugar",
+          "light brown sugar",
+          "dark brown sugar",
+          "soft brown sugar",
+          "packed brown sugar",
+          "light soft brown sugar",
+          "dark soft brown sugar"
+        ],
+        "ru": [
+          "коричневый сахар",
+          "коричневого сахара"
+        ],
+        "nb": [
+          "brunt sukker",
+          "brunsukker"
+        ],
+        "sv": [
+          "farinsocker",
+          "brunt socker"
+        ],
+        "da": [
+          "brun farin",
+          "brunt sukker"
+        ],
+        "de": [
+          "brauner zucker"
+        ],
+        "fr": [
+          "sucre brun",
+          "cassonade",
+          "vergeoise"
+        ],
+        "es": [
+          "azúcar moreno",
+          "azúcar morena",
+          "azúcar mascabado"
+        ],
+        "it": [
+          "zucchero bruno"
+        ],
+        "pl": [
+          "brązowy cukier"
+        ],
+        "uk": [
+          "коричневий цукор"
+        ]
+      }
+    },
+    {
+      "id": "icing_sugar",
+      "gramsPerMl": 0.5072,
+      "liquid": false,
+      "source": {
+        "fdcId": 169656,
+        "ndb": "19336",
+        "description": "Sugars, powdered (unsifted)",
+        "portion": "1 cup",
+        "grams": 120
+      },
+      "names": {
+        "en": [
+          "icing sugar",
+          "powdered sugar",
+          "confectioners' sugar",
+          "confectioners sugar"
+        ],
+        "ru": [
+          "сахарная пудра",
+          "сахарной пудры"
+        ],
+        "sv": [
+          "florsocker"
+        ],
+        "da": [
+          "flormelis"
+        ],
+        "de": [
+          "puderzucker"
+        ],
+        "fr": [
+          "sucre glace"
+        ],
+        "es": [
+          "azúcar glas",
+          "azúcar glasé",
+          "azúcar impalpable"
+        ],
+        "it": [
+          "zucchero a velo"
+        ],
+        "pl": [
+          "cukier puder"
+        ],
+        "uk": [
+          "цукрова пудра"
+        ]
+      }
+    },
+    {
+      "id": "butter",
+      "gramsPerMl": 0.9595,
+      "liquid": false,
+      "source": {
+        "fdcId": 173430,
+        "ndb": "1145",
+        "description": "Butter, without salt",
+        "portion": "1 cup",
+        "grams": 227
+      },
+      "names": {
+        "en": [
+          "butter"
+        ],
+        "ru": [
+          "сливочное масло",
+          "сливочного масла",
+          "масло сливочное"
+        ],
+        "nb": [
+          "smør"
+        ],
+        "sv": [
+          "smör"
+        ],
+        "da": [
+          "smør"
+        ],
+        "de": [
+          "butter"
+        ],
+        "fr": [
+          "beurre"
+        ],
+        "es": [
+          "mantequilla"
+        ],
+        "it": [
+          "burro"
+        ],
+        "pl": [
+          "masło"
+        ],
+        "uk": [
+          "вершкове масло",
+          "вершкового масла",
+          "масло вершкове"
+        ]
+      }
+    },
+    {
+      "id": "olive_oil",
+      "gramsPerMl": 0.913,
+      "liquid": true,
+      "source": {
+        "fdcId": 171413,
+        "ndb": "4053",
+        "description": "Oil, olive, salad or cooking",
+        "portion": "1 cup",
+        "grams": 216
+      },
+      "names": {
+        "en": [
+          "olive oil",
+          "extra virgin olive oil",
+          "extra-virgin olive oil",
+          "virgin olive oil",
+          "light olive oil"
+        ],
+        "ru": [
+          "оливковое масло",
+          "оливкового масла"
+        ],
+        "nb": [
+          "olivenolje"
+        ],
+        "sv": [
+          "olivolja"
+        ],
+        "da": [
+          "olivenolie"
+        ],
+        "de": [
+          "olivenöl",
+          "natives olivenöl"
+        ],
+        "fr": [
+          "huile d'olive",
+          "huile d'olive vierge extra"
+        ],
+        "es": [
+          "aceite de oliva",
+          "aceite de oliva virgen extra"
+        ],
+        "it": [
+          "olio d'oliva",
+          "olio di oliva",
+          "olio extravergine d'oliva",
+          "olio extravergine di oliva"
+        ],
+        "pl": [
+          "oliwa",
+          "oliwa z oliwek"
+        ],
+        "uk": [
+          "оливкова олія",
+          "оливкової олії"
+        ]
+      }
+    },
+    {
+      "id": "oil",
+      "gramsPerMl": 0.9214,
+      "liquid": true,
+      "source": {
+        "fdcId": 172336,
+        "ndb": "4582",
+        "description": "Oil, canola",
+        "portion": "1 cup",
+        "grams": 218
+      },
+      "names": {
+        "en": [
+          "oil",
+          "vegetable oil",
+          "sunflower oil",
+          "rapeseed oil",
+          "canola oil",
+          "neutral oil",
+          "cooking oil"
+        ],
+        "ru": [
+          "растительное масло",
+          "растительного масла",
+          "подсолнечное масло",
+          "подсолнечного масла"
+        ],
+        "nb": [
+          "olje",
+          "nøytral olje",
+          "rapsolje",
+          "solsikkeolje"
+        ],
+        "sv": [
+          "olja",
+          "neutral olja",
+          "rapsolja",
+          "solrosolja"
+        ],
+        "da": [
+          "olie",
+          "neutral olie",
+          "rapsolie",
+          "solsikkeolie"
+        ],
+        "de": [
+          "öl",
+          "pflanzenöl",
+          "rapsöl",
+          "sonnenblumenöl",
+          "neutrales öl"
+        ],
+        "fr": [
+          "huile",
+          "huile végétale",
+          "huile de tournesol",
+          "huile de colza",
+          "huile neutre"
+        ],
+        "es": [
+          "aceite",
+          "aceite vegetal",
+          "aceite de girasol"
+        ],
+        "it": [
+          "olio di semi",
+          "olio di girasole"
+        ],
+        "pl": [
+          "olej",
+          "olej roślinny",
+          "olej rzepakowy",
+          "olej słonecznikowy"
+        ],
+        "uk": [
+          "олія",
+          "рослинна олія",
+          "соняшникова олія"
+        ]
+      }
+    },
+    {
+      "id": "milk",
+      "gramsPerMl": 1.0313,
+      "liquid": true,
+      "source": {
+        "fdcId": 171265,
+        "ndb": "1077",
+        "description": "Milk, whole, 3.25% milkfat, with added vitamin D",
+        "portion": "1 cup",
+        "grams": 244
+      },
+      "names": {
+        "en": [
+          "milk",
+          "whole milk",
+          "semi-skimmed milk",
+          "skimmed milk",
+          "full-fat milk"
+        ],
+        "ru": [
+          "молоко",
+          "молока"
+        ],
+        "nb": [
+          "melk",
+          "helmelk",
+          "lettmelk"
+        ],
+        "sv": [
+          "mjölk",
+          "standardmjölk",
+          "mellanmjölk"
+        ],
+        "da": [
+          "mælk",
+          "sødmælk",
+          "letmælk"
+        ],
+        "de": [
+          "milch",
+          "vollmilch"
+        ],
+        "fr": [
+          "lait",
+          "lait entier",
+          "lait demi-écrémé"
+        ],
+        "es": [
+          "leche",
+          "leche entera"
+        ],
+        "it": [
+          "latte",
+          "latte intero"
+        ],
+        "pl": [
+          "mleko",
+          "mleka"
+        ],
+        "uk": [
+          "молоко",
+          "молока"
+        ]
+      }
+    },
+    {
+      "id": "buttermilk",
+      "gramsPerMl": 1.0356,
+      "liquid": true,
+      "source": {
+        "fdcId": 170874,
+        "ndb": "1088",
+        "description": "Milk, buttermilk, fluid, cultured, lowfat",
+        "portion": "1 cup",
+        "grams": 245
+      },
+      "names": {
+        "en": [
+          "buttermilk"
+        ],
+        "ru": [
+          "пахта"
+        ],
+        "nb": [
+          "kjernemelk"
+        ],
+        "sv": [
+          "kärnmjölk"
+        ],
+        "da": [
+          "kærnemælk"
+        ],
+        "de": [
+          "buttermilch"
+        ],
+        "fr": [
+          "babeurre"
+        ],
+        "es": [
+          "suero de leche"
+        ],
+        "it": [
+          "latticello"
+        ],
+        "pl": [
+          "maślanka"
+        ],
+        "uk": [
+          "маслянка"
+        ]
+      }
+    },
+    {
+      "id": "cream",
+      "gramsPerMl": 1.006,
+      "liquid": true,
+      "source": {
+        "fdcId": 170859,
+        "ndb": "1053",
+        "description": "Cream, fluid, heavy whipping",
+        "portion": "1 cup",
+        "grams": 238
+      },
+      "names": {
+        "en": [
+          "cream",
+          "double cream",
+          "heavy cream",
+          "whipping cream",
+          "single cream",
+          "heavy whipping cream"
+        ],
+        "ru": [
+          "сливки",
+          "сливок"
+        ],
+        "nb": [
+          "fløte",
+          "kremfløte",
+          "matfløte"
+        ],
+        "sv": [
+          "grädde",
+          "vispgrädde",
+          "matlagningsgrädde"
+        ],
+        "da": [
+          "fløde",
+          "piskefløde",
+          "madlavningsfløde"
+        ],
+        "de": [
+          "sahne",
+          "schlagsahne"
+        ],
+        "fr": [
+          "crème liquide",
+          "crème entière liquide"
+        ],
+        "es": [
+          "nata",
+          "nata para montar",
+          "crema de leche"
+        ],
+        "it": [
+          "panna",
+          "panna fresca",
+          "panna da cucina"
+        ],
+        "pl": [
+          "śmietanka"
+        ],
+        "uk": [
+          "вершки",
+          "вершків"
+        ]
+      }
+    },
+    {
+      "id": "sour_cream",
+      "gramsPerMl": 0.9722,
+      "liquid": false,
+      "source": {
+        "fdcId": 171257,
+        "ndb": "1056",
+        "description": "Cream, sour, cultured",
+        "portion": "1 cup",
+        "grams": 230
+      },
+      "names": {
+        "en": [
+          "sour cream"
+        ],
+        "ru": [
+          "сметана",
+          "сметаны"
+        ],
+        "nb": [
+          "rømme"
+        ],
+        "sv": [
+          "gräddfil"
+        ],
+        "de": [
+          "saure sahne",
+          "schmand"
+        ],
+        "fr": [
+          "crème aigre"
+        ],
+        "es": [
+          "crema agria"
+        ],
+        "it": [
+          "panna acida"
+        ],
+        "pl": [
+          "śmietana",
+          "kwaśna śmietana"
+        ],
+        "uk": [
+          "сметана",
+          "сметани"
+        ]
+      }
+    },
+    {
+      "id": "cream_cheese",
+      "gramsPerMl": 0.9806,
+      "liquid": false,
+      "source": {
+        "fdcId": 173418,
+        "ndb": "1017",
+        "description": "Cheese, cream",
+        "portion": "1 cup",
+        "grams": 232
+      },
+      "names": {
+        "en": [
+          "cream cheese",
+          "full-fat cream cheese"
+        ],
+        "ru": [
+          "сливочный сыр",
+          "творожный сыр"
+        ],
+        "nb": [
+          "kremost"
+        ],
+        "sv": [
+          "färskost"
+        ],
+        "da": [
+          "flødeost"
+        ],
+        "de": [
+          "frischkäse"
+        ],
+        "fr": [
+          "fromage à tartiner"
+        ],
+        "es": [
+          "queso crema",
+          "queso de untar"
+        ],
+        "it": [
+          "formaggio spalmabile"
+        ],
+        "pl": [
+          "serek śmietankowy"
+        ],
+        "uk": [
+          "вершковий сир"
+        ]
+      }
+    },
+    {
+      "id": "yoghurt",
+      "gramsPerMl": 1.0356,
+      "liquid": false,
+      "source": {
+        "fdcId": 171284,
+        "ndb": "1116",
+        "description": "Yogurt, plain, whole milk",
+        "portion": "1 cup",
+        "grams": 245
+      },
+      "names": {
+        "en": [
+          "yoghurt",
+          "yogurt",
+          "plain yoghurt",
+          "plain yogurt",
+          "natural yoghurt",
+          "natural yogurt"
+        ],
+        "ru": [
+          "йогурт",
+          "натуральный йогурт"
+        ],
+        "nb": [
+          "yoghurt",
+          "yoghurt naturell"
+        ],
+        "sv": [
+          "yoghurt",
+          "naturell yoghurt"
+        ],
+        "da": [
+          "yoghurt",
+          "yoghurt naturel"
+        ],
+        "de": [
+          "joghurt",
+          "naturjoghurt"
+        ],
+        "fr": [
+          "yaourt",
+          "yaourt nature",
+          "yogourt"
+        ],
+        "es": [
+          "yogur",
+          "yogur natural"
+        ],
+        "it": [
+          "yogurt bianco"
+        ],
+        "pl": [
+          "jogurt",
+          "jogurt naturalny"
+        ],
+        "uk": [
+          "йогурт"
+        ]
+      }
+    },
+    {
+      "id": "coconut_milk",
+      "gramsPerMl": 0.9552,
+      "liquid": true,
+      "source": {
+        "fdcId": 170173,
+        "ndb": "12118",
+        "description": "Nuts, coconut milk, canned",
+        "portion": "1 cup",
+        "grams": 226
+      },
+      "names": {
+        "en": [
+          "coconut milk"
+        ],
+        "ru": [
+          "кокосовое молоко",
+          "кокосового молока"
+        ],
+        "nb": [
+          "kokosmelk"
+        ],
+        "sv": [
+          "kokosmjölk"
+        ],
+        "da": [
+          "kokosmælk"
+        ],
+        "de": [
+          "kokosmilch"
+        ],
+        "fr": [
+          "lait de coco"
+        ],
+        "es": [
+          "leche de coco"
+        ],
+        "it": [
+          "latte di cocco"
+        ],
+        "pl": [
+          "mleko kokosowe"
+        ],
+        "uk": [
+          "кокосове молоко"
+        ]
+      }
+    },
+    {
+      "id": "honey",
+      "gramsPerMl": 1.4329,
+      "liquid": true,
+      "source": {
+        "fdcId": 169640,
+        "ndb": "19296",
+        "description": "Honey",
+        "portion": "1 cup",
+        "grams": 339
+      },
+      "names": {
+        "en": [
+          "honey",
+          "runny honey"
+        ],
+        "ru": [
+          "мёд",
+          "меда"
+        ],
+        "nb": [
+          "honning"
+        ],
+        "sv": [
+          "honung"
+        ],
+        "da": [
+          "honning"
+        ],
+        "de": [
+          "honig"
+        ],
+        "fr": [
+          "miel"
+        ],
+        "es": [
+          "miel"
+        ],
+        "it": [
+          "miele"
+        ],
+        "pl": [
+          "miód",
+          "miodu"
+        ],
+        "uk": [
+          "мед",
+          "меду"
+        ]
+      }
+    },
+    {
+      "id": "maple_syrup",
+      "gramsPerMl": 1.3314,
+      "liquid": true,
+      "source": {
+        "fdcId": 169661,
+        "ndb": "19353",
+        "description": "Syrups, maple",
+        "portion": "1 cup",
+        "grams": 315
+      },
+      "names": {
+        "en": [
+          "maple syrup"
+        ],
+        "ru": [
+          "кленовый сироп",
+          "кленового сиропа"
+        ],
+        "nb": [
+          "lønnesirup"
+        ],
+        "sv": [
+          "lönnsirap"
+        ],
+        "da": [
+          "ahornsirup"
+        ],
+        "de": [
+          "ahornsirup"
+        ],
+        "fr": [
+          "sirop d'érable"
+        ],
+        "es": [
+          "sirope de arce",
+          "jarabe de arce"
+        ],
+        "it": [
+          "sciroppo d'acero"
+        ],
+        "pl": [
+          "syrop klonowy"
+        ],
+        "uk": [
+          "кленовий сироп"
+        ]
+      }
+    },
+    {
+      "id": "rice",
+      "gramsPerMl": 0.782,
+      "liquid": false,
+      "source": {
+        "fdcId": 168877,
+        "ndb": "20044",
+        "description": "Rice, white, long-grain, regular, raw, enriched",
+        "portion": "1 cup",
+        "grams": 185
+      },
+      "names": {
+        "en": [
+          "rice",
+          "white rice",
+          "long-grain rice",
+          "long grain rice",
+          "basmati rice",
+          "jasmine rice"
+        ],
+        "ru": [
+          "рис",
+          "риса",
+          "белый рис"
+        ],
+        "nb": [
+          "ris",
+          "langkornet ris",
+          "basmatiris"
+        ],
+        "sv": [
+          "ris",
+          "långkornigt ris",
+          "basmatiris",
+          "jasminris"
+        ],
+        "da": [
+          "ris",
+          "langkornet ris",
+          "basmatiris"
+        ],
+        "de": [
+          "reis",
+          "langkornreis",
+          "basmatireis"
+        ],
+        "fr": [
+          "riz",
+          "riz blanc",
+          "riz basmati"
+        ],
+        "es": [
+          "arroz",
+          "arroz blanco",
+          "arroz basmati"
+        ],
+        "it": [
+          "riso",
+          "riso basmati"
+        ],
+        "pl": [
+          "ryż",
+          "ryż biały",
+          "ryżu"
+        ],
+        "uk": [
+          "рис",
+          "рису"
+        ]
+      }
+    },
+    {
+      "id": "oats",
+      "gramsPerMl": 0.3424,
+      "liquid": false,
+      "source": {
+        "fdcId": 173904,
+        "ndb": "8120",
+        "description": "Cereals, oats, regular and quick, not fortified, dry",
+        "portion": "1 cup",
+        "grams": 81
+      },
+      "names": {
+        "en": [
+          "rolled oats",
+          "oats",
+          "porridge oats",
+          "quick oats",
+          "old-fashioned oats"
+        ],
+        "ru": [
+          "овсяные хлопья",
+          "овсяных хлопьев",
+          "геркулес"
+        ],
+        "nb": [
+          "havregryn"
+        ],
+        "sv": [
+          "havregryn"
+        ],
+        "da": [
+          "havregryn"
+        ],
+        "de": [
+          "haferflocken"
+        ],
+        "fr": [
+          "flocons d'avoine"
+        ],
+        "es": [
+          "copos de avena",
+          "avena"
+        ],
+        "it": [
+          "fiocchi d'avena",
+          "fiocchi di avena"
+        ],
+        "pl": [
+          "płatki owsiane"
+        ],
+        "uk": [
+          "вівсяні пластівці"
+        ]
+      }
+    },
+    {
+      "id": "couscous",
+      "gramsPerMl": 0.7312,
+      "liquid": false,
+      "source": {
+        "fdcId": 169699,
+        "ndb": "20028",
+        "description": "Couscous, dry",
+        "portion": "1 cup",
+        "grams": 173
+      },
+      "names": {
+        "en": [
+          "couscous"
+        ],
+        "ru": [
+          "кускус"
+        ],
+        "nb": [
+          "couscous"
+        ],
+        "sv": [
+          "couscous"
+        ],
+        "da": [
+          "couscous"
+        ],
+        "de": [
+          "couscous"
+        ],
+        "fr": [
+          "couscous",
+          "semoule de couscous"
+        ],
+        "es": [
+          "cuscús"
+        ],
+        "it": [
+          "cuscus",
+          "cous cous"
+        ],
+        "pl": [
+          "kuskus"
+        ],
+        "uk": [
+          "кускус"
+        ]
+      }
+    },
+    {
+      "id": "quinoa",
+      "gramsPerMl": 0.7185,
+      "liquid": false,
+      "source": {
+        "fdcId": 168874,
+        "ndb": "20035",
+        "description": "Quinoa, uncooked",
+        "portion": "1 cup",
+        "grams": 170
+      },
+      "names": {
+        "en": [
+          "quinoa"
+        ],
+        "ru": [
+          "киноа"
+        ],
+        "es": [
+          "quinua"
+        ],
+        "pl": [
+          "komosa ryżowa"
+        ],
+        "uk": [
+          "кіноа"
+        ]
+      }
+    },
+    {
+      "id": "lentils",
+      "gramsPerMl": 0.8115,
+      "liquid": false,
+      "source": {
+        "fdcId": 172420,
+        "ndb": "16069",
+        "description": "Lentils, raw",
+        "portion": "1 cup",
+        "grams": 192
+      },
+      "names": {
+        "en": [
+          "lentils",
+          "lentil",
+          "red lentils",
+          "green lentils",
+          "brown lentils",
+          "dried lentils"
+        ],
+        "ru": [
+          "чечевица",
+          "чечевицы",
+          "красная чечевица",
+          "красной чечевицы"
+        ],
+        "nb": [
+          "linser",
+          "røde linser"
+        ],
+        "sv": [
+          "linser",
+          "röda linser"
+        ],
+        "da": [
+          "linser",
+          "røde linser"
+        ],
+        "de": [
+          "linsen",
+          "rote linsen"
+        ],
+        "fr": [
+          "lentilles",
+          "lentilles corail",
+          "lentilles vertes"
+        ],
+        "es": [
+          "lentejas",
+          "lentejas rojas"
+        ],
+        "it": [
+          "lenticchie",
+          "lenticchie rosse"
+        ],
+        "pl": [
+          "soczewica",
+          "czerwona soczewica"
+        ],
+        "uk": [
+          "сочевиця",
+          "червона сочевиця"
+        ]
+      }
+    },
+    {
+      "id": "semolina",
+      "gramsPerMl": 0.7059,
+      "liquid": false,
+      "source": {
+        "fdcId": 169715,
+        "ndb": "20066",
+        "description": "Semolina, enriched",
+        "portion": "1 cup",
+        "grams": 167
+      },
+      "names": {
+        "en": [
+          "semolina"
+        ],
+        "ru": [
+          "манка",
+          "манная крупа",
+          "манной крупы"
+        ],
+        "nb": [
+          "semulegryn"
+        ],
+        "sv": [
+          "mannagryn"
+        ],
+        "da": [
+          "semuljegryn"
+        ],
+        "de": [
+          "grieß",
+          "hartweizengrieß"
+        ],
+        "fr": [
+          "semoule",
+          "semoule de blé"
+        ],
+        "es": [
+          "sémola"
+        ],
+        "it": [
+          "semola",
+          "semolino"
+        ],
+        "pl": [
+          "kasza manna"
+        ],
+        "uk": [
+          "манка",
+          "манна крупа"
+        ]
+      }
+    },
+    {
+      "id": "cornmeal",
+      "gramsPerMl": 0.5157,
+      "liquid": false,
+      "source": {
+        "fdcId": 169697,
+        "ndb": "20020",
+        "description": "Cornmeal, whole-grain, yellow",
+        "portion": "1 cup",
+        "grams": 122
+      },
+      "names": {
+        "en": [
+          "cornmeal",
+          "polenta"
+        ],
+        "ru": [
+          "кукурузная крупа",
+          "кукурузной крупы"
+        ],
+        "nb": [
+          "maismel"
+        ],
+        "sv": [
+          "majsmjöl"
+        ],
+        "da": [
+          "majsmel"
+        ],
+        "de": [
+          "maisgrieß"
+        ],
+        "fr": [
+          "semoule de maïs"
+        ],
+        "es": [
+          "sémola de maíz"
+        ],
+        "it": [
+          "farina di mais"
+        ],
+        "pl": [
+          "kasza kukurydziana"
+        ],
+        "uk": [
+          "кукурудзяна крупа"
+        ]
+      }
+    },
+    {
+      "id": "cornflour",
+      "gramsPerMl": 0.541,
+      "liquid": false,
+      "source": {
+        "fdcId": 169698,
+        "ndb": "20027",
+        "description": "Cornstarch",
+        "portion": "1 cup",
+        "grams": 128
+      },
+      "names": {
+        "en": [
+          "cornflour",
+          "cornstarch",
+          "corn starch"
+        ],
+        "ru": [
+          "кукурузный крахмал",
+          "кукурузного крахмала"
+        ],
+        "nb": [
+          "maisenna",
+          "maisstivelse"
+        ],
+        "sv": [
+          "majsstärkelse",
+          "maizena"
+        ],
+        "da": [
+          "majsstivelse"
+        ],
+        "de": [
+          "speisestärke",
+          "maisstärke"
+        ],
+        "fr": [
+          "fécule de maïs",
+          "maïzena"
+        ],
+        "es": [
+          "maicena",
+          "almidón de maíz"
+        ],
+        "it": [
+          "amido di mais"
+        ],
+        "pl": [
+          "skrobia kukurydziana"
+        ],
+        "uk": [
+          "кукурудзяний крохмаль"
+        ]
+      }
+    },
+    {
+      "id": "salt",
+      "gramsPerMl": 1.2173,
+      "liquid": false,
+      "source": {
+        "fdcId": 173468,
+        "ndb": "2047",
+        "description": "Salt, table",
+        "portion": "1 tsp",
+        "grams": 6
+      },
+      "names": {
+        "en": [
+          "salt",
+          "table salt",
+          "fine salt",
+          "fine sea salt"
+        ],
+        "ru": [
+          "соль",
+          "соли",
+          "мелкая соль"
+        ],
+        "nb": [
+          "salt"
+        ],
+        "sv": [
+          "salt"
+        ],
+        "da": [
+          "salt"
+        ],
+        "de": [
+          "salz",
+          "speisesalz",
+          "feines salz"
+        ],
+        "fr": [
+          "sel",
+          "sel fin"
+        ],
+        "es": [
+          "sal",
+          "sal fina"
+        ],
+        "it": [
+          "sale",
+          "sale fino"
+        ],
+        "pl": [
+          "sól",
+          "soli"
+        ],
+        "uk": [
+          "сіль",
+          "солі"
+        ]
+      }
+    },
+    {
+      "id": "cocoa",
+      "gramsPerMl": 0.3635,
+      "liquid": false,
+      "source": {
+        "fdcId": 169593,
+        "ndb": "19165",
+        "description": "Cocoa, dry powder, unsweetened",
+        "portion": "1 cup",
+        "grams": 86
+      },
+      "names": {
+        "en": [
+          "cocoa powder",
+          "cocoa",
+          "unsweetened cocoa",
+          "unsweetened cocoa powder"
+        ],
+        "ru": [
+          "какао",
+          "какао-порошок",
+          "какао порошок"
+        ],
+        "nb": [
+          "kakao",
+          "kakaopulver"
+        ],
+        "sv": [
+          "kakao",
+          "kakaopulver"
+        ],
+        "da": [
+          "kakao",
+          "kakaopulver"
+        ],
+        "de": [
+          "kakao",
+          "kakaopulver",
+          "backkakao"
+        ],
+        "fr": [
+          "cacao",
+          "cacao en poudre",
+          "cacao non sucré"
+        ],
+        "es": [
+          "cacao",
+          "cacao en polvo",
+          "cacao puro"
+        ],
+        "it": [
+          "cacao",
+          "cacao amaro",
+          "cacao in polvere"
+        ],
+        "pl": [
+          "kakao"
+        ],
+        "uk": [
+          "какао"
+        ]
+      }
+    },
+    {
+      "id": "baking_powder",
+      "gramsPerMl": 0.9333,
+      "liquid": false,
+      "source": {
+        "fdcId": 172803,
+        "ndb": "18369",
+        "description": "Leavening agents, baking powder, double-acting",
+        "portion": "1 tsp",
+        "grams": 4.6
+      },
+      "names": {
+        "en": [
+          "baking powder"
+        ],
+        "ru": [
+          "разрыхлитель",
+          "разрыхлителя"
+        ],
+        "nb": [
+          "bakepulver"
+        ],
+        "sv": [
+          "bakpulver"
+        ],
+        "da": [
+          "bagepulver"
+        ],
+        "de": [
+          "backpulver"
+        ],
+        "fr": [
+          "levure chimique"
+        ],
+        "es": [
+          "levadura química",
+          "polvo de hornear",
+          "polvos de hornear"
+        ],
+        "it": [
+          "lievito per dolci",
+          "lievito chimico"
+        ],
+        "pl": [
+          "proszek do pieczenia"
+        ],
+        "uk": [
+          "розпушувач"
+        ]
+      }
+    },
+    {
+      "id": "baking_soda",
+      "gramsPerMl": 0.9333,
+      "liquid": false,
+      "source": {
+        "fdcId": 175040,
+        "ndb": "18372",
+        "description": "Leavening agents, baking soda",
+        "portion": "1 tsp",
+        "grams": 4.6
+      },
+      "names": {
+        "en": [
+          "baking soda",
+          "bicarbonate of soda",
+          "bicarb"
+        ],
+        "ru": [
+          "сода",
+          "соды",
+          "пищевая сода",
+          "пищевой соды"
+        ],
+        "nb": [
+          "natron"
+        ],
+        "sv": [
+          "bikarbonat"
+        ],
+        "da": [
+          "natron"
+        ],
+        "de": [
+          "natron"
+        ],
+        "fr": [
+          "bicarbonate de soude",
+          "bicarbonate alimentaire"
+        ],
+        "es": [
+          "bicarbonato",
+          "bicarbonato de sodio",
+          "bicarbonato sódico"
+        ],
+        "it": [
+          "bicarbonato",
+          "bicarbonato di sodio"
+        ],
+        "pl": [
+          "soda oczyszczona"
+        ],
+        "uk": [
+          "сода",
+          "харчова сода"
+        ]
+      }
+    },
+    {
+      "id": "dried_yeast",
+      "gramsPerMl": 0.8115,
+      "liquid": false,
+      "source": {
+        "fdcId": 175043,
+        "ndb": "18375",
+        "description": "Leavening agents, yeast, baker's, active dry",
+        "portion": "1 tsp",
+        "grams": 4
+      },
+      "names": {
+        "en": [
+          "dried yeast",
+          "dry yeast",
+          "active dry yeast",
+          "instant yeast",
+          "fast-action yeast",
+          "fast action dried yeast"
+        ],
+        "ru": [
+          "сухие дрожжи",
+          "сухих дрожжей"
+        ],
+        "nb": [
+          "tørrgjær"
+        ],
+        "sv": [
+          "torrjäst"
+        ],
+        "da": [
+          "tørgær"
+        ],
+        "de": [
+          "trockenhefe"
+        ],
+        "fr": [
+          "levure sèche",
+          "levure boulangère sèche"
+        ],
+        "es": [
+          "levadura seca"
+        ],
+        "it": [
+          "lievito secco",
+          "lievito di birra secco"
+        ],
+        "pl": [
+          "drożdże suche",
+          "suche drożdże"
+        ],
+        "uk": [
+          "сухі дріжджі"
+        ]
+      }
+    },
+    {
+      "id": "cinnamon",
+      "gramsPerMl": 0.5275,
+      "liquid": false,
+      "source": {
+        "fdcId": 171320,
+        "ndb": "2010",
+        "description": "Spices, cinnamon, ground",
+        "portion": "1 tsp",
+        "grams": 2.6
+      },
+      "names": {
+        "en": [
+          "cinnamon",
+          "ground cinnamon"
+        ],
+        "ru": [
+          "корица",
+          "корицы",
+          "молотая корица"
+        ],
+        "nb": [
+          "kanel",
+          "malt kanel"
+        ],
+        "sv": [
+          "kanel",
+          "malen kanel"
+        ],
+        "da": [
+          "kanel",
+          "stødt kanel"
+        ],
+        "de": [
+          "zimt",
+          "gemahlener zimt"
+        ],
+        "fr": [
+          "cannelle",
+          "cannelle moulue"
+        ],
+        "es": [
+          "canela",
+          "canela molida"
+        ],
+        "it": [
+          "cannella",
+          "cannella in polvere"
+        ],
+        "pl": [
+          "cynamon"
+        ],
+        "uk": [
+          "кориця"
+        ]
+      }
+    },
+    {
+      "id": "paprika",
+      "gramsPerMl": 0.4666,
+      "liquid": false,
+      "source": {
+        "fdcId": 171329,
+        "ndb": "2028",
+        "description": "Spices, paprika",
+        "portion": "1 tsp",
+        "grams": 2.3
+      },
+      "names": {
+        "en": [
+          "smoked paprika",
+          "sweet paprika",
+          "ground paprika",
+          "paprika powder"
+        ],
+        "ru": [
+          "паприка",
+          "молотая паприка",
+          "копчёная паприка"
+        ],
+        "nb": [
+          "paprikapulver"
+        ],
+        "sv": [
+          "paprikapulver",
+          "rökt paprikapulver"
+        ],
+        "da": [
+          "paprikapulver"
+        ],
+        "de": [
+          "paprikapulver",
+          "paprika edelsüß"
+        ],
+        "fr": [
+          "paprika fumé",
+          "paprika en poudre"
+        ],
+        "es": [
+          "pimentón",
+          "pimentón dulce",
+          "pimentón ahumado"
+        ],
+        "it": [
+          "paprika dolce",
+          "paprika affumicata"
+        ],
+        "pl": [
+          "papryka słodka",
+          "papryka wędzona",
+          "papryka mielona"
+        ],
+        "uk": [
+          "паприка",
+          "мелена паприка"
+        ]
+      }
+    },
+    {
+      "id": "ground_almonds",
+      "gramsPerMl": 0.4015,
+      "liquid": false,
+      "source": {
+        "fdcId": 170567,
+        "ndb": "12061",
+        "description": "Nuts, almonds (ground)",
+        "portion": "1 cup",
+        "grams": 95
+      },
+      "names": {
+        "en": [
+          "ground almonds",
+          "almond meal",
+          "almond flour"
+        ],
+        "ru": [
+          "молотый миндаль",
+          "миндальная мука",
+          "миндальной муки"
+        ],
+        "nb": [
+          "malte mandler",
+          "mandelmel"
+        ],
+        "sv": [
+          "mandelmjöl",
+          "malda mandlar"
+        ],
+        "da": [
+          "mandelmel"
+        ],
+        "de": [
+          "gemahlene mandeln",
+          "mandelmehl"
+        ],
+        "fr": [
+          "poudre d'amande",
+          "poudre d'amandes",
+          "amandes en poudre"
+        ],
+        "es": [
+          "almendra molida",
+          "harina de almendra"
+        ],
+        "it": [
+          "farina di mandorle"
+        ],
+        "pl": [
+          "mielone migdały",
+          "mąka migdałowa"
+        ],
+        "uk": [
+          "мелений мигдаль",
+          "мигдальне борошно"
+        ]
+      }
+    },
+    {
+      "id": "grated_parmesan",
+      "gramsPerMl": 0.4227,
+      "liquid": false,
+      "source": {
+        "fdcId": 171247,
+        "ndb": "1032",
+        "description": "Cheese, parmesan, grated",
+        "portion": "1 cup",
+        "grams": 100
+      },
+      "names": {
+        "en": [
+          "grated parmesan",
+          "parmesan, grated",
+          "grated parmesan cheese"
+        ],
+        "ru": [
+          "тёртый пармезан",
+          "тёртого пармезана"
+        ],
+        "nb": [
+          "revet parmesan"
+        ],
+        "sv": [
+          "riven parmesan"
+        ],
+        "da": [
+          "revet parmesan"
+        ],
+        "de": [
+          "geriebener parmesan"
+        ],
+        "fr": [
+          "parmesan râpé"
+        ],
+        "es": [
+          "parmesano rallado",
+          "queso parmesano rallado"
+        ],
+        "it": [
+          "parmigiano grattugiato",
+          "parmigiano reggiano grattugiato"
+        ],
+        "pl": [
+          "tarty parmezan"
+        ],
+        "uk": [
+          "тертий пармезан"
+        ]
+      }
+    },
+    {
+      "id": "breadcrumbs",
+      "gramsPerMl": 0.4565,
+      "liquid": false,
+      "source": {
+        "fdcId": 174928,
+        "ndb": "18079",
+        "description": "Bread, crumbs, dry, grated, plain",
+        "portion": "1 cup",
+        "grams": 108
+      },
+      "names": {
+        "en": [
+          "breadcrumbs",
+          "dried breadcrumbs",
+          "dry breadcrumbs",
+          "bread crumbs",
+          "dry bread crumbs"
+        ],
+        "ru": [
+          "панировочные сухари",
+          "панировочных сухарей"
+        ],
+        "nb": [
+          "griljermel"
+        ],
+        "sv": [
+          "ströbröd"
+        ],
+        "da": [
+          "rasp"
+        ],
+        "de": [
+          "semmelbrösel",
+          "paniermehl"
+        ],
+        "fr": [
+          "chapelure"
+        ],
+        "es": [
+          "pan rallado"
+        ],
+        "it": [
+          "pangrattato"
+        ],
+        "pl": [
+          "bułka tarta"
+        ],
+        "uk": [
+          "панірувальні сухарі"
+        ]
+      }
+    },
+    {
+      "id": "peanut_butter",
+      "gramsPerMl": 1.0905,
+      "liquid": false,
+      "source": {
+        "fdcId": 172470,
+        "ndb": "16398",
+        "description": "Peanut butter, smooth style, without salt",
+        "portion": "1 cup",
+        "grams": 258
+      },
+      "names": {
+        "en": [
+          "peanut butter",
+          "smooth peanut butter"
+        ],
+        "ru": [
+          "арахисовая паста",
+          "арахисовой пасты"
+        ],
+        "nb": [
+          "peanøttsmør"
+        ],
+        "sv": [
+          "jordnötssmör"
+        ],
+        "da": [
+          "peanutbutter"
+        ],
+        "de": [
+          "erdnussbutter"
+        ],
+        "fr": [
+          "beurre de cacahuète",
+          "beurre de cacahuètes",
+          "beurre d'arachide"
+        ],
+        "es": [
+          "mantequilla de cacahuete",
+          "mantequilla de maní",
+          "crema de cacahuete"
+        ],
+        "it": [
+          "burro di arachidi"
+        ],
+        "pl": [
+          "masło orzechowe"
+        ],
+        "uk": [
+          "арахісова паста"
+        ]
+      }
+    },
+    {
+      "id": "soy_sauce",
+      "gramsPerMl": 1.2173,
+      "liquid": true,
+      "source": {
+        "fdcId": 174278,
+        "ndb": "16124",
+        "description": "Soy sauce made from soy (tamari)",
+        "portion": "1 tbsp",
+        "grams": 18
+      },
+      "names": {
+        "en": [
+          "soy sauce",
+          "soya sauce",
+          "light soy sauce",
+          "tamari"
+        ],
+        "ru": [
+          "соевый соус",
+          "соевого соуса"
+        ],
+        "nb": [
+          "soyasaus"
+        ],
+        "sv": [
+          "soja",
+          "japansk soja",
+          "sojasås"
+        ],
+        "da": [
+          "sojasauce"
+        ],
+        "de": [
+          "sojasoße",
+          "sojasauce"
+        ],
+        "fr": [
+          "sauce soja"
+        ],
+        "es": [
+          "salsa de soja",
+          "salsa de soya"
+        ],
+        "it": [
+          "salsa di soia"
+        ],
+        "pl": [
+          "sos sojowy"
+        ],
+        "uk": [
+          "соєвий соус"
+        ]
+      }
+    },
+    {
+      "id": "vinegar",
+      "gramsPerMl": 1.006,
+      "liquid": true,
+      "source": {
+        "fdcId": 172237,
+        "ndb": "2053",
+        "description": "Vinegar, distilled",
+        "portion": "1 cup",
+        "grams": 238
+      },
+      "names": {
+        "en": [
+          "vinegar",
+          "white vinegar",
+          "white wine vinegar",
+          "cider vinegar",
+          "apple cider vinegar",
+          "red wine vinegar",
+          "rice vinegar"
+        ],
+        "ru": [
+          "уксус",
+          "уксуса",
+          "яблочный уксус",
+          "винный уксус"
+        ],
+        "nb": [
+          "eddik"
+        ],
+        "sv": [
+          "vinäger",
+          "ättika"
+        ],
+        "da": [
+          "eddike"
+        ],
+        "de": [
+          "essig",
+          "weißweinessig",
+          "apfelessig"
+        ],
+        "fr": [
+          "vinaigre",
+          "vinaigre de vin",
+          "vinaigre de cidre"
+        ],
+        "es": [
+          "vinagre",
+          "vinagre de vino",
+          "vinagre de manzana"
+        ],
+        "it": [
+          "aceto",
+          "aceto di vino",
+          "aceto di mele"
+        ],
+        "pl": [
+          "ocet"
+        ],
+        "uk": [
+          "оцет"
+        ]
+      }
+    },
+    {
+      "id": "water",
+      "gramsPerMl": 1.0017,
+      "liquid": true,
+      "source": {
+        "fdcId": 173647,
+        "ndb": "14411",
+        "description": "Beverages, water, tap, drinking",
+        "portion": "8 fl oz",
+        "grams": 237
+      },
+      "names": {
+        "en": [
+          "water"
+        ],
+        "ru": [
+          "вода",
+          "воды"
+        ],
+        "nb": [
+          "vann"
+        ],
+        "sv": [
+          "vatten"
+        ],
+        "da": [
+          "vand"
+        ],
+        "de": [
+          "wasser"
+        ],
+        "fr": [
+          "eau"
+        ],
+        "es": [
+          "agua"
+        ],
+        "it": [
+          "acqua"
+        ],
+        "pl": [
+          "woda",
+          "wody"
+        ],
+        "uk": [
+          "вода",
+          "води"
+        ]
+      }
+    }
+  ],
+  "ignoredWords": {
+    "en": [
+      "melted",
+      "softened",
+      "soft",
+      "cold",
+      "chilled",
+      "warm",
+      "hot",
+      "lukewarm",
+      "unsalted",
+      "salted",
+      "organic",
+      "fresh",
+      "at",
+      "room",
+      "temperature"
+    ],
+    "ru": [
+      "растопленное",
+      "растопленного",
+      "размягчённое",
+      "размягчённого",
+      "мягкое",
+      "мягкого",
+      "холодное",
+      "холодного",
+      "холодная",
+      "холодной",
+      "тёплое",
+      "тёплого",
+      "тёплая",
+      "тёплой",
+      "горячая",
+      "горячей",
+      "несолёное",
+      "несолёного"
+    ],
+    "nb": [
+      "smeltet",
+      "myk",
+      "mykt",
+      "kald",
+      "kaldt",
+      "lunken",
+      "varm",
+      "varmt",
+      "usaltet"
+    ],
+    "sv": [
+      "smält",
+      "mjukt",
+      "mjukat",
+      "kall",
+      "kallt",
+      "ljummen",
+      "ljummet",
+      "varm",
+      "varmt",
+      "osaltat"
+    ],
+    "da": [
+      "smeltet",
+      "blødt",
+      "kold",
+      "koldt",
+      "lunken",
+      "lunkent",
+      "varm",
+      "varmt",
+      "usaltet"
+    ],
+    "de": [
+      "geschmolzene",
+      "geschmolzen",
+      "weiche",
+      "kalte",
+      "kaltes",
+      "kalter",
+      "lauwarme",
+      "lauwarmes",
+      "warme",
+      "warmes",
+      "ungesalzene"
+    ],
+    "fr": [
+      "fondu",
+      "fondue",
+      "mou",
+      "pommade",
+      "ramolli",
+      "froid",
+      "froide",
+      "tiède",
+      "chaud",
+      "chaude",
+      "doux"
+    ],
+    "es": [
+      "derretida",
+      "derretido",
+      "blanda",
+      "pomada",
+      "fría",
+      "frío",
+      "tibia",
+      "tibio",
+      "caliente"
+    ],
+    "it": [
+      "fuso",
+      "morbido",
+      "freddo",
+      "fredda",
+      "tiepido",
+      "tiepida",
+      "calda",
+      "caldo"
+    ],
+    "pl": [
+      "roztopione",
+      "roztopionego",
+      "miękkie",
+      "miękkiego",
+      "zimne",
+      "zimnego",
+      "zimna",
+      "zimnej",
+      "ciepłe",
+      "ciepłego",
+      "ciepła",
+      "ciepłej"
+    ],
+    "uk": [
+      "розтоплене",
+      "розтопленого",
+      "м'яке",
+      "м'якого",
+      "холодна",
+      "холодної",
+      "тепла",
+      "теплої"
+    ]
+  },
+  "parse": [
+    {
+      "in": "250 g",
+      "out": {
+        "low": 250,
+        "high": null,
+        "unit": "G"
+      }
+    },
+    {
+      "in": "250g",
+      "out": {
+        "low": 250,
+        "high": null,
+        "unit": "G"
+      }
+    },
+    {
+      "in": "1 ½ cups",
+      "out": {
+        "low": 1.5,
+        "high": null,
+        "unit": "CUP"
+      }
+    },
+    {
+      "in": "1½ cups",
+      "out": {
+        "low": 1.5,
+        "high": null,
+        "unit": "CUP"
+      }
+    },
+    {
+      "in": "1 1/2 cups",
+      "out": {
+        "low": 1.5,
+        "high": null,
+        "unit": "CUP"
+      }
+    },
+    {
+      "in": "½ cup",
+      "out": {
+        "low": 0.5,
+        "high": null,
+        "unit": "CUP"
+      }
+    },
+    {
+      "in": "3/4 cup",
+      "out": {
+        "low": 0.75,
+        "high": null,
+        "unit": "CUP"
+      }
+    },
+    {
+      "in": "2-3 tbsp",
+      "out": {
+        "low": 2,
+        "high": 3,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "2–3 tbsp",
+      "out": {
+        "low": 2,
+        "high": 3,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "1,5 dl",
+      "out": {
+        "low": 1.5,
+        "high": null,
+        "unit": "DL"
+      }
+    },
+    {
+      "in": "1.5 l",
+      "out": {
+        "low": 1.5,
+        "high": null,
+        "unit": "L"
+      }
+    },
+    {
+      "in": "0,5 l",
+      "out": {
+        "low": 0.5,
+        "high": null,
+        "unit": "L"
+      }
+    },
+    {
+      "in": "2 dl",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "DL"
+      }
+    },
+    {
+      "in": "2 msk",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "1 tsk",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TSP"
+      }
+    },
+    {
+      "in": "3 krm",
+      "out": {
+        "low": 3,
+        "high": null,
+        "unit": "KRM"
+      }
+    },
+    {
+      "in": "1 EL",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "2 TL",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "TSP"
+      }
+    },
+    {
+      "in": "2 ст. л.",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "1 ст.л.",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "1 ч. л.",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TSP"
+      }
+    },
+    {
+      "in": "2 cucharadas",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "1 cucharadita",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TSP"
+      }
+    },
+    {
+      "in": "2 c. à s.",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "1 c.à.c.",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TSP"
+      }
+    },
+    {
+      "in": "2 cuillères à soupe",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "1 spsk",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "2 ss",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "1 ts",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TSP"
+      }
+    },
+    {
+      "in": "8 fl oz",
+      "out": {
+        "low": 8,
+        "high": null,
+        "unit": "FL_OZ"
+      }
+    },
+    {
+      "in": "4 oz",
+      "out": {
+        "low": 4,
+        "high": null,
+        "unit": "OZ"
+      }
+    },
+    {
+      "in": "1 lb",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "LB"
+      }
+    },
+    {
+      "in": "2 lbs",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "LB"
+      }
+    },
+    {
+      "in": "1 kg",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "KG"
+      }
+    },
+    {
+      "in": "500 мл",
+      "out": {
+        "low": 500,
+        "high": null,
+        "unit": "ML"
+      }
+    },
+    {
+      "in": "200 г",
+      "out": {
+        "low": 200,
+        "high": null,
+        "unit": "G"
+      }
+    },
+    {
+      "in": "1 taza",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "CUP"
+      }
+    },
+    {
+      "in": "2 tazas",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "CUP"
+      }
+    },
+    {
+      "in": "3 łyżki",
+      "out": {
+        "low": 3,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "1 łyżeczka",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TSP"
+      }
+    },
+    {
+      "in": "2 cucchiai",
+      "out": {
+        "low": 2,
+        "high": null,
+        "unit": "TBSP"
+      }
+    },
+    {
+      "in": "1 cucchiaino",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TSP"
+      }
+    },
+    {
+      "in": "100 ml",
+      "out": {
+        "low": 100,
+        "high": null,
+        "unit": "ML"
+      }
+    },
+    {
+      "in": "5 cl",
+      "out": {
+        "low": 5,
+        "high": null,
+        "unit": "CL"
+      }
+    },
+    {
+      "in": "1,000 g",
+      "out": null
+    },
+    {
+      "in": "1.250 kg",
+      "out": null
+    },
+    {
+      "in": "0.125 kg",
+      "out": {
+        "low": 0.125,
+        "high": null,
+        "unit": "KG"
+      }
+    },
+    {
+      "in": "a pinch",
+      "out": null
+    },
+    {
+      "in": "2",
+      "out": null
+    },
+    {
+      "in": "4 slices",
+      "out": null
+    },
+    {
+      "in": "1 can (400 g)",
+      "out": null
+    },
+    {
+      "in": "1 heaped tbsp",
+      "out": null
+    },
+    {
+      "in": "1 Tasse",
+      "out": null
+    },
+    {
+      "in": "1 стакан",
+      "out": null
+    },
+    {
+      "in": "2 cloves",
+      "out": null
+    },
+    {
+      "in": "to taste",
+      "out": null
+    },
+    {
+      "in": "1/0 cup",
+      "out": null
+    },
+    {
+      "in": "0 g",
+      "out": null
+    },
+    {
+      "in": "3-2 tbsp",
+      "out": null
+    },
+    {
+      "in": "2 x 100 g",
+      "out": null
+    },
+    {
+      "in": "1 1/2",
+      "out": null
+    },
+    {
+      "in": "",
+      "out": null
+    },
+    {
+      "in": "1 tbsp.",
+      "out": {
+        "low": 1,
+        "high": null,
+        "unit": "TBSP"
+      }
+    }
+  ],
+  "match": [
+    {
+      "name": "Flour",
+      "id": "flour"
+    },
+    {
+      "name": "plain flour",
+      "id": "flour"
+    },
+    {
+      "name": "Plain flour (sifted)",
+      "id": null
+    },
+    {
+      "name": "flour, sifted",
+      "id": null
+    },
+    {
+      "name": "almond flour",
+      "id": "ground_almonds"
+    },
+    {
+      "name": "Almond flour",
+      "id": "ground_almonds"
+    },
+    {
+      "name": "ground almonds",
+      "id": "ground_almonds"
+    },
+    {
+      "name": "Butter, softened",
+      "id": "butter"
+    },
+    {
+      "name": "Melted butter",
+      "id": "butter"
+    },
+    {
+      "name": "unsalted butter, at room temperature",
+      "id": "butter"
+    },
+    {
+      "name": "Olive oil",
+      "id": "olive_oil"
+    },
+    {
+      "name": "extra virgin olive oil",
+      "id": "olive_oil"
+    },
+    {
+      "name": "oil",
+      "id": "oil"
+    },
+    {
+      "name": "Мука",
+      "id": "flour"
+    },
+    {
+      "name": "пшеничной муки",
+      "id": "flour"
+    },
+    {
+      "name": "Сливочное масло",
+      "id": "butter"
+    },
+    {
+      "name": "масло",
+      "id": null
+    },
+    {
+      "name": "Hvetemel",
+      "id": "flour"
+    },
+    {
+      "name": "Vetemjöl",
+      "id": "flour"
+    },
+    {
+      "name": "mjöl",
+      "id": "flour"
+    },
+    {
+      "name": "Weizenmehl",
+      "id": "flour"
+    },
+    {
+      "name": "Farine",
+      "id": "flour"
+    },
+    {
+      "name": "Harina",
+      "id": "flour"
+    },
+    {
+      "name": "Zucchero",
+      "id": "sugar"
+    },
+    {
+      "name": "mele",
+      "id": null
+    },
+    {
+      "name": "Milk",
+      "id": "milk"
+    },
+    {
+      "name": "Semi-skimmed milk",
+      "id": "milk"
+    },
+    {
+      "name": "Coconut milk",
+      "id": "coconut_milk"
+    },
+    {
+      "name": "buttermilk",
+      "id": "buttermilk"
+    },
+    {
+      "name": "Brown sugar",
+      "id": "brown_sugar"
+    },
+    {
+      "name": "Sugar",
+      "id": "sugar"
+    },
+    {
+      "name": "Caster sugar",
+      "id": null
+    },
+    {
+      "name": "Icing sugar",
+      "id": "icing_sugar"
+    },
+    {
+      "name": "Honey",
+      "id": "honey"
+    },
+    {
+      "name": "мёд",
+      "id": "honey"
+    },
+    {
+      "name": "Мед",
+      "id": "honey"
+    },
+    {
+      "name": "Rice",
+      "id": "rice"
+    },
+    {
+      "name": "cooked rice",
+      "id": null
+    },
+    {
+      "name": "Salt",
+      "id": "salt"
+    },
+    {
+      "name": "Sea salt flakes",
+      "id": null
+    },
+    {
+      "name": "Smoked paprika",
+      "id": "paprika"
+    },
+    {
+      "name": "paprika",
+      "id": null
+    },
+    {
+      "name": "Cocoa powder",
+      "id": "cocoa"
+    },
+    {
+      "name": "Parmesan, grated",
+      "id": "grated_parmesan"
+    },
+    {
+      "name": "Parmesan",
+      "id": null
+    },
+    {
+      "name": "Water",
+      "id": "water"
+    },
+    {
+      "name": "Boiling water",
+      "id": null
+    },
+    {
+      "name": "Cream",
+      "id": "cream"
+    },
+    {
+      "name": "Sour cream",
+      "id": "sour_cream"
+    },
+    {
+      "name": "Cream cheese",
+      "id": "cream_cheese"
+    },
+    {
+      "name": "Lentils",
+      "id": "lentils"
+    },
+    {
+      "name": "Red lentils",
+      "id": "lentils"
+    },
+    {
+      "name": "Oats",
+      "id": "oats"
+    },
+    {
+      "name": "Huile d'olive",
+      "id": "olive_oil"
+    },
+    {
+      "name": "aceite de oliva virgen extra",
+      "id": "olive_oil"
+    },
+    {
+      "name": "Panna",
+      "id": "cream"
+    },
+    {
+      "name": "Сметана",
+      "id": "sour_cream"
+    },
+    {
+      "name": "Sukker",
+      "id": "sugar"
+    },
+    {
+      "name": "Smør",
+      "id": "butter"
+    },
+    {
+      "name": "sal",
+      "id": "salt"
+    },
+    {
+      "name": "Sale",
+      "id": "salt"
+    },
+    {
+      "name": "Grieß",
+      "id": "semolina"
+    },
+    {
+      "name": "Sól",
+      "id": "salt"
+    },
+    {
+      "name": "Сіль",
+      "id": "salt"
+    }
+  ],
+  "convert": [
+    {
+      "amount": "1 cup",
+      "name": "plain flour",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "235 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "125 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "4 oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": "US_CUP"
+      }
+    },
+    {
+      "amount": "1 cup",
+      "name": "plain flour",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "235 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "4 oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "125 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": "US_CUP"
+      }
+    },
+    {
+      "amount": "1 cup",
+      "name": "plain flour",
+      "region": "AU",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "250 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "130 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "5 oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": "METRIC_CUP"
+      }
+    },
+    {
+      "amount": "2 cups",
+      "name": "milk",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "FL_OZ",
+            "text": "16 fl oz",
+            "approximate": false,
+            "byWeight": false,
+            "variant": "US_FL_OZ"
+          },
+          {
+            "unit": "ML",
+            "text": "470 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "LB",
+            "text": "1 lb",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "490 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "milk",
+        "readAs": "US_CUP"
+      }
+    },
+    {
+      "amount": "250 ml",
+      "name": "milk",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "CUP",
+            "text": "1 cup",
+            "approximate": true,
+            "byWeight": false,
+            "variant": "US_CUP"
+          },
+          {
+            "unit": "G",
+            "text": "260 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "9 oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "milk",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "250 ml",
+      "name": "milk",
+      "region": "SE",
+      "language": "sv",
+      "out": {
+        "rows": [
+          {
+            "unit": "DL",
+            "text": "2,5 dl",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "260 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "milk",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "2 dl",
+      "name": "vetemjöl",
+      "region": "SE",
+      "language": "sv",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "200 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "105 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "3 dl",
+      "name": "mjölk",
+      "region": "NO",
+      "language": "nb",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "300 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "310 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "milk",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 tbsp",
+      "name": "butter",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "15 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "TSP",
+            "text": "3 tsp",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "14 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "½ oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "butter",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "2 tbsp",
+      "name": "butter",
+      "region": "AU",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "40 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "40 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "1½ oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "butter",
+        "readAs": "AU_TBSP"
+      }
+    },
+    {
+      "amount": "100 g",
+      "name": "butter",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "OZ",
+            "text": "3½ oz",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "CUP",
+            "text": "½ cup",
+            "approximate": true,
+            "byWeight": true,
+            "variant": "US_CUP"
+          },
+          {
+            "unit": "TBSP",
+            "text": "7 tbsp",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "ML",
+            "text": "105 ml",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "butter",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "225 g",
+      "name": "butter",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "OZ",
+            "text": "8 oz",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "ML",
+            "text": "235 ml",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "CUP",
+            "text": "1 cup",
+            "approximate": true,
+            "byWeight": true,
+            "variant": "US_CUP"
+          }
+        ],
+        "online": null,
+        "density": "butter",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "200 g",
+      "name": "flour",
+      "region": "DE",
+      "language": "de",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "380 ml",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "200 g",
+      "name": "Mehl",
+      "region": "DE",
+      "language": "de",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "380 ml",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 tsp",
+      "name": "salt",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "5 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "6 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "salt",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "½ tsp",
+      "name": "Salz",
+      "region": "DE",
+      "language": "de",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "2,5 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "3 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "salt",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "2 EL",
+      "name": "Olivenöl",
+      "region": "DE",
+      "language": "de",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "30 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "TSP",
+            "text": "6 TL",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "25 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "olive_oil",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "2 ст. л.",
+      "name": "сливочного масла",
+      "region": "RU",
+      "language": "ru",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "30 мл",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "TSP",
+            "text": "6 ч. л.",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "30 г",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "butter",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 стакан",
+      "name": "молока",
+      "region": "RU",
+      "language": "ru",
+      "out": null
+    },
+    {
+      "amount": "500 мл",
+      "name": "молоко",
+      "region": "RU",
+      "language": "ru",
+      "out": {
+        "rows": [
+          {
+            "unit": "G",
+            "text": "520 г",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "milk",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 ½ cups",
+      "name": "sugar",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "350 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "11 oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "300 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "sugar",
+        "readAs": "US_CUP"
+      }
+    },
+    {
+      "amount": "1 cup",
+      "name": "grated cheddar",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "FL_OZ",
+            "text": "8 fl oz",
+            "approximate": false,
+            "byWeight": false,
+            "variant": "US_FL_OZ"
+          },
+          {
+            "unit": "ML",
+            "text": "235 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          }
+        ],
+        "online": "OUNCES",
+        "density": null,
+        "readAs": "US_CUP"
+      }
+    },
+    {
+      "amount": "200 g",
+      "name": "chickpeas",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "OZ",
+            "text": "7 oz",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          }
+        ],
+        "online": "CUPS",
+        "density": null,
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 l",
+      "name": "vegetable stock",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "CUP",
+            "text": "4¼ cups",
+            "approximate": false,
+            "byWeight": false,
+            "variant": "US_CUP"
+          }
+        ],
+        "online": "GRAMS",
+        "density": null,
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1,5 l",
+      "name": "eau",
+      "region": "FR",
+      "language": "fr",
+      "out": {
+        "rows": [
+          {
+            "unit": "KG",
+            "text": "1,5 kg",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "water",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "2 c. à s.",
+      "name": "huile d'olive",
+      "region": "FR",
+      "language": "fr",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "30 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "TSP",
+            "text": "6 c. à c.",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "25 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "olive_oil",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "2-3 tbsp",
+      "name": "honey",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "30–45 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "TSP",
+            "text": "6–9 tsp",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "45–65 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "1½–2½ oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "honey",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "8 fl oz",
+      "name": "cream",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "CUP",
+            "text": "1 cup",
+            "approximate": false,
+            "byWeight": false,
+            "variant": "US_CUP"
+          },
+          {
+            "unit": "ML",
+            "text": "235 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "8 oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "240 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "cream",
+        "readAs": "US_FL_OZ"
+      }
+    },
+    {
+      "amount": "8 fl oz",
+      "name": "cream",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "225 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "CUP",
+            "text": "1 cup",
+            "approximate": true,
+            "byWeight": false,
+            "variant": "US_CUP"
+          },
+          {
+            "unit": "G",
+            "text": "230 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "8 oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "cream",
+        "readAs": "UK_FL_OZ"
+      }
+    },
+    {
+      "amount": "4 oz",
+      "name": "cream cheese",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "G",
+            "text": "115 g",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "CUP",
+            "text": "½ cup",
+            "approximate": true,
+            "byWeight": true,
+            "variant": "US_CUP"
+          },
+          {
+            "unit": "TBSP",
+            "text": "7½ tbsp",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "ML",
+            "text": "115 ml",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "cream_cheese",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 lb",
+      "name": "flour",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "G",
+            "text": "450 g",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "CUP",
+            "text": "3⅔ cups",
+            "approximate": true,
+            "byWeight": true,
+            "variant": "US_CUP"
+          },
+          {
+            "unit": "ML",
+            "text": "860 ml",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "2 kg",
+      "name": "potatoes",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "LB",
+            "text": "4½ lb",
+            "approximate": true,
+            "byWeight": false,
+            "variant": null
+          }
+        ],
+        "online": "CUPS",
+        "density": null,
+        "readAs": null
+      }
+    },
+    {
+      "amount": "3 krm",
+      "name": "salt",
+      "region": "SE",
+      "language": "sv",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "3 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "TSP",
+            "text": "½ tsk",
+            "approximate": true,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "3,5 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "salt",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 taza",
+      "name": "harina",
+      "region": "MX",
+      "language": "es",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "235 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "125 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "4 oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": "US_CUP"
+      }
+    },
+    {
+      "amount": "1 taza",
+      "name": "harina",
+      "region": "ES",
+      "language": "es",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "235 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "125 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "4 oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": "US_CUP"
+      }
+    },
+    {
+      "amount": "100 g",
+      "name": "sukker",
+      "region": "DK",
+      "language": "da",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "120 ml",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "DL",
+            "text": "1 dl",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "TBSP",
+            "text": "8 spsk",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "sugar",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "50 g",
+      "name": "farine",
+      "region": "FR",
+      "language": "fr",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "95 ml",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "TBSP",
+            "text": "6½ c. à s.",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "2 tbsp",
+      "name": "soy sauce",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "FL_OZ",
+            "text": "1 fl oz",
+            "approximate": false,
+            "byWeight": false,
+            "variant": "US_FL_OZ"
+          },
+          {
+            "unit": "TSP",
+            "text": "6 tsp",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "ML",
+            "text": "30 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "1½ oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "35 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "soy_sauce",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 tsp",
+      "name": "baking powder",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "5 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "4.5 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "baking_powder",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "300 g",
+      "name": "red lentils",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "OZ",
+            "text": "11 oz",
+            "approximate": true,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "ML",
+            "text": "370 ml",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "CUP",
+            "text": "1½ cups",
+            "approximate": true,
+            "byWeight": true,
+            "variant": "US_CUP"
+          }
+        ],
+        "online": null,
+        "density": "lentils",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 cup",
+      "name": "rice",
+      "region": "CA",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "ML",
+            "text": "250 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "195 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "OZ",
+            "text": "7 oz",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "rice",
+        "readAs": "METRIC_CUP"
+      }
+    },
+    {
+      "amount": "2 cups",
+      "name": "water",
+      "region": "US",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "FL_OZ",
+            "text": "16 fl oz",
+            "approximate": false,
+            "byWeight": false,
+            "variant": "US_FL_OZ"
+          },
+          {
+            "unit": "ML",
+            "text": "470 ml",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "LB",
+            "text": "1 lb",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "470 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "water",
+        "readAs": "US_CUP"
+      }
+    },
+    {
+      "amount": "10 g",
+      "name": "yeast",
+      "region": "GB",
+      "language": "en",
+      "out": {
+        "rows": [
+          {
+            "unit": "OZ",
+            "text": "½ oz",
+            "approximate": true,
+            "byWeight": false,
+            "variant": null
+          }
+        ],
+        "online": "CUPS",
+        "density": null,
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 pinch",
+      "name": "salt",
+      "region": "GB",
+      "language": "en",
+      "out": null
+    },
+    {
+      "amount": "400 ml",
+      "name": "coconut milk",
+      "region": "NO",
+      "language": "nb",
+      "out": {
+        "rows": [
+          {
+            "unit": "DL",
+            "text": "4 dl",
+            "approximate": false,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "380 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "coconut_milk",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "1 kg",
+      "name": "flour",
+      "region": "PL",
+      "language": "ru",
+      "out": {
+        "rows": [
+          {
+            "unit": "L",
+            "text": "1,9 л",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "flour",
+        "readAs": null
+      }
+    },
+    {
+      "amount": "100 ml",
+      "name": "cream",
+      "region": "IT",
+      "language": "es",
+      "out": {
+        "rows": [
+          {
+            "unit": "TBSP",
+            "text": "6½ cda.",
+            "approximate": true,
+            "byWeight": false,
+            "variant": null
+          },
+          {
+            "unit": "G",
+            "text": "100 g",
+            "approximate": true,
+            "byWeight": true,
+            "variant": null
+          }
+        ],
+        "online": null,
+        "density": "cream",
+        "readAs": null
+      }
+    }
+  ]
+}

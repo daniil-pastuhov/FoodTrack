@@ -1572,4 +1572,29 @@
         <item quantity="one">Du kan lägga till 1 till.</item>
         <item quantity="other">Du kan lägga till %d till.</item>
     </plurals>
+
+    <!-- Other measures: a recipe amount in other units (docs/design/src/pages/units.html) -->
+    <string name="recipe_units_title">Andra mått</string>
+    <string name="recipe_units_action">Visa i andra mått</string>
+    <string name="recipe_units_about">ungefär %1$s</string>
+    <string name="recipe_units_read_as">Läses som: %1$s</string>
+    <string name="recipe_units_us_cup">amerikansk kopp = 237 ml</string>
+    <string name="recipe_units_metric_cup">metrisk kopp = 250 ml</string>
+    <string name="recipe_units_au_tbsp">australisk matsked = 20 ml</string>
+    <string name="recipe_units_us_fl_oz">amerikanskt fl oz = 29,6 ml</string>
+    <string name="recipe_units_uk_fl_oz">brittiskt fl oz = 28,4 ml</string>
+    <string name="recipe_units_weight_note">Vikt och volym räknas om med ett typiskt värde för %1$s, så siffrorna är ungefärliga. Väg för att få det exakt.</string>
+    <string name="recipe_units_rounded_note">Avrundat till mängder du kan mäta upp.</string>
+    <string name="recipe_units_online_grams">Räkna om till gram på nätet</string>
+    <string name="recipe_units_online_ounces">Räkna om till uns på nätet</string>
+    <string name="recipe_units_online_millilitres">Räkna om till milliliter på nätet</string>
+    <string name="recipe_units_online_decilitres">Räkna om till deciliter på nätet</string>
+    <string name="recipe_units_online_cups">Räkna om till koppar på nätet</string>
+    <string name="recipe_units_online_note">Öppnar webbläsaren och söker på webben efter den här mängden och ingrediensen.</string>
+    <string name="recipe_units_query_grams">%1$s %2$s i gram</string>
+    <string name="recipe_units_query_ounces">%1$s %2$s i uns</string>
+    <string name="recipe_units_query_millilitres">%1$s %2$s i milliliter</string>
+    <string name="recipe_units_query_decilitres">%1$s %2$s i deciliter</string>
+    <string name="recipe_units_query_cups">%1$s %2$s i koppar</string>
+    <string name="recipe_units_no_browser">Ingen app på den här enheten kan söka på webben.</string>
 </resources>

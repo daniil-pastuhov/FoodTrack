@@ -320,7 +320,15 @@ struct RecipeDocument: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// An amount that can be shown in other units makes the row a button for them
+    /// (IngredientUnitsView.swift), its amount drawn as a link.
     private func ingredientRow(_ ingredient: RecipeIngredient) -> some View {
+        IngredientUnitsButton(ingredient: ingredient) { link in
+            ingredientRowContent(ingredient, link: link)
+        }
+    }
+
+    private func ingredientRowContent(_ ingredient: RecipeIngredient, link: Bool) -> some View {
         // At accessibility sizes the chip goes under the name: beside it, the amount column, the
         // name and the chip are wider than a phone and the whole recipe would scroll sideways.
         let stacked = dynamicTypeSize.isAccessibilitySize
@@ -328,7 +336,8 @@ struct RecipeDocument: View {
             Text(ingredient.amount)
                 .larderFont(.label)
                 .monospacedDigit()
-                .foregroundStyle(LarderColor.onSurfaceVariant)
+                .underline(link)
+                .foregroundStyle(link ? LarderColor.primary : LarderColor.onSurfaceVariant)
                 .frame(width: stacked ? amountWidth * 0.75 : amountWidth, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
             if stacked {

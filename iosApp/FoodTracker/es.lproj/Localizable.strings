@@ -1165,3 +1165,28 @@
 "recipe_photo_next" = "Foto siguiente";
 "recipe_photo_camera_off_body" = "Aún puedes elegir una foto de tu galería, o activar la cámara en Ajustes.";
 "recipe_photo_shutter" = "Hacer la foto";
+
+/* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
+"recipe_units_title" = "Otras medidas";
+"recipe_units_action" = "Ver en otras medidas";
+"recipe_units_about" = "aprox. %1$@";
+"recipe_units_read_as" = "Se lee como: %1$@";
+"recipe_units_us_cup" = "taza de EE. UU. = 237 ml";
+"recipe_units_metric_cup" = "taza métrica = 250 ml";
+"recipe_units_au_tbsp" = "cucharada australiana = 20 ml";
+"recipe_units_us_fl_oz" = "onza líquida de EE. UU. = 29,6 ml";
+"recipe_units_uk_fl_oz" = "onza líquida británica = 28,4 ml";
+"recipe_units_weight_note" = "El peso y el volumen se convierten con un valor típico para %1$@, así que son aproximados. Pésalo para que sea exacto.";
+"recipe_units_rounded_note" = "Redondeado a cantidades que se pueden medir.";
+"recipe_units_online_grams" = "Convertir a gramos en línea";
+"recipe_units_online_ounces" = "Convertir a onzas en línea";
+"recipe_units_online_millilitres" = "Convertir a mililitros en línea";
+"recipe_units_online_decilitres" = "Convertir a decilitros en línea";
+"recipe_units_online_cups" = "Convertir a tazas en línea";
+"recipe_units_online_note" = "Abre el navegador y busca en la web esta cantidad y este ingrediente.";
+"recipe_units_query_grams" = "%1$@ %2$@ en gramos";
+"recipe_units_query_ounces" = "%1$@ %2$@ en onzas";
+"recipe_units_query_millilitres" = "%1$@ %2$@ en mililitros";
+"recipe_units_query_decilitres" = "%1$@ %2$@ en decilitros";
+"recipe_units_query_cups" = "%1$@ %2$@ en tazas";
+"recipe_units_no_browser" = "Ninguna app de este dispositivo puede buscar en internet.";

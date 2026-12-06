@@ -1593,4 +1593,29 @@
         <item quantity="one">You can add 1 more.</item>
         <item quantity="other">You can add %d more.</item>
     </plurals>
+
+    <!-- Other measures: a recipe amount in other units (docs/design/src/pages/units.html) -->
+    <string name="recipe_units_title">Other measures</string>
+    <string name="recipe_units_action">Show in other measures</string>
+    <string name="recipe_units_about">about %1$s</string>
+    <string name="recipe_units_read_as">Read as: %1$s</string>
+    <string name="recipe_units_us_cup">US cup = 237 ml</string>
+    <string name="recipe_units_metric_cup">metric cup = 250 ml</string>
+    <string name="recipe_units_au_tbsp">Australian tablespoon = 20 ml</string>
+    <string name="recipe_units_us_fl_oz">US fl oz = 29.6 ml</string>
+    <string name="recipe_units_uk_fl_oz">UK fl oz = 28.4 ml</string>
+    <string name="recipe_units_weight_note">Weight and volume are swapped using a typical value for %1$s, so they are approximate. Weigh it to be exact.</string>
+    <string name="recipe_units_rounded_note">Rounded to amounts you can measure.</string>
+    <string name="recipe_units_online_grams">Convert to grams online</string>
+    <string name="recipe_units_online_ounces">Convert to ounces online</string>
+    <string name="recipe_units_online_millilitres">Convert to millilitres online</string>
+    <string name="recipe_units_online_decilitres">Convert to decilitres online</string>
+    <string name="recipe_units_online_cups">Convert to cups online</string>
+    <string name="recipe_units_online_note">Opens your browser to search the web for this amount and ingredient.</string>
+    <string name="recipe_units_query_grams">%1$s %2$s in grams</string>
+    <string name="recipe_units_query_ounces">%1$s %2$s in ounces</string>
+    <string name="recipe_units_query_millilitres">%1$s %2$s in millilitres</string>
+    <string name="recipe_units_query_decilitres">%1$s %2$s in decilitres</string>
+    <string name="recipe_units_query_cups">%1$s %2$s in cups</string>
+    <string name="recipe_units_no_browser">No app on this device can search the web.</string>
 </resources>

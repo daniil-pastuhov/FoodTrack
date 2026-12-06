@@ -1165,3 +1165,28 @@
 "recipe_photo_next" = "Næste billede";
 "recipe_photo_camera_off_body" = "Du kan stadig vælge et billede fra galleriet eller slå kameraet til i Indstillinger.";
 "recipe_photo_shutter" = "Tag billedet";
+
+/* Other measures: a recipe amount in other units (docs/design/src/pages/units.html) */
+"recipe_units_title" = "Andre mål";
+"recipe_units_action" = "Vis i andre mål";
+"recipe_units_about" = "cirka %1$@";
+"recipe_units_read_as" = "Læst som: %1$@";
+"recipe_units_us_cup" = "amerikansk kop = 237 ml";
+"recipe_units_metric_cup" = "metrisk kop = 250 ml";
+"recipe_units_au_tbsp" = "australsk spiseske = 20 ml";
+"recipe_units_us_fl_oz" = "amerikansk fl oz = 29,6 ml";
+"recipe_units_uk_fl_oz" = "britisk fl oz = 28,4 ml";
+"recipe_units_weight_note" = "Vægt og rumfang er regnet om med en typisk værdi for %1$@, så tallene er omtrentlige. Vej det for at være præcis.";
+"recipe_units_rounded_note" = "Afrundet til mængder, du kan måle op.";
+"recipe_units_online_grams" = "Omregn til gram online";
+"recipe_units_online_ounces" = "Omregn til unser online";
+"recipe_units_online_millilitres" = "Omregn til milliliter online";
+"recipe_units_online_decilitres" = "Omregn til deciliter online";
+"recipe_units_online_cups" = "Omregn til kopper online";
+"recipe_units_online_note" = "Åbner browseren og søger på nettet efter denne mængde og ingrediens.";
+"recipe_units_query_grams" = "%1$@ %2$@ i gram";
+"recipe_units_query_ounces" = "%1$@ %2$@ i unser";
+"recipe_units_query_millilitres" = "%1$@ %2$@ i milliliter";
+"recipe_units_query_decilitres" = "%1$@ %2$@ i deciliter";
+"recipe_units_query_cups" = "%1$@ %2$@ i kopper";
+"recipe_units_no_browser" = "Ingen app på denne enhed kan søge på nettet.";
