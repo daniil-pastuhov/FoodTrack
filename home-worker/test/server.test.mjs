@@ -176,3 +176,66 @@ test("when the caller goes away, the CLI is stopped", async () => {
   process.env.FAKE_CLAUDE = "ok";
   assert.equal((await call()).status, 200);
 });
+
+// --- A recipe read from photos (kind "import") --------------------------------------------------
+
+const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(1200, 7)]);
+const importJob = (over = {}) => job({
+  kind: "import",
+  userText: "Transcribe the recipe in these photos as JSON matching the response schema.",
+  images: [{ mimeType: "image/jpeg", data: JPEG.toString("base64") }, { mimeType: "image/png", data: Buffer.alloc(30, 1).toString("base64") }],
+  ...over,
+});
+
+test("an import gives the CLI each photo as an image block after its label, by stream-json, and reads the result line", async () => {
+  const res = await call({ body: importJob() });
+  assert.equal(res.status, 200);
+  const { text, model } = await res.json();
+  assert.equal(model, "fake-claude-1");
+  assert.deepEqual(JSON.parse(text), {
+    echo: "Photo 1 of 2: | Photo 2 of 2: | Transcribe the recipe in these photos as JSON matching the response schema.",
+    schemaType: "object",
+    tools: "",
+    images: [{ type: "base64", mediaType: "image/jpeg", bytes: JPEG.length }, { type: "base64", mediaType: "image/png", bytes: 30 }],
+  });
+});
+
+test("an import whose CLI writes no result line fails, and its temp folder is gone", async () => {
+  process.env.FAKE_CLAUDE = "noresult";
+  const res = await call({ body: importJob() });
+  assert.equal(res.status, 502);
+  assert.deepEqual(await res.json(), { error: "CLI_OUTPUT" });
+});
+
+test("an import's body may be larger than a recipe's; its photos are checked", async () => {
+  // About 3 MB of photos: over a recipe's 256 KiB, within an import's cap.
+  const big = Buffer.alloc(3 * 1024 * 1024, 3).toString("base64");
+  const ok = await call({ body: importJob({ images: [{ mimeType: "image/jpeg", data: big }] }) });
+  assert.equal(ok.status, 200);
+  assert.equal(JSON.parse((await ok.json()).text).images[0].bytes, 3 * 1024 * 1024);
+  // The same size on a recipe is still too big.
+  assert.equal((await call({ body: job({ userText: "x".repeat(90_000), images: undefined, schema: { type: "object", pad: big.slice(0, 400_000) } }) })).status, 413);
+  for (const [name, images] of [
+    ["none", []],
+    ["not a list", "x"],
+    ["nine", Array.from({ length: 9 }, () => ({ mimeType: "image/jpeg", data: "AAAA" }))],
+    ["heic", [{ mimeType: "image/heic", data: "AAAA" }]],
+    ["not base64", [{ mimeType: "image/jpeg", data: "@@@@" }]],
+    ["empty", [{ mimeType: "image/jpeg", data: "" }]],
+  ]) {
+    assert.equal((await call({ body: importJob({ images }) })).status, 400, name);
+  }
+  // Over the CLI's 10 MB piped-input cap together: too big, so the function's own provider reads them.
+  const half = "A".repeat(5_000_000);
+  assert.equal((await call({ body: importJob({ images: [{ mimeType: "image/jpeg", data: half }, { mimeType: "image/jpeg", data: half }] }) })).status, 413);
+  // Photos on a recipe or a menu are refused.
+  assert.equal((await call({ body: job({ images: [{ mimeType: "image/jpeg", data: "AAAA" }] }) })).status, 400);
+  // Over the import cap: 413 from content-length, before the body is read.
+  assert.equal((await call({ body: importJob({ images: [{ mimeType: "image/jpeg", data: "A".repeat(13 * 1024 * 1024) }] }) })).status, 413);
+});
+
+test("a recipe or a menu still goes as plain text with json output", async () => {
+  const res = await call({ body: job({ kind: "menu", userText: "BEGIN_WISH_DATA {\"wish\":\"warm\"} END_WISH_DATA" }) });
+  assert.equal(res.status, 200);
+  assert.equal(JSON.parse((await res.json()).text).echo, "BEGIN_WISH_DATA {\"wish\":\"warm\"} END_WISH_DATA");
+});

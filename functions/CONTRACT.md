@@ -5,7 +5,7 @@ source of truth is `src/contract.ts`; this file must change with it.
 
 ## Calling
 
-- All ten are Firebase **callable** functions in region **`europe-west1`**
+- All eleven are Firebase **callable** functions in region **`europe-west1`**
   (`Firebase.functions("europe-west1")` / `Functions.functions(region: "europe-west1")`).
   `getProviderSwitches` and `setProviderSwitch` (nor `getOwnerSettings` / `setOwnerSettings`) are not among them: they serve the owner console
   only (README "The owner console", "Provider switches"), take no App Check token, refuse every account but the owner's,
@@ -15,7 +15,7 @@ source of truth is `src/contract.ts`; this file must change with it.
   `getWelcomeOffer`: App Check only, no sign-in. It is the one call the apps make to the server
   before a sign-in or a purchase, and it carries nothing about the caller (no input; any Auth
   token sent with it is not looked at).
-- App Check replay protection is **on** for `generateRecipe`, `verifyPurchase`, `mergeBalance`,
+- App Check replay protection is **on** for `generateRecipe`, `importRecipe`, `verifyPurchase`, `mergeBalance`,
   `deleteAccount`, `registerAppleSignIn` and `claimWelcome` (`CONSUME_APP_CHECK_TOKENS` in `src/constants.ts`): each call must carry a
   fresh **limited-use** token (`limitedUseAppCheckTokens = true` in the Kotlin `getHttpsCallable`
   options, `HTTPSCallableOptions(requireLimitedUseAppCheckTokens: true)` in Swift). A reused token
@@ -61,6 +61,7 @@ Every response that carries `balance` (`getBalance`, `verifyPurchase`, `generate
 | `menuSets` | a menu set: `menuSets["<days>"]["<courses>"]`, days `"1"` to `"4"`, courses `"1"` to `"3"`, as strings (see "Capability `acceptsMenuDays`") | days + courses − 1 credits |
 | `recipeImage` | one recipe with a picture of the dish (`kind: "recipe", image: "dish"`), the whole price, not a surcharge (see "Capability `acceptsRecipeImage`"). **Optional**: absent while pictures are off | 2 credits (twice `recipe`) |
 | `recipeImageSteps` | one recipe with the dish's picture and up to 2 step pictures (`image: "steps"`), the whole price. **Optional**: absent while that level is off, and always when `recipeImage` is | 3 credits (three times `recipe`) |
+| `recipeImport` | one recipe read from photos (`importRecipe`, see "Capability `acceptsRecipeImport`"). **Optional**: absent (never 0 or null) while the import is off (`config/runtime.import.enabled` false, the default) or its price is set to 0 | 2 credits (owner's decision 2026-12-06) |
 
 `menu2` and `menu3` are always exactly `menuSets["3"]["2"]` and `menuSets["3"]["3"]`: they stay for
 the clients from before menu sets, which read only them (there is no flat key for one course,
@@ -104,6 +105,8 @@ not on `message` (English, for logs).
 | `failed-precondition` | `ALLERGEN_CONSENT_REQUIRED` | `generateRecipe`: a non-empty `allergens` without `"allergenConsent": true` (see "Allergen consent"). Checked before anything else about the allergens; nothing was read, stored or charged. Show the consent step, then send a **new** request. |
 | `failed-precondition` | `NOT_ENOUGH_ITEMS` | `generateRecipe`: the ticked items cannot make what was asked, decided before anything is reserved; nothing was charged and no model was called. Either no item is left once the allergens and every selected diet are applied (recipe or menu), or, for a menu, some day of the menu (1 to 4 days) has no item that may be planned on it (an item may go on any day when it has no date or was already past its date on `today`; otherwise only up to its date). Show "Tick a few more items" (for a menu: "...or ask for a single recipe"), keep the form; a changed request needs a new `requestId`. Clients that do not know this reason show their generic "couldn't write it, nothing was taken" message. |
 | `unavailable` | `IMAGE_UNAVAILABLE` | `generateRecipe` with `image` while the server does not make that level (the latest table has no `recipeImage` / `recipeImageSteps`: turned off, or switched to a model without a price, since the client last saw it). Refused before anything is reserved; nothing was charged and no model was called. Refresh the table (`getBalance`), hide the picture option, and offer the same recipe without a picture as a **new** request (a new `requestId`). |
+| `unavailable` | `IMPORT_UNAVAILABLE` | `importRecipe` while the import is off or unpriced (no `recipeImport` in the latest table). Refused before anything is reserved; nothing was charged and no model was called. Hide the server's reader and refresh the table (`getBalance`). |
+| `invalid-argument` | `IMPORT_TOO_LARGE` | `importRecipe`: more photos than `maxImportImages`, a photo over `details.maxImageBytes` (4 MiB decoded) or over 40 megapixels, or all of them over `details.maxTotalBytes` (12 MiB decoded). `details` also has `maxImages`. Refused before anything is reserved: nothing was charged and no model was called. Fewer or smaller photos (the apps scale to 2048 px, JPEG) need a **new** `requestId`. |
 | `invalid-argument` | `WISH_REFUSED` | `generateRecipe`: the `wish` text was refused (too long after trimming, a control, bidi or tag character, markup or code characters, a link or address, or words and patterns that address the model: see "Wish"). `details` also has `field: "wish"` and `rule`. Refused while validating, before anything is reserved: nothing was charged and no model was called. Say "We can't use that description. Try saying it another way.", keep the screen and the wish; the next attempt needs a **new** `requestId`. Some rules also count against the daily rejection limit (`USER_DAILY_LIMIT`). |
 | `resource-exhausted` | `REPORT_LIMIT` | `reportRecipe`: this account's reports today, or the service's, reached the ceiling (`config/runtime.reports`). Nothing was stored. Say the report couldn't be sent today; do not retry in a loop. |
 | `failed-precondition` | `APPLE_NOT_LINKED` | `registerAppleSignIn`: the account has no Sign in with Apple linked. Ignore. |
@@ -338,6 +341,30 @@ with the cached balance (`serverTakesWish`); absent in a later response withdraw
 - `WISH_REFUSED` is about the words, not the capability: keep the flag (see "Wish").
 - Old clients ignore the flag and never send the field. A wish costs nothing: the price, the
   limits and every check are the same with and without it.
+
+## Capability `acceptsRecipeImport`
+
+"Recipe from photos" (December 2026, `importRecipe` below; design `docs/design/src/pages/import.html`):
+every response that carries `balance` (`getBalance`, `verifyPurchase`, `generateRecipe`,
+`importRecipe`, `getGeneration`, `mergeBalance`, `claimWelcome`) from a server that has
+`importRecipe` carries `"acceptsRecipeImport": true` and `"maxImportImages": 6` (the photos one
+import may carry, `config/runtime.import.maxImages`, 1 to 8), and its `costs` carries
+`recipeImport`, **only while** the owner's switch `config/runtime.import.enabled` is `true` and
+the price is not 0. The switch is **off by default**: photos are a new kind of data leaving the
+phone, and the privacy policy and both stores' data forms must say so before it is turned on
+(README "Recipe import"). `getWelcomeOffer` carries the same two fields and `recipeImportCost`, so
+an install with no account can show the feature and its price. Keep them with the cached balance;
+absent in a later response withdraws them.
+
+- Clients call `importRecipe` only after the latest such response said `true`, with at most
+  `maxImportImages` photos, and show the price from `costs.recipeImport` (never hard-coded).
+  Without the flag the server's reader is not offered and photos are never sent (the phone's own
+  reader, where there is one, is a client matter and sends nothing).
+- `IMPORT_UNAVAILABLE` (the switch turned off, or the price removed, since the client last looked)
+  makes the apps hide the server's reader and refresh the balance.
+- **The client mirrors are not changed yet** (`RecipePaidServices.kt` / `FirebaseRecipeBackend.kt`,
+  iOS `RecipeWire.swift`): this is server-first, as `acceptsWish` and `acceptsReports` were. Old
+  clients ignore the flags, the unknown `costs` key and the new callable.
 
 ## Types
 
@@ -963,6 +990,79 @@ generation and never calls the model. Unknown id (never sent, another account's,
 idempotency window): `not-found` / `UNKNOWN_REQUEST`; then re-send `generateRecipe` with the same
 `requestId` and the same inputs.
 
+### `importRecipe`
+
+One recipe read from one batch of photos (a cookbook page, a recipe card, handwriting; several
+photos are the pages of one recipe, in order). A paid call like `generateRecipe`: signed-in user,
+App Check enforced **and consumed** (a limited-use token per call), the same `requestId`
+idempotency, the same reservation, refund rules and limits (`BUSY`, `RATE_LIMITED`,
+`USER_DAILY_LIMIT`, `INFRA_FAILURE_LIMIT`, `DAILY_CAP`, `GENERATION_DISABLED`,
+`INSUFFICIENT_CREDITS`, `REQUEST_ID_REUSED`, `APP_CHECK_REPLAYED`), and its answer is recovered
+with `getGeneration`, never by sending again. Only while a response said `acceptsRecipeImport`.
+
+#### Recipe import (request)
+
+```json
+{
+  "requestId": "<uuid v4>",
+  "images": [
+    { "mimeType": "image/jpeg", "data": "<base64>" },
+    { "mimeType": "image/jpeg", "data": "<base64>" }
+  ],
+  "language": "en",
+  "translate": false
+}
+```
+
+| field | type | rule |
+|---|---|---|
+| `requestId` | string | a UUID, new for every new import (as `generateRecipe`) |
+| `images` | list, 1 to `maxImportImages` | in page order. `data`: standard base64 (no data-URL prefix, no line breaks). JPEG, PNG or WebP, **decided by the bytes**; `mimeType` is informative only. HEIC/HEIF, GIF, PDF or anything else: `INVALID_REQUEST` with `field: "images[i]"`. A photo at most 4 MiB and 40 megapixels, all of them at most 12 MiB, decoded (`IMPORT_TOO_LARGE` otherwise). The apps send JPEGs scaled to at most 2048 px on the longer side, location and other metadata removed. |
+| `language` | string | the recipe language (same list as `RecipeConfig.language`): what to translate into, and what to write in when the photos are in a language not on the list |
+| `translate` | boolean, optional | `true`: "Translate into <language>". Absent or `false`: "As in the photos": the photos' own language when it is on the list, else `language` |
+
+Nothing else is read: an import never carries the pantry, allergens, diets, a taste profile,
+staples or a wish, and the server sends the model none. There is no note field in this version.
+The `requestId` is bound to the photos (each photo's hash), `language` and `translate`
+(`REQUEST_ID_REUSED` otherwise); the photos themselves are never stored.
+
+The server re-encodes every photo before any model sees it (upright, at most 2048 px, JPEG, all
+metadata removed), in memory only. Text in the photos is treated as data, never as instructions.
+
+#### Recipe import (response)
+
+`generateRecipe`'s response shape (`status`, `balance`, `charged`, `costs` and the flags), with:
+
+| field | when | meaning |
+|---|---|---|
+| `recipe` | DONE | a Recipe (see "Recipe (response)") with `"source": "imported"`. Copied, never invented: an ingredient's `amount` is `""` when the photos give none, `minutes` and `servings` are `0` when they give none (show nothing then, not "0 min"), `difficulty` is the model's estimate, `meal` its label (any of `MEAL_CHOICES`), `fromPantry` always `false`, no `pantryIndex` / `stapleIndex` / `staple`, `tip` only when the photos have one. Up to 80 ingredients (names up to 120 characters) and 40 steps of up to 1,000 characters. |
+| `unreadImages` | DONE; FAILED with `IMPORT_UNREADABLE` | the 0-based photos that could not be read. On DONE (usually `[]`) the recipe was still found and costs the full price; say which photo in one quiet line (owner's decision 2026-12-06). |
+| `sourceLanguage` | DONE | the photos' language as a two-letter ISO 639-1 code (any language, not only the recipe languages), or `null` when not told |
+| `translated` | DONE | `true` when the recipe is in another language than `sourceLanguage` ("Translated from German") |
+| `reason` | FAILED, when the reading gave one | `IMPORT_NO_RECIPE`, `IMPORT_UNREADABLE`, `IMPORT_SEVERAL_RECIPES` or `IMPORT_REFUSED` (below). Absent for a provider failure or a timeout |
+
+#### Recipe import (failures)
+
+What happens to the price in each case (the server decides; the apps never promise a refund, they
+say what `charged` and `balance` show):
+
+| case | how it ends | sparks |
+|---|---|---|
+| import off or unpriced | `IMPORT_UNAVAILABLE` error | nothing reserved |
+| too many or too large photos | `IMPORT_TOO_LARGE` error | nothing reserved |
+| a photo not an image, bad base64, a bad field | `INVALID_REQUEST` error | nothing reserved |
+| no recipe in the photos | FAILED, `reason: IMPORT_NO_RECIPE` | always given back (a "quality" failure: outside the content allowance; counts towards `INFRA_FAILURE_LIMIT`) |
+| the photos can't be read | FAILED, `reason: IMPORT_UNREADABLE`, `unreadImages` | always given back (as above) |
+| more than one recipe | FAILED, `reason: IMPORT_SEVERAL_RECIPES` | always given back (as above) |
+| refused for safety (the model's own block, an output rule that points at injected text, or the output judge) | FAILED, `reason: IMPORT_REFUSED` | given back within the account's content allowance (one per 10 bought), as for any recipe; counts towards the daily rejection limit (`USER_DAILY_LIMIT`) |
+| any other unusable answer (bad JSON, too long) | FAILED, no `reason` | as a recipe's content failure |
+| provider error, capacity, timeout | FAILED, no `reason` | as a recipe's: given back when the usage is known, rationed when it is not (a timeout) |
+| recipe found, a photo unreadable | DONE with `unreadImages` | the full price |
+
+Limits: three instances (`maxInstances: 3`, one import each), at most 6 calls a minute per account;
+the call may take up to about 90 s (up to 300 s for the owner's test accounts, whose imports the
+home server reads first). The apps wait up to 240 s and then poll `getGeneration`.
+
 ### `verifyPurchase`
 
 Request, one of:
@@ -1090,7 +1190,8 @@ more right before their sign-in sheet opens; they show the last answer meanwhile
 older than a day as none. Only on installs where buying is possible, and only while signed out or
 not yet claimed.
 
-Request `{}`. Response `{ "recipes": 3 }`: the number `claimWelcome` would grant now; `0` when
+Request `{}`. Response `{ "recipes": 3 }` (with `"acceptsRecipeImport": true, "maxImportImages": 6,
+"recipeImportCost": 2` while the recipe import is on: see "Capability `acceptsRecipeImport`"): the number `claimWelcome` would grant now; `0` when
 the grant is off, generation is paused or today's grants are used up. The count may lag the day's
 limit by up to 30 seconds, so `claimWelcome` can still answer `OFF` after a positive offer. An old
 server answers `not-found` / unimplemented: read it as `0`. Never show a number from an answer
