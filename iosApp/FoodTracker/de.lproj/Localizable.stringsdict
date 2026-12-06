@@ -1430,5 +1430,69 @@
 			<string>{at_home} von %d Zutaten zu Hause</string>
 		</dict>
 	</dict>
+	<key>recipe_import_fact_photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Aus %d Foto</string>
+			<key>other</key>
+			<string>Aus %d Fotos</string>
+		</dict>
+	</dict>
+	<key>recipe_import_partial</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Foto {photos} ließ sich nicht lesen, daher stammt dieses Rezept aus den anderen Fotos. Prüfe, ob etwas fehlt.</string>
+			<key>other</key>
+			<string>Die Fotos {photos} ließen sich nicht lesen, daher stammt dieses Rezept aus den anderen Fotos. Prüfe, ob etwas fehlt.</string>
+		</dict>
+	</dict>
+	<key>recipe_import_unreadable_title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Foto {photos} ließ sich nicht lesen</string>
+			<key>other</key>
+			<string>Fotos {photos} ließen sich nicht lesen</string>
+		</dict>
+	</dict>
+	<key>recipe_import_used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Dafür wurde %d Funke verbraucht, weil das Lesen der Fotos uns trotzdem etwas gekostet hat.</string>
+			<key>other</key>
+			<string>Dafür wurden %d Funken verbraucht, weil das Lesen der Fotos uns trotzdem etwas gekostet hat.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

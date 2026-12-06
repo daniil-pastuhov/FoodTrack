@@ -167,6 +167,14 @@ export interface TextProviderDescriptor extends DescriptorBase {
    * only "google". Other providers' overrides go in `prices.textUsdPerMTok["<provider>/<model>"]`.
    */
   runtimeTokenPrices?: boolean;
+  /**
+   * True when its adapter sends a prompt's photos (Prompt.images) as image input, so it can read a
+   * recipe from photos (importRecipe). An import never goes to a provider without it: the text
+   * switch's choice is then replaced by the deploy default for imports (core/importRecipe.ts).
+   * This says nothing about privacy: photos are user data like the recipe prompt, under the same
+   * `privacy` approval (README "Recipe import", "What a new provider means for privacy").
+   */
+  vision?: boolean;
   create(ctx: ProviderContext): TextProvider;
 }
 

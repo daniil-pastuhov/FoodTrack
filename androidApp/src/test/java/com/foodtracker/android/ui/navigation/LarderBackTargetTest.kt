@@ -62,4 +62,13 @@ class LarderBackTargetTest {
         assertEquals(LarderRoute.Recipe, target(LarderRoute.OwnRecipe()))
         assertEquals(LarderRoute.RecipeResult("o1"), target(LarderRoute.OwnRecipe("o1"), ownReturn = LarderRoute.RecipeResult("o1")))
     }
+
+    @Test
+    fun importFromPhotosStepsBack() {
+        assertEquals(LarderRoute.Recipe, target(LarderRoute.RecipeImportCamera))
+        assertEquals(LarderRoute.RecipeImportCamera, target(LarderRoute.RecipeImport))
+        assertEquals(LarderRoute.RecipeImport, target(LarderRoute.RecipeImportCheck))
+        // "Write it down from the text found": back to the photos.
+        assertEquals(LarderRoute.RecipeImport, target(LarderRoute.OwnRecipe(prefill = "Leek pie"), ownReturn = LarderRoute.RecipeImport))
+    }
 }

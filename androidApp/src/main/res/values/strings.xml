@@ -1397,7 +1397,7 @@
     <string name="help_recipe_packs_body">Where spark packs are offered, our server writes the recipe and takes sparks from your pack.</string>
     <string name="help_recipes_more">Recipe settings › How recipes work explains each way.</string>
     <string name="help_data_header">Your data</string>
-    <string name="help_data_sent">Scanning a barcode looks the product up on Open Food Facts. A recipe from a spark pack sends the items you tick, your recipe settings, staples and allergens to our server.</string>
+    <string name="help_data_sent">Scanning a barcode looks the product up on Open Food Facts. A recipe from a spark pack sends the items you tick, your recipe settings, staples and allergens to our server. A recipe read from photos sends only the photos, which our server deletes once it has read them.</string>
     <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
     <string name="recipes_create">Create a new recipe</string>
     <string name="recipes_suggest_title">Cook with what you have</string>
@@ -1463,4 +1463,112 @@
         <item quantity="one">%1$d of %2$d at home</item>
         <item quantity="other">%1$d of %2$d at home</item>
     </plurals>
+    <!-- Import from photos (docs/design/src/pages/import.html). Sparks, never credits; no refund promise. -->
+    <string name="recipe_new_import_title">Import from photos</string>
+    <string name="recipe_new_import_body">Photograph a cookbook page or a handwritten card, or pick screenshots. They become one recipe.</string>
+    <!-- After "Free · " (recipe_cost_free) on a device that reads photos itself and has no spark packs -->
+    <string name="recipe_new_import_body_device">Read on this device. Handwriting may come out wrong.</string>
+    <string name="recipe_import_title">Import from photos</string>
+    <string name="recipe_import_camera_hint">Fit the whole page in the frame</string>
+    <string name="recipe_import_camera_empty">Take a photo of each page, in order. Up to %1$d.</string>
+    <string name="recipe_import_full">That\'s %1$d photos, the most for one recipe. Tap Next.</string>
+    <string name="recipe_import_next">Next (%1$d)</string>
+    <string name="recipe_import_gallery">Choose from the gallery</string>
+    <!-- The shutter's accessibility label -->
+    <string name="recipe_import_take">Take photo %1$d</string>
+    <!-- Read out after a shot: %1$d the photo's number, %2$d the most photos -->
+    <string name="recipe_import_taken">Photo %1$d taken, %1$d of %2$d</string>
+    <string name="recipe_import_camera_off_body">You can still choose photos of a recipe from your gallery, or turn the camera on in Settings.</string>
+    <string name="recipe_import_choose_gallery">Choose from gallery</string>
+    <string name="recipe_import_photos">Your photos</string>
+    <string name="recipe_import_count">%1$d of %2$d</string>
+    <string name="recipe_import_photo">Photo %1$d of %2$d</string>
+    <string name="recipe_import_remove">Remove photo %1$d</string>
+    <string name="recipe_import_add">Add photos</string>
+    <string name="recipe_import_reorder">Reorder</string>
+    <string name="recipe_import_reorder_title">Reorder photos</string>
+    <string name="recipe_import_reorder_note">The recipe is read in this order. Put the page with the title first.</string>
+    <string name="recipe_import_move_up">Move photo %1$d up</string>
+    <string name="recipe_import_move_down">Move photo %1$d down</string>
+    <string name="recipe_import_moved">Photo %1$d is now photo %2$d</string>
+    <string name="recipe_import_language">Language of the recipe</string>
+    <string name="recipe_import_keep_language">As in the photos</string>
+    <!-- %1$s is the recipe language's name, as in Recipe settings -->
+    <string name="recipe_import_translate">Translate into %1$s</string>
+    <string name="recipe_import_privacy">Your photos go to our server and its AI model to be read. They are deleted as soon as the recipe is written; only the recipe comes back, and it is saved on this device.</string>
+    <string name="recipe_import_privacy_device">Read on this device. Your photos stay here and nothing is sent.</string>
+    <string name="recipe_import_go">Read the recipe</string>
+    <string name="recipe_import_device">Read on this device</string>
+    <string name="recipe_import_device_first">Try on this device first</string>
+    <string name="recipe_import_device_caption">Weaker than our server, and handwriting often comes out wrong. Nothing leaves this device.</string>
+    <!-- Both %1$s and %2$s are counts of sparks (recipe_cost_recipes) -->
+    <string name="recipe_import_too_few">Reading these photos takes %1$s. You have %2$s.</string>
+    <string name="recipe_import_write_own">Type it in yourself</string>
+    <string name="recipe_import_offline_body">Reading on our server needs the internet. This device can still try.</string>
+    <string name="recipe_import_sending">Sending your photos</string>
+    <string name="recipe_import_reading">Reading your recipe</string>
+    <string name="recipe_import_reading_body">Up to a minute. You can leave this screen; the recipe will be on the Recipes tab.</string>
+    <string name="recipe_import_reading_device">Reading on this device</string>
+    <string name="recipe_import_reading_device_body">Reading the text off your photos, then sorting it into ingredients and steps. Nothing leaves this device.</string>
+    <string name="recipe_import_check_note">Read on this device from your photos. Check the amounts and steps against them before you save.</string>
+    <string name="recipe_import_on_server">Not right? Read it on our server</string>
+    <string name="recipe_import_device_failed_title">This device couldn\'t read a recipe</string>
+    <string name="recipe_import_device_failed_body">Handwriting, small print and busy pages are hard for it. Nothing was sent anywhere.</string>
+    <!-- %1$s is a language's name -->
+    <string name="recipe_import_device_language">This device can\'t read recipes in %1$s yet</string>
+    <!-- %1$s is the same language's name -->
+    <string name="recipe_import_device_language_body">Our server can, and can keep it in %1$s or translate it.</string>
+    <string name="recipe_import_server_action">Read it on our server</string>
+    <string name="recipe_import_from_text">Write it down from the text found</string>
+    <string name="recipe_import_from_text_body">Opens Write down my own with what this device read</string>
+    <plurals name="recipe_import_fact_photos">
+        <item quantity="one">From %1$d photo</item>
+        <item quantity="other">From %1$d photos</item>
+    </plurals>
+    <!-- %1$s is a language's name -->
+    <string name="recipe_import_fact_translated">Translated from %1$s</string>
+    <string name="recipe_import_blank_amounts">Amounts left blank weren\'t in the photos.</string>
+    <!-- %1$s is the photo number, or a list of them ("1 and 3") -->
+    <plurals name="recipe_import_partial">
+        <item quantity="one">Photo %1$s couldn\'t be read, so this recipe comes from the other photos. Check nothing is missing.</item>
+        <item quantity="other">Photos %1$s couldn\'t be read, so this recipe comes from the other photos. Check nothing is missing.</item>
+    </plurals>
+    <string name="recipe_import_photo_caption">Your photo, kept on this device</string>
+    <!-- %1$s lists the allergens -->
+    <string name="recipe_import_allergens_title">Contains: %1$s</string>
+    <string name="recipe_import_allergens_body">This matches your allergen list. Matching is loose, so check the ingredients.</string>
+    <string name="recipe_saved_imported">Imported</string>
+    <string name="recipe_import_no_recipe_title">No recipe in these photos</string>
+    <string name="recipe_import_no_recipe_body">We couldn\'t find a recipe in them.</string>
+    <!-- %1$s is the photo number, or a list of them ("1 and 3") -->
+    <plurals name="recipe_import_unreadable_title">
+        <item quantity="one">Couldn\'t read photo %1$s</item>
+        <item quantity="other">Couldn\'t read photos %1$s</item>
+    </plurals>
+    <string name="recipe_import_unreadable_body">It may be blurred, dark or cut off. Retake it flat, in good light, filling the frame.</string>
+    <string name="recipe_import_several_title">More than one recipe</string>
+    <string name="recipe_import_several_body">These photos show more than one recipe. Remove the photos of the others, or import them one at a time.</string>
+    <string name="recipe_import_refused_title">We can\'t use these photos</string>
+    <string name="recipe_import_refused_body">Try photos of only the recipe.</string>
+    <string name="recipe_import_too_large_title">These photos are too large to send</string>
+    <string name="recipe_import_too_large_body">Try with fewer photos.</string>
+    <string name="recipe_import_unavailable_title">Reading photos on our server is off right now</string>
+    <string name="recipe_import_unavailable_body">Try again later, or type the recipe in yourself.</string>
+    <!-- Follows a failure's text when the server said nothing was charged -->
+    <string name="recipe_import_nothing_taken">No sparks were taken.</string>
+    <!-- Follows a failure's text when the server said it was charged -->
+    <plurals name="recipe_import_used">
+        <item quantity="one">It used %1$d spark, because reading the photos still cost us to run.</item>
+        <item quantity="other">It used %1$d sparks, because reading the photos still cost us to run.</item>
+    </plurals>
+    <string name="recipe_import_upload_failed">Couldn\'t send the photos.</string>
+    <string name="recipe_import_failed">Couldn\'t read the recipe.</string>
+    <string name="recipe_intro_import_title">A recipe from photos</string>
+    <!-- %1$s from costs.recipeImport via recipe_cost_recipes -->
+    <string name="recipe_intro_import_body">Photograph a recipe in a book or on a card, and our server reads it into a recipe here. It takes %1$s.</string>
+    <string name="recipe_intro_import_device">This device can try first, for free.</string>
+    <!-- %1$s from costs.recipeImport via recipe_cost_recipes -->
+    <string name="recipe_buy_import">A recipe read from your photos takes %1$s.</string>
+    <string name="help_recipe_import_title">A recipe from photos</string>
+    <string name="help_recipe_import_body">Photograph a recipe or pick screenshots of it, and get it as a recipe in the app. Our server reads it where spark packs are offered; devices with their own AI model can try first, for free.</string>
 </resources>

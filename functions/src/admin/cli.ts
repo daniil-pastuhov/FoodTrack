@@ -12,7 +12,7 @@
  *   npm run admin -- report weekly [--week YYYY-Www] [--run [--apply]]  (README "Weekly app report": the stored report; --run is a dry run unless --apply)
  *   npm run admin -- report weekly | judge review --send [--to-self <file.html>] [--apply [--force]]  (README "Report emails": the email; a dry run unless --apply)
  *   npm run admin -- report email-test [--to-self <file.html>] [--apply]  (README "Report emails": made-up figures, no report read or written)
- *   npm run admin -- home-worker list | add <uid> | remove <uid> | add-email <email> | remove-email <email> | on | off | wait <recipe|menu|recipeImage> <ms> | url <https-url|none> [--apply]  (README "Home worker")
+ *   npm run admin -- home-worker list | add <uid> | remove <uid> | add-email <email> | remove-email <email> | on | off | wait <recipe|menu|recipeImage|import> <ms> | url <https-url|none> [--apply]  (README "Home worker")
  *
  * Against the emulators (project demo-foodtracker, 127.0.0.1:8080 / :9099) unless `--project` names
  * a live project; then with the operator's Application Default Credentials. `delete` is a dry run
@@ -90,7 +90,7 @@ const USAGE = `usage:
   npm run admin -- report weekly [--week YYYY-Www] [--run [--apply]] [--project <id>]   (no model call; storing sends no email)
   npm run admin -- report weekly | judge review --send [--week YYYY-Www] [--to-self <file.html> | --apply [--force]] [--project <id>]   (the email, once; live: REPORT_EMAIL, REPORT_SMTP_PASSWORD)
   npm run admin -- report email-test [--to-self <file.html> | --apply] [--project <id>]   (made-up figures, "[test]" subject; no report read or written)
-  npm run admin -- home-worker list | add <uid> | remove <uid> | add-email <email> | remove-email <email> | on | off | wait <recipe|menu|recipeImage> <ms> | url <https-url|none> [--apply] [--project <id>]   (README "Home worker")
+  npm run admin -- home-worker list | add <uid> | remove <uid> | add-email <email> | remove-email <email> | on | off | wait <recipe|menu|recipeImage|import> <ms> | url <https-url|none> [--apply] [--project <id>]   (README "Home worker")
 Without --project: the local emulators (${EMULATOR_PROJECT}). delete, providers set, config set / reset, judge review --run / --send, report weekly --run / --send report email-test and the home-worker changes are dry runs without --apply.`;
 
 const OPTIONS = {

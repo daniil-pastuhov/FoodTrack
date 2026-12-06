@@ -78,6 +78,13 @@ struct BuyRecipesSheet: View {
                         .foregroundStyle(LarderColor.onSurfaceVariant)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                // A recipe read from photos, where our server reads them.
+                if let terms = credits.importTerms {
+                    Text(L10n.importBuyLine(cost: terms.cost))
+                        .larderFont(.bodySm)
+                        .foregroundStyle(LarderColor.onSurfaceVariant)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 let savings = PackSavings.percents(packs.map(\.offer))
                 LarderGroup {
                     ForEach(Array(zip(packs, savings)), id: \.0.id) { pack, saving in

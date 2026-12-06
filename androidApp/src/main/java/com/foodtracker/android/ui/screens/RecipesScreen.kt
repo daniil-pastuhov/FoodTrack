@@ -82,6 +82,7 @@ import com.foodtracker.recipe.MenuCourse
 import com.foodtracker.recipe.MenuCourseKind
 import com.foodtracker.recipe.MenuDay
 import com.foodtracker.recipe.Recipe
+import com.foodtracker.recipe.ImportEntry
 import com.foodtracker.recipe.RecipeSource
 import com.foodtracker.recipe.RecipeStateHolder
 import com.foodtracker.recipe.SavedRecipe
@@ -169,7 +170,8 @@ internal fun savedRecipeDetails(resources: Resources, saved: SavedRecipe): List<
         saved.recipe?.minutes?.takeIf { it > 0 }?.let { recipeDurationLabel(resources, it) }
     },
     resources.getString(R.string.recipe_saved_from_phone).takeIf { saved.source == RecipeSource.DEVICE },
-    resources.getString(R.string.recipe_own_fact).takeIf { saved.source == RecipeSource.OWN }
+    resources.getString(R.string.recipe_own_fact).takeIf { saved.source == RecipeSource.OWN },
+    resources.getString(R.string.recipe_saved_imported).takeIf { saved.source == RecipeSource.IMPORTED }
 )
 
 
@@ -273,6 +275,8 @@ fun RecipesScreen(
             onOpenSettings = { navigator.navigate(LarderRoute.RecipeSettings) },
             onChoice = { choice ->
                 stateHolder.dismissNewRecipe()
+                // A new import starts from an empty tray (one being read on our server goes on).
+                if (choice == NewRecipeChoice.Import && !stateHolder.uiState.value.isImporting) stateHolder.clearImport()
                 navigator.navigate(choice.route)
             }
         )
@@ -281,8 +285,11 @@ fun RecipesScreen(
     if (state.newRecipeSheet) {
         NewRecipeSheet(
             onDismiss = stateHolder::dismissNewRecipe,
+            importEntry = state.importEntry,
             onChoice = { choice ->
                 stateHolder.dismissNewRecipe()
+                // A new import starts from an empty tray (one being read on our server goes on).
+                if (choice == NewRecipeChoice.Import && !stateHolder.uiState.value.isImporting) stateHolder.clearImport()
                 navigator.navigate(choice.route)
             }
         )
@@ -299,7 +306,10 @@ fun RecipesScreen(
 internal enum class NewRecipeChoice(val route: LarderRoute) {
     Pantry(LarderRoute.RecipeForm),
     Wish(LarderRoute.RecipeWish),
-    Own(LarderRoute.OwnRecipe())
+    Own(LarderRoute.OwnRecipe()),
+
+    /** "Import from photos": only where a reader is ([ImportEntry]). */
+    Import(LarderRoute.RecipeImportCamera)
 }
 
 internal class RecipesActions(
@@ -391,7 +401,7 @@ internal fun RecipesContent(
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    NewRecipeChoices(actions.onChoice)
+                    NewRecipeChoices(state.importEntry, actions.onChoice)
                 }
                 else -> LazyColumn(
                     modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
@@ -551,26 +561,33 @@ private fun SuggestionCard(suggestion: RecipeSuggestion, row: PantryRow?, today:
 /** The "New recipe" sheet behind "Create a new recipe". */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun NewRecipeSheet(onDismiss: () -> Unit, onChoice: (NewRecipeChoice) -> Unit) {
+internal fun NewRecipeSheet(onDismiss: () -> Unit, importEntry: ImportEntry = ImportEntry.HIDDEN, onChoice: (NewRecipeChoice) -> Unit) {
     LarderSheet(onDismissRequest = onDismiss, title = stringResource(R.string.recipe_new_title)) {
-        NewRecipeChoices(onChoice)
+        NewRecipeChoices(importEntry, onChoice)
     }
 }
 
 /** The ways to a new recipe, as cards: an icon tile, the title, one line, a chevron. */
 @Composable
-internal fun NewRecipeChoices(onChoice: (NewRecipeChoice) -> Unit) {
+internal fun NewRecipeChoices(importEntry: ImportEntry = ImportEntry.HIDDEN, onChoice: (NewRecipeChoice) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(LarderSpace.s3)) {
-        NewRecipeChoice.entries.forEach { choice ->
+        NewRecipeChoice.entries.filter { it != NewRecipeChoice.Import || importEntry != ImportEntry.HIDDEN }.forEach { choice ->
+            // Read on the phone only, with no spark packs here: offered as free.
+            val deviceImport = choice == NewRecipeChoice.Import && importEntry == ImportEntry.DEVICE_ONLY
             val (icon, title, line) = when (choice) {
                 NewRecipeChoice.Pantry -> Triple(LarderIcons.CookingPot, R.string.recipe_new_pantry_title, R.string.recipe_new_pantry_body)
                 NewRecipeChoice.Wish -> Triple(LarderIcons.Lightbulb, R.string.recipe_new_wish_title, R.string.recipe_new_wish_body)
                 NewRecipeChoice.Own -> Triple(LarderIcons.Pencil, R.string.recipe_new_own_title, R.string.recipe_new_own_body)
+                NewRecipeChoice.Import -> Triple(
+                    LarderIcons.Camera,
+                    R.string.recipe_new_import_title,
+                    if (deviceImport) R.string.recipe_new_import_body_device else R.string.recipe_new_import_body
+                )
             }
             ChoiceCard(
                 icon = icon,
                 title = stringResource(title),
-                line = if (choice == NewRecipeChoice.Own) {
+                line = if (choice == NewRecipeChoice.Own || deviceImport) {
                     freeLine(stringResource(R.string.recipe_cost_free), stringResource(line))
                 } else {
                     androidx.compose.ui.text.AnnotatedString(stringResource(line))
@@ -705,7 +722,8 @@ private fun LazyListScope.savedRecipeRows(
         // title wraps between words; a dish's picture stays.
         val tiles = otherWayTiles()
         // The dish's picture, kept with the saved recipe, when it has one.
-        val picture = item.recipe?.picture
+        // Or, for a recipe read from photos, its first photo (kept beside the row, never backed up).
+        val picture = item.recipe?.picture ?: item.recipe?.imported?.thumbnail
         val thumbnail = remember(item.id, picture) {
             picture?.let { RecipePictureFiles.file(context, item.id, it) }?.let { Uri.fromFile(it).toString() }
         }
@@ -761,6 +779,7 @@ private fun LazyListScope.savedRecipeRows(
                                 item.kind == SavedRecipeKind.MENU -> LarderIcons.CalendarRange
                                 // The person's own: a pencil, until it has a picture.
                                 item.source == RecipeSource.OWN -> LarderIcons.Pencil
+                                item.source == RecipeSource.IMPORTED -> LarderIcons.Camera
                                 else -> LarderIcons.Utensils
                             },
                             background = if (selected) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer
@@ -952,7 +971,16 @@ internal fun SavedRecipesPicturesPreview() = LarderTheme {
 @Composable
 internal fun NewRecipeChoicesPreview() = LarderTheme {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(LarderSpace.s4)) { NewRecipeChoices {} }
+        Column(Modifier.padding(LarderSpace.s4)) { NewRecipeChoices(ImportEntry.SERVER) {} }
+    }
+}
+
+/** A device that reads photos itself and sells no packs: the import row, free. */
+@Preview
+@Composable
+internal fun NewRecipeChoicesDeviceImportPreview() = LarderTheme {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.padding(LarderSpace.s4)) { NewRecipeChoices(ImportEntry.DEVICE_ONLY) {} }
     }
 }
 

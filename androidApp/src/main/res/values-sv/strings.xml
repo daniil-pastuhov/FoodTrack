@@ -1390,7 +1390,7 @@
     <string name="help_recipe_packs_body">Där gnistpaket erbjuds skriver vår server receptet och drar gnistor från ditt paket.</string>
     <string name="help_recipes_more">Receptinställningar › Så fungerar recepten förklarar varje sätt.</string>
     <string name="help_data_header">Dina data</string>
-    <string name="help_data_sent">När du skannar en streckkod slås varan upp hos Open Food Facts. Ett recept från ett gnistpaket skickar varorna du bockar för, dina receptinställningar, basvaror och allergener till vår server.</string>
+    <string name="help_data_sent">När du skannar en streckkod slås varan upp hos Open Food Facts. Ett recept från ett gnistpaket skickar varorna du bockar för, dina receptinställningar, basvaror och allergener till vår server. Ett recept som läses från foton skickar bara fotona, som vår server raderar när den har läst dem.</string>
     <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
     <string name="recipes_create">Skapa ett nytt recept</string>
     <string name="recipes_suggest_title">Laga med det du har</string>
@@ -1456,4 +1456,98 @@
         <item quantity="one">%1$d av %2$d hemma</item>
         <item quantity="other">%1$d av %2$d hemma</item>
     </plurals>
+
+    <!-- Import from photos -->
+    <string name="recipe_new_import_title">Importera från foton</string>
+    <string name="recipe_new_import_body">Fotografera en sida i en kokbok eller ett handskrivet kort, eller välj skärmbilder. De blir ett recept.</string>
+    <string name="recipe_new_import_body_device">Läses på den här enheten. Handskrift kan bli fel.</string>
+    <string name="recipe_import_title">Importera från foton</string>
+    <string name="recipe_import_camera_hint">Få med hela sidan i bilden</string>
+    <string name="recipe_import_camera_empty">Ta ett foto av varje sida, i ordning. Upp till %1$d.</string>
+    <string name="recipe_import_full">Det är %1$d foton, det mesta för ett recept. Tryck på Nästa.</string>
+    <string name="recipe_import_next">Nästa (%1$d)</string>
+    <string name="recipe_import_gallery">Välj från galleriet</string>
+    <string name="recipe_import_take">Ta foto %1$d</string>
+    <string name="recipe_import_taken">Foto %1$d taget, %1$d av %2$d</string>
+    <string name="recipe_import_camera_off_body">Du kan fortfarande välja foton av ett recept från galleriet, eller slå på kameran i Inställningar.</string>
+    <string name="recipe_import_choose_gallery">Välj från galleriet</string>
+    <string name="recipe_import_photos">Dina foton</string>
+    <string name="recipe_import_count">%1$d av %2$d</string>
+    <string name="recipe_import_photo">Foto %1$d av %2$d</string>
+    <string name="recipe_import_remove">Ta bort foto %1$d</string>
+    <string name="recipe_import_add">Lägg till foton</string>
+    <string name="recipe_import_reorder">Ändra ordning</string>
+    <string name="recipe_import_reorder_title">Ändra ordning på fotona</string>
+    <string name="recipe_import_reorder_note">Receptet läses i den här ordningen. Lägg sidan med titeln först.</string>
+    <string name="recipe_import_move_up">Flytta foto %1$d uppåt</string>
+    <string name="recipe_import_move_down">Flytta foto %1$d nedåt</string>
+    <string name="recipe_import_moved">Foto %1$d är nu foto %2$d</string>
+    <string name="recipe_import_language">Receptets språk</string>
+    <string name="recipe_import_keep_language">Som på fotona</string>
+    <string name="recipe_import_translate">Översätt till %1$s</string>
+    <string name="recipe_import_privacy">Dina foton skickas till vår server och dess AI-modell för att läsas. De raderas så snart receptet är skrivet; bara receptet kommer tillbaka, och det sparas på den här enheten.</string>
+    <string name="recipe_import_privacy_device">Läses på den här enheten. Dina foton stannar här och inget skickas.</string>
+    <string name="recipe_import_go">Läs receptet</string>
+    <string name="recipe_import_device">Läs på den här enheten</string>
+    <string name="recipe_import_device_first">Prova på den här enheten först</string>
+    <string name="recipe_import_device_caption">Svagare än vår server, och handskrift blir ofta fel. Inget lämnar enheten.</string>
+    <string name="recipe_import_too_few">Att läsa de här fotona drar %1$s. Du har %2$s.</string>
+    <string name="recipe_import_write_own">Skriv in det själv</string>
+    <string name="recipe_import_offline_body">Läsning på vår server kräver internet. Den här enheten kan fortfarande försöka.</string>
+    <string name="recipe_import_sending">Skickar dina foton</string>
+    <string name="recipe_import_reading">Läser ditt recept</string>
+    <string name="recipe_import_reading_body">Upp till en minut. Du kan lämna skärmen; receptet hamnar på fliken Recept.</string>
+    <string name="recipe_import_reading_device">Läser på den här enheten</string>
+    <string name="recipe_import_reading_device_body">Läser texten på dina foton och delar sedan upp den i ingredienser och steg. Inget lämnar enheten.</string>
+    <string name="recipe_import_check_note">Läst på den här enheten från dina foton. Jämför mängder och steg med dem innan du sparar.</string>
+    <string name="recipe_import_on_server">Inte rätt? Läs det på vår server</string>
+    <string name="recipe_import_device_failed_title">Den här enheten kunde inte läsa ett recept</string>
+    <string name="recipe_import_device_failed_body">Handskrift, liten text och röriga sidor är svåra för den. Inget skickades någonstans.</string>
+    <string name="recipe_import_device_language">Den här enheten kan inte läsa recept på %1$s än</string>
+    <string name="recipe_import_device_language_body">Vår server kan det, och kan behålla det på %1$s eller översätta det.</string>
+    <string name="recipe_import_server_action">Läs det på vår server</string>
+    <string name="recipe_import_from_text">Skriv ner det från texten som hittades</string>
+    <string name="recipe_import_from_text_body">Öppnar Skriv ner mitt eget med det som enheten läste</string>
+    <plurals name="recipe_import_fact_photos">
+        <item quantity="one">Från %1$d foto</item>
+        <item quantity="other">Från %1$d foton</item>
+    </plurals>
+    <string name="recipe_import_fact_translated">Översatt från %1$s</string>
+    <string name="recipe_import_blank_amounts">Mängder som står tomma fanns inte på fotona.</string>
+    <plurals name="recipe_import_partial">
+        <item quantity="one">Foto %1$s kunde inte läsas, så receptet kommer från de andra fotona. Kontrollera att inget saknas.</item>
+        <item quantity="other">Foto %1$s kunde inte läsas, så receptet kommer från de andra fotona. Kontrollera att inget saknas.</item>
+    </plurals>
+    <string name="recipe_import_photo_caption">Ditt foto, sparat på den här enheten</string>
+    <string name="recipe_import_allergens_title">Innehåller: %1$s</string>
+    <string name="recipe_import_allergens_body">Det matchar din allergenlista. Jämförelsen är ungefärlig, så kontrollera ingredienserna.</string>
+    <string name="recipe_saved_imported">Importerat</string>
+    <string name="recipe_import_no_recipe_title">Inget recept på de här fotona</string>
+    <string name="recipe_import_no_recipe_body">Vi hittade inget recept på dem.</string>
+    <plurals name="recipe_import_unreadable_title">
+        <item quantity="one">Kunde inte läsa foto %1$s</item>
+        <item quantity="other">Kunde inte läsa foto %1$s</item>
+    </plurals>
+    <string name="recipe_import_unreadable_body">Det kan vara suddigt, mörkt eller beskuret. Ta om det plant, i bra ljus, så att det fyller bilden.</string>
+    <string name="recipe_import_several_title">Mer än ett recept</string>
+    <string name="recipe_import_several_body">De här fotona visar mer än ett recept. Ta bort fotona av de andra, eller importera dem ett i taget.</string>
+    <string name="recipe_import_refused_title">Vi kan inte använda de här fotona</string>
+    <string name="recipe_import_refused_body">Prova med foton av bara receptet.</string>
+    <string name="recipe_import_too_large_title">Fotona är för stora för att skickas</string>
+    <string name="recipe_import_too_large_body">Prova med färre foton.</string>
+    <string name="recipe_import_unavailable_title">Läsning av foton på vår server är avstängd just nu</string>
+    <string name="recipe_import_unavailable_body">Försök igen senare, eller skriv in receptet själv.</string>
+    <string name="recipe_import_nothing_taken">Inga gnistor drogs.</string>
+    <plurals name="recipe_import_used">
+        <item quantity="one">Det drog %1$d gnista, eftersom läsningen av fotona ändå kostade oss pengar att köra.</item>
+        <item quantity="other">Det drog %1$d gnistor, eftersom läsningen av fotona ändå kostade oss pengar att köra.</item>
+    </plurals>
+    <string name="recipe_import_upload_failed">Kunde inte skicka fotona.</string>
+    <string name="recipe_import_failed">Kunde inte läsa receptet.</string>
+    <string name="recipe_intro_import_title">Ett recept från foton</string>
+    <string name="recipe_intro_import_body">Fotografera ett recept i en bok eller på ett kort, så läser vår server in det som ett recept här. Det drar %1$s.</string>
+    <string name="recipe_intro_import_device">Den här enheten kan försöka först, gratis.</string>
+    <string name="recipe_buy_import">Ett recept som läses från dina foton drar %1$s.</string>
+    <string name="help_recipe_import_title">Ett recept från foton</string>
+    <string name="help_recipe_import_body">Fotografera ett recept eller välj skärmbilder av det, och få det som ett recept i appen. Vår server läser det där gnistpaket erbjuds; enheter med en egen AI-modell kan försöka först, gratis.</string>
 </resources>

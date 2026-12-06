@@ -146,6 +146,10 @@ sealed interface RecipeEvent {
     /** WISH_REFUSED: the server won't use the description from "Describe what you want". Nothing
      *  was taken; another description is a new request. */
     data object WishRefused : RecipeEvent
+
+    /** An import from photos ended without a recipe ([ImportProblem]): our server's reader. A
+     *  problem moment for the rating prompt. */
+    data class ImportFailed(val problem: ImportProblem) : RecipeEvent
 }
 
 /** A way to get a recipe from the form, each one its own button: a tap on one never falls back
@@ -275,7 +279,9 @@ data class RecipeUiState(
     /** The Recipes screen's "New recipe" sheet is open. */
     val newRecipeSheet: Boolean = false,
     /** "Tidy into ingredients and steps" on the own-recipe editor; null when not asked. */
-    val ownTidy: OwnTidy? = null
+    val ownTidy: OwnTidy? = null,
+    /** "Import from photos": the tray, the language choice, the phone's read and the last problem. */
+    val importTray: ImportTray = ImportTray()
 ) {
     /** The language recipes are written in. */
     val language: String = config.language ?: appLanguage
@@ -457,6 +463,22 @@ data class RecipeUiState(
      *  the recipe language (the on-device route's own rule, [onDeviceRoute]). */
     val ownTidyAvailable: Boolean get() = onDeviceRoute == OnDeviceRoute.READY
 
+    /** The phone can read photos here: its model is ready for the recipe language. */
+    val importDeviceReady: Boolean get() = onDeviceRoute == OnDeviceRoute.READY
+
+    /** The "Import from photos" row in the New recipe sheet ([importEntry]). */
+    val importEntry: ImportEntry get() = importEntry(paid.available, paid.importTerms, importDeviceReady)
+
+    /** How many photos one import takes here: the server's cap, or the default for the phone's read. */
+    val importCap: Int get() = paid.importTerms?.maxImages ?: DEFAULT_MAX_IMPORT_IMAGES
+
+    /** The review screen's actions ([importActions]). */
+    val importActions: ImportActions
+        get() = importActions(paid.available, paid.importTerms, paid.balance ?: 0, paid.issue, importDeviceReady, paid.canBuy)
+
+    /** Something is being read from photos right now, by our server or the phone. */
+    val isImporting: Boolean get() = paid.importing != null || importTray.device == ImportDeviceRead.Reading
+
     /** What [saved]'s foot shows for reporting ([reportFoot]). */
     fun reportFoot(saved: SavedRecipe): ReportFoot =
         reportFoot(saved.source, saved.requestId, paid.available, paid.account.kind != AccountKind.NONE, paid.takesReports, options.reportedRequests.toSet())
@@ -517,7 +539,11 @@ class RecipeStateHolder(
     /** See [RecipeUiState.shareSheetCopies]: false only on Android below 10 (API 29). */
     shareSheetCopies: Boolean = true,
     /** Where server recipes' pictures are kept beside their saved rows. */
-    private val pictureStore: RecipePictureStore = NoRecipePictureStore
+    private val pictureStore: RecipePictureStore = NoRecipePictureStore,
+    /** Where the photos of an import are kept on this device. */
+    private val importPhotos: ImportPhotoStore = NoImportPhotoStore,
+    /** Reads the text off a photo on this device, for the phone's read. */
+    private val importTextReader: ImportTextReader = NoImportTextReader
 ) {
     private val _uiState = MutableStateFlow(
         configRepository.get().normalized().let { config ->
@@ -530,6 +556,7 @@ class RecipeStateHolder(
                 tasteDefinition = cachedTasteQuiz(appRecipeLanguage(appLanguage())),
                 shareSheetCopies = shareSheetCopies
             )
+                .let { it.copy(importTray = ImportTray(translate = it.options.importTranslate)) }
                 .withLanguageSupport()
         }
     )
@@ -563,7 +590,9 @@ class RecipeStateHolder(
         onReported = { requestId ->
             updateOptions { it.copy(reportedRequests = (it.reportedRequests - requestId + requestId).takeLast(REPORTED_REMEMBERED)) }
         },
-        appLanguage = { _uiState.value.appLanguage }
+        appLanguage = { _uiState.value.appLanguage },
+        importPhotos = importPhotos,
+        onImported = { onImported() }
     )
 
     /** The pictures of rows gone are swept once a run, after the saved list is first read. */
@@ -602,6 +631,10 @@ class RecipeStateHolder(
                 if (!swept) {
                     swept = true
                     coroutineScope.launch { runCatching { pictureStore.sweep(saved.mapTo(HashSet()) { it.id }) } }
+                    // Tray photos of an earlier run, and staged imports that have settled.
+                    coroutineScope.launch {
+                        runCatching { importPhotos.sweep(_uiState.value.importTray.photos.mapTo(HashSet()) { it.id }, setOfNotNull(paid.heldImportId)) }
+                    }
                 }
             }
         }
@@ -917,6 +950,179 @@ class RecipeStateHolder(
         if (kept != _uiState.value.wish) _uiState.update { it.copy(wish = kept) }
     }
 
+    // --- Import from photos (RecipeImport.kt) ------------------------------------------------
+
+    private var importJob: Job? = null
+
+    /** Photos taken or picked, prepared on this device ([ImportPhoto]): added after the tray's, as
+     *  many as fit ([RecipeUiState.importCap]); the rest are thrown away at once. */
+    fun addImportPhotos(added: List<ImportPhoto>) {
+        if (added.isEmpty()) return
+        var dropped: List<ImportPhoto> = emptyList()
+        _uiState.update { state ->
+            val tray = state.importTray
+            val next = ImportBatch.add(tray.photos, added, state.importCap)
+            dropped = added.filterNot { it in next }
+            state.copy(importTray = tray.copy(photos = next, device = null, problem = null))
+        }
+        if (dropped.isNotEmpty()) discardImportPhotos(dropped)
+    }
+
+    fun removeImportPhoto(index: Int) {
+        val photo = _uiState.value.importTray.photos.getOrNull(index) ?: return
+        _uiState.update { it.copy(importTray = it.importTray.copy(photos = ImportBatch.remove(it.importTray.photos, index), device = null, problem = null)) }
+        discardImportPhotos(listOf(photo))
+    }
+
+    /** Moves the photo at [index] one place earlier ([up]) or later. */
+    fun moveImportPhoto(index: Int, up: Boolean) {
+        _uiState.update { state ->
+            val photos = state.importTray.photos
+            val moved = if (up) ImportBatch.moveUp(photos, index) else ImportBatch.moveDown(photos, index)
+            if (moved == photos) state else state.copy(importTray = state.importTray.copy(photos = moved, device = null, problem = null))
+        }
+    }
+
+    /** "Language of the recipe": remembered for the next import. */
+    fun setImportTranslate(translate: Boolean) {
+        _uiState.update { it.copy(importTray = it.importTray.copy(translate = translate, device = null)) }
+        updateOptions { it.copy(importTranslate = translate) }
+    }
+
+    /** The import was left or finished: the tray's photos go, the language choice stays. */
+    fun clearImport() {
+        importJob?.cancel()
+        importJob = null
+        val photos = _uiState.value.importTray.photos
+        _uiState.update { it.copy(importTray = ImportTray(translate = it.options.importTranslate)) }
+        discardImportPhotos(photos)
+    }
+
+    private fun discardImportPhotos(photos: List<ImportPhoto>) {
+        if (photos.isEmpty()) return
+        coroutineScope.launch { runCatching { importPhotos.discard(photos.map { it.id }) } }
+    }
+
+    /** A failure was shown, or the person moved on: the callout goes. */
+    fun showImportProblem(problem: ImportProblem?) {
+        _uiState.update { it.copy(importTray = it.importTray.copy(problem = problem)) }
+    }
+
+    /** Our server reads the tray ([RecipePaid.importRecipe]). */
+    fun importOnServer() {
+        val tray = _uiState.value.importTray
+        if (tray.device == ImportDeviceRead.Reading) return
+        _uiState.update { it.copy(importTray = it.importTray.copy(problem = null)) }
+        paid.importRecipe(tray.photos, tray.translate)
+    }
+
+    /**
+     * "Read on this device" / "Try on this device first": the text is read off the photos on the
+     * phone ([ImportTextReader]) and the phone's model sorts it ([buildImportReadPrompt]), refused
+     * when the reply adds anything ([parseImportReadReply]); one more try when it can't be used.
+     * Nothing leaves the phone, nothing is spent; the result always goes through "Check the result".
+     */
+    fun readImportOnDevice() {
+        val state = _uiState.value
+        val tray = state.importTray
+        if (!state.importDeviceReady || tray.photos.isEmpty() || state.isImporting) return
+        val photos = tray.photos
+        val translate = tray.translate
+        val recipeLanguage = state.language
+        _uiState.update { it.copy(importTray = it.importTray.copy(device = ImportDeviceRead.Reading, problem = null)) }
+        importJob?.cancel()
+        importJob = coroutineScope.launch {
+            val result: ImportDeviceRead = try {
+                val text = photos.mapNotNull { photo -> importPhotos.read(photo.id)?.let { importTextReader.read(it) } }
+                    .map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n\n")
+                val language = guessTextLanguage(text)
+                when {
+                    text.isBlank() -> ImportDeviceRead.Failed("")
+                    !importDeviceReadsLanguage(language, recipeLanguage, translate, onDeviceModel::supportsLanguage) ->
+                        ImportDeviceRead.Language(language ?: recipeLanguage, text)
+                    else -> {
+                        val prompt = buildImportReadPrompt(text)
+                        suspend fun once(): Recipe? = try {
+                            parseImportReadReply(onDeviceModel.generate(prompt), text, photos.size)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            null
+                        }
+                        val recipe = once() ?: once()
+                        if (recipe != null) ImportDeviceRead.Ready(recipe, text) else ImportDeviceRead.Failed(text)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ImportDeviceRead.Failed("")
+            }
+            _uiState.update { s -> if (s.importTray.device == ImportDeviceRead.Reading && s.importTray.photos == photos) s.copy(importTray = s.importTray.copy(device = result)) else s }
+        }
+    }
+
+    /** Stop on the phone's read: nothing was spent, the photos stay. */
+    fun stopImportRead() {
+        importJob?.cancel()
+        importJob = null
+        _uiState.update { if (it.importTray.device == ImportDeviceRead.Reading) it.copy(importTray = it.importTray.copy(device = null)) else it }
+    }
+
+    /** "Check the result"'s Edit, or back from it: the photos stay, the read goes. */
+    fun dismissImportRead() {
+        _uiState.update { it.copy(importTray = it.importTray.copy(device = null)) }
+    }
+
+    /** "Check the result"'s Save: the phone's read saved as an imported recipe, the first photo as
+     *  its thumbnail, and the tray emptied. Returns its id; never unread, never sent anywhere. */
+    fun saveImportRead(): String? {
+        val state = _uiState.value
+        val ready = state.importTray.device as? ImportDeviceRead.Ready ?: return null
+        val first = state.importTray.photos.firstOrNull()
+        val id = newId()
+        val saved = SavedRecipe.of(id, ready.recipe.withoutLocalFields().copy(source = RecipeSource.IMPORTED, imported = ImportedFrom(state.importTray.photos.size, onDevice = true)), nowMillis())
+        _uiState.update { s -> s.copy(saved = listOf(saved) + s.saved.filterNot { it.id == id }) }
+        val photos = state.importTray.photos
+        _uiState.update { it.copy(importTray = ImportTray(translate = it.options.importTranslate)) }
+        coroutineScope.launch {
+            val thumbnail = first?.let { photo ->
+                try {
+                    importPhotos.read(photo.id)?.let { importPhotos.thumbnail(id, it) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+            }
+            val withThumbnail = if (thumbnail == null) saved else saved.copy(recipe = saved.recipe?.let { r -> r.copy(imported = r.imported?.copy(thumbnail = thumbnail)) })
+            savedRecipeRepository.save(withThumbnail)
+            runCatching { importPhotos.discard(photos.map { it.id }) }
+        }
+        return id
+    }
+
+    /** "Write it down from the text found" / "Type it in yourself": the text the phone read, for
+     *  the own-recipe editor (empty when nothing was read). */
+    fun importTextForOwnRecipe(): String = when (val read = _uiState.value.importTray.device) {
+        is ImportDeviceRead.Failed -> importTextForOwn(read.text)
+        is ImportDeviceRead.Language -> importTextForOwn(read.text)
+        is ImportDeviceRead.Ready -> importTextForOwn(read.text)
+        else -> ""
+    }
+
+    /** An import our server read was saved: the tray's photos go (the staged copy was sent). */
+    private fun onImported() {
+        val photos = _uiState.value.importTray.photos
+        _uiState.update { it.copy(importTray = ImportTray(translate = it.options.importTranslate)) }
+        discardImportPhotos(photos)
+    }
+
+    /** Debug demo launches only: the tray as given. */
+    fun showImportDemo(tray: ImportTray) {
+        _uiState.update { it.copy(importTray = tray) }
+    }
+
     // --- Recipes screen and own recipes (RecipeIndex.kt, OwnRecipe.kt) -----------------------
 
     /** "Create a new recipe": the "New recipe" sheet. */
@@ -988,8 +1194,12 @@ class RecipeStateHolder(
      */
     fun saveOwnRecipe(existingId: String?, name: String, meal: RecipeMealType?, text: String, edits: OwnIngredientEdits, tidied: Recipe?): String? {
         if (!canSaveOwnRecipe(name, text)) return null
-        val recipe = ownRecipeOf(name, meal, text, edits, tidied)
         val existing = existingId?.let(::savedRecipe)
+        // A recipe read from photos, edited here, becomes the person's own; its first photo stays
+        // its thumbnail.
+        val recipe = ownRecipeOf(name, meal, text, edits, tidied).let { own ->
+            existing?.recipe?.imported?.thumbnail?.let { own.copy(imported = ImportedFrom(thumbnail = it)) } ?: own
+        }
         val saved = if (existing != null) {
             existing.copy(title = recipe.title, source = RecipeSource.OWN, recipe = recipe)
         } else {

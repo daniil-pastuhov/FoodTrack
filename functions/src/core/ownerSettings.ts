@@ -23,7 +23,7 @@ import { createHash } from "node:crypto";
 import { FieldPath, FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { maskedUrl } from "./homeWorker";
-import { COST_MAX, DEFAULT_COSTS, DEFAULT_PRICES, HOME_WORKER, JUDGE_LOG, PROMPT_REVIEW, REVENUE_WINDOW_DAYS, DEFAULT_IMAGE_SELECTION, DEFAULT_MENU_DAYS, DEFAULT_MENU_SETS, DEFAULT_TEXT_SELECTION, MAX_STEP_IMAGES_LIMIT, MENU_COURSES, MENU_DAYS, type Costs } from "../constants";
+import { COST_MAX, DEFAULT_COSTS, DEFAULT_PRICES, DEFAULT_RECIPE_IMPORT_COST, IMPORT, HOME_WORKER, JUDGE_LOG, PROMPT_REVIEW, REVENUE_WINDOW_DAYS, DEFAULT_IMAGE_SELECTION, DEFAULT_MENU_DAYS, DEFAULT_MENU_SETS, DEFAULT_TEXT_SELECTION, MAX_STEP_IMAGES_LIMIT, MENU_COURSES, MENU_DAYS, type Costs } from "../constants";
 import {
   DEFAULT_RUNTIME_CONFIG,
   OUTPUT_JUDGE_MODES,
@@ -31,6 +31,7 @@ import {
   WELCOME_RECIPES_MAX,
   dailySpendCeiling,
   parseRuntimeConfig,
+  recipeImportCostOf,
   statsRef,
   testerEmailOf,
   uidHash,
@@ -164,8 +165,11 @@ export type WebRule =
   | { kind: "costs" };
 
 /** The costs table as configured (before pictures-off removes its picture prices): what the costs settings show. */
-export function configuredCosts(data: Data) {
-  return (data.costs === undefined ? null : validCosts(data.costs)) ?? DEFAULT_COSTS;
+export function configuredCosts(data: Data): Costs {
+  const table = (data.costs === undefined ? null : validCosts(data.costs)) ?? DEFAULT_COSTS;
+  // The import's price is parsed on its own (model.ts recipeImportCostOf): absent is its default, 0 off.
+  const imp = recipeImportCostOf(data.costs);
+  return typeof imp === "number" ? { ...table, recipeImport: imp } : table;
 }
 
 const USD = 1_000_000;
@@ -263,6 +267,16 @@ export const SETTINGS: readonly SettingDef[] = [
     help: "On: a recipe from a pack may carry the person's own words about the dish (README \"The wish\"), a soft preference in a fenced data block. Off: responses stop saying acceptsWish, the apps stop offering packs on the wish screen, and a request with a wish is refused (nothing charged). The free routes keep the wish either way.",
     control: { kind: "toggle" }, sensitive: "it decides whether typed text reaches the recipe model", path: ["wish", "enabled"], read: (c) => c.wish.enabled,
   },
+  {
+    id: "import.enabled", web: { kind: "offOnly" }, section: "onoff", label: "Recipe from photos (the import)",
+    help: "On: a recipe can be read from up to the photo cap of a cookbook page, card or handwriting (README \"Recipe import\"), at costs.recipeImport. Turn it on only once the privacy policy and both stores' data forms name photos (README \"Recipe import\", \"Before switching it on\"). Off: responses stop saying acceptsRecipeImport and an import is refused (IMPORT_UNAVAILABLE, nothing charged). The console may only turn it off.",
+    control: { kind: "toggle" }, sensitive: "it decides whether photos leave the phone for the recipe model", path: ["import", "enabled"], read: (c) => c.import.enabled,
+  },
+  {
+    id: "import.maxImages", web: { kind: "lowerOnly" }, section: "onoff", label: "Photos one import may carry",
+    help: `From 1 to ${IMPORT.maxImagesLimit}; sent to the apps as maxImportImages. Default ${IMPORT.maxImagesDefault}.`,
+    control: count(1, IMPORT.maxImagesLimit), sensitive: SPEND, path: ["import", "maxImages"], read: (c) => c.import.maxImages,
+  },
   // Spending limits
   {
     id: "dailySpendBaseMicroUsd", web: upTo(DR.dailySpendBaseMicroUsd, 2.5, 10_000), section: "spending", label: "Daily spend ceiling without sales",
@@ -331,6 +345,12 @@ export const SETTINGS: readonly SettingDef[] = [
     id: "costs.recipeImageSteps", web: COSTS_RULE, section: "costs", label: "A recipe with step pictures too",
     help: "At least the dish picture's price. 0 turns step pictures off. Default: three times a recipe.",
     control: count(0, COST_MAX, "recipes", { offAtZero: "step pictures off" }), sensitive: PRICE, path: ["costs", "recipeImageSteps"], read: (_c, d) => configuredCosts(d).recipeImageSteps ?? 0,
+  },
+  {
+    id: "costs.recipeImport", web: COSTS_RULE, section: "costs", label: "A recipe read from photos",
+    help: `Recipes an import takes (README "Recipe import", the arithmetic). 0 turns the import off for the apps. Default: ${DEFAULT_RECIPE_IMPORT_COST}. Offered only while import.enabled is on.`,
+    control: count(0, COST_MAX, "recipes", { offAtZero: "import off" }), sensitive: PRICE, path: ["costs", "recipeImport"],
+    read: (_c, d) => configuredCosts(d).recipeImport ?? 0,
   },
   {
     id: "costs.menuSets", web: COSTS_RULE, section: "costs", label: "Menu sets (days × courses)",
@@ -822,7 +842,7 @@ export function sectionFacts(id: SectionId, cfg: RuntimeConfig, today: TodayFigu
           ? "No server address is set: npm run admin -- home-worker url <https address>."
           : accounts === 0
             ? "No account is listed."
-            : `${plural(h.emails.length, "email", "emails")} and ${plural(h.testers.length, "uid", "uids")} listed; waits ${Math.round(h.waitMs.recipe / 1000)} s for a recipe, ${Math.round(h.waitMs.menu / 1000)} s for a menu, ${Math.round(h.waitMs.recipeImage / 1000)} s for a recipe with pictures, then the usual provider.`,
+            : `${plural(h.emails.length, "email", "emails")} and ${plural(h.testers.length, "uid", "uids")} listed; waits ${Math.round(h.waitMs.recipe / 1000)} s for a recipe, ${Math.round(h.waitMs.menu / 1000)} s for a menu, ${Math.round(h.waitMs.recipeImage / 1000)} s for a recipe with pictures, ${Math.round(h.waitMs.import / 1000)} s for a recipe from photos, then the usual provider.`,
     }];
   }
   return [];
@@ -1122,6 +1142,7 @@ const PRICES: readonly Price[] = [
   { id: "costs.recipe", name: "A recipe", dishes: 0, get: (c) => c.recipe, dflt: DEFAULT_COSTS.recipe },
   { id: "costs.recipeImage", name: "A recipe with a picture", dishes: 0, get: (c) => c.recipeImage ?? 0, dflt: DEFAULT_COSTS.recipeImage ?? 0 },
   { id: "costs.recipeImageSteps", name: "A recipe with step pictures", dishes: 0, get: (c) => c.recipeImageSteps ?? 0, dflt: DEFAULT_COSTS.recipeImageSteps ?? 0 },
+  { id: "costs.recipeImport", name: "A recipe from photos", dishes: 0, get: (c) => c.recipeImport ?? 0, dflt: DEFAULT_RECIPE_IMPORT_COST },
   ...MENU_DAYS.flatMap((d) => MENU_COURSES.map((c): Price => ({
     id: d === DEFAULT_MENU_DAYS && c > 1 ? `costs.menu${c}` : "costs.menuSets",
     name: `A ${d}-day menu of ${c} course${c === 1 ? "" : "s"}`,

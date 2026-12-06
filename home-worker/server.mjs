@@ -2,7 +2,9 @@
 // The FoodTracker home server (README.md beside this file; functions/README.md "Home worker").
 //
 // Writes the recipe text of the owner's OWN test accounts with the Claude Code CLI on this
-// computer, under the owner's own Claude subscription. The deployed generateRecipe function calls
+// computer, under the owner's own Claude subscription: recipes, menus, the text of recipes with
+// pictures, each with whatever the prompt carries (a wish, a taste profile, staples...), and
+// recipes read from photos (kind "import", the photos given to the CLI as image input). The deployed generateRecipe function calls
 // it (through a tunnel such as Tailscale Funnel or Cloudflare Tunnel) at POST /v1/text; nothing
 // else is served. A request is answered only when it carries BOTH
 //   - Authorization: Bearer <a Google-signed ID token> whose audience is this server's public url
@@ -23,8 +25,20 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,79}$/;
 /** The function's own cap on the answer (functions/src/constants.ts HOME_WORKER.maxResultChars). */
 export const MAX_RESULT_CHARS = 200_000;
-/** The largest request body read (a 4-day menu's prompt is well under 64 KiB). */
+/** The largest request body read for a recipe or a menu (a 4-day menu's prompt is well under 64 KiB). */
 export const MAX_BODY_BYTES = 256 * 1024;
+/**
+ * The largest body of a recipe read from photos (kind "import"): up to 8 photos the function has
+ * re-encoded to at most 900 KB each (functions/src/constants.ts IMPORT), as base64, and the prompt.
+ */
+export const MAX_IMPORT_BODY_BYTES = 12 * 1024 * 1024;
+/** The photos' base64 together: under the CLI's 10 MB cap on piped input (Claude Code docs, "CLI reference"). */
+export const MAX_IMAGE_CHARS = 9_800_000;
+export const MAX_IMAGES = 8;
+const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+/** The label before each photo (functions/src/adapters/importPrompt.ts photoLabel: the same words a provider gets). */
+export const photoLabel = (k, n) => `Photo ${k} of ${n}:`;
 const GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs";
 const GOOGLE_ISSUERS = new Set(["https://accounts.google.com", "accounts.google.com"]);
 const CLOCK_SKEW_S = 60;
@@ -178,14 +192,57 @@ const sameSecret = (given, secret) =>
 
 // --- The CLI -------------------------------------------------------------------------------------
 
+/**
+ * The CLI's stdin for a job. A recipe or a menu: the user turn as plain text. A recipe read from
+ * photos: one stream-json user message (`--input-format stream-json`) whose content is, for each
+ * photo, a "Photo k of N:" text block and an image block (base64), then the user turn's text: the
+ * Messages API's own content blocks, which the CLI passes to the model as they are.
+ */
+export function stdinOf(job) {
+  if (job.kind !== "import") return job.userText;
+  const n = job.images.length;
+  const content = [
+    ...job.images.flatMap((img, i) => [
+      { type: "text", text: photoLabel(i + 1, n) },
+      { type: "image", source: { type: "base64", media_type: img.mimeType, data: img.data } },
+    ]),
+    { type: "text", text: job.userText },
+  ];
+  return `${JSON.stringify({ type: "user", message: { role: "user", content } })}\n`;
+}
+
+/**
+ * The CLI's final result object from its stdout: the one JSON object of `--output-format json`, or
+ * the last `{"type":"result"}` line of `--output-format stream-json` (newline-delimited JSON).
+ * Throws when there is none.
+ */
+export function resultOf(out, streamed) {
+  if (!streamed) return JSON.parse(out);
+  let last = null;
+  for (const line of out.split("\n")) {
+    const t = line.trim();
+    if (!t.startsWith("{")) continue;
+    try {
+      const v = JSON.parse(t);
+      if (v?.type === "result") last = v;
+    } catch {
+      // A partial or foreign line: not the result.
+    }
+  }
+  if (!last) throw new Error("no result line");
+  return last;
+}
+
 /** Runs the CLI on one job: { text, model }, or throws an Error whose message is a fixed code. */
 export function runClaude(config, job, dir, timeoutMs, signal) {
+  // Photos go in as image blocks of a stream-json message, which needs stream-json output too.
+  const streamed = job.kind === "import";
   return new Promise((resolve, reject) => {
     const args = [
       "-p",
       "--model", config.model,
       ...(config.effort ? ["--effort", config.effort] : []),
-      "--output-format", "json",
+      ...(streamed ? ["--input-format", "stream-json", "--output-format", "stream-json", "--verbose"] : ["--output-format", "json"]),
       "--json-schema", JSON.stringify(job.schema),
       "--system-prompt-file", join(dir, "system.txt"),
       // No tools, none of your customizations (hooks, plugins, MCP servers, CLAUDE.md), nothing kept.
@@ -214,7 +271,7 @@ export function runClaude(config, job, dir, timeoutMs, signal) {
     signal?.addEventListener("abort", onAbort, { once: true });
     if (signal?.aborted) onAbort();
     child.stdout.on("data", (d) => {
-      if (out.length < 4_000_000) out += d;
+      if (out.length < 8_000_000) out += d;
     });
     child.stderr.on("data", (d) => {
       if (err.length < 4_000) err += d;
@@ -224,7 +281,7 @@ export function runClaude(config, job, dir, timeoutMs, signal) {
       finish(() => {
         let r;
         try {
-          r = JSON.parse(out);
+          r = resultOf(out, streamed);
         } catch {
           if (err) log(`  claude said: ${err.trim().slice(0, 300)}`);
           return reject(new Error(code === 0 ? "CLI_OUTPUT" : "CLI_FAILED"));
@@ -240,7 +297,7 @@ export function runClaude(config, job, dir, timeoutMs, signal) {
       });
     });
     child.stdin.on("error", () => undefined);
-    child.stdin.end(job.userText);
+    child.stdin.end(stdinOf(job));
   });
 }
 
@@ -261,13 +318,41 @@ function send(req, res, status, body, { close = false } = {}) {
 export function jobOf(body, maxJobMs) {
   const b = body;
   if (typeof b !== "object" || b === null || Array.isArray(b)) return null;
-  if (b.kind !== "recipe" && b.kind !== "menu") return null;
+  if (b.kind !== "recipe" && b.kind !== "menu" && b.kind !== "import") return null;
   if (typeof b.systemInstruction !== "string" || b.systemInstruction.length === 0 || b.systemInstruction.length > 100_000) return null;
   if (typeof b.userText !== "string" || b.userText.length === 0 || b.userText.length > 100_000) return null;
   if (typeof b.schema !== "object" || b.schema === null || Array.isArray(b.schema)) return null;
   if (!Number.isInteger(b.maxOutputTokens) || b.maxOutputTokens < 1) return null;
   if (!Number.isInteger(b.timeoutMs) || b.timeoutMs < 1_000) return null;
-  return { kind: b.kind, systemInstruction: b.systemInstruction, userText: b.userText, schema: b.schema, timeoutMs: Math.min(b.timeoutMs, maxJobMs) };
+  const images = imagesOf(b);
+  if (images === null) return null;
+  return {
+    kind: b.kind,
+    systemInstruction: b.systemInstruction,
+    userText: b.userText,
+    schema: b.schema,
+    timeoutMs: Math.min(b.timeoutMs, maxJobMs),
+    ...(images ? { images } : {}),
+  };
+}
+
+/**
+ * A job's photos: kind "import" needs 1 to MAX_IMAGES of { mimeType, data } (a JPEG, PNG or WebP
+ * type and non-empty base64), MAX_IMAGE_CHARS together; any other kind must have none (undefined).
+ * null when they are wrong.
+ */
+function imagesOf(b) {
+  if (b.kind !== "import") return b.images === undefined ? undefined : null;
+  if (!Array.isArray(b.images) || b.images.length === 0 || b.images.length > MAX_IMAGES) return null;
+  let total = 0;
+  const out = [];
+  for (const img of b.images) {
+    if (typeof img !== "object" || img === null || !IMAGE_TYPES.has(img.mimeType)) return null;
+    if (typeof img.data !== "string" || img.data.length === 0 || img.data.length % 4 !== 0 || !BASE64.test(img.data)) return null;
+    total += img.data.length;
+    out.push({ mimeType: img.mimeType, data: img.data });
+  }
+  return total <= MAX_IMAGE_CHARS ? out : null;
 }
 
 /**
@@ -301,7 +386,8 @@ export function createHomeServer(config, options = {}) {
     const secretOk = sameSecret(req.headers["x-worker-secret"], config.secret);
     const tokenOk = auth !== null && (await verifyGoogleIdToken(auth[1], { audience: config.publicUrl, email: config.allowedServiceAccount, keys, now }));
     if (!secretOk || !tokenOk) return unauthorized(req, res);
-    if (Number(req.headers["content-length"] ?? 0) > MAX_BODY_BYTES) return send(req, res, 413, { error: "TOO_BIG" }, { close: true });
+    // An import's photos make its body larger; every other kind is held to MAX_BODY_BYTES once read.
+    if (Number(req.headers["content-length"] ?? 0) > MAX_IMPORT_BODY_BYTES) return send(req, res, 413, { error: "TOO_BIG" }, { close: true });
     if (!/^application\/json\b/.test(req.headers["content-type"] ?? "")) return send(req, res, 400, { error: "BAD_REQUEST" }, { close: true });
     if (busy) return send(req, res, 429, { error: "BUSY" }, { close: true });
     busy = true;
@@ -317,7 +403,7 @@ export function createHomeServer(config, options = {}) {
       let size = 0;
       for await (const chunk of req) {
         size += chunk.length;
-        if (size > MAX_BODY_BYTES) return send(req, res, 413, { error: "TOO_BIG" }, { close: true });
+        if (size > MAX_IMPORT_BODY_BYTES) return send(req, res, 413, { error: "TOO_BIG" }, { close: true });
         chunks.push(chunk);
       }
       let job;
@@ -326,8 +412,10 @@ export function createHomeServer(config, options = {}) {
       } catch {
         job = null;
       }
+      if (size > MAX_BODY_BYTES && job?.kind !== "import") return send(req, res, 413, { error: "TOO_BIG" });
       if (!job) return send(req, res, 400, { error: "BAD_REQUEST" });
-      log(`${job.kind}: started, ${Math.round(job.timeoutMs / 1000)} s allowed`);
+      log(`${job.kind}: started${job.images ? ` (${job.images.length} photo${job.images.length === 1 ? "" : "s"})` : ""}, ${Math.round(job.timeoutMs / 1000)} s allowed`);
+      // The photos are never written to the log, even with logPrompts.
       if (config.logPrompts) log(`  system:\n${job.systemInstruction}\n  user:\n${job.userText}`);
       dir = await mkdtemp(join(tmpdir(), "home-worker-"));
       await writeFile(join(dir, "system.txt"), job.systemInstruction, "utf8");
@@ -346,7 +434,8 @@ export function createHomeServer(config, options = {}) {
       return send(req, res, code === "TIMEOUT" ? 504 : 502, { error: code });
     } finally {
       busy = false;
-      // The prompt holds the pantry and the allergens: nothing of it stays on disk.
+      // The prompt holds the pantry and the allergens: nothing of it stays on disk. Photos never
+      // touch the disk at all: they go to the CLI through its stdin.
       if (dir) await rm(dir, { recursive: true, force: true }).catch(() => undefined);
     }
   }

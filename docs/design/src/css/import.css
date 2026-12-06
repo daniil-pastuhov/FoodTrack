@@ -1,0 +1,48 @@
+/* Recipe from photos (proposed 2026-12-06): the photo grid and tray, the camera's foot, the privacy line, the imported recipe's photo. Scoped under .imp. */
+.imp .imp-ph { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: var(--radius-md); overflow: hidden; color: var(--color-on-surface-variant); box-shadow: inset 0 0 0 1px var(--color-outline-variant); background: repeating-linear-gradient(180deg, transparent 0 14px, var(--color-outline-variant) 14px 15px), var(--color-surface-container); }
+.imp .imp-ph-card { background: repeating-linear-gradient(180deg, transparent 0 18px, var(--color-info-container) 18px 20px), var(--color-soon-container); color: var(--color-on-soon-container); }
+.imp .imp-ph-shot { background: linear-gradient(180deg, var(--color-primary-container) 0 18%, transparent 18%), repeating-linear-gradient(180deg, transparent 0 12px, var(--color-outline-variant) 12px 13px), var(--color-surface); color: var(--color-on-primary-container); }
+.imp .imp-ph svg.lucide { width: 32px; height: 32px; opacity: .75; }
+.imp .imp-ph.sm { width: 48px; border-radius: var(--radius-sm); }
+.imp .imp-ph.sm svg.lucide { width: 20px; height: 20px; }
+.imp .imp-ph.xs { flex: none; width: 40px; border-radius: var(--radius-sm); }
+.imp .imp-ph.xs svg.lucide { width: 18px; height: 18px; }
+.imp .imp-hd { margin-top: 0; }
+.imp .imp-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+.imp .imp-tile { position: relative; }
+.imp .imp-n { position: absolute; left: var(--space-1); top: var(--space-1); min-width: 24px; height: 24px; padding: 0 6px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--color-inverse-surface); color: var(--color-on-inverse-surface); font: var(--type-label); }
+.imp .imp-x { position: absolute; right: -6px; top: -6px; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0; background: var(--color-surface); color: var(--color-on-surface); box-shadow: 0 0 0 1px var(--color-outline-variant); }
+.imp .imp-x::after { content: ""; position: absolute; inset: -8px; } /* 48 target around a 32 disc */
+.imp .imp-x svg.lucide { width: 18px; height: 18px; }
+.imp .imp-tile.is-bad .imp-ph { box-shadow: inset 0 0 0 3px var(--color-error); }
+.imp .imp-tile.is-bad::after { content: "!"; position: absolute; left: 50%; bottom: var(--space-2); transform: translateX(-50%); width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--radius-full); background: var(--color-error); color: var(--color-on-error); font: var(--type-label); }
+.imp .imp-addrow { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.imp .imp-addrow .btn { flex: 1 1 40%; padding: 0 var(--space-3); }
+.imp .imp-privacy { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.imp .imp-privacy svg.lucide { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--color-primary); }
+.imp .imp-lang .r-seg button { white-space: normal; }
+.imp .r-actions .btn.block.outline.imp-retry { justify-content: space-between; }
+.imp .imp-order .list-item { gap: var(--space-2); }
+.imp .imp-order .text { flex: 1; min-width: 0; display: grid; }
+.imp .imp-grip { color: var(--color-on-surface-variant); }
+.imp .imp-thumb { background: repeating-linear-gradient(180deg, transparent 0 7px, var(--color-outline-variant) 7px 8px), var(--color-surface-container); color: var(--color-on-surface-variant); }
+.imp .imp-err { padding: var(--space-6) 0 var(--space-2); }
+.imp .imp-prog { width: 100%; max-width: 240px; margin-top: var(--space-2); }
+.imp .imp-prog::after { animation: none; transform: none; left: 0; width: 66%; }
+.imp .imp-buy { margin: 0 0 var(--space-3); }
+/* Camera: the foot holds Gallery, the shutter and Next; the tray is the result panel */
+.imp .imp-foot { grid-template-columns: 1fr auto 1fr; padding-inline: var(--space-4); }
+.imp .imp-gal { justify-self: start; width: 52px; height: 52px; }
+.imp .imp-next { justify-self: end; padding: 0 var(--space-4); }
+.imp .imp-next[disabled] { --btn-bg: var(--scan-scrim); --btn-fg: var(--color-on-surface-variant); }
+.imp .imp-tray { gap: var(--space-2); padding-bottom: var(--space-5); }
+.imp .imp-strip { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-3); overflow-x: auto; }
+.imp .imp-strip li { position: relative; flex: none; }
+.imp .imp-strip .imp-n { min-width: 20px; height: 20px; left: -4px; top: -4px; padding: 0 4px; }
+.imp .imp-strip-empty { margin: 0; min-height: 64px; display: grid; align-items: center; font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+/* Large text */
+.imp.imp-large .imp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (min-width: 700px) {
+  .imp .imp-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .imp .imp-strip { flex-wrap: wrap; }
+}

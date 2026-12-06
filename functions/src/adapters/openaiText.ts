@@ -42,11 +42,11 @@
  * sent to the fallback. Error messages are fixed texts with at most an HTTP status or a fixed code:
  * never OpenAI's own text, which could quote the prompt.
  */
-import type { GenerateRequest } from "../contract";
-import { GenerationError, type GenerationLimits, type GenerationResult, type LlmUsage, type TextTarget } from "../ports";
+import { GenerationError, type TextRequest, type GenerationLimits, type GenerationResult, type LlmUsage, type TextTarget } from "../ports";
 import { httpFailureKind } from "../providers/failure";
 import type { ProviderSecret, TextProvider, TextProviderDescriptor } from "../providers/types";
 import type { Prompt } from "./prompt";
+import { photoLabel } from "./importPrompt";
 import { openaiModelInfo } from "./modelProbes";
 
 export const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
@@ -135,14 +135,30 @@ export function withoutNulls(value: unknown, schema: unknown): unknown {
 }
 
 /** The schema's name in the request: what the answer is (letters only, as the API asks). */
-const schemaName = (req: GenerateRequest) => (req.kind === "menu" ? "menu" : "recipe");
+const schemaName = (req: TextRequest) => (req.kind === "menu" ? "menu" : "recipe");
 
 /** The whole request body of one recipe or menu call. */
-export function openAIResponsesBody(req: GenerateRequest, prompt: Prompt, limits: GenerationLimits, model: string, effort: string): Record<string, unknown> {
+/**
+ * The user message's content: the user turn as text, or, with photos (a recipe import), each photo
+ * as an `input_image` data URL at high detail after its "Photo k of N:" line, then the text.
+ */
+export function openAIUserContent(prompt: Prompt): string | Record<string, unknown>[] {
+  if (!prompt.images?.length) return prompt.userText;
+  const n = prompt.images.length;
+  return [
+    ...prompt.images.flatMap((img, i) => [
+      { type: "input_text", text: photoLabel(i + 1, n) },
+      { type: "input_image", image_url: `data:${img.mimeType};base64,${img.data.toString("base64")}`, detail: "high" },
+    ]),
+    { type: "input_text", text: prompt.userText },
+  ];
+}
+
+export function openAIResponsesBody(req: TextRequest, prompt: Prompt, limits: GenerationLimits, model: string, effort: string): Record<string, unknown> {
   return {
     model,
     instructions: prompt.systemInstruction,
-    input: [{ role: "user", content: prompt.userText }],
+    input: [{ role: "user", content: openAIUserContent(prompt) }],
     text: { format: { type: "json_schema", name: schemaName(req), strict: true, schema: strictSchema(prompt.schema) } },
     max_output_tokens: limits.hardTokenCeiling,
     reasoning: { effort },
@@ -210,7 +226,7 @@ export class OpenAITextGenerator implements TextProvider {
     this.effort = (OPENAI_REASONING_EFFORTS as readonly string[]).includes(e) ? e : "low";
   }
 
-  async generate(request: GenerateRequest, prompt: Prompt, signal: AbortSignal, limits: GenerationLimits, target: TextTarget): Promise<GenerationResult> {
+  async generate(request: TextRequest, prompt: Prompt, signal: AbortSignal, limits: GenerationLimits, target: TextTarget): Promise<GenerationResult> {
     let key: string;
     try {
       key = await this.options.apiKey();
@@ -303,6 +319,7 @@ export const openaiText: TextProviderDescriptor = {
   },
   secret: OPENAI_SECRET,
   defaultModel: "gpt-6.1-terra",
+  vision: true,
   prices: {
     "gpt-6.1-terra": { inputUsdPerMTok: 1, outputUsdPerMTok: 5 },
     "gpt-6-luna": { inputUsdPerMTok: 0.1, outputUsdPerMTok: 0.5 },

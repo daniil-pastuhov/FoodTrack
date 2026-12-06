@@ -39,8 +39,18 @@ sealed interface LarderRoute {
     /** "Describe what you want": a wish and the form's actions. */
     data object RecipeWish : LarderRoute
 
-    /** "Your own recipe": a new one, or [savedId]'s, opened with Edit. */
-    data class OwnRecipe(val savedId: String? = null) : LarderRoute
+    /** "Your own recipe": a new one, or [savedId]'s, opened with Edit. [prefill]: the text a read
+     *  from photos found ("Write it down from the text found"), for a new one. */
+    data class OwnRecipe(val savedId: String? = null, val prefill: String? = null) : LarderRoute
+
+    /** "Import from photos": the camera and its tray. */
+    data object RecipeImportCamera : LarderRoute
+
+    /** "Import from photos": the photos, the language and the readers. */
+    data object RecipeImport : LarderRoute
+
+    /** "Import from photos": the phone's read, checked before it is saved. */
+    data object RecipeImportCheck : LarderRoute
     data object RecipeSettings : LarderRoute
 
     /** The taste profile quiz, over Recipe settings. */

@@ -29,6 +29,10 @@ struct RecipeCosts: Codable, Equatable, Sendable {
     /// The same with pictures of tricky steps too (`image: "steps"`); nil while that level is off,
     /// and always when `recipeImage` is.
     var recipeImageSteps: Int? = nil
+    /// One recipe read from photos (`importRecipe`); nil while the import is off or unpriced
+    /// (CONTRACT.md "Capability `acceptsRecipeImport`"), when our server's reader isn't offered.
+    /// Android: `RecipeCosts.recipeImport`.
+    var recipeImport: Int? = nil
 
     static let fallback = RecipeCosts(recipe: 1, menu2: 4, menu3: 5)
     /// A price above this is not believed (as Android's `MAX_COST`).
@@ -43,7 +47,8 @@ struct RecipeCosts: Codable, Equatable, Sendable {
         return prices.min()!...prices.max()!
     }
 
-    init(recipe: Int, menu2: Int, menu3: Int, menuSets: [String: [String: Int]]? = nil, recipeImage: Int? = nil, recipeImageSteps: Int? = nil) {
+    init(recipe: Int, menu2: Int, menu3: Int, menuSets: [String: [String: Int]]? = nil, recipeImage: Int? = nil, recipeImageSteps: Int? = nil, recipeImport: Int? = nil) {
+        self.recipeImport = recipeImport
         self.recipe = recipe
         self.menu2 = menu2
         self.menu3 = menu3
@@ -52,7 +57,7 @@ struct RecipeCosts: Codable, Equatable, Sendable {
         self.recipeImageSteps = recipeImage == nil ? nil : recipeImageSteps
     }
 
-    private enum CodingKeys: String, CodingKey { case recipe, menu2, menu3, menuSets, recipeImage, recipeImageSteps }
+    private enum CodingKeys: String, CodingKey { case recipe, menu2, menu3, menuSets, recipeImage, recipeImageSteps, recipeImport }
 
     /// What one recipe at picture level `level` takes: `recipe` for none, else that level's
     /// price; nil when the server doesn't price it (so it isn't offered). Android: `RecipeCosts.picture`.
@@ -89,6 +94,7 @@ struct RecipeCosts: Codable, Equatable, Sendable {
         let dish = optional(.recipeImage).flatMap { $0 >= recipePrice ? $0 : nil }
         recipeImage = dish
         recipeImageSteps = dish.flatMap { dishPrice in optional(.recipeImageSteps).flatMap { $0 >= dishPrice ? $0 : nil } }
+        recipeImport = optional(.recipeImport)
         let raw = (try? container.decodeIfPresent([String: [String: LenientInt]].self, forKey: .menuSets)) ?? nil
         menuSets = raw.map { rows in
             var sets: [String: [String: Int]] = [:]
@@ -367,7 +373,8 @@ enum RecipeMeal {
 enum SavedTab: Hashable, Sendable {
     case all
     case meal(RecipeMealType)
-    /// The person's own recipes ("Write down my own"), while one is saved: after the meals.
+    /// The person's own recipes ("Write down my own", and those imported from photos), while one
+    /// is saved: after the meals.
     case own
     case menus
 }
@@ -382,7 +389,7 @@ enum SavedList {
         let meals = Set(saved.compactMap(\.meal))
         var tabs: [SavedTab] = [.all]
         tabs += RecipeChoices.orderedMeals(meals).map { SavedTab.meal($0) }
-        if saved.contains(where: { $0.recipe?.isOwn == true }) { tabs.append(.own) }
+        if saved.contains(where: { $0.recipe?.isPersons == true }) { tabs.append(.own) }
         if saved.contains(where: { $0.kind == .menu }) { tabs.append(.menus) }
         return tabs.count > 1 ? tabs : []
     }
@@ -397,7 +404,7 @@ enum SavedList {
         switch tab {
         case .all: return saved
         case .meal(let meal): return saved.filter { $0.kind == .recipe && $0.meal == meal }
-        case .own: return saved.filter { $0.recipe?.isOwn == true }
+        case .own: return saved.filter { $0.recipe?.isPersons == true }
         case .menus: return saved.filter { $0.kind == .menu }
         }
     }
@@ -657,6 +664,10 @@ protocol BalanceCarrying {
     var acceptsRecipeImage: WireFlag? { get }
     /// From a server that has `reportRecipe`: `acceptsReports: true`.
     var acceptsReports: WireFlag? { get }
+    /// From a server that reads recipes from photos (`importRecipe`) while it is on:
+    /// `acceptsRecipeImport: true` with `maxImportImages` beside it and `costs.recipeImport`.
+    var acceptsRecipeImport: WireFlag? { get }
+    var maxImportImages: WireMaxImportImages? { get }
     /// From a server that has `claimWelcome`: `acceptsWelcome: true`, and beside it
     /// `welcomeRecipes`, how many free recipes a claim grants now (`WelcomeRecipes`).
     var acceptsWelcome: WireFlag? { get }
@@ -682,6 +693,13 @@ struct GenerateResponse: Decodable, Sendable, BalanceCarrying {
     var stepImages: WireStepPictures?
     /// DONE, level "steps": at least one step picture that was tried wasn't delivered.
     var stepImagesFailed: WireFlag?
+    /// FAILED, an import: why the reading gave up (`IMPORT_NO_RECIPE`, ...), when it said.
+    var reason: WireText?
+    /// An import: the 0-based photos that couldn't be read (DONE, or FAILED with IMPORT_UNREADABLE).
+    var unreadImages: WireIndexList?
+    /// DONE, an import: the photos' language (ISO 639-1), and whether the recipe was translated.
+    var sourceLanguage: WireText?
+    var translated: WireFlag?
     var balance: Int
     var charged: Bool
     var costs: WireCosts?
@@ -695,6 +713,8 @@ struct GenerateResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsWish: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
+    var acceptsRecipeImport: WireFlag?
+    var maxImportImages: WireMaxImportImages?
     var tasteQuizVersion: WireText?
     var acceptsWelcome: WireFlag?
     var welcomeRecipes: LenientInt?
@@ -724,6 +744,8 @@ struct VerifyPurchaseResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsWish: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
+    var acceptsRecipeImport: WireFlag?
+    var maxImportImages: WireMaxImportImages?
     var tasteQuizVersion: WireText?
     var acceptsWelcome: WireFlag?
     var welcomeRecipes: LenientInt?
@@ -742,6 +764,8 @@ struct BalanceResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsWish: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
+    var acceptsRecipeImport: WireFlag?
+    var maxImportImages: WireMaxImportImages?
     var tasteQuizVersion: WireText?
     var acceptsWelcome: WireFlag?
     var welcomeRecipes: LenientInt?
@@ -762,6 +786,8 @@ struct MergeBalanceResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsWish: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
+    var acceptsRecipeImport: WireFlag?
+    var maxImportImages: WireMaxImportImages?
     var tasteQuizVersion: WireText?
     var acceptsWelcome: WireFlag?
     var welcomeRecipes: LenientInt?
@@ -847,6 +873,12 @@ enum RecipeServerError: Error, Equatable, Sendable {
     /// `generateRecipe` with a `wish` the server won't use (`WISH_REFUSED`): refused before
     /// anything was reserved, nothing taken; the next try is a new request.
     case wishRefused
+    /// `importRecipe` while the server doesn't read imports now (`IMPORT_UNAVAILABLE`): refused
+    /// before anything was reserved. The server's reader hides until a reply says it is back.
+    case importUnavailable
+    /// `importRecipe` with photos over the server's limits (`IMPORT_TOO_LARGE`): refused before
+    /// anything was reserved; fewer photos may fit.
+    case importTooLarge
     /// `reportRecipe`: this account's reports today, or the service's, reached the ceiling
     /// (`REPORT_LIMIT`). Nothing was stored; not asked again by itself.
     case reportLimit
@@ -892,6 +924,8 @@ enum RecipeServerError: Error, Equatable, Sendable {
         case "SIGN_IN_REQUIRED": return .signInRequired
         case "IMAGE_UNAVAILABLE": return .imageUnavailable
         case "WISH_REFUSED": return .wishRefused
+        case "IMPORT_UNAVAILABLE": return .importUnavailable
+        case "IMPORT_TOO_LARGE": return .importTooLarge
         case "REPORT_LIMIT": return .reportLimit
         case nil: break
         default: return .unrecognised(charged: charged ?? false)
@@ -1846,7 +1880,9 @@ enum RecipeReporting {
     /// made for a report) and the server said `acceptsReports`; once sent from here (`reported`
     /// holds the request ids sent), "You've reported this", whatever else holds now.
     static func foot(source: RecipeSource, requestId: String?, available: Bool, hasAccount: Bool, serverTakesReports: Bool, reported: [String]) -> RecipeReportFoot {
-        guard source == .server, let requestId else { return .hidden }
+        // Our server's results: written, or read from photos (an import read on this device has
+        // no request id).
+        guard source == .server || source == .imported, let requestId else { return .hidden }
         if reported.contains(requestId) { return .reported }
         guard available, hasAccount, serverTakesReports else { return .hidden }
         return .available

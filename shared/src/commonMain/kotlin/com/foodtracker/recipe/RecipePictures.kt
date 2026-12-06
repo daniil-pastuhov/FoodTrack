@@ -214,7 +214,8 @@ enum class ReportFoot {
  * from here, "You've reported this" ([reported] holds the request ids sent).
  */
 fun reportFoot(source: RecipeSource, requestId: String?, available: Boolean, hasAccount: Boolean, serverTakesReports: Boolean, reported: Set<String>): ReportFoot = when {
-    source != RecipeSource.SERVER || requestId == null -> ReportFoot.HIDDEN
+    // Our server's results only: what it wrote, or read from photos (a phone's read has no id).
+    (source != RecipeSource.SERVER && source != RecipeSource.IMPORTED) || requestId == null -> ReportFoot.HIDDEN
     requestId in reported -> ReportFoot.REPORTED
     !available || !hasAccount || !serverTakesReports -> ReportFoot.HIDDEN
     else -> ReportFoot.AVAILABLE

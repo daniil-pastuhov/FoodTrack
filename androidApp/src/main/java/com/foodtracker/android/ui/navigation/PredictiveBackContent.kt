@@ -190,6 +190,9 @@ fun larderBackTarget(
         is LarderRoute.MenuDish -> LarderRoute.RecipeResult(route.savedId, route.justWritten)
         LarderRoute.RecipeForm -> formReturn
         LarderRoute.RecipeWish -> LarderRoute.Recipe
+        LarderRoute.RecipeImportCamera -> LarderRoute.Recipe
+        LarderRoute.RecipeImport -> LarderRoute.RecipeImportCamera
+        LarderRoute.RecipeImportCheck -> LarderRoute.RecipeImport
         is LarderRoute.OwnRecipe -> ownRecipeReturn
         LarderRoute.RecipeSettings -> recipeSettingsReturn
         LarderRoute.TasteProfile -> LarderRoute.RecipeSettings

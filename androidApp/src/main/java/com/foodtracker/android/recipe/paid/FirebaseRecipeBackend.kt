@@ -33,6 +33,11 @@ import com.foodtracker.recipe.recipeCostsOf
 import com.foodtracker.recipe.acceptsRecipeImageOf
 import com.foodtracker.recipe.acceptsReportsOf
 import com.foodtracker.recipe.acceptsWishOf
+import com.foodtracker.recipe.ImportRequest
+import com.foodtracker.recipe.WelcomeOfferReply
+import com.foodtracker.recipe.acceptsRecipeImportOf
+import com.foodtracker.recipe.importRequestJson
+import com.foodtracker.recipe.maxImportImagesOf
 import com.foodtracker.recipe.MAX_PICTURE_BYTES
 import com.foodtracker.recipe.MAX_PICTURE_EDGE
 import com.foodtracker.recipe.PictureBytes
@@ -68,7 +73,7 @@ import java.util.concurrent.TimeUnit
  * `getWelcomeOffer`) take an
  * ordinary token, so polling spends no Play Integrity request.
  */
-internal val CONSUMING_CALLABLES = setOf("generateRecipe", "verifyPurchase", "mergeBalance", "deleteAccount", "claimWelcome", "reportRecipe")
+internal val CONSUMING_CALLABLES = setOf("generateRecipe", "importRecipe", "verifyPurchase", "mergeBalance", "deleteAccount", "claimWelcome", "reportRecipe")
 
 /** Whether [name] is called with a limited-use App Check token. */
 internal fun usesLimitedUseToken(name: String): Boolean = name in CONSUMING_CALLABLES
@@ -162,6 +167,19 @@ class FirebaseRecipeBackend(
             is ServerResult.Ok -> welcomeOfferOf(result.value)?.let { ServerResult.Ok(it) } ?: ServerResult.Err(ServerError.INTERNAL)
             is ServerResult.Err -> result
         }
+
+    // The same call, read with the import terms it carries for an install with no account yet.
+    override suspend fun getWelcomeTerms(): ServerResult<WelcomeOfferReply> =
+        when (val result = callRaw(firebase.functions(), "getWelcomeOffer", JsonObject(emptyMap()), 20L)) {
+            is ServerResult.Ok -> welcomeOfferReplyOf(result.value)?.let { ServerResult.Ok(it) } ?: ServerResult.Err(ServerError.INTERNAL)
+            is ServerResult.Err -> result
+        }
+
+    // A limited-use App Check token (CONSUMING_CALLABLES). The photos as prepared on the phone
+    // (JPEG, 2048 px at most, no metadata). Reading takes up to about 90 s on the server; the
+    // contract asks the apps to wait up to 240 s, then RecipePaid asks getGeneration.
+    override suspend fun importRecipe(request: ImportRequest): ServerResult<GenerateReply> =
+        generateReplyOf(callRaw(firebase.functions(), "importRecipe", importRequestJson(request), 240L))
 
     override suspend fun claimWelcome(): ServerResult<WelcomeClaimReply> =
         when (val result = callRaw(firebase.functions(), "claimWelcome", JsonObject(emptyMap()), 30L)) {
@@ -272,14 +290,23 @@ internal fun mergeReplyOf(json: JsonElement): MergeReply? {
     val reply = json as? JsonObject ?: return null
     val balance = (reply["balance"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull?.toInt() ?: return null
     val moved = (reply["moved"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull?.toInt() ?: 0
-    return MergeReply(balance, moved, recipeCostsOf(reply["costs"]), purchasesBlockedOf(reply["purchasesBlocked"]), acceptsOptionalIngredientsOf(reply["acceptsOptionalIngredients"]), acceptsMultiChoiceConfigOf(reply["acceptsMultiChoiceConfig"]), acceptsDanishOf(reply["acceptsDanish"]), acceptsMenuDaysOf(reply["acceptsMenuDays"]), acceptsTasteOf(reply["acceptsTaste"]), tasteQuizVersionOf(reply["tasteQuizVersion"]), acceptsWelcomeOf(reply["acceptsWelcome"]), welcomeRecipesFieldOf(reply["welcomeRecipes"]), acceptsStaplesOf(reply["acceptsStaples"]), acceptsRecipeImageOf(reply["acceptsRecipeImage"]), acceptsReportsOf(reply["acceptsReports"]), acceptsWishOf(reply["acceptsWish"]))
+    return MergeReply(balance, moved, recipeCostsOf(reply["costs"]), purchasesBlockedOf(reply["purchasesBlocked"]), acceptsOptionalIngredientsOf(reply["acceptsOptionalIngredients"]), acceptsMultiChoiceConfigOf(reply["acceptsMultiChoiceConfig"]), acceptsDanishOf(reply["acceptsDanish"]), acceptsMenuDaysOf(reply["acceptsMenuDays"]), acceptsTasteOf(reply["acceptsTaste"]), tasteQuizVersionOf(reply["tasteQuizVersion"]), acceptsWelcomeOf(reply["acceptsWelcome"]), welcomeRecipesFieldOf(reply["welcomeRecipes"]), acceptsStaplesOf(reply["acceptsStaples"]), acceptsRecipeImageOf(reply["acceptsRecipeImage"]), acceptsReportsOf(reply["acceptsReports"]), acceptsWishOf(reply["acceptsWish"]), acceptsRecipeImportOf(reply["acceptsRecipeImport"]), maxImportImagesOf(reply["maxImportImages"]))
 }
 
 /** `getBalance`'s reply: the count, and the costs when they came and could be read. */
 internal fun balanceReplyOf(json: JsonElement): BalanceReply? {
     val reply = json as? JsonObject ?: return null
     val balance = (reply["balance"] as? JsonPrimitive)?.longOrNull?.toInt() ?: return null
-    return BalanceReply(balance, recipeCostsOf(reply["costs"]), purchasesBlockedOf(reply["purchasesBlocked"]), acceptsOptionalIngredientsOf(reply["acceptsOptionalIngredients"]), acceptsMultiChoiceConfigOf(reply["acceptsMultiChoiceConfig"]), acceptsDanishOf(reply["acceptsDanish"]), acceptsMenuDaysOf(reply["acceptsMenuDays"]), acceptsTasteOf(reply["acceptsTaste"]), tasteQuizVersionOf(reply["tasteQuizVersion"]), acceptsWelcomeOf(reply["acceptsWelcome"]), welcomeRecipesFieldOf(reply["welcomeRecipes"]), acceptsStaplesOf(reply["acceptsStaples"]), acceptsRecipeImageOf(reply["acceptsRecipeImage"]), acceptsReportsOf(reply["acceptsReports"]), acceptsWishOf(reply["acceptsWish"]))
+    return BalanceReply(balance, recipeCostsOf(reply["costs"]), purchasesBlockedOf(reply["purchasesBlocked"]), acceptsOptionalIngredientsOf(reply["acceptsOptionalIngredients"]), acceptsMultiChoiceConfigOf(reply["acceptsMultiChoiceConfig"]), acceptsDanishOf(reply["acceptsDanish"]), acceptsMenuDaysOf(reply["acceptsMenuDays"]), acceptsTasteOf(reply["acceptsTaste"]), tasteQuizVersionOf(reply["tasteQuizVersion"]), acceptsWelcomeOf(reply["acceptsWelcome"]), welcomeRecipesFieldOf(reply["welcomeRecipes"]), acceptsStaplesOf(reply["acceptsStaples"]), acceptsRecipeImageOf(reply["acceptsRecipeImage"]), acceptsReportsOf(reply["acceptsReports"]), acceptsWishOf(reply["acceptsWish"]), acceptsRecipeImportOf(reply["acceptsRecipeImport"]), maxImportImagesOf(reply["maxImportImages"]))
+}
+
+/** `getWelcomeOffer`'s reply: the free recipes ([welcomeOfferOf]) and, while the import is on, its
+ *  flag, photo cap and price (`recipeImportCost`, read as a cost is). Null without a readable number. */
+internal fun welcomeOfferReplyOf(json: JsonElement): WelcomeOfferReply? {
+    val recipes = welcomeOfferOf(json) ?: return null
+    val reply = json as? JsonObject ?: return WelcomeOfferReply(recipes)
+    val cost = recipeCostsOf(JsonObject(mapOf("recipeImport" to (reply["recipeImportCost"] ?: JsonNull))))?.recipeImport
+    return WelcomeOfferReply(recipes, acceptsRecipeImportOf(reply["acceptsRecipeImport"]), maxImportImagesOf(reply["maxImportImages"]), cost)
 }
 
 /** `claimWelcome`'s reply: its status and `granted`, and everything a balance carries. Null without

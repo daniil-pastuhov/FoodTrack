@@ -58,4 +58,5 @@ private val RecipeSource.wireName: String
         RecipeSource.SERVER -> "server"
         RecipeSource.DEVICE -> "device"
         RecipeSource.OWN -> "own"
+        RecipeSource.IMPORTED -> "imported"
     }

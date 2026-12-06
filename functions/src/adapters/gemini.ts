@@ -31,10 +31,11 @@ import {
   type GenerateContentParameters,
   type GenerateContentResponse,
   type GenerateContentResponseUsageMetadata,
+  type Part,
   type ThinkingConfig,
 } from "@google/genai";
 import { createHash } from "node:crypto";
-import type { GenerateRequest, Recipe } from "../contract";
+import type { Recipe } from "../contract";
 import { DEFAULT_PRICES, JUDGE, PROMPT_REVIEW } from "../constants";
 import {
   GenerationError,
@@ -53,11 +54,13 @@ import {
   type PromptReviewer,
   type RecipeGenerator,
   type ReviewPrompt,
+  type TextRequest,
   type TextTarget,
 } from "../ports";
 import { httpFailureKind } from "../providers/failure";
 import type { ProviderFailureKind, TextProviderDescriptor } from "../providers/types";
 import type { Prompt } from "./prompt";
+import { photoLabel } from "./importPrompt";
 import { vertexModelInfo } from "./modelProbes";
 
 export interface GeminiOptions {
@@ -134,6 +137,23 @@ export function judgeThinkingConfigFor(model: string): ThinkingConfig {
  * definition, shared with the offline tools (admin/promptBody.ts prints it as a REST body,
  * admin/redteam sends it), so what they show or send is what the function sends.
  */
+/**
+ * The user turn's parts: its text, or, with photos (a recipe import), each photo as inline JPEG
+ * data after its "Photo k of N:" line, then the text (Vertex AI "Image understanding"; the model's
+ * default media resolution).
+ */
+export function userParts(prompt: Prompt): Part[] {
+  if (!prompt.images?.length) return [{ text: prompt.userText }];
+  const n = prompt.images.length;
+  return [
+    ...prompt.images.flatMap((img, i): Part[] => [
+      { text: photoLabel(i + 1, n) },
+      { inlineData: { mimeType: img.mimeType, data: img.data.toString("base64") } },
+    ]),
+    { text: prompt.userText },
+  ];
+}
+
 export function generationParamsFor(
   prompt: Prompt,
   maxOutputTokens: number,
@@ -141,13 +161,14 @@ export function generationParamsFor(
 ): GenerateContentParameters & { config: GenerateContentConfig } {
   return {
     model: options.model,
-    contents: [{ role: "user", parts: [{ text: prompt.userText }] }],
+    contents: [{ role: "user", parts: userParts(prompt) }],
     config: {
       systemInstruction: prompt.systemInstruction,
       responseMimeType: "application/json",
       responseJsonSchema: prompt.schema,
       maxOutputTokens,
-      temperature: 0.8,
+      // A recipe read from photos is a transcription: the least randomness.
+      temperature: prompt.images?.length ? 0.2 : 0.8,
       candidateCount: 1,
       thinkingConfig: thinkingConfigFor(options.model, options.thinkingLevel),
       safetySettings: safetySettingsFor(options.jailbreakFilter),
@@ -186,7 +207,7 @@ export class GeminiRecipeGenerator implements RecipeGenerator {
       ?? new GoogleGenAI({ vertexai: true, project: options.project, location: options.location }).models;
   }
 
-  async generate(_request: GenerateRequest, prompt: Prompt, signal: AbortSignal, limits: GenerationLimits, target?: TextTarget): Promise<GenerationResult> {
+  async generate(_request: TextRequest, prompt: Prompt, signal: AbortSignal, limits: GenerationLimits, target?: TextTarget): Promise<GenerationResult> {
     const local = new AbortController();
     const abortSignal = AbortSignal.any([signal, local.signal]);
     const options = target ? { ...this.options, model: target.model } : this.options;
@@ -272,6 +293,7 @@ export const googleText: TextProviderDescriptor = {
   defaultModelParam: "GEMINI_MODEL",
   prices: { "gemini-3.8-flash": { ...DEFAULT_PRICES } },
   runtimeTokenPrices: true,
+  vision: true,
   params: [
     { name: "GEMINI_MODEL", default: "gemini-3.8-flash", description: "Vertex AI model id" },
     {

@@ -42,13 +42,16 @@ fun savedTabOf(key: String?): SavedTab = when (key) {
     else -> recipeMealOfWire(key)?.let { SavedTab.Meal(it) } ?: SavedTab.All
 }
 
+/** The person's own (typed in, or read from their photos, [RecipeSource.IMPORTED]): the "Your own" tab. */
+val RecipeSource.isPersons: Boolean get() = this == RecipeSource.OWN || this == RecipeSource.IMPORTED
+
 /** The tabs [saved] gives, All first. */
 fun savedTabs(saved: List<SavedRecipe>): List<SavedTab> {
     val meals = saved.mapNotNullTo(HashSet()) { it.meal }
     return buildList {
         add(SavedTab.All)
         RECIPE_MEAL_CHOICES.filter { it in meals }.forEach { add(SavedTab.Meal(it)) }
-        if (saved.any { it.source == RecipeSource.OWN && it.kind == SavedRecipeKind.RECIPE }) add(SavedTab.Own)
+        if (saved.any { it.source.isPersons && it.kind == SavedRecipeKind.RECIPE }) add(SavedTab.Own)
         if (saved.any { it.kind == SavedRecipeKind.MENU }) add(SavedTab.Menus)
     }
 }
@@ -63,7 +66,7 @@ fun savedTabOrAll(selected: SavedTab, tabs: List<SavedTab>): SavedTab = if (sele
 fun savedRowsFor(saved: List<SavedRecipe>, tab: SavedTab): List<SavedRecipe> = when (tab) {
     SavedTab.All -> saved
     is SavedTab.Meal -> saved.filter { it.meal == tab.meal }
-    SavedTab.Own -> saved.filter { it.source == RecipeSource.OWN && it.kind == SavedRecipeKind.RECIPE }
+    SavedTab.Own -> saved.filter { it.source.isPersons && it.kind == SavedRecipeKind.RECIPE }
     SavedTab.Menus -> saved.filter { it.kind == SavedRecipeKind.MENU }
 }
 

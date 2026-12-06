@@ -258,6 +258,38 @@ class MainActivity : ComponentActivity() {
                 intent.getStringExtra(EXTRA_DEMO_WISH)?.let(recipeStateHolder::setWish)
                 currentScreenState.value = LarderRoute.RecipeWish
             }
+            // "Import from photos" (pages drawn in code as the tray's photos, nothing sent):
+            // `recipeImport` the review, with `--ei demoImportPhotos <n>` (3) and
+            // `--es demoImportState unreadable|refused|noRecipe|reading|translate`;
+            // `recipeImportCheck` the phone's read to check, `--es demoImportState failed|language|reading`;
+            // `recipeImportCamera` the camera with the tray.
+            "recipeImport", "recipeImportCheck", "recipeImportCamera" -> lifecycleScope.launch {
+                val store = org.koin.java.KoinJavaComponent.get<com.foodtracker.android.recipe.AndroidImportPhotoStore>(
+                    com.foodtracker.android.recipe.AndroidImportPhotoStore::class.java
+                )
+                val photos = com.foodtracker.android.recipe.ImportDemo.photos(store, intent.getIntExtra(EXTRA_DEMO_IMPORT_PHOTOS, 3))
+                val demo = intent.getStringExtra(EXTRA_DEMO_IMPORT_STATE)
+                val problem = when (demo) {
+                    "unreadable" -> com.foodtracker.recipe.ImportProblem(com.foodtracker.recipe.ImportFailure.UNREADABLE, listOf(1))
+                    "refused" -> com.foodtracker.recipe.ImportProblem(com.foodtracker.recipe.ImportFailure.REFUSED, taken = 2)
+                    "noRecipe" -> com.foodtracker.recipe.ImportProblem(com.foodtracker.recipe.ImportFailure.NO_RECIPE)
+                    else -> null
+                }
+                val read = if (route != "recipeImportCheck") null else when (demo) {
+                    "failed" -> com.foodtracker.recipe.ImportDeviceRead.Failed("Gran's leek pie\n250 g flour\n3 leeks")
+                    "language" -> com.foodtracker.recipe.ImportDeviceRead.Language("de", "Lauchkuchen")
+                    "reading" -> com.foodtracker.recipe.ImportDeviceRead.Reading
+                    else -> com.foodtracker.recipe.ImportDeviceRead.Ready(com.foodtracker.android.ui.screens.previewImportRead, "Gran's leek pie")
+                }
+                recipeStateHolder.showImportDemo(
+                    com.foodtracker.recipe.ImportTray(photos = photos, translate = demo == "translate", device = read, problem = problem)
+                )
+                currentScreenState.value = when (route) {
+                    "recipeImportCheck" -> LarderRoute.RecipeImportCheck
+                    "recipeImportCamera" -> LarderRoute.RecipeImportCamera
+                    else -> LarderRoute.RecipeImport
+                }
+            }
             // Settings › Staples, going back to Settings (iOS `-demoRoute staples`).
             "staples" -> currentScreenState.value = LarderRoute.Staples
             "scan" -> {
@@ -656,6 +688,8 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_DEMO_RECIPE_PICTURE_SHEET = "demoRecipePictureSheet"
         private const val EXTRA_DEMO_REPORT = "demoReport"
         private const val EXTRA_DEMO_WISH = "demoWish"
+        private const val EXTRA_DEMO_IMPORT_PHOTOS = "demoImportPhotos"
+        private const val EXTRA_DEMO_IMPORT_STATE = "demoImportState"
         private const val DEMO_REQUEST_ID = "demo-request"
 
         /** The recipe's and the menu's own demo request ids, so reporting one doesn't mark the other. */

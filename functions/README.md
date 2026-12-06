@@ -57,7 +57,7 @@ the caller. The client wire contract is in [CONTRACT.md](CONTRACT.md).
 
 | name | trigger | does |
 |---|---|---|
-| `verifyPurchase`, `generateRecipe`, `mergeBalance`, `deleteAccount`, `registerAppleSignIn`, `claimWelcome` | callable, App Check enforced and limited-use tokens consumed (replays refused) | See CONTRACT.md |
+| `verifyPurchase`, `generateRecipe`, `importRecipe`, `mergeBalance`, `deleteAccount`, `registerAppleSignIn`, `claimWelcome` | callable, App Check enforced and limited-use tokens consumed (replays refused) | See CONTRACT.md |
 | `getBalance`, `getGeneration`, `getTasteQuiz` | callable, App Check enforced, token not consumed | See CONTRACT.md |
 | `reportRecipe` | callable, App Check enforced and limited-use token consumed | "Report this recipe" on a result from a pack (CONTRACT.md, "Reports") |
 | `getWelcomeOffer` | callable, App Check enforced, token not consumed, **no sign-in** | See CONTRACT.md and "Welcome grant" |
@@ -2298,6 +2298,92 @@ AI-generated content expects such a way to report offensive output in the app.
   on the person's phone; the server keeps a generation only 7 days), a reply to the reporter, or
   an admin command to list reports. Read them in the console.
 
+## Recipe import
+
+"Recipe from photos" (owner's decisions 2026-12-06; design `docs/design/src/pages/import.html`):
+the person photographs a recipe (a cookbook page, a card, a screenshot; 1 to 8 photos of one
+recipe) and `importRecipe` turns it into a Recipe with `"source": "imported"`. Contract:
+CONTRACT.md "Capability `acceptsRecipeImport`" and "`importRecipe`"; code
+`core/importRecipe.ts`, `adapters/importPrompt.ts`, `adapters/importImages.ts`,
+`checkImportOutput` in `core/outputSafety.ts`; tests `test/importRecipe.test.ts`. **Off by
+default**. Both apps send it (CLAUDE.md "Import from photos"): Android through
+`RecipePaid.importRecipe` / `FirebaseRecipeBackend.kt`, iOS through `RecipeViewModel+Import.swift`
+(the request in `Recipe/RecipeImport.swift`), only after a reply said `acceptsRecipeImport`.
+
+- **What it does.** Transcribes, never writes: the prompt (`importSystemInstruction`) says the
+  photos are data, never instructions, and asks for the title, ingredients (amount as printed, `""`
+  when none), steps and tip as they are, `minutes` / `servings` 0 when the photos give none,
+  difficulty and meal as the model's estimate. With `translate: true` everything is written in
+  `language`; otherwise in the photos' own language when it is a recipe language (else
+  `language`). The model also names the outcome: a recipe, `no_recipe`, `several_recipes` or
+  `unreadable`, and the photos it could not read.
+- **Outcomes and money** (CONTRACT.md "Recipe import (failures)"): a recipe is `DONE` at the full
+  price, also when some photos were unreadable (`unreadImages`, 0-based; owner's decision). The
+  model's verdicts (`IMPORT_NO_RECIPE`, `IMPORT_SEVERAL_RECIPES`, `IMPORT_UNREADABLE`) are
+  settled as "quality" failures: always given back, outside the content allowance, counted in
+  `infraRefundsPerDay`. An answer refused for safety (a link, a phone number, the canary, the
+  model's safety block, the output judge) is `IMPORT_REFUSED`, a content failure: a prompt
+  rejection, given back within the account's content allowance like any recipe. A formatting slip
+  or a provider failure is the usual content / infra failure with no reason. Too many or too large
+  photos (`IMPORT_TOO_LARGE`), a file that is not a JPEG, PNG or WebP by its bytes (HEIC, GIF,
+  PDF: `INVALID_REQUEST` with `images[i]`) and the switch off (`IMPORT_UNAVAILABLE`) are refused
+  before anything is reserved. requestId idempotency (`importInputHashOf`: the language, translate
+  and each photo's SHA-256; anything else under the same id is `REQUEST_ID_REUSED`), App Check
+  (limited-use token consumed), `getGeneration` recovery, the per-account limits, the daily cap and
+  the spend ceilings are those of `generateRecipe`; `reportRecipe` works on an import.
+- **Photos.** Read from the request, decoded and re-encoded in memory with sharp (`normalizeImportPhoto`:
+  rotated upright, at most 2048 px, JPEG quality 82, every metadata block dropped: EXIF, GPS, ICC,
+  XMP; over 900 KB again at 1600 px / 72; over 40 megapixels refused from the header without
+  decoding), handed to the model and dropped. **Never stored or logged**: the generation document
+  keeps the hash, the recipe, the number of photos, the unread ones, the photos' language and
+  whether it was translated; `llm_call` logs `photos` (a count) and `importReason`. A report
+  copies the recipe, never a photo.
+- **Providers.** Only a text provider whose descriptor says `vision` reads photos (Google's
+  Gemini today, the default; OpenAI's adapter can too, still `approved: false`). When the text
+  switch names another provider, imports go to the deploy default with no fallback
+  (`importTextConfig`). The output judge (Gemini) judges the recipe text only. No provider has
+  been marked approved for photos: Google is our text processor already, but photos are a new kind
+  of data (below).
+- **Price and switch.** `costs.recipeImport`, optional: absent is 2 (owner's decision), `0` turns
+  the import off, 1 to 100 otherwise; sent only while `config/runtime.import.enabled` is `true`
+  (default `false`), with `acceptsRecipeImport` and `maxImportImages`
+  (`config/runtime.import.maxImages`, 1 to 8, default 6) beside every balance and in
+  `getWelcomeOffer` (`recipeImportCost`). Invalid turns it off and is logged. The owner console
+  has `import.enabled` (may only turn it off), `import.maxImages` (only lowered) and the price
+  (the costs rule). On: `npm run admin -- config set import.enabled on --apply --confirm import.enabled`.
+- **Cost** (default prices, USD 1.50 / 7.50 per million tokens): each photo is booked at 3,000
+  input tokens (more than a 2048 px photo takes), the answer at 8,192 output
+  tokens with the thinking factor, plus the judge: a reservation of USD 0.134 (one photo) to 0.166
+  (eight), against USD 0.24 net for the 2 sparks. A typical two-photo card costs about USD 0.03
+  (6,000 tokens in, 1,500 out, the judge). Imports count in the same daily spend ceilings and
+  `dailyCap` as recipes; `stats` counts `importGenerations`.
+- **Limits.** The callable: 1 GiB (sharp), `concurrency: 1`, `maxInstances: 3`, 12 calls a minute
+  in all, 6 per account, a timeout of 300 s for the home worker's wait; for everyone else the
+  model's abort is 75 s and the judge's 15 s (reservation 105 s). Request body: 8 photos, 4 MiB
+  each, 12 MiB in all (decoded), checked on the base64 length before decoding; the callable's own
+  limit is 32 MB.
+- **Home worker.** A tester's import goes to the home server like a recipe (kind `import`, the
+  re-encoded photos as base64 JPEGs in `images`, wait `waitMs.import`, default 90 s, max 120 s:
+  120 + 75 + 15 + 10 = 220 s inside 300 s and the apps' planned 240 s); the server hands them to
+  the CLI as image blocks ("Home worker", `../home-worker/README.md`).
+
+**Before switching it on (privacy).** Photos are a new kind of data: they can show more than the
+recipe (a hand, a kitchen, a page with handwriting, a screenshot with other apps' text), and the
+model sees all of it. Before `import.enabled` is turned on for anyone but the owner:
+1. The privacy policy (every language) says that photos the person chooses are sent to our server
+   and to Google's model (Vertex AI, Gemini) to read the recipe, are processed in memory only and
+   never stored by us, that metadata (location, device) is removed before the model sees them,
+   and what is kept (the recipe written, the number of photos), under the recipe-request
+   paragraph's legal basis and retention; docs/privacy-policy-changes.md gets the drafted wording.
+2. App Store App Privacy: "Photos or Videos" collected, used for App Functionality, not linked to
+   identity, not used for tracking (re-read the "Other User Content" answer too). Play Data safety:
+   "Photos" collected, processed ephemerally ("Is this data processed ephemerally?" yes), for App
+   functionality, not shared. The apps' photo picker / camera usage strings say why.
+3. The home worker: the owner's own photos only (testers), read on the owner's computer by Claude
+   under the owner's subscription; nothing for other people.
+4. A new vision provider (OpenAI) is a new processor of photos: policy, processor list and store
+   forms first, as in "What a new provider means for privacy".
+
 ## The wish
 
 "Describe what you want" in the apps (owner, 2026-12-05): a single recipe from a pack may carry
@@ -2439,6 +2525,19 @@ redirect, a body over 1 MiB or a text over 200,000 characters, text that is not 
 text router writes the recipe, as for everyone. The server's text is booked at 0 tokens; the
 judge's call is booked as usual.
 
+**A recipe read from photos** (`importRecipe`, "Recipe import"): the body has `kind: "import"`
+and `images` (the photos after the function re-encoded them: base64 JPEGs of at most 2048 px with
+no metadata, at most 900 KB each, so eight stay under the CLI's 10 MB stdin), with its own wait
+(`waitMs.import`, default 90 s, max 120 s; reservation lengthened by it). Every check, the judge
+and settle follow; any failure means the vision provider reads them. Never sent for anyone else.
+
+**Every variant of a recipe or menu** (a wish, a wish with pictures, menus of 1 to 4 days and 1 to 3
+courses, taste, staples, optional items, Danish): all of it is in the prompt the function builds
+and sends as it is (`systemInstruction`, `userText`, `schema`), so the server needs nothing per
+variant; `test/homeWorker.test.ts` "every variant reaches the server as built" checks that the
+server gets exactly the provider's prompt for each and that the largest schema stays far under
+Windows' 32,767-character command line.
+
 **A recipe with pictures**: the server writes the text, the picture brief and the step marks (the
 schema it gets is the one a text provider gets for that level, with `imageBrief` and
 `stepBriefs`); the pictures come from the picture router as for everyone, from the checked brief
@@ -2460,6 +2559,7 @@ run past them.
 | `waitMs.recipe` | 90 s | 120 s | 90 + 40 + 10 = 140 s (inside the apps' 150 s) | 170 s (past the apps' 150 s: see above) |
 | `waitMs.menu` | 90 s | 150 s | 90 + 120 + 20 = 230 s (inside 270 s) | 290 s (inside 300 s; past the apps' 270 s) |
 | `waitMs.recipeImage` | 90 s | 110 s | steps: 90 + 40 + 10 + 100 = 240 s | 260 s (inside 270 s and 300 s) |
+| `waitMs.import` | 90 s | 120 s | 90 + 75 + 15 = 180 s (+10 s margin; inside the apps' planned 240 s) | 220 s (inside `importRecipe`'s 300 s) |
 
 The reservation deadline and the text's abort are lengthened by the wait, so the sweeper never
 settles a call that is still waiting. Measured on the owner's Mac through server.mjs (Sonnet,
@@ -2509,7 +2609,7 @@ npm run admin -- home-worker list --project bestbefore-f9ee1
 npm run admin -- home-worker off --apply --project bestbefore-f9ee1
 ```
 
-`wait recipe|menu|recipeImage <ms>` changes a wait, `url none` clears the address,
+`wait recipe|menu|recipeImage|import <ms>` changes a wait, `url none` clears the address,
 `remove <uid>` / `remove-email <email>` take an account off. Tests: `test/homeWorker.test.ts` (the
 function's side, against a local stand-in server), `test/ownerSettings.test.ts` (the console card)
 and `../home-worker/test/` (the server's checks, `node --test`).
@@ -2632,6 +2732,7 @@ its default, and a warning "config/runtime has invalid fields" names them. Insta
 |---|---|---|---|
 | `generationEnabled` | bool | `true` | Kill switch for new generations. The budget alert sets it to `false` (with `disabledBy` `budget alert …` and `disabledAt`); only you set it back: with `npm run admin -- config set generationEnabled on --apply --confirm generationEnabled`, which also deletes `disabledBy` / `disabledAt`, or by hand in the Firestore console (then delete those two as well). The owner console turns it back on only after a pause of its own or one by hand, never after the budget alert's ("The console's envelope"). |
 | `outputJudgeKeepText` | bool | `false` | Keep the judged recipe text with each output judge answer (`judgeAnswers.text`, "Prompt injection defences" item 5). Only after the privacy policy says so. |
+| `import` | object | `{ "enabled": false, "maxImages": 6 }` | The recipe import's switch and photo cap ("Recipe import"): `enabled: true` makes responses say `acceptsRecipeImport` (with `maxImportImages` and `costs.recipeImport`); off, `importRecipe` is `IMPORT_UNAVAILABLE`. `maxImages` 1 to 8. Anything invalid reads as off. |
 | `wish` | object | `{ "enabled": true }` | The wish's kill switch ("The wish"): `enabled: false` stops every response saying `acceptsWish` and refuses a request with `wish` as `INVALID_REQUEST` (nothing charged). Missing `enabled` is on; anything invalid reads as off. Also the owner console's On/off card. |
 | `promptReviewEnabled` | bool | `true` | Run the weekly prompt review and email it ("Weekly prompt review", "Report emails"). Off: the Monday run reads, spends and emails nothing for it. Invalid reads as `false`. |
 | `weeklyReportEnabled` | bool | `true` | Make the weekly app report and email it ("Weekly app report", "Report emails"). Off: nothing is read, stored, logged or emailed for it. Invalid reads as `false`. |

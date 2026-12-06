@@ -104,6 +104,10 @@ private class FakeBackend(var available: Boolean = true) : RecipeBackend {
     var balanceImage = false
     var balanceReports = false
     var balanceWish = false
+    var balanceImport = false
+    var balanceMaxImport: Int? = null
+    val imported = mutableListOf<ImportRequest>()
+    val importReplies = ArrayDeque<ServerResult<GenerateReply>>()
     val reports = mutableListOf<RecipeReport>()
     val reportReplies = ArrayDeque<ServerResult<Unit>>()
     val tasteQuizReplies = ArrayDeque<ServerResult<kotlinx.serialization.json.JsonElement>>()
@@ -141,7 +145,7 @@ private class FakeBackend(var available: Boolean = true) : RecipeBackend {
     override suspend fun getBalance(): ServerResult<BalanceReply> {
         balanceCalls++
         return when (val current = balance) {
-            is ServerResult.Ok -> ServerResult.Ok(BalanceReply(current.value, balanceCosts, balanceBlocked, balanceOptional, balanceMultiChoice, balanceDanish, balanceMenuDays, balanceTaste, balanceTasteVersion, acceptsStaples = balanceStaples, acceptsRecipeImage = balanceImage, acceptsReports = balanceReports, acceptsWish = balanceWish))
+            is ServerResult.Ok -> ServerResult.Ok(BalanceReply(current.value, balanceCosts, balanceBlocked, balanceOptional, balanceMultiChoice, balanceDanish, balanceMenuDays, balanceTaste, balanceTasteVersion, acceptsStaples = balanceStaples, acceptsRecipeImage = balanceImage, acceptsReports = balanceReports, acceptsWish = balanceWish, acceptsRecipeImport = balanceImport, maxImportImages = balanceMaxImport))
             is ServerResult.Err -> current
         }
     }
@@ -157,6 +161,36 @@ private class FakeBackend(var available: Boolean = true) : RecipeBackend {
         reports += report
         return reportReplies.removeFirstOrNull() ?: ServerResult.Ok(Unit)
     }
+    override suspend fun importRecipe(request: ImportRequest): ServerResult<GenerateReply> {
+        imported += request
+        return importReplies.removeFirst()
+    }
+}
+
+/** The import's photos in memory, as the files would be. */
+private class FakeImportPhotoStore : ImportPhotoStore {
+    val tray = mutableMapOf<String, ByteArray>()
+    val staged = mutableMapOf<String, List<ByteArray>>()
+    val thumbnails = mutableListOf<String>()
+    val discarded = mutableListOf<String>()
+    override suspend fun read(photoId: String): ByteArray? = tray[photoId]
+    override suspend fun stage(requestId: String, photos: List<ByteArray>): Boolean {
+        staged[requestId] = photos
+        return true
+    }
+    override suspend fun staged(requestId: String): List<ByteArray>? = staged[requestId]
+    override suspend fun unstage(requestId: String) {
+        staged.remove(requestId)
+    }
+    override suspend fun thumbnail(savedId: String, jpeg: ByteArray): RecipePicture? {
+        thumbnails += savedId
+        return RecipePicture(IMPORT_THUMBNAIL_FILE, 256, 256)
+    }
+    override suspend fun discard(photoIds: Collection<String>) {
+        discarded += photoIds
+        photoIds.forEach(tray::remove)
+    }
+    override suspend fun sweep(keepPhotos: Set<String>, keepRequests: Set<String>) = Unit
 }
 
 /** Keeps what it is given in memory, as the files would be. */
@@ -311,6 +345,7 @@ class RecipePaidTest {
     private val saved = PaidSavedRepository()
     private val configRepository = PaidConfigRepository()
     private val pictureStore = FakePictureStore()
+    private val importStore = FakeImportPhotoStore()
     private var paidRepository = InMemoryRecipePaidRepository(RecipePaidSnapshot(allergenConsent = agreed))
     private var now = 1_000_000L
     private var nextRequest = 0
@@ -342,6 +377,7 @@ class RecipePaidTest {
         newRequestId = { "req${nextRequest++}" },
         today = { today },
         pictureStore = pictureStore,
+        importPhotos = importStore,
         pollDelay = { millis ->
             polls++
             waits += millis
@@ -4227,5 +4263,169 @@ class RecipePaidTest {
         backend.generateReplies += done(4)
         holder.agreeToAllergenConsent()
         assertEquals("something warm", backend.generated.single().wish)
+    }
+
+    // --- Import from photos ----------------------------------------------------------------------
+
+    private val importCosts = RecipeCosts(recipeImport = 2)
+
+    private fun withImportServer(balance: Int, takes: Boolean = true) {
+        withBalance(balance)
+        paidRepository = InMemoryRecipePaidRepository(
+            RecipePaidSnapshot(allergenConsent = agreed, balance = balance, costs = importCosts, serverTakesImport = takes)
+        )
+        backend.balanceCosts = importCosts
+        backend.balanceImport = takes
+    }
+
+    private fun RecipeStateHolder.withPhotos(count: Int): List<ImportPhoto> {
+        val photos = (1..count).map { ImportPhoto("p$it", 100, 100, 3) }
+        photos.forEach { importStore.tray[it.id] = byteArrayOf(it.id.last().code.toByte(), 1, 2) }
+        addImportPhotos(photos)
+        return photos
+    }
+
+    private fun importDone(balance: Int, recipe: Recipe = sampleRecipe, unread: List<Int> = emptyList(), from: String? = null, translated: Boolean = false) =
+        ServerResult.Ok(
+            GenerateReply(
+                GenerateStatus.DONE,
+                recipe = recipe,
+                balance = balance,
+                charged = true,
+                acceptsRecipeImport = JsonPrimitive(true),
+                unreadImages = kotlinx.serialization.json.JsonArray(unread.map { JsonPrimitive(it) }),
+                sourceLanguage = from?.let { JsonPrimitive(it) },
+                translated = if (translated) JsonPrimitive(true) else null
+            )
+        )
+
+    @Test
+    fun ourServerReadsThePhotosInOrderAndTheRecipeIsSavedAsImported() = runUnconfined {
+        withImportServer(5)
+        val holder = holder()
+        assertEquals(ImportTerms(DEFAULT_MAX_IMPORT_IMAGES, 2), holder.uiState.value.paid.importTerms)
+        assertEquals(ImportAction.SERVER, holder.uiState.value.importActions.primary)
+        holder.withPhotos(2)
+        holder.setImportTranslate(true)
+        backend.importReplies += importDone(3, unread = listOf(1), from = "de", translated = true)
+        holder.importOnServer()
+
+        val sent = backend.imported.single()
+        assertEquals(listOf(importBase64(byteArrayOf('1'.code.toByte(), 1, 2)), importBase64(byteArrayOf('2'.code.toByte(), 1, 2))), sent.images.map { it.data })
+        assertTrue(sent.translate)
+        assertEquals("image/jpeg", sent.images.first().mimeType)
+        val row = saved.rows.value.single()
+        val recipe = row.recipe!!
+        assertEquals(RecipeSource.IMPORTED, recipe.source)
+        assertEquals(sent.requestId, recipe.requestId, "reportable, as any result our server wrote")
+        assertEquals(ImportedFrom(photos = 2, sourceLanguage = "de", translated = true, unreadPhotos = listOf(1), thumbnail = RecipePicture(IMPORT_THUMBNAIL_FILE, 256, 256)), recipe.imported)
+        assertEquals("de", recipe.imported!!.translatedFrom())
+        val event = holder.uiState.value.event
+        assertIs<RecipeEvent.Written>(event)
+        assertEquals(row.id, event.savedId)
+        assertEquals(3, holder.uiState.value.paid.balance)
+        assertNull(holder.uiState.value.paid.importing)
+        assertTrue(holder.uiState.value.importTray.photos.isEmpty(), "the tray is emptied once the recipe is saved")
+        assertTrue(importStore.staged.isEmpty(), "the staged copy goes once it is settled")
+        assertNull(paidRepository.get().pendingImport)
+    }
+
+    @Test
+    fun aReplyWithoutARecipeSaysWhyAndWhatItTook() = runUnconfined {
+        withImportServer(5)
+        val holder = holder()
+        holder.withPhotos(3)
+        backend.importReplies += ServerResult.Ok(
+            GenerateReply(GenerateStatus.FAILED, balance = 5, charged = false, acceptsRecipeImport = JsonPrimitive(true), reason = "IMPORT_UNREADABLE", unreadImages = kotlinx.serialization.json.JsonArray(listOf(JsonPrimitive(1), JsonPrimitive(7))))
+        )
+        holder.importOnServer()
+        val event = holder.uiState.value.event
+        assertIs<RecipeEvent.ImportFailed>(event)
+        assertEquals(ImportProblem(ImportFailure.UNREADABLE, listOf(1), taken = 0), event.problem)
+        assertTrue(saved.rows.value.isEmpty())
+        assertEquals(3, holder.uiState.value.importTray.photos.size, "the photos stay, to change and try again")
+
+        backend.importReplies += ServerResult.Ok(GenerateReply(GenerateStatus.FAILED, balance = 3, charged = true, acceptsRecipeImport = JsonPrimitive(true), reason = "IMPORT_REFUSED"))
+        holder.consumeEvent()
+        holder.importOnServer()
+        assertEquals(ImportProblem(ImportFailure.REFUSED, taken = 2), (holder.uiState.value.event as RecipeEvent.ImportFailed).problem)
+    }
+
+    @Test
+    fun aLostAnswerIsRecoveredByAskingForItNeverBySendingAgain() = runUnconfined {
+        withImportServer(5)
+        val holder = holder()
+        holder.withPhotos(2)
+        backend.importReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.importOnServer()
+        val pending = paidRepository.get().pendingImport
+        assertEquals(2, pending?.photos, "kept with its id and its photos")
+        assertEquals(ServerIssue.OFFLINE, holder.uiState.value.paid.issue)
+
+        backend.polls = ArrayDeque(listOf(importDone(3)))
+        holder.retryServer()
+        assertEquals(1, backend.imported.size, "asked for, not sent again")
+        assertEquals(listOf(pending!!.requestId), backend.polled)
+        assertEquals(RecipeSource.IMPORTED, saved.rows.value.single().recipe?.source)
+        assertNull(paidRepository.get().pendingImport)
+    }
+
+    @Test
+    fun aRequestTheServerNeverGotIsSentAgainWithTheSameIdAndPhotos() = runUnconfined {
+        withImportServer(5)
+        val holder = holder()
+        holder.withPhotos(2)
+        backend.importReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.importOnServer()
+        backend.polls = ArrayDeque(listOf(ServerResult.Err(ServerError.UNKNOWN_REQUEST)))
+        backend.importReplies += importDone(3)
+        holder.retryServer()
+        assertEquals(2, backend.imported.size)
+        assertEquals(backend.imported[0].requestId, backend.imported[1].requestId)
+        assertEquals(backend.imported[0].images, backend.imported[1].images, "the very same bytes, from the staged copy")
+        assertEquals(1, saved.rows.value.size)
+    }
+
+    @Test
+    fun anImportSwitchedOffHidesOurServersReader() = runUnconfined {
+        withImportServer(5)
+        val holder = holder()
+        holder.withPhotos(1)
+        backend.balanceImport = false
+        backend.importReplies += ServerResult.Err(ServerError.IMPORT_UNAVAILABLE)
+        holder.importOnServer()
+        assertEquals(ImportFailure.UNAVAILABLE, (holder.uiState.value.event as RecipeEvent.ImportFailed).problem.failure)
+        assertNull(holder.uiState.value.paid.importTerms)
+        assertFalse(paidRepository.get().serverTakesImport)
+        assertEquals(ImportEntry.HIDDEN, holder.uiState.value.importEntry, "no reader left on a device without its own model")
+    }
+
+    @Test
+    fun aPackTooSmallOpensThePacksAndSendsNothing() = runUnconfined {
+        withImportServer(1)
+        val holder = holder()
+        holder.withPhotos(2)
+        val actions = holder.uiState.value.importActions
+        assertEquals(ImportAction.BUY, actions.primary)
+        assertTrue(actions.tooFew)
+        holder.importOnServer()
+        assertTrue(backend.imported.isEmpty())
+        assertTrue(holder.uiState.value.paid.sheet != null, "the pack sheet")
+    }
+
+    @Test
+    fun withoutTheFlagOrThePriceOurServerNeverReads() = runUnconfined {
+        withImportServer(5, takes = false)
+        val holder = holder()
+        holder.withPhotos(1)
+        assertNull(holder.uiState.value.paid.importTerms)
+        holder.importOnServer()
+        assertTrue(backend.imported.isEmpty())
+    }
+
+    @Test
+    fun anImportFailureIsAProblemForTheRatingPrompt() {
+        assertTrue(ImportProblem(ImportFailure.FAILED).canRetry)
+        assertFalse(ImportProblem(ImportFailure.FAILED, taken = 2).canRetry, "it took sparks: never asked again by a tap")
     }
 }

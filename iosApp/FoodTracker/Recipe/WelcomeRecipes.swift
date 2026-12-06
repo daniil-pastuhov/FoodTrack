@@ -12,15 +12,30 @@ import Foundation
 /// but a whole number from 0 to `WelcomeRecipes.maxRecipes` reads as 0 (no offer).
 struct WelcomeOfferResponse: Decodable, Sendable, Equatable {
     let recipes: Int
+    /// The import terms (CONTRACT.md "Capability `acceptsRecipeImport`"): `acceptsRecipeImport`,
+    /// `maxImportImages` (1 to 8) and `recipeImportCost` (1 to 100), so an install with no account
+    /// can show the feature and its price (`ImportOfferAnswer`).
+    var acceptsRecipeImport = false
+    var maxImportImages: Int? = nil
+    var recipeImportCost: Int? = nil
 
-    init(recipes: Int) { self.recipes = WelcomeRecipes.believed(recipes) }
+    init(recipes: Int, acceptsRecipeImport: Bool = false, maxImportImages: Int? = nil, recipeImportCost: Int? = nil) {
+        self.recipes = WelcomeRecipes.believed(recipes)
+        self.acceptsRecipeImport = acceptsRecipeImport
+        self.maxImportImages = maxImportImages
+        self.recipeImportCost = recipeImportCost
+    }
 
-    private enum CodingKeys: String, CodingKey { case recipes }
+    private enum CodingKeys: String, CodingKey { case recipes, acceptsRecipeImport, maxImportImages, recipeImportCost }
 
     init(from decoder: Decoder) throws {
         let container = try? decoder.container(keyedBy: CodingKeys.self)
         let value: LenientInt? = (try? container?.decodeIfPresent(LenientInt.self, forKey: .recipes)) ?? nil
         recipes = WelcomeRecipes.believed(value?.value)
+        acceptsRecipeImport = ((try? container?.decodeIfPresent(WireFlag.self, forKey: .acceptsRecipeImport)) ?? nil)?.value ?? false
+        maxImportImages = ((try? container?.decodeIfPresent(WireMaxImportImages.self, forKey: .maxImportImages)) ?? nil)?.value
+        let cost: LenientInt? = (try? container?.decodeIfPresent(LenientInt.self, forKey: .recipeImportCost)) ?? nil
+        recipeImportCost = cost?.value.flatMap { (1...RecipeCosts.maxCost).contains($0) ? $0 : nil }
     }
 }
 
@@ -48,6 +63,8 @@ struct ClaimWelcomeResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsWish: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
+    var acceptsRecipeImport: WireFlag?
+    var maxImportImages: WireMaxImportImages?
     var tasteQuizVersion: WireText?
     var acceptsWelcome: WireFlag?
     var welcomeRecipes: LenientInt?

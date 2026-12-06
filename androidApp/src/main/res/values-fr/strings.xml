@@ -1478,7 +1478,7 @@
     <string name="help_recipe_packs_body">Là où des packs d\'étincelles sont proposés, notre serveur écrit la recette et prend des étincelles dans votre pack.</string>
     <string name="help_recipes_more">Réglages des recettes › Comment fonctionnent les recettes explique chaque façon de faire.</string>
     <string name="help_data_header">Vos données</string>
-    <string name="help_data_sent">Quand vous scannez un code-barres, le produit est recherché sur Open Food Facts. Une recette d\'un pack d\'étincelles envoie à notre serveur les produits cochés, vos réglages de recettes, vos produits de base et vos allergènes.</string>
+    <string name="help_data_sent">Quand vous scannez un code-barres, le produit est recherché sur Open Food Facts. Une recette d\'un pack d\'étincelles envoie à notre serveur les produits cochés, vos réglages de recettes, vos produits de base et vos allergènes. Une recette lue à partir de photos n\'envoie que les photos, que notre serveur supprime dès qu\'il les a lues.</string>
     <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
     <string name="recipes_create">Créer une nouvelle recette</string>
     <string name="recipes_suggest_title">Cuisinez avec ce que vous avez</string>
@@ -1544,4 +1544,102 @@
         <item quantity="one">%1$d sur %2$d chez vous</item>
         <item quantity="other">%1$d sur %2$d chez vous</item>
     </plurals>
+
+    <!-- Import from photos -->
+    <string name="recipe_new_import_title">Importer depuis des photos</string>
+    <string name="recipe_new_import_body">Photographiez une page de livre de cuisine ou une fiche manuscrite, ou choisissez des captures d\'écran. Elles deviennent une seule recette.</string>
+    <string name="recipe_new_import_body_device">Lu sur cet appareil. L\'écriture manuscrite peut être mal lue.</string>
+    <string name="recipe_import_title">Importer depuis des photos</string>
+    <string name="recipe_import_camera_hint">Cadrez la page entière</string>
+    <string name="recipe_import_camera_empty">Prenez une photo de chaque page, dans l\'ordre. Jusqu\'à %1$d.</string>
+    <string name="recipe_import_full">Cela fait %1$d photos, le maximum pour une recette. Touchez Suivant.</string>
+    <string name="recipe_import_next">Suivant (%1$d)</string>
+    <string name="recipe_import_gallery">Choisir dans la galerie</string>
+    <string name="recipe_import_take">Prendre la photo %1$d</string>
+    <string name="recipe_import_taken">Photo %1$d prise, %1$d sur %2$d</string>
+    <string name="recipe_import_camera_off_body">Vous pouvez quand même choisir des photos d\'une recette dans votre galerie, ou activer l\'appareil photo dans les Réglages.</string>
+    <string name="recipe_import_choose_gallery">Choisir dans la galerie</string>
+    <string name="recipe_import_photos">Vos photos</string>
+    <string name="recipe_import_count">%1$d sur %2$d</string>
+    <string name="recipe_import_photo">Photo %1$d sur %2$d</string>
+    <string name="recipe_import_remove">Retirer la photo %1$d</string>
+    <string name="recipe_import_add">Ajouter des photos</string>
+    <string name="recipe_import_reorder">Réordonner</string>
+    <string name="recipe_import_reorder_title">Ordre des photos</string>
+    <string name="recipe_import_reorder_note">La recette est lue dans cet ordre. Mettez la page avec le titre en premier.</string>
+    <string name="recipe_import_move_up">Monter la photo %1$d</string>
+    <string name="recipe_import_move_down">Descendre la photo %1$d</string>
+    <string name="recipe_import_moved">La photo %1$d est maintenant la photo %2$d</string>
+    <string name="recipe_import_language">Langue de la recette</string>
+    <string name="recipe_import_keep_language">Comme sur les photos</string>
+    <string name="recipe_import_translate">Traduire en %1$s</string>
+    <string name="recipe_import_privacy">Vos photos sont envoyées à notre serveur et à son modèle d\'IA pour être lues. Elles sont supprimées dès que la recette est rédigée ; seule la recette revient, et elle est enregistrée sur cet appareil.</string>
+    <string name="recipe_import_privacy_device">Lu sur cet appareil. Vos photos restent ici et rien n\'est envoyé.</string>
+    <string name="recipe_import_go">Lire la recette</string>
+    <string name="recipe_import_device">Lire sur cet appareil</string>
+    <string name="recipe_import_device_first">Essayer d\'abord sur cet appareil</string>
+    <string name="recipe_import_device_caption">Moins bon que notre serveur, et l\'écriture manuscrite est souvent mal lue. Rien ne quitte cet appareil.</string>
+    <string name="recipe_import_too_few">Lire ces photos décompte %1$s. Vous en avez %2$s.</string>
+    <string name="recipe_import_write_own">La saisir vous-même</string>
+    <string name="recipe_import_offline_body">La lecture sur notre serveur nécessite Internet. Cet appareil peut quand même essayer.</string>
+    <string name="recipe_import_sending">Envoi de vos photos</string>
+    <string name="recipe_import_reading">Lecture de votre recette</string>
+    <string name="recipe_import_reading_body">Jusqu\'à une minute. Vous pouvez quitter cet écran ; la recette sera dans l\'onglet Recettes.</string>
+    <string name="recipe_import_reading_device">Lecture sur cet appareil</string>
+    <string name="recipe_import_reading_device_body">Lecture du texte de vos photos, puis tri en ingrédients et étapes. Rien ne quitte cet appareil.</string>
+    <string name="recipe_import_check_note">Lu sur cet appareil à partir de vos photos. Vérifiez les quantités et les étapes avec elles avant d\'enregistrer.</string>
+    <string name="recipe_import_on_server">Pas correct ? La lire sur notre serveur</string>
+    <string name="recipe_import_device_failed_title">Cet appareil n\'a pas pu lire de recette</string>
+    <string name="recipe_import_device_failed_body">L\'écriture manuscrite, les petits caractères et les pages chargées lui sont difficiles. Rien n\'a été envoyé.</string>
+    <string name="recipe_import_device_language">Cet appareil ne sait pas encore lire les recettes en %1$s</string>
+    <string name="recipe_import_device_language_body">Notre serveur le peut, et peut la garder en %1$s ou la traduire.</string>
+    <string name="recipe_import_server_action">La lire sur notre serveur</string>
+    <string name="recipe_import_from_text">La noter à partir du texte trouvé</string>
+    <string name="recipe_import_from_text_body">Ouvre Noter la mienne avec ce que cet appareil a lu</string>
+    <plurals name="recipe_import_fact_photos">
+        <item quantity="one">À partir de %1$d photo</item>
+        <item quantity="many">À partir de %1$d photos</item>
+        <item quantity="other">À partir de %1$d photos</item>
+    </plurals>
+    <string name="recipe_import_fact_translated">Traduite, original en %1$s</string>
+    <string name="recipe_import_blank_amounts">Les quantités laissées vides n\'étaient pas sur les photos.</string>
+    <plurals name="recipe_import_partial">
+        <item quantity="one">La photo %1$s n\'a pas pu être lue, la recette vient donc des autres photos. Vérifiez que rien ne manque.</item>
+        <item quantity="many">Les photos %1$s n\'ont pas pu être lues, la recette vient donc des autres photos. Vérifiez que rien ne manque.</item>
+        <item quantity="other">Les photos %1$s n\'ont pas pu être lues, la recette vient donc des autres photos. Vérifiez que rien ne manque.</item>
+    </plurals>
+    <string name="recipe_import_photo_caption">Votre photo, conservée sur cet appareil</string>
+    <string name="recipe_import_allergens_title">Contient : %1$s</string>
+    <string name="recipe_import_allergens_body">Cela correspond à votre liste d\'allergènes. La comparaison est approximative, alors vérifiez les ingrédients.</string>
+    <string name="recipe_saved_imported">Importée</string>
+    <string name="recipe_import_no_recipe_title">Aucune recette sur ces photos</string>
+    <string name="recipe_import_no_recipe_body">Nous n\'y avons trouvé aucune recette.</string>
+    <plurals name="recipe_import_unreadable_title">
+        <item quantity="one">Impossible de lire la photo %1$s</item>
+        <item quantity="many">Impossible de lire les photos %1$s</item>
+        <item quantity="other">Impossible de lire les photos %1$s</item>
+    </plurals>
+    <string name="recipe_import_unreadable_body">Elle est peut-être floue, sombre ou coupée. Reprenez-la bien à plat, sous une bonne lumière, en remplissant le cadre.</string>
+    <string name="recipe_import_several_title">Plus d\'une recette</string>
+    <string name="recipe_import_several_body">Ces photos montrent plus d\'une recette. Retirez les photos des autres, ou importez-les une par une.</string>
+    <string name="recipe_import_refused_title">Nous ne pouvons pas utiliser ces photos</string>
+    <string name="recipe_import_refused_body">Essayez avec des photos de la recette seule.</string>
+    <string name="recipe_import_too_large_title">Ces photos sont trop lourdes pour être envoyées</string>
+    <string name="recipe_import_too_large_body">Essayez avec moins de photos.</string>
+    <string name="recipe_import_unavailable_title">La lecture de photos sur notre serveur est désactivée pour le moment</string>
+    <string name="recipe_import_unavailable_body">Réessayez plus tard, ou saisissez la recette vous-même.</string>
+    <string name="recipe_import_nothing_taken">Aucune étincelle n\'a été décomptée.</string>
+    <plurals name="recipe_import_used">
+        <item quantity="one">%1$d étincelle a été décomptée, car la lecture des photos nous a quand même coûté.</item>
+        <item quantity="many">%1$d étincelles ont été décomptées, car la lecture des photos nous a quand même coûté.</item>
+        <item quantity="other">%1$d étincelles ont été décomptées, car la lecture des photos nous a quand même coûté.</item>
+    </plurals>
+    <string name="recipe_import_upload_failed">Impossible d\'envoyer les photos.</string>
+    <string name="recipe_import_failed">Impossible de lire la recette.</string>
+    <string name="recipe_intro_import_title">Une recette à partir de photos</string>
+    <string name="recipe_intro_import_body">Photographiez une recette dans un livre ou sur une fiche, et notre serveur la lit pour en faire une recette ici. Cela décompte %1$s.</string>
+    <string name="recipe_intro_import_device">Cet appareil peut d\'abord essayer, gratuitement.</string>
+    <string name="recipe_buy_import">Une recette lue à partir de vos photos décompte %1$s.</string>
+    <string name="help_recipe_import_title">Une recette à partir de photos</string>
+    <string name="help_recipe_import_body">Photographiez une recette ou choisissez-en des captures d\'écran, et retrouvez-la comme recette dans l\'appli. Notre serveur la lit là où des packs d\'étincelles sont proposés ; les appareils dotés de leur propre modèle d\'IA peuvent d\'abord essayer, gratuitement.</string>
 </resources>

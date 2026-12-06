@@ -4,7 +4,11 @@
  */
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
-import type { GenerateRequest, Menu, Recipe } from "./contract";
+import type { GenerateRequest, ImportRequest, Menu, Recipe } from "./contract";
+import type { GenerationKind } from "./constants";
+
+/** What a text call is for: a recipe or menu from the pantry, or a recipe read from photos (kind "import"). */
+export type TextRequest = GenerateRequest | ImportRequest;
 import type { Prompt } from "./adapters/prompt";
 import type { RuntimeConfig } from "./model";
 import type { ProviderFailureKind } from "./providers/types";
@@ -239,7 +243,7 @@ export interface RecipeGenerator {
    * GenerationError. Must honour `signal` and `limits`. `target`: the provider and model to
    * ask (providers/router.ts TextRouter picks the adapter by it); absent: the generator's own.
    */
-  generate(request: GenerateRequest, prompt: Prompt, signal: AbortSignal, limits: GenerationLimits, target?: TextTarget): Promise<GenerationResult>;
+  generate(request: TextRequest, prompt: Prompt, signal: AbortSignal, limits: GenerationLimits, target?: TextTarget): Promise<GenerationResult>;
 }
 
 /** The home worker's answer: the parsed JSON, and the model it named (logs only). */
@@ -260,7 +264,7 @@ export interface HomeWorkerTarget {
 /** The home server on the owner's computer (core/homeWorker.ts HttpHomeWorker). */
 export interface HomeWorkerQueue {
   /** Its answer within `target.waitMs`, or null on any failure (unreachable, busy, an error status, not JSON): never throws. */
-  ask(uid: string, req: GenerateRequest, prompt: Prompt, limits: GenerationLimits, signal: AbortSignal, target: HomeWorkerTarget): Promise<HomeAnswer | null>;
+  ask(uid: string, req: TextRequest, prompt: Prompt, limits: GenerationLimits, signal: AbortSignal, target: HomeWorkerTarget): Promise<HomeAnswer | null>;
 }
 
 /** What the judge classifies: a validated answer, and the picture's brief when one was asked. */
@@ -325,7 +329,7 @@ export interface JudgeResult {
  * and `text` are model text about untrusted content (see JudgeAnswer).
  */
 export interface JudgeEntry {
-  kind: "recipe" | "menu";
+  kind: GenerationKind;
   days?: number;
   courses?: number;
   image?: string;

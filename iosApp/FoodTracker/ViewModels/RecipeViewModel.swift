@@ -92,6 +92,9 @@ enum RecipeFailure: Equatable {
     /// `WISH_REFUSED`: the server won't use the description ("Describe what you want"). Nothing
     /// taken; the next try is a new request.
     case wishRefused
+    /// "Import from photos" ended without a recipe while its screen wasn't showing (there it is
+    /// a callout above the photos): a snackbar, with Try again where that can help.
+    case importFailed(ImportProblem)
 }
 
 extension RecipeFailure {
@@ -185,6 +188,10 @@ enum RecipeDestination: Hashable {
     case tasteQuiz
     /// The Staples screen, from the form's staples line.
     case staples
+    /// "Import from photos": the photos, how to read them (the camera opens over it).
+    case importReview
+    /// "Check the result" of a read on this device.
+    case importCheck
 }
 
 /// The definition the open quiz shows.
@@ -219,6 +226,8 @@ final class RecipeViewModel: ObservableObject {
             if let id = justArrivedId, !path.contains(.result(id: id)) { justArrivedId = nil }
             // The tidied layout lives only while the editor is open.
             if ownStructure != nil, !path.contains(where: { if case .ownRecipe = $0 { return true }; return false }) { ownStructure = nil }
+            // What an import handed the editor lives only while the editor is open.
+            if ownImportDraft != nil, !path.contains(where: { if case .ownRecipe = $0 { return true }; return false }) { ownImportDraft = nil }
             guard !pictureNotices.isEmpty else { return }
             func results(_ path: [RecipeDestination]) -> Set<String> {
                 Set(path.compactMap { destination -> String? in
@@ -235,7 +244,7 @@ final class RecipeViewModel: ObservableObject {
     /// The saved id of the result that has just arrived and is on screen (with its dishes), until
     /// it is left: it shows its stored past-date warning; any other opening works it out live
     /// (`Recipe.withLivePastDate`). Android: `LarderRoute.RecipeResult.justWritten`.
-    @Published private(set) var justArrivedId: String?
+    @Published var justArrivedId: String?
     /// The Pictures sheet, from the form's Pictures row.
     @Published var showsPicturesSheet = false
     /// "New recipe": Create a new recipe's sheet of choices.
@@ -313,10 +322,24 @@ final class RecipeViewModel: ObservableObject {
     private(set) var selectionIsCustom = false
 
     private let configStore: RecipeConfigStore
-    private let savedStore: SavedRecipeStore
-    private let onDeviceModel: OnDeviceRecipeModel
+    let savedStore: SavedRecipeStore
+    let onDeviceModel: OnDeviceRecipeModel
     let credits: RecipeCredits
     private var writeTask: Task<Void, Never>?
+    /// The last recipe, menu or import sent to our server or asked after (`queueServerWork`).
+    private var serverWorkTail: Task<Void, Never>?
+    // "Import from photos" (RecipeViewModel+Import.swift).
+    /// The photos being put together, the language choice, the phone's read and the last problem.
+    @Published var importTray = ImportTray()
+    /// An import our server is reading now; nil otherwise.
+    @Published var importProgress: ImportProgress?
+    /// The camera over the review screen.
+    @Published var showsImportCamera = false
+    /// "Write it down from the text found" / Edit of a read: what the own-recipe editor opens with.
+    @Published var ownImportDraft: OwnImportDraft?
+    var importTask: Task<Void, Never>?
+    var importDeviceTask: Task<Void, Never>?
+    let importPhotos = ImportPhotoStore()
     /// Item names the server refused this session (lower-cased, as sent), left out of later
     /// requests so a refused name is never sent twice.
     private var refusedNames = Set<String>()
@@ -411,6 +434,7 @@ final class RecipeViewModel: ObservableObject {
         if credits.storage.pendingGeneration != nil, credits.account.uid != nil {
             resumeServerWrite()
         }
+        startImport()
     }
 
     var routes: RecipeRoutes { RecipeRoutes.from(onDeviceAvailability) }
@@ -645,7 +669,7 @@ final class RecipeViewModel: ObservableObject {
         updateOptions { $0.sendAllItems = on }
     }
 
-    private func updateOptions(_ transform: (inout RecipeOptions) -> Void) {
+    func updateOptions(_ transform: (inout RecipeOptions) -> Void) {
         var updated = options
         transform(&updated)
         guard updated != options else { return }
@@ -787,9 +811,10 @@ final class RecipeViewModel: ObservableObject {
     func setTabOnScreen(_ onScreen: Bool) { tabOnScreen = onScreen }
     func setSceneActive(_ active: Bool) { sceneActive = active }
 
-    /// Whether a result arriving now would be seen: the writing screen is what is on screen.
-    private var writingScreenOnScreen: Bool {
-        tabOnScreen && sceneActive && (path.last == .create || path.last == .wish)
+    /// Whether a result arriving now would be seen: the writing screen (or the import's) is what
+    /// is on screen.
+    var writingScreenOnScreen: Bool {
+        tabOnScreen && sceneActive && (path.last == .create || path.last == .wish || path.last == .importReview)
     }
 
     /// Saves a result that just arrived. Shown on the writing screen when that is on screen (and
@@ -1100,6 +1125,39 @@ final class RecipeViewModel: ObservableObject {
 
     var hasInterruptedServerWrite: Bool { credits.storage.pendingGeneration != nil }
 
+    /// Recipes, menus and imports reach our server one at a time, each once the one before has
+    /// settled, so the two kinds never run at once (Android's `generationLock` in `RecipePaid`):
+    /// the server would answer BUSY to a second one meanwhile anyway, and an answer is never
+    /// asked after twice at once. `work` starts when the work queued before it has ended.
+    func queueServerWork(_ work: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let before = serverWorkTail
+        let task = Task { @MainActor in
+            await before?.value
+            await work()
+        }
+        serverWorkTail = task
+        return task
+    }
+
+    /// A recipe or menu sent earlier and never answered, settled before an import is sent (Android
+    /// `importRecipe`: `held()?.let { send(it, interactive = false) }`). Asked after as at launch
+    /// (sent again under its id only when the server never got it), but quietly, as an earlier
+    /// request is collected: a result saved unread and said in the "is ready" snackbar, never
+    /// opened over the import; a refusal that took sparks said; an answer not there yet, or a
+    /// failure that can't have decided it, kept for "Try again". Called from queued work only.
+    func settleHeldServerWrite() async {
+        guard let held = credits.storage.pendingGeneration else { return }
+        do {
+            try await credits.ensureUser()
+            guard let response = try await settle(held, start: false, mayStart: true) else { return }
+            collectEarlier(held, response, await Self.arrivedPictures(response, wire: held))
+        } catch is CancellationError {
+            return
+        } catch {
+            failServerWrite(held, error, interactive: false)
+        }
+    }
+
     /// `start`: a new request, sent with `generateRecipe`. Otherwise (resuming a held one) and
     /// for every IN_PROGRESS poll, `getGeneration` asks after it without spending a limited-use
     /// App Check token, falling back to `generateRecipe` with the same id and inputs when the
@@ -1113,7 +1171,19 @@ final class RecipeViewModel: ObservableObject {
         writingPictures = wire.image
         serverBusyRetrying = false
         let credits = credits
-        writeTask = Task { [weak self] in
+        writeTask = queueServerWork { [weak self] in
+            // Waited behind an import, which settles a held request first: one it settled is
+            // done with (its result already saved and said), never asked after a second time.
+            if !start, credits.storage.pendingGeneration?.requestId != wire.requestId {
+                self?.writeTask = nil
+                self?.phase = .idle
+                return
+            }
+            var earlier = earlier
+            if let held = earlier, credits.storage.pendingGeneration?.requestId != held.requestId {
+                earlier = nil
+                credits.storage.pendingGeneration = wire
+            }
             var collecting = earlier != nil
             do {
                 try await credits.ensureUser()
@@ -1212,10 +1282,15 @@ final class RecipeViewModel: ObservableObject {
 
     /// The answer for a request held from before the form changed: saved quietly when it
     /// arrived, the count updated either way. Nothing navigates; the new request follows.
+    /// Also a held request settled before an import (`settleHeldServerWrite`): let go once settled.
     private func collectEarlier(_ earlier: GenerateRequest, _ response: GenerateResponse, _ arrived: ArrivedPictures) {
         credits.apply(response)
         credits.callSucceeded()
-        switch Self.outcome(of: response, for: earlier, costs: credits.costs) {
+        let outcome = Self.outcome(of: response, for: earlier, costs: credits.costs)
+        if outcome.clearsRequest, credits.storage.pendingGeneration?.requestId == earlier.requestId {
+            credits.storage.pendingGeneration = nil
+        }
+        switch outcome {
         case .saved(let content):
             // Never shown: unread until opened; its picture lines wait for that, in this run.
             let (entry, notice) = Self.savedEntry(content, arrived: arrived, response: response, wire: earlier)
@@ -1351,10 +1426,15 @@ final class RecipeViewModel: ObservableObject {
 
     /// `retriesFresh`: the failure came while asking after an earlier request, so "Try again"
     /// builds the new one (of `kind`) again rather than resuming the stored one.
-    private func failServerWrite(_ wire: GenerateRequest, _ error: Error, retriesFresh: Bool = false, kind: RecipeKind? = nil) {
-        writeTask = nil
-        phase = .idle
-        serverBusyRetrying = false
+    /// `interactive` false: a held request settled before an import (`settleHeldServerWrite`),
+    /// which leaves the writing state alone and says nothing, as Android's non-interactive `send`;
+    /// what the failure means for the stored request and the server's flags is the same.
+    private func failServerWrite(_ wire: GenerateRequest, _ error: Error, retriesFresh: Bool = false, kind: RecipeKind? = nil, interactive: Bool = true) {
+        if interactive {
+            writeTask = nil
+            phase = .idle
+            serverBusyRetrying = false
+        }
         credits.note(error)
         let serverError = error as? RecipeServerError ?? .server
         if !serverError.isRetryableWithSameID { credits.storage.pendingGeneration = nil }
@@ -1391,6 +1471,7 @@ final class RecipeViewModel: ObservableObject {
             let credits = credits
             Task { await credits.refreshBalance() }
         }
+        guard interactive else { return }
         if serverError == .insufficientCredits {
             if credits.canBuy { showsBuySheet = true }
             return
@@ -1423,7 +1504,8 @@ final class RecipeViewModel: ObservableObject {
             // Nothing was decided on the server for this attempt: ask again under the same id.
             return .serverFailed(kind, sameRequest: true)
         case .requestIdReused, .unauthenticated, .invalidRequest, .recentSignInRequired, .mergeNotAllowed,
-             .storeMismatch, .purchaseAccountMismatch, .refusedName, .allergenConsentRequired, .signInRequired, .reportLimit:
+             .storeMismatch, .purchaseAccountMismatch, .refusedName, .allergenConsentRequired, .signInRequired, .reportLimit,
+             .importUnavailable, .importTooLarge:
             // REQUEST_ID_REUSED: the stored request is already dropped, so "Try again" builds a
             // new one under a new id.
             return .serverFailed(kind, sameRequest: false)
@@ -1657,17 +1739,29 @@ final class RecipeViewModel: ObservableObject {
     @discardableResult
     func saveOwnRecipe(id: String?, name: String, meal: RecipeMealType?, text: String, edits: OwnIngredientEdits) -> String {
         let tidied = ownStructure.flatMap { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) == text.trimmingCharacters(in: .whitespacesAndNewlines) ? $0.recipe : nil }
-        let recipe = OwnRecipeText.recipe(name: name, meal: meal, text: text, edits: edits, tidied: tidied)
+        var recipe = OwnRecipeText.recipe(name: name, meal: meal, text: text, edits: edits, tidied: tidied)
         let existing = id.flatMap(savedRecipe(id:))
+        // From an import (edited, or written down from what was read): the person's own now,
+        // keeping the photo as its thumbnail. Android: `saveOwnRecipe` with `ImportedFrom(thumbnail)`.
+        let draft = existing == nil ? ownImportDraft : nil
+        let thumbnail = draft?.thumbnail
+        if let kept = existing?.recipe?.imported?.thumbnail ?? thumbnail.map({ _ in RecipePictureSize(width: RecipePictureThumbnail.edge, height: RecipePictureThumbnail.edge) }) {
+            recipe.imported = ImportedFrom(thumbnail: kept)
+        }
         let entry = SavedRecipe(
             id: existing?.id ?? id ?? UUID().uuidString,
             createdAt: existing?.createdAt ?? Date(),
             content: .recipe(recipe),
+            thumbnail: thumbnail,
             isFavorite: existing?.isFavorite ?? false
         )
         savedStore.save(entry)
         saved = savedStore.all()
         ownStructure = nil
+        if draft != nil {
+            ownImportDraft = nil
+            clearImportTray()
+        }
         return entry.id
     }
 

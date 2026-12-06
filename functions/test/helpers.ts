@@ -40,6 +40,7 @@ import {
   type PlayVerifier,
   type RecipeGenerator,
   type RecipeImageGenerator,
+  type TextRequest,
   type GeneratedImage,
   type ImagePrompt,
   type ImageTarget,
@@ -264,7 +265,9 @@ export class FakeGenerator implements RecipeGenerator {
   limits: GenerationLimits[] = [];
   prompts: Prompt[] = [];
   fallback: Behaviour = async (req) =>
-    req.kind === "menu"
+    (req as TextRequest).kind === "import"
+      ? sampleImport()
+      : req.kind === "menu"
       ? sampleMenu(req)
       : req.image === "steps"
         ? { ...sampleRecipe(), imageBrief: SAMPLE_BRIEF, stepBriefs: SAMPLE_STEP_BRIEFS }
@@ -273,11 +276,16 @@ export class FakeGenerator implements RecipeGenerator {
           : sampleRecipe();
 
   /** Usage reported for successful calls; undefined means the model reported none. */
-  async generate(req: GenerateRequest, prompt: Prompt, signal: AbortSignal, limits: GenerationLimits): Promise<GenerationResult> {
+  /** Every request seen, in order (an import's included). */
+  requests: TextRequest[] = [];
+
+  async generate(req: TextRequest, prompt: Prompt, signal: AbortSignal, limits: GenerationLimits): Promise<GenerationResult> {
     this.calls++;
     this.limits.push(limits);
     this.prompts.push(prompt);
-    const output = await (this.next.shift() ?? this.fallback)(req, signal, prompt);
+    this.requests.push(req);
+    // Behaviours are written for GenerateRequest; an import only ever reaches the fallback or returns().
+    const output = await (this.next.shift() ?? this.fallback)(req as GenerateRequest, signal, prompt);
     return { output, ...(this.usage ? { usage: this.usage } : {}) };
   }
 
@@ -307,6 +315,29 @@ export class FakeGenerator implements RecipeGenerator {
     });
     return { release, started: startedP };
   }
+}
+
+/** A recipe read from photos, in the import model's answer shape (adapters/importPrompt.ts importSchema). */
+export function sampleImport(over: Record<string, unknown> = {}) {
+  return {
+    outcome: "recipe",
+    unreadablePhotos: [],
+    sourceLanguage: "en",
+    title: "Grandma's pancakes",
+    summary: "Thin pancakes from a simple batter.",
+    minutes: 25,
+    servings: 4,
+    difficulty: "easy",
+    meal: "breakfast",
+    ingredients: [
+      { amount: "200 g", name: "flour" },
+      { amount: "2", name: "eggs" },
+      { amount: "300 ml", name: "milk" },
+      { amount: "", name: "salt" },
+    ],
+    steps: ["Whisk the flour, eggs, milk and salt to a smooth batter.", "Rest it for 10 minutes.", "Fry thin pancakes in a buttered pan, a minute a side."],
+    ...over,
+  };
 }
 
 /** The brief the fake generator writes for a recipe asked with a picture. */

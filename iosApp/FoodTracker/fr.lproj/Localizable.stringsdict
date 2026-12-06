@@ -1600,5 +1600,69 @@
 			<string>{at_home} sur %d ingrédients à la maison</string>
 		</dict>
 	</dict>
+	<key>recipe_import_fact_photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>À partir de %d photo</string>
+			<key>other</key>
+			<string>À partir de %d photos</string>
+		</dict>
+	</dict>
+	<key>recipe_import_partial</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>La photo {photos} n'a pas pu être lue, la recette vient donc des autres photos. Vérifiez que rien ne manque.</string>
+			<key>other</key>
+			<string>Les photos {photos} n'ont pas pu être lues, la recette vient donc des autres photos. Vérifiez que rien ne manque.</string>
+		</dict>
+	</dict>
+	<key>recipe_import_unreadable_title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Impossible de lire la photo {photos}</string>
+			<key>other</key>
+			<string>Impossible de lire les photos {photos}</string>
+		</dict>
+	</dict>
+	<key>recipe_import_used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d étincelle a été décomptée, car la lecture des photos nous a quand même coûté.</string>
+			<key>other</key>
+			<string>%d étincelles ont été décomptées, car la lecture des photos nous a quand même coûté.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

@@ -1600,5 +1600,69 @@
 			<string>{at_home} de %d ingredientes en casa</string>
 		</dict>
 	</dict>
+	<key>recipe_import_fact_photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>De %d foto</string>
+			<key>other</key>
+			<string>De %d fotos</string>
+		</dict>
+	</dict>
+	<key>recipe_import_partial</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>No se ha podido leer la foto {photos}, así que esta receta sale de las demás fotos. Comprueba que no falte nada.</string>
+			<key>other</key>
+			<string>No se han podido leer las fotos {photos}, así que esta receta sale de las demás fotos. Comprueba que no falte nada.</string>
+		</dict>
+	</dict>
+	<key>recipe_import_unreadable_title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>No se ha podido leer la foto {photos}</string>
+			<key>other</key>
+			<string>No se han podido leer las fotos {photos}</string>
+		</dict>
+	</dict>
+	<key>recipe_import_used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Se ha descontado %d chispa, porque leer las fotos nos costó igualmente.</string>
+			<key>other</key>
+			<string>Se han descontado %d chispas, porque leer las fotos nos costó igualmente.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

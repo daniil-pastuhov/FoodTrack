@@ -1562,7 +1562,7 @@
     <string name="help_recipe_packs_body">Там, где доступны пакеты искр, рецепт пишет наш сервер и списывает искры из вашего пакета.</string>
     <string name="help_recipes_more">Подробнее о каждом способе: «Настройки рецептов › Как работают рецепты».</string>
     <string name="help_data_header">Ваши данные</string>
-    <string name="help_data_sent">При сканировании штрихкода продукт ищется в Open Food Facts. Рецепт из пакета искр отправляет на наш сервер отмеченные продукты, настройки рецептов, базовые продукты и аллергены.</string>
+    <string name="help_data_sent">При сканировании штрихкода продукт ищется в Open Food Facts. Рецепт из пакета искр отправляет на наш сервер отмеченные продукты, настройки рецептов, базовые продукты и аллергены. Рецепт с фотографий отправляет только сами фото, и наш сервер удаляет их, как только прочитает.</string>
     <!-- The Recipes screen, own recipes and "Describe what you want" (2026-12-05) -->
     <string name="recipes_create">Создать новый рецепт</string>
     <string name="recipes_suggest_title">Из того, что есть</string>
@@ -1634,4 +1634,106 @@
         <item quantity="many">Дома %1$d из %2$d</item>
         <item quantity="other">Дома %1$d из %2$d</item>
     </plurals>
+
+    <!-- Import from photos -->
+    <string name="recipe_new_import_title">Рецепт с фотографий</string>
+    <string name="recipe_new_import_body">Сфотографируйте страницу книги или карточку, или выберите скриншоты. Получится один рецепт.</string>
+    <string name="recipe_new_import_body_device">Читается на этом устройстве. Рукописный текст может прочитаться с ошибками.</string>
+    <string name="recipe_import_title">Рецепт с фотографий</string>
+    <string name="recipe_import_camera_hint">Вся страница должна попасть в кадр</string>
+    <string name="recipe_import_camera_empty">Сфотографируйте каждую страницу по порядку. Не больше %1$d.</string>
+    <string name="recipe_import_full">Это %1$d фото, больше для одного рецепта нельзя. Нажмите «Далее».</string>
+    <string name="recipe_import_next">Далее (%1$d)</string>
+    <string name="recipe_import_gallery">Выбрать из галереи</string>
+    <string name="recipe_import_take">Сделать фото %1$d</string>
+    <string name="recipe_import_taken">Фото %1$d снято, %1$d из %2$d</string>
+    <string name="recipe_import_camera_off_body">Можно выбрать фотографии рецепта из галереи или включить камеру в настройках.</string>
+    <string name="recipe_import_choose_gallery">Из галереи</string>
+    <string name="recipe_import_photos">Ваши фотографии</string>
+    <string name="recipe_import_count">%1$d из %2$d</string>
+    <string name="recipe_import_photo">Фото %1$d из %2$d</string>
+    <string name="recipe_import_remove">Убрать фото %1$d</string>
+    <string name="recipe_import_add">Добавить фото</string>
+    <string name="recipe_import_reorder">Порядок</string>
+    <string name="recipe_import_reorder_title">Порядок фотографий</string>
+    <string name="recipe_import_reorder_note">Рецепт читается в этом порядке. Поставьте страницу с названием первой.</string>
+    <string name="recipe_import_move_up">Переместить фото %1$d выше</string>
+    <string name="recipe_import_move_down">Переместить фото %1$d ниже</string>
+    <string name="recipe_import_moved">Фото %1$d теперь на месте %2$d</string>
+    <string name="recipe_import_language">Язык рецепта</string>
+    <string name="recipe_import_keep_language">Как на фото</string>
+    <string name="recipe_import_translate">Перевести на %1$s</string>
+    <string name="recipe_import_privacy">Фотографии уходят на наш сервер и к его модели ИИ, чтобы прочитать рецепт. Они удаляются, как только рецепт готов; возвращается только рецепт, и он сохраняется на этом устройстве.</string>
+    <string name="recipe_import_privacy_device">Читается на этом устройстве. Фотографии остаются здесь, ничего не отправляется.</string>
+    <string name="recipe_import_go">Прочитать рецепт</string>
+    <string name="recipe_import_device">Прочитать на этом устройстве</string>
+    <string name="recipe_import_device_first">Сначала попробовать на устройстве</string>
+    <string name="recipe_import_device_caption">Слабее нашего сервера, рукописный текст часто читается с ошибками. Ничего не покидает устройство.</string>
+    <string name="recipe_import_too_few">На чтение этих фото нужно %1$s. У вас %2$s.</string>
+    <string name="recipe_import_write_own">Ввести вручную</string>
+    <string name="recipe_import_offline_body">Для чтения на нашем сервере нужен интернет. Устройство всё равно может попробовать.</string>
+    <string name="recipe_import_sending">Отправляем фотографии</string>
+    <string name="recipe_import_reading">Читаем рецепт</string>
+    <string name="recipe_import_reading_body">До минуты. Можно уйти с этого экрана: рецепт появится на вкладке «Рецепты».</string>
+    <string name="recipe_import_reading_device">Читаем на этом устройстве</string>
+    <string name="recipe_import_reading_device_body">Распознаём текст на фотографиях, затем раскладываем его на ингредиенты и шаги. Ничего не покидает устройство.</string>
+    <string name="recipe_import_check_note">Прочитано на этом устройстве с ваших фото. Перед сохранением сверьте с ними количества и шаги.</string>
+    <string name="recipe_import_on_server">Не то? Прочитать на нашем сервере</string>
+    <string name="recipe_import_device_failed_title">Устройству не удалось прочитать рецепт</string>
+    <string name="recipe_import_device_failed_body">Рукописный текст, мелкий шрифт и пёстрые страницы даются ему с трудом. Ничего никуда не отправлено.</string>
+    <string name="recipe_import_device_language">Это устройство пока не читает рецепты на этом языке (%1$s)</string>
+    <string name="recipe_import_device_language_body">Наш сервер читает и может оставить рецепт на этом языке (%1$s) или перевести его.</string>
+    <string name="recipe_import_server_action">Прочитать на нашем сервере</string>
+    <string name="recipe_import_from_text">Записать по найденному тексту</string>
+    <string name="recipe_import_from_text_body">Откроет «Записать свой» с тем, что прочитало устройство</string>
+    <plurals name="recipe_import_fact_photos">
+        <item quantity="one">С %1$d фото</item>
+        <item quantity="few">С %1$d фото</item>
+        <item quantity="many">С %1$d фото</item>
+        <item quantity="other">С %1$d фото</item>
+    </plurals>
+    <string name="recipe_import_fact_translated">Переведено с языка: %1$s</string>
+    <string name="recipe_import_blank_amounts">Пустых количеств на фото не было.</string>
+    <plurals name="recipe_import_partial">
+        <item quantity="one">Фото %1$s не удалось прочитать, поэтому рецепт составлен по остальным. Проверьте, что ничего не пропало.</item>
+        <item quantity="few">Фото %1$s не удалось прочитать, поэтому рецепт составлен по остальным. Проверьте, что ничего не пропало.</item>
+        <item quantity="many">Фото %1$s не удалось прочитать, поэтому рецепт составлен по остальным. Проверьте, что ничего не пропало.</item>
+        <item quantity="other">Фото %1$s не удалось прочитать, поэтому рецепт составлен по остальным. Проверьте, что ничего не пропало.</item>
+    </plurals>
+    <string name="recipe_import_photo_caption">Ваше фото, хранится на этом устройстве</string>
+    <string name="recipe_import_allergens_title">Содержит: %1$s</string>
+    <string name="recipe_import_allergens_body">Это совпадает с вашим списком аллергенов. Сравнение неточное, так что проверьте ингредиенты.</string>
+    <string name="recipe_saved_imported">С фотографий</string>
+    <string name="recipe_import_no_recipe_title">На этих фото нет рецепта</string>
+    <string name="recipe_import_no_recipe_body">Мы не нашли на них рецепт.</string>
+    <plurals name="recipe_import_unreadable_title">
+        <item quantity="one">Не удалось прочитать фото %1$s</item>
+        <item quantity="few">Не удалось прочитать фото %1$s</item>
+        <item quantity="many">Не удалось прочитать фото %1$s</item>
+        <item quantity="other">Не удалось прочитать фото %1$s</item>
+    </plurals>
+    <string name="recipe_import_unreadable_body">Возможно, снимок размыт, тёмный или обрезан. Переснимите страницу ровно, при хорошем свете, на весь кадр.</string>
+    <string name="recipe_import_several_title">Больше одного рецепта</string>
+    <string name="recipe_import_several_body">На этих фото больше одного рецепта. Уберите фото остальных или импортируйте их по одному.</string>
+    <string name="recipe_import_refused_title">Мы не можем использовать эти фото</string>
+    <string name="recipe_import_refused_body">Попробуйте фото, на которых только рецепт.</string>
+    <string name="recipe_import_too_large_title">Эти фото слишком большие для отправки</string>
+    <string name="recipe_import_too_large_body">Попробуйте с меньшим числом фото.</string>
+    <string name="recipe_import_unavailable_title">Чтение фото на нашем сервере сейчас выключено</string>
+    <string name="recipe_import_unavailable_body">Попробуйте позже или введите рецепт вручную.</string>
+    <string name="recipe_import_nothing_taken">Искры не списаны.</string>
+    <plurals name="recipe_import_used">
+        <item quantity="one">Списана %1$d искра: чтение фото всё равно потребовало работы сервера.</item>
+        <item quantity="few">Списано %1$d искры: чтение фото всё равно потребовало работы сервера.</item>
+        <item quantity="many">Списано %1$d искр: чтение фото всё равно потребовало работы сервера.</item>
+        <item quantity="other">Списано %1$d искры: чтение фото всё равно потребовало работы сервера.</item>
+    </plurals>
+    <string name="recipe_import_upload_failed">Не удалось отправить фото.</string>
+    <string name="recipe_import_failed">Не удалось прочитать рецепт.</string>
+    <string name="recipe_intro_import_title">Рецепт с фотографий</string>
+    <string name="recipe_intro_import_body">Сфотографируйте рецепт в книге или на карточке, и наш сервер превратит его в рецепт здесь. На это уходит %1$s.</string>
+    <string name="recipe_intro_import_device">Устройство может сначала попробовать бесплатно.</string>
+    <string name="recipe_buy_import">На рецепт, прочитанный с ваших фото, уходит %1$s.</string>
+    <string name="help_recipe_import_title">Рецепт с фотографий</string>
+    <string name="help_recipe_import_body">Сфотографируйте рецепт или выберите его скриншоты и получите его рецептом в приложении. Там, где доступны пакеты искр, его читает наш сервер; устройства со своей моделью ИИ могут сначала попробовать бесплатно.</string>
 </resources>

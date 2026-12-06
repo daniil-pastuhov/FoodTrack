@@ -1433,6 +1433,156 @@ expect(RecipeWish.serverOffered(canWrite: false, takesWish: true), false, "wish:
 expect(RecipeWish.cut("  " + String(repeating: "a", count: 299) + "🍅🍅").unicodeScalars.count, 300, "wish: the field drops leading spaces, then 300")
 expect(RecipeWish.onDeviceLine(" warm ").hasSuffix("below): warm"), true, "wish: the phone's model's line")
 
+// Import from photos (RecipeImport.swift) against the shared table Android runs
+// (RecipeImportFixtureTest): shared/src/androidHostTest/fixtures/recipe_import.json.
+let importFixturePath = ProcessInfo.processInfo.environment["RECIPE_IMPORT_FIXTURE"] ?? "shared/src/androidHostTest/fixtures/recipe_import.json"
+if let data = FileManager.default.contents(atPath: importFixturePath),
+   let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+    func list(_ key: String) -> [[String: Any]] { root[key] as? [[String: Any]] ?? [] }
+    func int(_ any: Any?) -> Int? { (any as? NSNumber).flatMap { CFGetTypeID($0) == CFBooleanGetTypeID() ? nil : $0.intValue } }
+    func terms(_ o: [String: Any]) -> ImportTerms? { int(o["cost"]).map { ImportTerms(maxImages: ImportRules.defaultMaxImages, cost: $0) } }
+    func name(_ action: ImportAction?) -> String? {
+        switch action {
+        case .server?: return "SERVER"
+        case .device?: return "DEVICE"
+        case .buy?: return "BUY"
+        case .writeOwn?: return "WRITE_OWN"
+        case nil: return nil
+        }
+    }
+    for (i, o) in list("importActions").enumerated() {
+        let actions = ImportRules.actions(paidAvailable: o["paid"] as! Bool, terms: terms(o), balance: int(o["balance"])!,
+                                          blocked: o["issue"] is String, deviceReady: o["device"] as! Bool, canBuy: o["canBuy"] as! Bool)
+        expect(name(actions.primary), o["primary"] as? String, "import fixture actions \(i): primary")
+        expect(actions.secondary.map { name($0)! }, o["secondary"] as! [String], "import fixture actions \(i): secondary")
+        expect(actions.tooFew, o["tooFew"] as! Bool, "import fixture actions \(i): tooFew")
+    }
+    for (i, o) in list("importEntry").enumerated() {
+        let entry = ImportRules.entry(paidAvailable: o["paid"] as! Bool, terms: terms(o), deviceReady: o["device"] as! Bool)
+        let names: [ImportEntry: String] = [.hidden: "HIDDEN", .server: "SERVER", .deviceOnly: "DEVICE_ONLY"]
+        expect(names[entry], o["out"] as? String, "import fixture entry \(i)")
+    }
+    for (i, o) in list("maxImportImages").enumerated() {
+        // Each "in" decoded as a reply's field would be.
+        let json = try! JSONSerialization.data(withJSONObject: ["v": o["in"] ?? NSNull()])
+        struct Holder: Decodable { var v: WireMaxImportImages? }
+        let got = (try? JSONDecoder().decode(Holder.self, from: json))?.v?.value
+        expect(got, int(o["out"]), "import fixture maxImportImages \(i): \(String(describing: o["in"]))")
+    }
+    for (i, o) in list("unreadImages").enumerated() {
+        let json = try! JSONSerialization.data(withJSONObject: ["v": o["in"] ?? NSNull()])
+        struct Holder: Decodable { var v: WireIndexList? }
+        let raw = (try? JSONDecoder().decode(Holder.self, from: json))?.v?.values ?? []
+        expect(ImportRules.unreadImages(raw, photos: int(o["photos"])!), (o["out"] as! [Any]).map { int($0)! }, "import fixture unreadImages \(i)")
+    }
+    let failureNames: [String: ImportFailure] = ["NO_RECIPE": .noRecipe, "UNREADABLE": .unreadable, "SEVERAL": .several, "REFUSED": .refused, "FAILED": .failed]
+    for o in list("problemOfReply") {
+        let got = ImportRules.problem(reason: o["reason"] as? String, unread: (o["unread"] as! [Any]).map { int($0)! }, charged: o["charged"] as! Bool, cost: int(o["cost"])!)
+        expect(got, ImportProblem(failure: failureNames[o["failure"] as! String]!, unreadPhotos: (o["unreadPhotos"] as! [Any]).map { int($0)! }, taken: int(o["taken"])!),
+               "import fixture problemOfReply \(String(describing: o["reason"]))")
+    }
+    for (i, o) in list("batch").enumerated() {
+        let photos = o["photos"] as! [String]
+        let out: [String]
+        switch o["op"] as! String {
+        case "add": out = ImportBatch.add(photos, o["added"] as! [String], cap: int(o["cap"])!)
+        case "remove": out = ImportBatch.remove(photos, at: int(o["index"])!)
+        case "moveUp": out = ImportBatch.moveUp(photos, at: int(o["index"])!)
+        default: out = ImportBatch.moveDown(photos, at: int(o["index"])!)
+        }
+        expect(out, o["out"] as! [String], "import fixture batch \(i)")
+    }
+    for o in list("scaledSize") {
+        let size = ImportRules.scaledSize(width: int(o["width"])!, height: int(o["height"])!)
+        expect([size.width, size.height], (o["out"] as! [Any]).map { int($0)! }, "import fixture scaledSize \(o["width"]!)x\(o["height"]!)")
+    }
+    for o in list("photoBudget") {
+        expect(ImportRules.photoBudget(cap: int(o["cap"])!), int(o["out"])!, "import fixture photoBudget \(o["cap"]!)")
+    }
+    for o in list("guessLanguage") {
+        expect(ImportRules.guessLanguage(o["text"] as! String), o["out"] as? String, "import fixture guessLanguage: \(o["text"]!)")
+    }
+    for (i, o) in list("deviceReadsLanguage").enumerated() {
+        let supports = Set(o["supports"] as! [String])
+        expect(ImportRules.deviceReads(language: o["language"] as? String, recipeLanguage: o["recipeLanguage"] as! String, translate: o["translate"] as! Bool, supports: supports.contains),
+               o["out"] as! Bool, "import fixture deviceReadsLanguage \(i)")
+    }
+    for (i, o) in list("parseRead").enumerated() {
+        let photos = int(o["photos"])!
+        let recipe = ImportRules.parseRead(o["reply"] as! String, text: o["text"] as! String, photos: photos)
+        if let title = o["title"] as? String {
+            expect(recipe?.title, title, "import fixture parseRead \(i): title")
+            expect(recipe?.ingredients.count, int(o["ingredients"]), "import fixture parseRead \(i): ingredients")
+            expect(recipe?.steps.count, int(o["steps"]), "import fixture parseRead \(i): steps")
+            expect(recipe?.source, .imported, "import fixture parseRead \(i): source")
+            expect(recipe?.imported, ImportedFrom(photos: photos, onDevice: true), "import fixture parseRead \(i): imported")
+        } else {
+            expect(recipe == nil, true, "import fixture parseRead \(i): refused")
+        }
+    }
+    for key in ["importActions", "importEntry", "maxImportImages", "unreadImages", "problemOfReply", "batch", "scaledSize", "photoBudget", "guessLanguage", "deviceReadsLanguage", "parseRead"] where list(key).isEmpty {
+        expect(key, "", "import fixture: \(key) has cases")
+    }
+} else {
+    print("recipe_import.json not found at \(importFixturePath)")
+    failures += 1
+}
+
+// Import, beyond the table.
+expect(ImportRules.terms(accepts: true, maxImages: nil, cost: 2), ImportTerms(maxImages: 6, cost: 2), "import: the cap defaults to 6")
+expect(ImportRules.terms(accepts: true, maxImages: 4, cost: nil), nil, "import: no price, no server reader")
+expect(ImportRules.terms(accepts: false, maxImages: 4, cost: 2), nil, "import: no flag, no server reader")
+let iNow = Date(timeIntervalSince1970: 1_000_000)
+expect(ImportOfferAnswer(accepts: true, maxImages: 3, cost: 2, receivedAt: iNow).terms(now: iNow.addingTimeInterval(3600)), ImportTerms(maxImages: 3, cost: 2), "import: a fresh offer")
+expect(ImportOfferAnswer(accepts: true, maxImages: 3, cost: 2, receivedAt: iNow).terms(now: iNow.addingTimeInterval(25 * 3600)), nil, "import: an offer older than a day")
+expect(ImportRules.problem(of: .importTooLarge), ImportProblem(failure: .tooLarge), "import: IMPORT_TOO_LARGE")
+expect(ImportRules.problem(of: .importUnavailable), ImportProblem(failure: .unavailable), "import: IMPORT_UNAVAILABLE")
+expect(ImportRules.problem(of: .unknownRequest), ImportProblem(failure: .uploadFailed), "import: never reached")
+expect(ImportRules.problem(of: .offline), nil, "import: offline is the route's own")
+expect(ImportRules.problem(of: .insufficientCredits), nil, "import: out of sparks opens the packs")
+expect(RecipeServerError.from(code: "failed-precondition", reason: "IMPORT_UNAVAILABLE"), .importUnavailable, "import: the reason read")
+expect(RecipeServerError.from(code: "invalid-argument", reason: "IMPORT_TOO_LARGE"), .importTooLarge, "import: the reason read (too large)")
+expect(ImportProblem(failure: .failed, taken: 0).canRetry, true, "import: a failure that took nothing can be retried")
+expect(ImportProblem(failure: .failed, taken: 2).canRetry, false, "import: not one that took sparks")
+expect(ImportProblem(failure: .unreadable).isCallout, true, "import: unreadable is a callout")
+expect(ImportProblem(failure: .busy).isCallout, false, "import: busy is a snackbar")
+expect(ImportRules.sourceLanguage(" DE "), "de", "import: source language")
+expect(ImportRules.sourceLanguage("deu"), nil, "import: only two letters")
+expect(ImportRules.photoNumbers([0, 2]), "1, 3", "import: photo numbers")
+var iRecipe = lRecipe("Pie", ["Leeks", "Peanut butter", "Wheat flour"])
+iRecipe.ingredients[1].amount = "2 tbsp"
+iRecipe.imported = ImportedFrom(photos: 2)
+expect(ImportRules.hasBlankAmounts(iRecipe), true, "import: blank amounts")
+expect(ImportRules.hasBlankAmounts(lRecipe("x", ["a"])), false, "import: only on imports")
+expect(ImportRules.allergenMatches(iRecipe, allergens: ["peanut", "Peanut", "milk", " wheat "]), ["peanut", "wheat"], "import: allergen matches, once, in order")
+expect(ImportRules.checkOffers(ImportActions(primary: .device, secondary: [.buy])).server, false, "import: Check offers no server without one")
+expect(ImportRules.checkOffers(ImportActions(primary: .server, secondary: [.device])).server, true, "import: Check offers the server")
+expect(ImportRules.fitsLimits([4 * 1024 * 1024, 1]), true, "import: limits")
+expect(ImportRules.fitsLimits([4 * 1024 * 1024 + 1]), false, "import: one photo over 4 MiB")
+expect(ImportRules.fitsLimits([0]), false, "import: an empty photo")
+expect(ImportBatch.canRead(count: 0, cap: 6), false, "import: nothing to read")
+expect(ImportBatch.canRead(count: 6, cap: 6), true, "import: a full tray")
+expect(ImportBatch.canRead(count: 7, cap: 6), false, "import: over the cap")
+expect(ImportRules.fallbackTitle("\n 12 \n  Gran's pie \nmore"), "Gran's pie", "import: the first line with a letter")
+expect(ImportRules.readPrompt("x").contains("into JSON.\nThis is copying only"), true, "import: the text prompt as Android's")
+let iText = ImportRules.recipeAsText(iRecipe, ingredientsHeading: "Ingredients", methodHeading: "Method")
+expect(iText, "Ingredients\nLeeks\n2 tbsp Peanut butter\nWheat flour\n\nMethod\n1. Cook.", "import: the recipe as text")
+// The payload: Android's shape, "source":"imported" and "imported": {...}; never from a reply.
+var iSaved = iRecipe
+iSaved.source = .imported
+iSaved.imported = ImportedFrom(photos: 3, sourceLanguage: "de", translated: true, unreadPhotos: [1], thumbnail: RecipePictureSize(width: 256, height: 256))
+let iJSON = String(decoding: try! JSONEncoder().encode(iSaved), as: UTF8.self)
+expect(iJSON.contains(#""source":"imported""#) && iJSON.contains(#""imported":{"#), true, "import: the payload's shape")
+expect(try! JSONDecoder().decode(Recipe.self, from: Data(iJSON.utf8)).imported, iSaved.imported, "import: payload round trip")
+let iAndroid = try! JSONDecoder().decode(Recipe.self, from: Data(#"{"title":"x","source":"imported","imported":{"photos":2,"onDevice":true,"thumbnail":{"file":"photo.jpg","width":256,"height":192}},"ingredients":[],"steps":["s"]}"#.utf8))
+expect(iAndroid.imported, ImportedFrom(photos: 2, onDevice: true, thumbnail: RecipePictureSize(width: 256, height: 192)), "import: Android's payload reads")
+expect(iAndroid.imported?.translatedFrom, nil, "import: no translated fact without translated")
+expect(iSaved.imported?.translatedFrom, "de", "import: translated from")
+let iSneaky = try! JSONDecoder().decode(Recipe.self, from: Data(iJSON.utf8)).withoutLocalFields()
+expect(iSneaky.imported == nil && iSneaky.source == .server, true, "import: never from a reply")
+expect(iSaved.isPersons && !iSaved.isOwn, true, "import: the person's, not own")
+expect(SavedList.tabs([SavedRecipe(content: .recipe(iSaved))]), [.all, .own], "import: under Your own")
+
 if failures > 0 {
     print("\(failures) failed")
     exit(1)

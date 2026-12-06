@@ -27,7 +27,12 @@ enum class RecipeSource {
 
     /** The person's own recipe, typed or pasted in the app ([OwnRecipeText]): never written by a
      *  model (a tidied one was only restructured on this device). */
-    @SerialName("own") OWN
+    @SerialName("own") OWN,
+
+    /** Read from the person's photos ([ImportedFrom] in [Recipe.imported]): by our server, or on
+     *  this device ([ImportedFrom.onDevice]). An older version reads the column as "device" and the
+     *  payload's source as the default, so the row still opens there. */
+    @SerialName("imported") IMPORTED
 }
 
 /**
@@ -106,13 +111,16 @@ data class Recipe(
     val meal: RecipeMealType? = null,
     /** Local only: set on the person's own recipes ([RecipeSource.OWN]), null on every written
      *  one. Never read from a reply or a model's text ([withoutLocalFields]). */
-    val own: OwnRecipeText? = null
+    val own: OwnRecipeText? = null,
+    /** Local only: set on recipes read from photos ([RecipeSource.IMPORTED]): how many photos, the
+     *  first one's thumbnail, the language. Never read from a reply ([withoutLocalFields]). */
+    val imported: ImportedFrom? = null
 ) {
     /** The same recipe with nothing local a reply or a model's text could have carried: no request
      *  id, no pictures, no own text. Applied to everything that arrives before the app sets its own. */
     fun withoutLocalFields(): Recipe =
-        if (requestId == null && picture == null && stepPictures.isEmpty() && own == null) this
-        else copy(requestId = null, picture = null, stepPictures = emptyList(), own = null)
+        if (requestId == null && picture == null && stepPictures.isEmpty() && own == null && imported == null) this
+        else copy(requestId = null, picture = null, stepPictures = emptyList(), own = null, imported = null)
 
     /** The person's own recipe, not (or no longer) tidied: shown as their text. */
     val isOwnText: Boolean get() = own != null && !own.tidied
@@ -185,7 +193,7 @@ fun recipeStepPictureFile(step: Int): String = "step-$step.jpg"
 
 /** Whether [name] is one this app writes ([RECIPE_PICTURE_DISH], [recipeStepPictureFile]): only
  *  such a name is ever opened, so a saved payload can't point outside its folder. */
-fun isRecipePictureFile(name: String): Boolean = name == RECIPE_PICTURE_DISH || Regex("step-[0-9]{1,2}\\.jpg").matches(name)
+fun isRecipePictureFile(name: String): Boolean = name == RECIPE_PICTURE_DISH || name == IMPORT_THUMBNAIL_FILE || Regex("step-[0-9]{1,2}\\.jpg").matches(name)
 
 /** Each ingredient's [RecipeIngredient.stapleName]: the staple at its [RecipeIngredient.stapleIndex]
  *  in [staples] (the request's `staples`, as sent), null otherwise. iOS: `RecipeWire.withStapleNames`. */

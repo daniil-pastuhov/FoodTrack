@@ -1786,5 +1786,85 @@
 			<string>{at_home} из %d ингредиентов есть дома</string>
 		</dict>
 	</dict>
+	<key>recipe_import_fact_photos</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>С %d фото</string>
+			<key>few</key>
+			<string>С %d фото</string>
+			<key>many</key>
+			<string>С %d фото</string>
+			<key>other</key>
+			<string>С %d фото</string>
+		</dict>
+	</dict>
+	<key>recipe_import_partial</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Фото {photos} не удалось прочитать, поэтому рецепт составлен по остальным. Проверьте, что ничего не пропало.</string>
+			<key>few</key>
+			<string>Фото {photos} не удалось прочитать, поэтому рецепт составлен по остальным. Проверьте, что ничего не пропало.</string>
+			<key>many</key>
+			<string>Фото {photos} не удалось прочитать, поэтому рецепт составлен по остальным. Проверьте, что ничего не пропало.</string>
+			<key>other</key>
+			<string>Фото {photos} не удалось прочитать, поэтому рецепт составлен по остальным. Проверьте, что ничего не пропало.</string>
+		</dict>
+	</dict>
+	<key>recipe_import_unreadable_title</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Не удалось прочитать фото {photos}</string>
+			<key>few</key>
+			<string>Не удалось прочитать фото {photos}</string>
+			<key>many</key>
+			<string>Не удалось прочитать фото {photos}</string>
+			<key>other</key>
+			<string>Не удалось прочитать фото {photos}</string>
+		</dict>
+	</dict>
+	<key>recipe_import_used</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Списана %d искра: чтение фото всё равно потребовало работы сервера.</string>
+			<key>few</key>
+			<string>Списано %d искры: чтение фото всё равно потребовало работы сервера.</string>
+			<key>many</key>
+			<string>Списано %d искр: чтение фото всё равно потребовало работы сервера.</string>
+			<key>other</key>
+			<string>Списано %d искры: чтение фото всё равно потребовало работы сервера.</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

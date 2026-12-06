@@ -34,6 +34,15 @@ struct FirebaseRecipeBackend: RecipeBackend {
         }
     }
 
+    /// Consumes a limited-use App Check token. The photos are read in up to about 90 s, more for
+    /// the owner's test accounts (CONTRACT.md "`importRecipe`"): 240 s, as Android's, and a call
+    /// cut off is asked after with `getGeneration`.
+    func importRecipe(_ request: ImportRequest) async throws -> GenerateResponse {
+        try await call("importRecipe", request, timeout: Self.importTimeout)
+    }
+
+    static let importTimeout: TimeInterval = 240
+
     /// Consumes a limited-use App Check token, as the server consumes it. Nothing but the
     /// request id, the reason and the note is sent.
     func reportRecipe(_ request: ReportRecipeRequest) async throws {
@@ -105,7 +114,7 @@ struct FirebaseRecipeBackend: RecipeBackend {
             throw RecipeServerError.unauthenticated
         }
         // A limited-use App Check token for `generateRecipe`, `verifyPurchase`, `mergeBalance`,
-        // `deleteAccount`, `registerAppleSignIn`, `claimWelcome` and `reportRecipe`, which consume theirs (CONTRACT.md, "Calling"), so none may be
+        // `deleteAccount`, `registerAppleSignIn`, `claimWelcome`, `reportRecipe` and `importRecipe`, which consume theirs (CONTRACT.md, "Calling"), so none may be
         // reused: the SDK asks App Check for a new one on every `call`, which covers each
         // fallback to `generateRecipe` and each purchase resubmission, and nothing here keeps a
         // token. `getGeneration`, `getBalance`, `getTasteQuiz` and `getWelcomeOffer` take an ordinary one.

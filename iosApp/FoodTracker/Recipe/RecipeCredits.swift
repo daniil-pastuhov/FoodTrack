@@ -102,6 +102,39 @@ struct RecipeCreditsStorage {
         static let welcomeOfferAskedAt = "com.foodtracker.recipe.welcome_offer_asked_at"
         static let welcomeClaimed = "com.foodtracker.recipe.welcome_claimed"
         static let welcomeAccount = "com.foodtracker.recipe.welcome_account"
+        static let serverTakesImport = "com.foodtracker.recipe.server_takes_import"
+        static let maxImportImages = "com.foodtracker.recipe.max_import_images"
+        static let importOffer = "com.foodtracker.recipe.import_offer"
+        static let pendingImport = "com.foodtracker.recipe.pending_import"
+    }
+
+    /// The last answer with a balance said `acceptsRecipeImport`, and its `maxImportImages`
+    /// (nil: the default). Cleared by `IMPORT_UNAVAILABLE`. Android: `serverTakesImport`.
+    var serverTakesImport: Bool {
+        get { defaults.bool(forKey: Key.serverTakesImport) }
+        nonmutating set { defaults.set(newValue, forKey: Key.serverTakesImport) }
+    }
+
+    var maxImportImages: Int? {
+        get { ImportRules.maxImages(defaults.object(forKey: Key.maxImportImages) as? Int) }
+        nonmutating set { defaults.set(newValue, forKey: Key.maxImportImages) }
+    }
+
+    /// `getWelcomeOffer`'s import terms, with their time (`ImportOfferAnswer`).
+    var importOffer: ImportOfferAnswer? {
+        get { decode(ImportOfferAnswer.self, Key.importOffer) }
+        nonmutating set { encode(newValue, Key.importOffer) }
+    }
+
+    /// The import sent and not settled yet (its photos staged under its request id), asked after
+    /// with `getGeneration` across launches; dropped after 6 days, as `pendingGeneration`.
+    var pendingImport: PendingImport? {
+        get {
+            guard let pending = decode(PendingImport.self, Key.pendingImport),
+                  Date().timeIntervalSince(pending.since) < Self.pendingGenerationLifetime else { return nil }
+            return pending
+        }
+        nonmutating set { encode(newValue, Key.pendingImport) }
     }
 
     private struct StoredWelcomeAccount: Codable {
@@ -328,6 +361,11 @@ final class RecipeCredits: ObservableObject {
     @Published private(set) var serverTakesReports: Bool
     /// The same for `acceptsWish` ("Describe what you want"), republished so the screen follows.
     @Published private(set) var serverTakesWish: Bool
+    /// The same for `acceptsRecipeImport` and `maxImportImages` ("Import from photos").
+    @Published private(set) var serverTakesImport: Bool
+    @Published private(set) var maxImportImages: Int?
+    /// `getWelcomeOffer`'s import terms, for an install with no balance yet.
+    @Published private(set) var importOffer: ImportOfferAnswer?
     /// The taste quiz's version as the last reply with a balance named it (`tasteQuizVersion`):
     /// when it isn't the cached one, the definition is fetched quietly (`RecipeViewModel`).
     @Published private(set) var serverTasteQuizVersion: String?
@@ -410,6 +448,9 @@ final class RecipeCredits: ObservableObject {
         serverTakesRecipeImage = storage.serverTakesRecipeImage
         serverTakesReports = storage.serverTakesReports
         serverTakesWish = storage.serverTakesWish
+        serverTakesImport = storage.serverTakesImport
+        maxImportImages = storage.maxImportImages
+        importOffer = storage.importOffer
         unconfirmed = storage.unconfirmed
         paymentPending = Self.isPending(since: storage.paymentPendingSince, now: Date())
         welcomeOffer = storage.welcomeOffer
@@ -579,6 +620,7 @@ final class RecipeCredits: ObservableObject {
         storage.serverTakesReports = reports
         if serverTakesReports != reports { serverTakesReports = reports }
         setServerTakesWish(response.acceptsWish?.value ?? false)
+        setServerTakesImport(response.acceptsRecipeImport?.value ?? false, maxImages: response.maxImportImages?.value)
         let quizVersion = response.tasteQuizVersion?.value
         if serverTasteQuizVersion != quizVersion { serverTasteQuizVersion = quizVersion }
         let welcome = WelcomeRecipes.accountRecipes(
@@ -599,6 +641,30 @@ final class RecipeCredits: ObservableObject {
     func setServerTakesWish(_ takes: Bool) {
         storage.serverTakesWish = takes
         if serverTakesWish != takes { serverTakesWish = takes }
+    }
+
+    /// Kept and republished; `IMPORT_UNAVAILABLE` (or a server without `importRecipe`) clears it
+    /// with the offer's terms, so our server's reader hides until a reply says it is back.
+    func setServerTakesImport(_ takes: Bool, maxImages: Int?) {
+        storage.serverTakesImport = takes
+        storage.maxImportImages = takes ? maxImages : nil
+        if serverTakesImport != takes { serverTakesImport = takes }
+        if maxImportImages != storage.maxImportImages { maxImportImages = storage.maxImportImages }
+        if !takes {
+            storage.importOffer = nil
+            if importOffer != nil { importOffer = nil }
+        }
+    }
+
+    /// "Import from photos"' terms on this install: from the last reply with a balance (the flag,
+    /// the cap and `costs.recipeImport`), or, with no balance yet, from `getWelcomeOffer`'s answer
+    /// while it is under a day old. Nil: our server's reader isn't offered. Android: `importTerms`.
+    var importTerms: ImportTerms? {
+        #if DEBUG
+        if let demoImportTerms { return demoImportTerms }
+        #endif
+        if let terms = ImportRules.terms(accepts: serverTakesImport, maxImages: maxImportImages, cost: costs.recipeImport) { return terms }
+        return balance == nil ? importOffer?.terms(now: Date()) : nil
     }
 
     func setServerTakesRecipeImage(_ takes: Bool) {
@@ -1048,6 +1114,11 @@ final class RecipeCredits: ObservableObject {
         do {
             let response = try await backend.welcomeOffer()
             answer = WelcomeOfferAnswer(recipes: response.recipes, receivedAt: Date())
+            // The import terms ride along, for an install with no balance yet (`importTerms`).
+            let offer = ImportOfferAnswer(accepts: response.acceptsRecipeImport, maxImages: response.maxImportImages,
+                                          cost: response.recipeImportCost, receivedAt: Date())
+            storage.importOffer = offer
+            if importOffer != offer { importOffer = offer }
         } catch {
             answer = WelcomeRecipes.answer(afterFailure: error as? RecipeServerError ?? .server, cached: welcomeOffer, now: Date())
         }
@@ -1178,6 +1249,7 @@ final class RecipeCredits: ObservableObject {
         serverTakesRecipeImage = pictures != "off"
         serverTakesReports = true
         serverTakesWish = true
+        demoImportTerms = ImportTerms(maxImages: ImportRules.defaultMaxImages, cost: 2)
         if menuSets {
             serverTakesMenuDays = true
             costs = RecipeCosts(recipe: 1, menu2: 4, menu3: 5, menuSets: [
@@ -1209,6 +1281,9 @@ final class RecipeCredits: ObservableObject {
     }
 
     private(set) var demoMode = false
+    /// `-demoImportServer NO` takes it away: the import as from a server that reads photos for 2
+    /// sparks, 6 at most (`showDemo` sets it).
+    var demoImportTerms: ImportTerms?
     /// What a claim answers in a demo (`-demoWelcomeOutcome`); GRANTED with the demo's number
     /// unless told otherwise.
     private var demoClaimOutcome: WelcomeClaimOutcome = .granted(3)

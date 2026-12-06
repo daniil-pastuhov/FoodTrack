@@ -27,6 +27,10 @@ protocol OnDeviceRecipeModel: Sendable {
     /// the recipe language. The result is an own recipe (`source` `.own`) named `name`, without
     /// `own.text` (the caller keeps that). Throws as `write`.
     func tidy(name: String, text: String) async throws -> Recipe
+    /// "Import from photos" read on this device: the one recipe in `text` (read off the photos),
+    /// copied field by field, in the text's language (`ImportRules.readInstructions`). The caller
+    /// checks it (`ImportRules.checkedRead`). Throws as `write`.
+    func readImport(text: String) async throws -> ImportRules.ReadReply
 }
 
 // MARK: Paid route
@@ -38,6 +42,10 @@ protocol RecipeBackend: Sendable {
     /// Starts a generation, or answers for one already started under the same id. Each call
     /// spends a limited-use App Check token.
     func generate(_ request: GenerateRequest) async throws -> GenerateResponse
+    /// `importRecipe`: one recipe read from the photos, or the answer for an import already
+    /// started under the same id; `generateRecipe`'s reply shape. A limited-use App Check token
+    /// per call. Only after a reply said `acceptsRecipeImport`.
+    func importRecipe(_ request: ImportRequest) async throws -> GenerateResponse
     /// An existing generation's state, without starting one or spending a limited-use token.
     func generation(requestId: String) async throws -> GenerateResponse
     func balance() async throws -> BalanceResponse
@@ -105,6 +113,9 @@ struct RecipeOptions: Codable, Equatable, Sendable {
     /// `RecipeReporting.remembered`: their foot reads "You've reported this" across launches.
     /// Android: `RecipeOptions.reportedRequests`.
     var reportedRequests: [String] = []
+    /// "Import from photos"' "Language of the recipe": translate into the recipe language, as
+    /// last chosen (as in the photos until then). Android: `RecipeOptions.importTranslate`.
+    var importTranslate = false
 
     init(sendAllItems: Bool = false, introSeen: Bool = false, unreadSaved: Set<String> = [], pictureLevel: RecipePictureLevel = .none, reportedRequests: [String] = []) {
         self.sendAllItems = sendAllItems
@@ -114,7 +125,7 @@ struct RecipeOptions: Codable, Equatable, Sendable {
         self.reportedRequests = reportedRequests
     }
 
-    private enum CodingKeys: String, CodingKey { case sendAllItems, introSeen, unreadSaved, pictureLevel, reportedRequests }
+    private enum CodingKeys: String, CodingKey { case sendAllItems, introSeen, unreadSaved, pictureLevel, reportedRequests, importTranslate }
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
@@ -123,6 +134,7 @@ struct RecipeOptions: Codable, Equatable, Sendable {
         try container.encode(unreadSaved.sorted(), forKey: .unreadSaved)
         try container.encode(pictureLevel, forKey: .pictureLevel)
         try container.encode(reportedRequests, forKey: .reportedRequests)
+        try container.encode(importTranslate, forKey: .importTranslate)
     }
 
     init(from decoder: Decoder) throws {
@@ -133,6 +145,7 @@ struct RecipeOptions: Codable, Equatable, Sendable {
         // A level a later version adds reads as none.
         pictureLevel = (try? container.decodeIfPresent(RecipePictureLevel.self, forKey: .pictureLevel)) ?? nil ?? RecipePictureLevel.none
         reportedRequests = Array(((try? container.decodeIfPresent([String].self, forKey: .reportedRequests)) ?? nil ?? []).suffix(RecipeReporting.remembered))
+        importTranslate = (try? container.decodeIfPresent(Bool.self, forKey: .importTranslate)) ?? nil ?? false
     }
 }
 

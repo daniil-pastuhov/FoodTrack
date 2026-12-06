@@ -156,6 +156,11 @@ data class PaidUiState(
     val takesReports: Boolean = false,
     /** The server said `acceptsWish`: "Describe what you want" may offer the server route. */
     val takesWish: Boolean = false,
+    /** Our server reads photos into a recipe on this install, on these terms ([importTermsOf]);
+     *  null: it doesn't (or hasn't said). */
+    val importTerms: ImportTerms? = null,
+    /** An import our server is reading for the person now; null otherwise. */
+    val importing: ImportProgress? = null,
     /** The server won't sell to this account (earlier purchases refunded after use). */
     val purchasesBlocked: Boolean = false,
     /** The account was deleted but the server could not remove Apple's link to the app
@@ -219,6 +224,10 @@ private const val RECIPE_POLL_MILLIS = 150_000L
  *  165 s, plus the sweeper's minute (225 s at most): 45 s to spare even then; as long as a menu,
  *  the same on iOS. */
 private const val PICTURE_POLL_MILLIS = 270_000L
+
+/** How long an import is waited for, all told: the call itself waits up to 240 s
+ *  (functions/CONTRACT.md "`importRecipe`"), then `getGeneration` is asked until this. */
+private const val IMPORT_POLL_MILLIS = 330_000L
 private const val MENU_POLL_MILLIS = 270_000L
 
 private const val HELD_GENERATION_MAX_MILLIS = 24 * 60 * 60_000L
@@ -315,7 +324,11 @@ internal class RecipePaid(
     /** A report of [requestId] was received by the server: remembered on this device. */
     private val onReported: (requestId: String) -> Unit = {},
     /** The app's language, for a report's `app.language`. */
-    private val appLanguage: () -> String = { "en" }
+    private val appLanguage: () -> String = { "en" },
+    /** Where the photos of an import are kept on this device until it settles. */
+    private val importPhotos: ImportPhotoStore = NoImportPhotoStore,
+    /** An import was read and saved (on screen or not): the tray empties. */
+    private val onImported: () -> Unit = {}
 ) {
     /** Set by a reply's terms, so [publish] calls [onTermsReply] once they are on screen. */
     @kotlin.concurrent.Volatile
@@ -409,7 +422,9 @@ internal class RecipePaid(
                 serverTakesOptional = kept.serverTakesOptional,
                 takesRecipeImage = kept.serverTakesRecipeImage,
                 takesReports = kept.serverTakesReports,
-                takesWish = kept.serverTakesWish
+                takesWish = kept.serverTakesWish,
+                importTerms = importTermsOf(kept.serverTakesImport, kept.maxImportImages, kept.costs?.recipeImport)
+                    ?: if (kept.balance == null) kept.importOffer?.terms(nowMillis()) else null
             )
         }
         if (termsArrived) {
@@ -438,7 +453,9 @@ internal class RecipePaid(
         staples: JsonElement?,
         recipeImage: JsonElement?,
         reports: JsonElement?,
-        wish: JsonElement? = null
+        wish: JsonElement? = null,
+        recipeImport: JsonElement? = null,
+        maxImport: JsonElement? = null
     ): RecipePaidSnapshot =
         also { termsArrived = true }.copy(
             costs = recipeCostsOf(costs) ?: this.costs,
@@ -452,6 +469,8 @@ internal class RecipePaid(
             serverTakesRecipeImage = acceptsRecipeImageOf(recipeImage),
             serverTakesReports = acceptsReportsOf(reports),
             serverTakesWish = acceptsWishOf(wish),
+            serverTakesImport = acceptsRecipeImportOf(recipeImport),
+            maxImportImages = maxImportImagesOf(maxImport),
             tasteQuizVersion = tasteQuizVersionOf(tasteVersion) ?: tasteQuizVersion,
             welcomeAccount = welcomeAccountAnswerOf(acceptsWelcomeOf(welcomeAccepted), welcomeRecipesFieldOf(welcomeRecipes), nowMillis())
         )
@@ -515,6 +534,9 @@ internal class RecipePaid(
             if (held() != null && state.value.paid.writing == null && waitedEnough(recoveryFailedAt)) {
                 scope.launch { recoverGeneration() }
             }
+            if (heldImport() != null && state.value.paid.importing == null && waitedEnough(recoveryFailedAt)) {
+                scope.launch { recoverImport() }
+            }
         }
         val asked = balanceAskedAt
         if (account.state.value.kind != AccountKind.NONE && (asked == null || nowMillis() - asked >= BALANCE_REFRESH_MILLIS)) {
@@ -529,7 +551,7 @@ internal class RecipePaid(
         balanceAskedAt = nowMillis()
         return when (val result = backend.getBalance()) {
             is ServerResult.Ok -> {
-                persist { it.copy(balance = result.value.balance, costs = result.value.costs ?: it.costs, purchasesBlocked = result.value.purchasesBlocked, serverTakesOptional = result.value.acceptsOptional, serverTakesMultiChoice = result.value.acceptsMultiChoice, serverTakesDanish = result.value.acceptsDanish, serverTakesMenuDays = result.value.acceptsMenuDays, serverTakesTaste = result.value.acceptsTaste, serverTakesStaples = result.value.acceptsStaples, serverTakesRecipeImage = result.value.acceptsRecipeImage, serverTakesReports = result.value.acceptsReports, serverTakesWish = result.value.acceptsWish, tasteQuizVersion = result.value.tasteQuizVersion ?: it.tasteQuizVersion).withBalanceWelcome(result.value).also { termsArrived = true } }
+                persist { it.copy(balance = result.value.balance, costs = result.value.costs ?: it.costs, purchasesBlocked = result.value.purchasesBlocked, serverTakesOptional = result.value.acceptsOptional, serverTakesMultiChoice = result.value.acceptsMultiChoice, serverTakesDanish = result.value.acceptsDanish, serverTakesMenuDays = result.value.acceptsMenuDays, serverTakesTaste = result.value.acceptsTaste, serverTakesStaples = result.value.acceptsStaples, serverTakesRecipeImage = result.value.acceptsRecipeImage, serverTakesReports = result.value.acceptsReports, serverTakesWish = result.value.acceptsWish, serverTakesImport = result.value.acceptsRecipeImport, maxImportImages = result.value.maxImportImages, tasteQuizVersion = result.value.tasteQuizVersion ?: it.tasteQuizVersion).withBalanceWelcome(result.value).also { termsArrived = true } }
                 updatePaid { if (it.issue == ServerIssue.BUSY && held() == null) it.copy(issue = null) else it }
                 updatePaid { if (it.issue == ServerIssue.OFFLINE) it.copy(issue = null) else it }
                 true
@@ -820,7 +842,7 @@ internal class RecipePaid(
                             current.copy(
                                 unverified = if (settled) current.unverified.filterNot { it.token == purchase.token } else current.unverified,
                                 balance = reply.balance ?: current.balance
-                            ).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish)
+                            ).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages)
                         }
                         when (reply.status) {
                             VerifyStatus.GRANTED -> updatePaid { it.copy(event = PaidEvent.RecipesAdded(purchase.recipes)) }
@@ -924,7 +946,7 @@ internal class RecipePaid(
         when (val result = whileBusy(setOf(ServerError.OVERLOADED, ServerError.BUSY)) { account.completeMerge(merge) }) {
             is ServerResult.Ok -> {
                 val reply = result.value
-                persist { it.copy(balance = reply.balance, costs = reply.costs ?: it.costs, purchasesBlocked = reply.purchasesBlocked, serverTakesOptional = reply.acceptsOptional, serverTakesMultiChoice = reply.acceptsMultiChoice, serverTakesDanish = reply.acceptsDanish, serverTakesMenuDays = reply.acceptsMenuDays, serverTakesTaste = reply.acceptsTaste, serverTakesStaples = reply.acceptsStaples, serverTakesRecipeImage = reply.acceptsRecipeImage, serverTakesReports = reply.acceptsReports, serverTakesWish = reply.acceptsWish, tasteQuizVersion = reply.tasteQuizVersion ?: it.tasteQuizVersion, welcomeAccount = welcomeAccountAnswerOf(reply.acceptsWelcome, reply.welcomeRecipes, nowMillis())).also { termsArrived = true } }
+                persist { it.copy(balance = reply.balance, costs = reply.costs ?: it.costs, purchasesBlocked = reply.purchasesBlocked, serverTakesOptional = reply.acceptsOptional, serverTakesMultiChoice = reply.acceptsMultiChoice, serverTakesDanish = reply.acceptsDanish, serverTakesMenuDays = reply.acceptsMenuDays, serverTakesTaste = reply.acceptsTaste, serverTakesStaples = reply.acceptsStaples, serverTakesRecipeImage = reply.acceptsRecipeImage, serverTakesReports = reply.acceptsReports, serverTakesWish = reply.acceptsWish, serverTakesImport = reply.acceptsRecipeImport, maxImportImages = reply.maxImportImages, tasteQuizVersion = reply.tasteQuizVersion ?: it.tasteQuizVersion, welcomeAccount = welcomeAccountAnswerOf(reply.acceptsWelcome, reply.welcomeRecipes, nowMillis())).also { termsArrived = true } }
                 val event = if (reply.moved != 0) PaidEvent.Merged(reply.moved) else null
                 updatePaid { it.copy(accountBusy = false, merge = null, event = event ?: it.event) }
                 if (claimAfterMerge) {
@@ -1081,14 +1103,20 @@ internal class RecipePaid(
         persist { it.copy(welcomeAskedAtMillis = now) }
         try {
             val result = try {
-                backend.getWelcomeOffer()
+                backend.getWelcomeTerms()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 ServerResult.Err(ServerError.OFFLINE)
             }
             when {
-                result is ServerResult.Ok -> persist { it.copy(welcomeOffer = WelcomeAnswer(result.value.coerceIn(0, WELCOME_MAX_RECIPES), nowMillis())) }
+                result is ServerResult.Ok -> persist {
+                    val reply = result.value
+                    it.copy(
+                        welcomeOffer = WelcomeAnswer(reply.recipes.coerceIn(0, WELCOME_MAX_RECIPES), nowMillis()),
+                        importOffer = ImportOfferAnswer(reply.acceptsRecipeImport, reply.maxImportImages, reply.recipeImportCost, nowMillis())
+                    )
+                }
                 // An older server has no free recipes: an answer of 0.
                 result is ServerResult.Err && result.error == ServerError.CALLABLE_MISSING -> persist { it.copy(welcomeOffer = WelcomeAnswer(0, nowMillis())) }
                 // The last answer stands until it is a day old; nothing is said.
@@ -1224,7 +1252,7 @@ internal class RecipePaid(
                         serverTakesDanish = reply.acceptsDanish,
                         serverTakesMenuDays = reply.acceptsMenuDays,
                         serverTakesTaste = reply.acceptsTaste,
-                        serverTakesStaples = reply.acceptsStaples, serverTakesRecipeImage = reply.acceptsRecipeImage, serverTakesReports = reply.acceptsReports, serverTakesWish = reply.acceptsWish,
+                        serverTakesStaples = reply.acceptsStaples, serverTakesRecipeImage = reply.acceptsRecipeImage, serverTakesReports = reply.acceptsReports, serverTakesWish = reply.acceptsWish, serverTakesImport = reply.acceptsRecipeImport, maxImportImages = reply.maxImportImages,
                         tasteQuizVersion = reply.tasteQuizVersion ?: it.tasteQuizVersion
                     ).withBalanceWelcome(reply).also { termsArrived = true }
                 }
@@ -1571,6 +1599,11 @@ internal class RecipePaid(
         val current = state.value
         if (current.isBusy || !current.paid.available) return
         val held = held()
+        val heldImport = heldImport()
+        if (held == null && heldImport != null) {
+            retryImport(heldImport)
+            return
+        }
         if (held == null) {
             scope.launch {
                 if (account.state.value.kind == AccountKind.NONE) {
@@ -1605,6 +1638,342 @@ internal class RecipePaid(
         } finally {
             generationLock.unlock()
         }
+    }
+
+    // --- Import from photos (RecipeImport.kt) ------------------------------------------------
+
+    /** The import still waiting for its answer, unless it is too old to ask about. */
+    private fun heldImport(): PendingImport? {
+        val pending = snapshot.pendingImport ?: return null
+        if (nowMillis() - pending.sinceMillis > HELD_GENERATION_MAX_MILLIS) {
+            dropImport(pending)
+            return null
+        }
+        return pending
+    }
+
+    /** The request id of the import still held, so its photos are kept by a sweep. */
+    val heldImportId: String? get() = snapshot.pendingImport?.requestId
+
+    private fun dropImport(pending: PendingImport) {
+        persist { if (it.pendingImport?.requestId == pending.requestId) it.copy(pendingImport = null) else it }
+        scope.launch { runCatching { importPhotos.unstage(pending.requestId) } }
+    }
+
+    /**
+     * Our server reads [photos] (in page order) into one recipe in the recipe language, translated
+     * there when [translate], for [ImportTerms.cost] sparks. Only while it can ([importActions]):
+     * nothing happens otherwise, and a pack too small opens the pack sheet. The photos are staged
+     * under a new request id first, so a recovery sends the very same bytes with it.
+     */
+    fun importRecipe(photos: List<ImportPhoto>, translate: Boolean) {
+        val current = state.value
+        val terms = current.paid.importTerms ?: return
+        if (!current.paid.available || current.paid.importing != null || current.paid.writing != null) return
+        if (current.paid.issue == ServerIssue.PAUSED) return
+        if (!ImportBatch.canRead(photos.size, terms.maxImages)) return
+        if ((current.paid.balance ?: 0) < terms.cost) {
+            openPacks()
+            return
+        }
+        val language = current.language
+        if (language == DANISH && !snapshot.serverTakesDanish) {
+            state.update { it.copy(event = RecipeEvent.ImportFailed(ImportProblem(ImportFailure.LANGUAGE_NEEDS_UPDATE))) }
+            return
+        }
+        updatePaid { it.copy(importing = ImportProgress(photos.size, sending = true)) }
+        state.update { it.copy(event = null) }
+        scope.launch {
+            generationLock.withLock {
+                // Something sent earlier and never answered is settled first: the server would
+                // answer BUSY to a new one meanwhile anyway.
+                held()?.let { send(it, interactive = false) }
+                heldImport()?.let { sendImport(it, interactive = false) }
+                val bytes = photos.map { photo ->
+                    try {
+                        importPhotos.read(photo.id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+                val requestId = newRequestId()
+                val kept = bytes.all { it != null } && try {
+                    importPhotos.stage(requestId, bytes.filterNotNull())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    false
+                }
+                if (!kept) {
+                    finishImport(true, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED)))
+                    return@withLock
+                }
+                val pending = PendingImport(requestId, photos.size, language, translate, nowMillis())
+                persist { it.copy(pendingImport = pending) }
+                sendImport(pending, interactive = true, start = true)
+            }
+        }
+    }
+
+    private fun retryImport(pending: PendingImport) {
+        if (state.value.paid.importing != null) return
+        updatePaid { it.copy(importing = ImportProgress(pending.photos, sending = false), issue = null) }
+        scope.launch {
+            generationLock.withLock {
+                val still = heldImport()
+                if (still == null || still.requestId != pending.requestId) {
+                    updatePaid { it.copy(importing = null) }
+                } else {
+                    sendImport(still, interactive = true)
+                }
+            }
+        }
+    }
+
+    private suspend fun recoverImport() {
+        if (!generationLock.tryLock()) return
+        try {
+            val pending = heldImport() ?: return
+            recoveryFailedAt = if (sendImport(pending, interactive = false) == Sent.SETTLED) null else nowMillis()
+        } finally {
+            generationLock.unlock()
+        }
+    }
+
+    /**
+     * [send]'s twin for an import: \`importRecipe\` to [start] it, \`getGeneration\` after, the same
+     * request again (same id, same staged photos) only when the server says it never got it.
+     */
+    private suspend fun sendImport(pending: PendingImport, interactive: Boolean, start: Boolean = false): Sent {
+        val cost = snapshot.costs?.recipeImport ?: state.value.paid.importTerms?.cost ?: 0
+        val began = nowMillis()
+        val deadline = began + IMPORT_POLL_MILLIS
+        var starting = start
+        var failures = 0
+        var accountBusy = false
+        fun busy(on: Boolean) {
+            if (interactive && state.value.paid.serverBusy != on) updatePaid { it.copy(serverBusy = on) }
+        }
+        fun dropped(): Sent {
+            dropImport(pending)
+            return Sent.SETTLED
+        }
+        while (true) {
+            var fresh = starting
+            if (interactive) updatePaid { paid -> paid.importing?.let { paid.copy(importing = it.copy(sending = false)) } ?: paid }
+            val result = try {
+                askImport(pending, starting) { fresh = true }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ServerResult.Err(ServerError.OFFLINE)
+            }
+            when (result) {
+                is ServerResult.Ok -> {
+                    val reply = result.value
+                    busy(false)
+                    fun applied(it: RecipePaidSnapshot, settled: Boolean): RecipePaidSnapshot =
+                        (if (settled) it.copy(pendingImport = null, balance = reply.balance) else it)
+                            .withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages)
+                    when (reply.status) {
+                        GenerateStatus.DONE -> {
+                            val saved = savedFromImport(pending, reply)
+                            persist { applied(it, settled = true) }
+                            runCatching { importPhotos.unstage(pending.requestId) }
+                            if (saved == null) {
+                                finishImport(interactive, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED, taken = if (reply.charged) cost else 0)))
+                                return Sent.SETTLED
+                            }
+                            savedRecipeRepository.save(saved)
+                            if (interactive) onImported()
+                            val shown = interactive && isOnScreen()
+                            if (!shown) markUnread(saved.id)
+                            updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
+                            when {
+                                shown -> state.update { current ->
+                                    current.copy(
+                                        saved = listOf(saved) + current.saved.filterNot { it.id == saved.id },
+                                        event = RecipeEvent.Written(saved.id, reply.balance),
+                                        paid = current.paid.copy(importing = null, serverBusy = false)
+                                    )
+                                }
+                                interactive -> state.update { current ->
+                                    current.copy(
+                                        saved = listOf(saved) + current.saved.filterNot { it.id == saved.id },
+                                        event = RecipeEvent.SavedUnread(menu = false, recipesLeft = reply.balance),
+                                        paid = current.paid.copy(importing = null, serverBusy = false)
+                                    )
+                                }
+                                else -> updatePaid { it.copy(event = PaidEvent.EarlierSaved(menu = false)) }
+                            }
+                            return Sent.SETTLED
+                        }
+                        GenerateStatus.IN_PROGRESS -> {
+                            starting = false
+                            failures = 0
+                            persist { applied(it, settled = false) }
+                            if (nowMillis() >= deadline) {
+                                finishImport(interactive, null, ServerIssue.OFFLINE)
+                                return Sent.KEPT_OFFLINE
+                            }
+                            pollDelay(if (nowMillis() - began < SLOW_POLL_AFTER_MILLIS) POLL_MILLIS else SLOW_POLL_MILLIS)
+                        }
+                        GenerateStatus.FAILED -> {
+                            persist { applied(it, settled = true) }
+                            runCatching { importPhotos.unstage(pending.requestId) }
+                            updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
+                            val problem = importProblemOfReply(reply.reason, unreadImagesOf(reply.unreadImages, pending.photos), reply.charged, cost)
+                            if (!interactive && reply.charged) updatePaid { it.copy(event = PaidEvent.EarlierRefused(cost)) }
+                            finishImport(interactive, RecipeEvent.ImportFailed(problem))
+                            return Sent.SETTLED
+                        }
+                    }
+                }
+                is ServerResult.Err if result.error == ServerError.OVERLOADED || (fresh && result.error == ServerError.BUSY) -> {
+                    busy(true)
+                    accountBusy = result.error == ServerError.BUSY
+                    if (nowMillis() >= deadline) {
+                        if (fresh) {
+                            dropImport(pending)
+                            finishImport(interactive, RecipeEvent.ImportFailed(ImportProblem(if (accountBusy) ImportFailure.BUSY else ImportFailure.FAILED)))
+                            return Sent.DROPPED_BUSY
+                        }
+                        finishImport(interactive, null, ServerIssue.BUSY)
+                        return Sent.KEPT_BUSY
+                    }
+                    if (fresh) starting = true
+                    pollDelay(backoffMillis(failures++))
+                }
+                is ServerResult.Err if !fresh && result.error in KEEP_WHEN_ASKING -> {
+                    if (nowMillis() >= deadline) {
+                        finishImport(interactive, null, ServerIssue.OFFLINE)
+                        return Sent.KEPT_OFFLINE
+                    }
+                    pollDelay(if (result.error == ServerError.RATE_LIMITED) RATE_LIMIT_WAIT_MILLIS else backoffMillis(failures++))
+                }
+                is ServerResult.Err -> when (result.error) {
+                    // Kept, with its id and its photos: asking again can't charge twice.
+                    ServerError.OFFLINE -> {
+                        finishImport(interactive, null, ServerIssue.OFFLINE)
+                        return Sent.KEPT_OFFLINE
+                    }
+                    ServerError.INTERNAL, ServerError.APP_CHECK_REPLAYED -> {
+                        finishImport(interactive, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED)))
+                        return Sent.KEPT_OFFLINE
+                    }
+                    ServerError.UNAUTHENTICATED -> {
+                        markUnavailable()
+                        finishImport(interactive, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED)))
+                        return Sent.KEPT_OFFLINE
+                    }
+                    ServerError.INSUFFICIENT_CREDITS -> {
+                        finishImport(interactive, null)
+                        refreshBalance()
+                        if (interactive) openPacks()
+                        return dropped()
+                    }
+                    ServerError.GENERATION_DISABLED -> {
+                        pausedAt = nowMillis()
+                        finishImport(interactive, null, ServerIssue.PAUSED)
+                        return dropped()
+                    }
+                    // Switched off since the app last looked (or a server without the callable):
+                    // our server's reader hides until a reply offers it again.
+                    ServerError.IMPORT_UNAVAILABLE, ServerError.CALLABLE_MISSING -> {
+                        persist { it.copy(serverTakesImport = false, importOffer = null) }
+                        refreshBalance()
+                        finishImport(interactive, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.UNAVAILABLE)))
+                        return dropped()
+                    }
+                    ServerError.ACCOUNT_CLOSED -> {
+                        handleCommonError(ServerError.ACCOUNT_CLOSED)
+                        finishImport(interactive, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED)))
+                        return dropped()
+                    }
+                    ServerError.INVALID_REQUEST -> {
+                        // Danish to a server rolled back to one that doesn't write it: asked again.
+                        if (pending.language == DANISH) refreshBalance()
+                        finishImport(interactive, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED)))
+                        return dropped()
+                    }
+                    else -> {
+                        val problem = importProblemOfError(result.error) ?: ImportProblem(ImportFailure.FAILED)
+                        finishImport(interactive, RecipeEvent.ImportFailed(problem))
+                        return dropped()
+                    }
+                }
+            }
+        }
+    }
+
+    /** One call for [pending]: \`importRecipe\` to [start] it (from its staged photos), \`getGeneration\`
+     *  after; \`importRecipe\` again, same id and photos, when the server never got it. */
+    private suspend fun askImport(pending: PendingImport, start: Boolean, onFreshStart: () -> Unit): ServerResult<GenerateReply> {
+        suspend fun sendPhotos(): ServerResult<GenerateReply> {
+            // Gone (the app's files were cleared): nothing to send it with. Never sent with other
+            // photos under this id.
+            val photos = importPhotos.staged(pending.requestId) ?: return ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+            val request = ImportRequest(pending.requestId, photos.map { ImportImageWire(data = importBase64(it)) }, pending.language, pending.translate)
+            return backend.importRecipe(request)
+        }
+        if (start || getGenerationMissing) return sendPhotos()
+        val polled = backend.getGeneration(pending.requestId)
+        if (polled is ServerResult.Err) {
+            when (polled.error) {
+                ServerError.UNKNOWN_REQUEST -> {
+                    onFreshStart()
+                    return sendPhotos()
+                }
+                ServerError.CALLABLE_MISSING -> {
+                    getGenerationMissing = true
+                    return sendPhotos()
+                }
+                else -> Unit
+            }
+        }
+        return polled
+    }
+
+    private fun finishImport(interactive: Boolean, event: RecipeEvent?, issue: ServerIssue? = null) {
+        state.update { current ->
+            val paid = current.paid.let { paid ->
+                val withIssue = when {
+                    issue == ServerIssue.PAUSED -> paid.copy(issue = ServerIssue.PAUSED)
+                    issue != null && interactive && paid.issue == null -> paid.copy(issue = issue)
+                    else -> paid
+                }
+                if (interactive) withIssue.copy(importing = null, serverBusy = false) else withIssue
+            }
+            current.copy(paid = paid, event = if (interactive && event != null) event else current.event)
+        }
+    }
+
+    private suspend fun savedFromImport(pending: PendingImport, reply: GenerateReply): SavedRecipe? {
+        val recipe = reply.recipe?.withoutLocalFields() ?: return null
+        val id = newSavedId()
+        // The first photo, as the row's thumbnail; never in a backup.
+        val thumbnail = try {
+            importPhotos.staged(pending.requestId)?.firstOrNull()?.let { importPhotos.thumbnail(id, it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        val imported = ImportedFrom(
+            photos = pending.photos,
+            onDevice = false,
+            sourceLanguage = importSourceLanguageOf(reply.sourceLanguage),
+            translated = purchasesBlockedOf(reply.translated),
+            unreadPhotos = unreadImagesOf(reply.unreadImages, pending.photos),
+            thumbnail = thumbnail
+        )
+        return SavedRecipe.of(
+            id,
+            recipe.copy(source = RecipeSource.IMPORTED, pastDate = emptyList(), requestId = pending.requestId, imported = imported),
+            nowMillis()
+        )
     }
 
     /** How a [send] ended. */
@@ -1674,7 +2043,7 @@ internal class RecipePaid(
                             if (saved == null) {
                                 // The contract promises the content with DONE; without it there is
                                 // nothing to show, and asking again with this id returns the same.
-                                persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish) }
+                                persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages) }
                                 finish(interactive, RecipeEvent.ServerFailed)
                                 return Sent.SETTLED
                             }
@@ -1684,7 +2053,7 @@ internal class RecipePaid(
                             // recipes as unread.
                             val shown = interactive && isOnScreen()
                             if (!shown) markUnread(saved.id)
-                            persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish) }
+                            persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages) }
                             updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
                             if (shown) {
                                 state.update { current ->
@@ -1713,7 +2082,7 @@ internal class RecipePaid(
                             failures = 0
                             // The balance it reports is held, not spent: the count waits for the
                             // result. The costs and the block stand as they are.
-                            persist { it.withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish) }
+                            persist { it.withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages) }
                             if (nowMillis() >= deadline) {
                                 finish(interactive, null, ServerIssue.OFFLINE)
                                 return Sent.KEPT_OFFLINE
@@ -1721,7 +2090,7 @@ internal class RecipePaid(
                             pollDelay(if (nowMillis() - began < SLOW_POLL_AFTER_MILLIS) POLL_MILLIS else SLOW_POLL_MILLIS)
                         }
                         GenerateStatus.FAILED -> {
-                            persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish) }
+                            persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages) }
                             updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
                             if (!interactive && reply.charged) updatePaid { it.copy(event = PaidEvent.EarlierRefused(cost)) }
                             finish(interactive, if (reply.charged) RecipeEvent.ServerRefused(cost) else RecipeEvent.ServerFailed)

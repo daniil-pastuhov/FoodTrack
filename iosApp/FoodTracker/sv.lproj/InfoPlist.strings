@@ -1,3 +1,3 @@
 /* Home-screen name and permission prompts. Keep the name in sync with app_name in androidApp/src/main/res/values-sv/strings.xml. */
 "CFBundleDisplayName" = "BestBefore";
-"NSCameraUsageDescription" = "BestBefore använder kameran för att skanna streckkoder, läsa datum som är tryckta på förpackningar och fotografera matvaror. Fotona stannar på din telefon.";
+"NSCameraUsageDescription" = "BestBefore använder kameran för att skanna streckkoder, läsa datum som är tryckta på förpackningar, fotografera matvaror och fotografera recept som du importerar. Fotona av matvaror stannar på din telefon.";

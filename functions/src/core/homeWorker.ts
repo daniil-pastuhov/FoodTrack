@@ -7,6 +7,10 @@
  * Everything else about such a request is unchanged: reservation, output checks, quality gate,
  * judge, settle and refunds. For a recipe with pictures it writes the text with the picture brief
  * and step marks (the same schema a text provider gets); the pictures come from the picture router.
+ * Every variant of a request (a wish, a taste profile, staples, optional items, any menu set, any
+ * language) is inside the prompt, which is sent as built, so the home server writes each of them
+ * exactly as a provider would. A recipe read from photos (importRecipe) sends its photos too
+ * (`images`), re-encoded without metadata, and is read by the CLI as image input.
  *
  * The call: POST <config/runtime.homeWorker.url>/v1/text (https only, redirects refused) with two
  * proofs, both checked by the server: `Authorization: Bearer <a Google-signed ID token>` of the
@@ -21,6 +25,7 @@
  */
 import { HOME_WORKER } from "../constants";
 import type { GenerateRequest } from "../contract";
+import type { TextRequest } from "../ports";
 import type { Prompt } from "../adapters/prompt";
 import { uidHash, type RuntimeConfig } from "../model";
 import type { GenerationLimits, HomeAnswer, HomeWorkerQueue, HomeWorkerTarget, Logger } from "../ports";
@@ -72,7 +77,7 @@ export interface HomePlan extends HomeWorkerTarget {
  * server writes; the pictures still come from the picture router) and `waitMs.recipe` /
  * `waitMs.menu` otherwise.
  */
-export function homePlanOf(config: Pick<RuntimeConfig, "homeWorker">, who: HomeWho, req: Pick<GenerateRequest, "kind" | "image">): HomePlan | null {
+export function homePlanOf(config: Pick<RuntimeConfig, "homeWorker">, who: HomeWho, req: Pick<GenerateRequest, "image"> & { kind: TextRequest["kind"] }): HomePlan | null {
   const match = homeWorkerMatch(config, who);
   if (!match) return null;
   const h = config.homeWorker;
@@ -80,7 +85,7 @@ export function homePlanOf(config: Pick<RuntimeConfig, "homeWorker">, who: HomeW
 }
 
 /** How long a request waits for the home server: 0 when it is never asked. */
-export function homeWorkerWaitMs(config: Pick<RuntimeConfig, "homeWorker">, who: HomeWho | string, req: Pick<GenerateRequest, "kind" | "image">): number {
+export function homeWorkerWaitMs(config: Pick<RuntimeConfig, "homeWorker">, who: HomeWho | string, req: Pick<GenerateRequest, "image"> & { kind: TextRequest["kind"] }): number {
   return homePlanOf(config, typeof who === "string" ? { uid: who } : who, req)?.waitMs ?? 0;
 }
 
@@ -101,9 +106,15 @@ export function parseHomeAnswer(text: unknown): unknown {
 
 /** What the home server is sent (home-worker/server.mjs reads exactly this). */
 export interface HomeTextRequest {
-  kind: "recipe" | "menu";
+  kind: "recipe" | "menu" | "import";
   systemInstruction: string;
   userText: string;
+  /**
+   * kind "import" only: the photos, each a JPEG re-encoded without metadata (adapters/importImages.ts),
+   * base64, in order. The server gives them to the CLI as image blocks before `userText`, each
+   * after its "Photo k of N:" line (home-worker/server.mjs). Absent on every other kind.
+   */
+  images?: { mimeType: "image/jpeg"; data: string }[];
   schema: Record<string, unknown>;
   maxOutputTokens: number;
   /** How long it may take; the call stops waiting HOME_WORKER.serverMarginMs later. */
@@ -145,7 +156,7 @@ export interface HttpHomeWorkerOptions {
 export class HttpHomeWorker implements HomeWorkerQueue {
   constructor(private readonly options: HttpHomeWorkerOptions) {}
 
-  async ask(uid: string, req: GenerateRequest, prompt: Prompt, limits: GenerationLimits, signal: AbortSignal, target: HomeWorkerTarget): Promise<HomeAnswer | null> {
+  async ask(uid: string, req: TextRequest, prompt: Prompt, limits: GenerationLimits, signal: AbortSignal, target: HomeWorkerTarget): Promise<HomeAnswer | null> {
     const started = Date.now();
     let outcome = "error";
     let status: number | null = null;
@@ -175,7 +186,7 @@ export class HttpHomeWorker implements HomeWorkerQueue {
   }
 
   private async call(
-    req: GenerateRequest,
+    req: TextRequest,
     prompt: Prompt,
     limits: GenerationLimits,
     signal: AbortSignal,
@@ -208,6 +219,7 @@ export class HttpHomeWorker implements HomeWorkerQueue {
       kind: req.kind,
       systemInstruction: prompt.systemInstruction,
       userText: prompt.userText,
+      ...(prompt.images ? { images: prompt.images.map((i) => ({ mimeType: i.mimeType, data: i.data.toString("base64") })) } : {}),
       schema: prompt.schema,
       maxOutputTokens: limits.maxOutputTokens,
       timeoutMs: Math.max(1_000, target.waitMs - HOME_WORKER.serverMarginMs),

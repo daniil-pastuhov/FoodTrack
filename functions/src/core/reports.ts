@@ -12,6 +12,7 @@
  * A report is never sent to a model, never changes a balance and promises nothing. Idempotent
  * per `reportId`.
  */
+import type { GenerationKind } from "../constants";
 import { createHash } from "node:crypto";
 import { FieldValue, Timestamp, type DocumentReference } from "firebase-admin/firestore";
 import { fail, isUuid, type Menu, type Recipe } from "../contract";
@@ -57,7 +58,8 @@ export interface ReportDoc {
   /** The generation reported, one of the reporter's. */
   requestId: string;
   /** Null when the generation was no longer kept (or held no result) when the report came. */
-  kind: "recipe" | "menu" | null;
+  /** "import": a recipe read from photos (no photo is ever kept, only the recipe). */
+  kind: GenerationKind | null;
   /** The reporter; nulled when that account is deleted. */
   uid: string | null;
   platform: "android" | "ios";
@@ -195,7 +197,7 @@ export async function reportRecipe(deps: Deps, caller: ReportCaller, data: unkno
       reason: r.reason,
       note: r.note,
       requestId: r.requestId,
-      kind: snapshot ? ("menu" in snapshot ? "menu" : "recipe") : (rSnap.data()?.kind ?? null),
+      kind: gen ? gen.kind : (rSnap.data()?.kind ?? null),
       uid: caller.uid,
       platform: r.platform,
       appVersion: r.appVersion,

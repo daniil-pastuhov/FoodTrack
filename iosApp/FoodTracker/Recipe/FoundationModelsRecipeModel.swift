@@ -65,6 +65,19 @@ struct FoundationModelsRecipeModel: OnDeviceRecipeModel {
         return recipe
     }
 
+    func readImport(text: String) async throws -> ImportRules.ReadReply {
+        guard #available(iOS 26.0, *) else { throw OnDeviceRecipeError.unavailable }
+        let session = LanguageModelSession(instructions: ImportRules.readInstructions)
+        let generated: GeneratedImportRecipe
+        do {
+            generated = try await session.respond(to: ImportRules.readText(text), generating: GeneratedImportRecipe.self).content
+        } catch {
+            throw Self.mapped(error)
+        }
+        try Task.checkCancellation()
+        return generated.reply
+    }
+
     @available(iOS 26.0, *)
     private static func mapped(_ error: Error) -> Error {
         if error is CancellationError { return error }
@@ -123,6 +136,35 @@ struct GeneratedIngredient {
     var fromPantry: Bool
     @Guide(description: "When this is one of the listed pantry items, that item's name copied exactly as listed, even if the recipe is in another language; otherwise an empty string")
     var pantryItem: String
+}
+
+/// A recipe read off photos by the phone's model: copied, never written.
+@available(iOS 26.0, *)
+@Generable
+struct GeneratedImportRecipe {
+    @Guide(description: "The recipe's name exactly as written")
+    var title: String
+    @Guide(description: "Total time in minutes if the text gives it, otherwise 0", .range(0...1440))
+    var minutes: Int
+    @Guide(description: "Servings if the text gives them, otherwise 0", .range(0...50))
+    var servings: Int
+    @Guide(description: "Every ingredient the text names, in its order, with the amount as written", .maximumCount(80))
+    var ingredients: [GeneratedOwnIngredient]
+    @Guide(description: "The method as the text gives it, in order, one step per entry", .maximumCount(40))
+    var steps: [String]
+    @Guide(description: "A tip only when the text has one, otherwise an empty string")
+    var tip: String
+}
+
+@available(iOS 26.0, *)
+extension GeneratedImportRecipe {
+    var reply: ImportRules.ReadReply {
+        ImportRules.ReadReply(
+            title: title, minutes: minutes, servings: servings,
+            ingredients: ingredients.map { ImportRules.ReadReply.Ingredient(amount: $0.amount, name: $0.name) },
+            steps: steps, tip: tip
+        )
+    }
 }
 
 /// An own recipe laid out by the phone's model: only what the text says.

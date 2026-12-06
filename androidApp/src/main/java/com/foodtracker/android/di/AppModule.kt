@@ -100,6 +100,7 @@ val appModule = module {
     single<SavedRecipeRepository> { RoomSavedRecipeRepository(get()) }
     // Server recipes' pictures, as files beside their saved rows (out of every backup).
     single<RecipePictureStore> { AndroidRecipePictureStore(androidContext()) }
+    single { com.foodtracker.android.recipe.AndroidImportPhotoStore(androidContext()) }
     single<RecipeConfigRepository> { AndroidRecipeConfigRepository(androidContext()) }
     single<OnDeviceRecipeModel> { GeminiNanoRecipeModel() }
     single { OpenFoodFactsApi(userAgent = OFF_USER_AGENT) }
@@ -164,7 +165,9 @@ val appModule = module {
             appLanguage = { Locale.getDefault().toLanguageTag() },
             // Android 10's share sheet added its own Copy; below it the form keeps a Copy button.
             shareSheetCopies = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q,
-            pictureStore = get()
+            pictureStore = get(),
+            importPhotos = get<com.foodtracker.android.recipe.AndroidImportPhotoStore>(),
+            importTextReader = com.foodtracker.android.recipe.MlKitImportTextReader
         )
     }
 }

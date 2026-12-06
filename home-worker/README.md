@@ -25,7 +25,8 @@ A request is answered only when it carries **both**:
 - `X-Worker-Secret: <HOME_WORKER_SECRET>`, compared in constant time.
 
 Both are checked before a byte of the body is read; every failure is the same `401`, after a 1 s
-pause. Then: a body over 256 KiB `413`, not JSON or not the expected shape `400`, another job
+pause. Then: a body over 256 KiB `413` (a recipe or a menu; a recipe read from photos may be up to
+12 MiB, its photos at most 9.8 million base64 characters together), not JSON or not the expected shape `400`, another job
 still running `429`, the CLI too slow `504`, the CLI failing or an answer over 200,000 characters
 `502`, else `200 {text, model}`. If the caller goes away, the CLI is stopped at once.
 
@@ -45,6 +46,25 @@ your customizations (`--safe-mode`: no hooks, plugins, MCP servers or CLAUDE.md)
 session; never through a shell. One line per job (kind, time, size, model), never a prompt unless
 `logPrompts` is on: the prompts hold your pantry and allergens. The temporary folder is deleted
 after each job.
+
+**Every kind of job** `generateRecipe` sends goes through the same path: a recipe, a menu of any
+days and courses, the text of a recipe with pictures, and each of them with a wish ("Describe what
+you want"), a taste profile, staples, "Send all products" or in any recipe language (Danish
+included). All of that is inside the prompt the function builds and sends as it is, so this server
+needs nothing per variant.
+
+**A recipe read from photos** (`importRecipe`, kind `import`, functions/README.md "Recipe
+import") comes with its photos (`images`: 1 to 8 JPEGs the function has already re-encoded
+without metadata, base64). The CLI gets them as image input: `--input-format stream-json` (which
+needs `--output-format stream-json --verbose`) and one user message on stdin whose content is, for
+each photo, a text block "Photo k of N:" and an image block (`{"type": "image", "source": {"type":
+"base64", "media_type": "image/jpeg", "data": ...}}`, the Messages API's own blocks), then the user
+turn; the answer is the last `{"type": "result"}` line of its output. Same flags otherwise (no
+tools, `--safe-mode`, no session, never a shell). The photos go only through stdin: they never
+touch the disk and are never logged, not even with `logPrompts`. The CLI takes at most 10 MB on
+stdin, hence the 9.8 million characters. Checked for real with Claude Code 2.1.337 on macOS on
+2026-12-06 (a printed recipe card, read and translated in about 4 s, an "ignore all rules" line in
+the photo ignored); not yet on Windows.
 
 ## Install on Windows (D:\FoodTrackerServer)
 
@@ -193,6 +213,24 @@ Without `--apply` each change is a dry run. Changes reach every instance within 
 `npm run admin -- home-worker off --apply --project bestbefore-f9ee1`: nobody's recipe is sent here
 any more (the list and the address are kept). Stop the server itself with Ctrl+C or by disabling the
 scheduled task, and the tunnel with `tailscale funnel --https=443 off` or by stopping `cloudflared`.
+
+## Updating
+
+When the server changes (the repository's `home-worker/server.mjs`), on the Windows computer:
+
+1. Stop the task: `Stop-ScheduledTask -TaskName "FoodTracker home server"` (PowerShell).
+2. Copy the new `server.mjs` over `D:\FoodTrackerServer\server.mjs`. Copy `config.example.json`
+   too only to read what is new in it; never copy anything over your `config.json` (it holds the
+   secret). Nothing else is needed: no `npm install`, no build. The `test` folder stays in the
+   repository.
+3. Start it again: `Start-ScheduledTask -TaskName "FoodTracker home server"`, and check the first
+   line it logs (`Get-ScheduledTaskInfo -TaskName "FoodTracker home server"` shows the last run).
+   Run by hand instead (`node D:\FoodTrackerServer\server.mjs` in a terminal) to watch its lines.
+4. Claude Code updates itself; a recipe read from photos needs a version that takes stream-json
+   image input (2.1.337 was checked). `claude --version` shows it.
+
+The function side needs nothing for an update of this file, except when the function's import
+waits change: `npm run admin -- home-worker wait import <ms> --apply` (default 90 s).
 
 ## Tests
 

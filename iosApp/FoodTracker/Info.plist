@@ -48,7 +48,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>BestBefore uses the camera to scan barcodes, read expiration dates printed on packaging, and photograph food items. Photos stay on your phone.</string>
+	<string>BestBefore uses the camera to scan barcodes, read expiration dates printed on packaging, photograph food items and photograph recipes you import. Photos of food stay on your phone.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Vollkorn-SemiBold.ttf</string>
