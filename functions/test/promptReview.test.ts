@@ -216,6 +216,10 @@ describe("the review's call and its budget (pure)", () => {
     expect(p.recipe).toContain(LINE);
     expect(p.recipeWithExtras).toContain("BEGIN_OPTIONAL_PANTRY_DATA");
     expect(p.recipeWithExtras).toContain("stepBriefs");
+    // The no-items wording of a recipe from a wish and staples alone (CONTRACT.md "Capability `acceptsWishWithoutItems`").
+    expect(p.recipeWishOnly).toContain("There are no pantry items in this request");
+    expect(p.recipeWishOnly).toContain("BEGIN_STAPLES_DATA");
+    expect(p.recipeWishOnly).not.toContain("from the user's pantry");
     expect(p.menu).toContain("Write a menu for 3 days");
     expect(p.judge).toBe(JUDGE_INSTRUCTION);
     expect(p.recipe).toContain("LRD-0000000000000000");
