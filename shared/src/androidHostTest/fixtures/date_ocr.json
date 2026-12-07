@@ -1,0 +1,1338 @@
+{
+  "about": "Reading a printed date: one rule on both platforms. 'parse' gives the recognised lines of one frame and the date that frame reads (DateOcrParser.parseBestDate kept only at minConfidence or above; iOS DateOcrParser port), with its confidence. 'vote' runs frames through the parser and the cross-frame vote (Android DateReadVote, iOS port): 'at' is milliseconds, 'emits' the dates accepted and when. Owned by the Android side: shared/src/androidHostTest/kotlin/com/foodtracker/parser/DateOcrFixtureTest.kt.",
+  "referenceYear": 2026,
+  "minConfidence": 0.65,
+  "vote": {
+    "windowMillis": 1500,
+    "repeatMillis": 2000,
+    "singleFrameConfidence": 0.95
+  },
+  "parse": [
+    {
+      "lines": [
+        "07.11.22 06:43 *1503 T51"
+      ],
+      "date": "2022-11-07",
+      "confidence": 0.7,
+      "note": "Owner example 1 as one line: dot-matrix date with a time and batch codes beside it; DD.MM.YY"
+    },
+    {
+      "lines": [
+        "07.11.22",
+        "06:43",
+        "*1503",
+        "T51"
+      ],
+      "date": "2022-11-07",
+      "confidence": 0.7,
+      "note": "Owner example 1 as separate lines"
+    },
+    {
+      "lines": [
+        "06:43"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "A time alone is never a date"
+    },
+    {
+      "lines": [
+        "T51"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Batch code alone"
+    },
+    {
+      "lines": [
+        "*1503"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Batch code alone"
+    },
+    {
+      "lines": [
+        "06:43 *1503 T51"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Time and batch codes without the date"
+    },
+    {
+      "lines": [
+        "BEST",
+        "FØR",
+        "24.04 18",
+        "07:12M311-6 TRONDHEIM"
+      ],
+      "date": "2018-04-24",
+      "confidence": 0.9,
+      "note": "Owner example 2: two-line BEST FØR, a space for the second separator, a time and batch code after"
+    },
+    {
+      "lines": [
+        "BEST FØR 24.04 18"
+      ],
+      "date": "2018-04-24",
+      "confidence": 0.9,
+      "note": "Space instead of the second separator, keyword on the line"
+    },
+    {
+      "lines": [
+        "BEST FØR 24. 04 18"
+      ],
+      "date": "2018-04-24",
+      "confidence": 0.9,
+      "note": "Stray space after the first separator"
+    },
+    {
+      "lines": [
+        "BEST FØR 24 04 18"
+      ],
+      "date": "2018-04-24",
+      "confidence": 0.9,
+      "note": "Spaces for both separators: only beside a keyword"
+    },
+    {
+      "lines": [
+        "24 04 18"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Spaces for both separators without a keyword: not read"
+    },
+    {
+      "lines": [
+        "24.04 18"
+      ],
+      "date": "2018-04-24",
+      "confidence": 0.66,
+      "note": "One real separator and one space, no keyword: read with low confidence (needs a second frame to be accepted)"
+    },
+    {
+      "lines": [
+        "BEST",
+        "FØR 24.04 18"
+      ],
+      "date": "2018-04-24",
+      "confidence": 0.9,
+      "note": "Keyword split over two lines, the date on the second"
+    },
+    {
+      "lines": [
+        "BEST FOR 24.04.18"
+      ],
+      "date": "2018-04-24",
+      "confidence": 0.95,
+      "note": "Ø read as O"
+    },
+    {
+      "lines": [
+        "BEST F0R 24.04.18"
+      ],
+      "date": "2018-04-24",
+      "confidence": 0.95,
+      "note": "Ø read as zero"
+    },
+    {
+      "lines": [
+        "24.04 18 07:12"
+      ],
+      "date": "2018-04-24",
+      "confidence": 0.66,
+      "note": "A time after the date does not break it"
+    },
+    {
+      "lines": [
+        "07:12 24.04.18"
+      ],
+      "date": "2018-04-24",
+      "confidence": 0.7,
+      "note": "A time before the date does not break it"
+    },
+    {
+      "lines": [
+        "EXP 24,11,26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "Commas for dots"
+    },
+    {
+      "lines": [
+        "EXP 24:11.26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "A colon for one dot"
+    },
+    {
+      "lines": [
+        "24-11-26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.7,
+      "note": "Dashes"
+    },
+    {
+      "lines": [
+        "24:11:26"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Two colons: a time, never a date"
+    },
+    {
+      "lines": [
+        "22 06:43"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "A number then a time: a space and a colon never make a date"
+    },
+    {
+      "lines": [
+        "EXP 24.1126"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "Second separator missing, beside a keyword"
+    },
+    {
+      "lines": [
+        "EXP 2411.26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "First separator missing, beside a keyword"
+    },
+    {
+      "lines": [
+        "24.1126"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "A missing separator without a keyword: not read"
+    },
+    {
+      "lines": [
+        "MHD 241126"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "No separators at all, DDMMYY beside a keyword"
+    },
+    {
+      "lines": [
+        "241126"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Six digits without a keyword: not read"
+    },
+    {
+      "lines": [
+        "EXP24.11.2026"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.95,
+      "note": "Keyword run into the date"
+    },
+    {
+      "lines": [
+        "EXP O7.11.26"
+      ],
+      "date": "2026-11-07",
+      "confidence": 0.9,
+      "note": "O for 0"
+    },
+    {
+      "lines": [
+        "EXP D7.11.26"
+      ],
+      "date": "2026-11-07",
+      "confidence": 0.9,
+      "note": "D for 0"
+    },
+    {
+      "lines": [
+        "EXP Q7.11.26"
+      ],
+      "date": "2026-11-07",
+      "confidence": 0.9,
+      "note": "Q for 0"
+    },
+    {
+      "lines": [
+        "EXP 07.1I.26"
+      ],
+      "date": "2026-11-07",
+      "confidence": 0.9,
+      "note": "I for 1"
+    },
+    {
+      "lines": [
+        "EXP 07.l1.26"
+      ],
+      "date": "2026-11-07",
+      "confidence": 0.9,
+      "note": "l for 1"
+    },
+    {
+      "lines": [
+        "EXP 07.|1.26"
+      ],
+      "date": "2026-11-07",
+      "confidence": 0.9,
+      "note": "| for 1"
+    },
+    {
+      "lines": [
+        "EXP 2S.11.26"
+      ],
+      "date": "2026-11-25",
+      "confidence": 0.9,
+      "note": "S for 5"
+    },
+    {
+      "lines": [
+        "EXP 07.11.2B"
+      ],
+      "date": "2028-11-07",
+      "confidence": 0.9,
+      "note": "B for 8"
+    },
+    {
+      "lines": [
+        "EXP 2Z.11.26"
+      ],
+      "date": "2026-11-22",
+      "confidence": 0.9,
+      "note": "Z for 2"
+    },
+    {
+      "lines": [
+        "EXP 1G.11.26"
+      ],
+      "date": "2026-11-16",
+      "confidence": 0.9,
+      "note": "G for 6"
+    },
+    {
+      "lines": [
+        "24.11.2O26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.66,
+      "note": "O in a four-digit year"
+    },
+    {
+      "lines": [
+        "O7.11.22 06:43"
+      ],
+      "date": "2022-11-07",
+      "confidence": 0.66,
+      "note": "A misread without a keyword: low confidence"
+    },
+    {
+      "lines": [
+        "LOT SB.OI.ZG"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Letters only, no real digit in a group: never a date"
+    },
+    {
+      "lines": [
+        "EXP O7.lI.2S"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Too many misread characters"
+    },
+    {
+      "lines": [
+        "BOSS 12"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Misreadable letters outside a date-shaped token stay letters"
+    },
+    {
+      "lines": [
+        "BEST FØR SOS"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "No digits at all"
+    },
+    {
+      "lines": [
+        "EXP 31.02.26"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "31 February"
+    },
+    {
+      "lines": [
+        "EXP 32.01.26"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Day 32"
+    },
+    {
+      "lines": [
+        "EXP 00.12.26"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Day 0"
+    },
+    {
+      "lines": [
+        "EXP 15.13.26"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Month 13"
+    },
+    {
+      "lines": [
+        "EXP 29.02.27"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "29 February in a common year"
+    },
+    {
+      "lines": [
+        "EXP 29.02.28"
+      ],
+      "date": "2028-02-29",
+      "confidence": 0.95,
+      "note": "29 February in a leap year"
+    },
+    {
+      "lines": [
+        "EXP 24.11.2037"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "More than ten years ahead"
+    },
+    {
+      "lines": [
+        "EXP 24.11.2015"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "More than ten years ago"
+    },
+    {
+      "lines": [
+        "1234567"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Seven digits"
+    },
+    {
+      "lines": [
+        "Tel 22 33 44 55"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "A phone number"
+    },
+    {
+      "lines": [
+        "NET 1,5 L"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "A quantity with a decimal comma"
+    },
+    {
+      "lines": [
+        "4 006381 333931"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Barcode digits"
+    },
+    {
+      "lines": [
+        "12:30:45"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "A time with seconds"
+    },
+    {
+      "lines": [
+        "Fett 3,5 g 12,0 g"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Nutrition numbers"
+    },
+    {
+      "lines": [
+        "E 330 12 45 67"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Spaced numbers without a keyword"
+    },
+    {
+      "lines": [
+        "PROD 01.11.2026",
+        "BEST FØR 24.11.2026"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.95,
+      "note": "Production and best-before: the keyword's date wins"
+    },
+    {
+      "lines": [
+        "01.11.2026 24.11.2026"
+      ],
+      "date": "2026-11-01",
+      "confidence": 0.7,
+      "note": "Two dates and no keyword: the first (today's rule)"
+    },
+    {
+      "lines": [
+        "24.04 18",
+        "BEST FØR 26.04 18"
+      ],
+      "date": "2018-04-26",
+      "confidence": 0.9,
+      "note": "Two cartons in view: the one by a keyword"
+    },
+    {
+      "lines": [
+        "PACKED 01.11.2026",
+        "CADENA 24.11.2026"
+      ],
+      "date": "2026-11-01",
+      "confidence": 0.7,
+      "note": "A keyword inside a longer word is no keyword"
+    },
+    {
+      "lines": [
+        "MHD 24 11 26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "de"
+    },
+    {
+      "lines": [
+        "BÄST FÖRE 24 11 26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "sv"
+    },
+    {
+      "lines": [
+        "BÄST",
+        "FÖRE 24.11 26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "sv split over two lines"
+    },
+    {
+      "lines": [
+        "BEDST FØR 24,11,26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "da"
+    },
+    {
+      "lines": [
+        "Годен до 24 11 26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "ru"
+    },
+    {
+      "lines": [
+        "À consommer avant 24 11 26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "fr"
+    },
+    {
+      "lines": [
+        "CAD 24 11 26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "es"
+    },
+    {
+      "lines": [
+        "Best before 24 11 26"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.9,
+      "note": "en"
+    },
+    {
+      "lines": [
+        "ORGANIC WHOLE MILK",
+        "KEEP REFRIGERATED",
+        "EXP: 24.11.2026",
+        "LOT 4819"
+      ],
+      "date": "2026-11-24",
+      "confidence": 0.95,
+      "note": "Dots with EXP"
+    },
+    {
+      "lines": [
+        "BEST BEFORE 15 NOV 2026"
+      ],
+      "date": "2026-11-15",
+      "confidence": 0.99,
+      "note": "Textual month"
+    },
+    {
+      "lines": [
+        "BB 05/12/26"
+      ],
+      "date": "2026-12-05",
+      "confidence": 0.95,
+      "note": "Slashes, short year"
+    },
+    {
+      "lines": [
+        "USE BY 2026-10-08"
+      ],
+      "date": "2026-10-08",
+      "confidence": 0.98,
+      "note": "ISO"
+    },
+    {
+      "lines": [
+        "EXP 09/27"
+      ],
+      "date": "2027-09-30",
+      "confidence": 0.85,
+      "note": "Month and year: the last day"
+    },
+    {
+      "lines": [
+        "09/27"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Month and year without a keyword: too weak for one frame"
+    },
+    {
+      "lines": [
+        "BEST BEFORE 01122026"
+      ],
+      "date": "2026-12-01",
+      "confidence": 0.9,
+      "note": "DDMMYYYY"
+    },
+    {
+      "lines": [
+        "годен до ОКТ 15 26"
+      ],
+      "date": "2026-10-15",
+      "confidence": 0.99,
+      "note": "Month first, Russian"
+    },
+    {
+      "lines": [
+        "15 DÉC 2026"
+      ],
+      "date": "2026-12-15",
+      "confidence": 0.85,
+      "note": "French month"
+    },
+    {
+      "lines": [
+        "BEST FØR: 11.  11.  25",
+        "19516:05F1 OFTE GOD ETTER"
+      ],
+      "date": "2025-11-11",
+      "confidence": 0.9,
+      "note": "Owner example 3: keyword with a colon, wide gaps between the groups, a batch line with OFTE GOD ETTER under it"
+    },
+    {
+      "lines": [
+        "BEST FØR: 11. 11. 25"
+      ],
+      "date": "2025-11-11",
+      "confidence": 0.9,
+      "note": "Owner example 3, the groups as separate elements joined with single spaces"
+    },
+    {
+      "lines": [
+        "BEST FØR:   11.   11.   25"
+      ],
+      "date": "2025-11-11",
+      "confidence": 0.9,
+      "note": "Owner example 3 with several spaces after each dot"
+    },
+    {
+      "lines": [
+        "BEST FØR: 11.",
+        "11.",
+        "25"
+      ],
+      "date": "2025-11-11",
+      "confidence": 0.9,
+      "note": "Owner example 3, each group on a line of its own: joined beside a keyword"
+    },
+    {
+      "lines": [
+        "BEST FØR:",
+        "11.",
+        "11.",
+        "25"
+      ],
+      "date": "2025-11-11",
+      "confidence": 0.9,
+      "note": "Owner example 3, keyword on its own line and each group on a line of its own"
+    },
+    {
+      "lines": [
+        "BEST F0R: 11. 11. 25"
+      ],
+      "date": "2025-11-11",
+      "confidence": 0.9,
+      "note": "Ø misread as zero"
+    },
+    {
+      "lines": [
+        "BEST FOR: 11. 11. 25"
+      ],
+      "date": "2025-11-11",
+      "confidence": 0.9,
+      "note": "Ø misread as O"
+    },
+    {
+      "lines": [
+        "19516:05F1 OFTE GOD ETTER"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Owner example 3, line 2 alone: a batch and time code and words are never a date"
+    },
+    {
+      "lines": [
+        "11.",
+        "11.",
+        "25"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Groups on lines of their own with no keyword are never joined"
+    },
+    {
+      "lines": [
+        "BEST",
+        "FØR,",
+        "21.09.17",
+        "13:32",
+        "*1503",
+        "MEN IKKE DÅRLIG ETTER"
+      ],
+      "date": "2017-09-21",
+      "confidence": 0.95,
+      "note": "Owner example 4: BEST / FØR, stacked, the date, a stacked time and batch code, a phrase under it"
+    },
+    {
+      "lines": [
+        "BEST FØR, 21.09.17 13:32 *1503",
+        "MEN IKKE DÅRLIG ETTER"
+      ],
+      "date": "2017-09-21",
+      "confidence": 0.95,
+      "note": "Owner example 4 as one line"
+    },
+    {
+      "lines": [
+        "BEST FØR,",
+        "21.09.17"
+      ],
+      "date": "2017-09-21",
+      "confidence": 0.95,
+      "note": "Keyword ending in a comma on the line above"
+    },
+    {
+      "lines": [
+        "BEST FØR, MEN IKKE DÅRLIG ETTER"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Owner example 4's slogan: a keyword with no date"
+    },
+    {
+      "lines": [
+        "BEST FØR: Se stemplingsdato."
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "A keyword followed by words, no date"
+    },
+    {
+      "lines": [
+        "BEST FØR: Se stemplingsdato.",
+        "7 048840 000036"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Barcode digits under a keyword are never a date"
+    },
+    {
+      "lines": [
+        "BEST FØR: Se stemplingsdato.",
+        "141 kJ 0,1 g 4,6 g 16 %"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Nutrition numbers under a keyword are never a date"
+    },
+    {
+      "lines": [
+        "0,1 g",
+        "4,6 g"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Nutrition amounts"
+    },
+    {
+      "lines": [
+        "BEST FØR:",
+        "0 °C - 4 °C"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "A storage temperature under a keyword"
+    },
+    {
+      "lines": [
+        "BBF 17/03/2026",
+        "BI 01:11:19"
+      ],
+      "date": "2026-03-17",
+      "confidence": 0.95,
+      "note": "Owner example 5: BBF, slashes and a four-digit year, a time with two colons under it"
+    },
+    {
+      "lines": [
+        "BI 01:11:19"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Owner example 5, line 2 alone: a time with two colons is never a date"
+    },
+    {
+      "lines": [
+        "01:11:19"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "A time with two colons alone"
+    },
+    {
+      "lines": [
+        "BBF 17/03/2026"
+      ],
+      "date": "2026-03-17",
+      "confidence": 0.95,
+      "note": "BBF is a keyword"
+    },
+    {
+      "lines": [
+        "B8F 17/03/2026"
+      ],
+      "date": "2026-03-17",
+      "confidence": 0.95,
+      "note": "BBF misread as B8F"
+    },
+    {
+      "lines": [
+        "BBF: 17/03/2026"
+      ],
+      "date": "2026-03-17",
+      "confidence": 0.95,
+      "note": "BBF with a colon"
+    },
+    {
+      "lines": [
+        "BBF 17/O3/2O26"
+      ],
+      "date": "2026-03-17",
+      "confidence": 0.9,
+      "note": "Dotted zeros read as O, beside a keyword (two misreads: forgiven)"
+    },
+    {
+      "lines": [
+        "BBF 17/03/2O26"
+      ],
+      "date": "2026-03-17",
+      "confidence": 0.9,
+      "note": "One dotted zero read as O"
+    },
+    {
+      "lines": [
+        "BBF 17103/2026"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "A slash read as 1: not forgiven (no way to tell which 1 was the slash)"
+    },
+    {
+      "lines": [
+        "BBF 17|03|2026"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Slashes read as |: not forgiven, since | is also read for 1"
+    },
+    {
+      "lines": [
+        "BBF 17l03l2026"
+      ],
+      "date": null,
+      "confidence": null,
+      "note": "Slashes read as l: not forgiven, since l is also read for 1"
+    }
+  ],
+  "voteCases": [
+    {
+      "note": "One weak frame is never accepted",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "07.11.22"
+          ]
+        }
+      ],
+      "emits": []
+    },
+    {
+      "note": "Two frames agree within the window",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "07.11.22 06:43"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "07.11.22 06:43"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 300,
+          "date": "2022-11-07"
+        }
+      ]
+    },
+    {
+      "note": "Two frames too far apart; a third close to the second",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 1600,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 1900,
+          "lines": [
+            "07.11.22"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 1900,
+          "date": "2022-11-07"
+        }
+      ]
+    },
+    {
+      "note": "One frame with a keyword at very high confidence is enough",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "EXP 24.11.2026"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 0,
+          "date": "2026-11-24"
+        }
+      ]
+    },
+    {
+      "note": "A forgiving read beside a keyword still needs a second frame",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "BEST FØR 24.04 18"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "BEST FØR 24.04 18"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 300,
+          "date": "2018-04-24"
+        }
+      ]
+    },
+    {
+      "note": "A misread frame in between doesn't block the agreeing two",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "07.11.23"
+          ]
+        },
+        {
+          "at": 600,
+          "lines": [
+            "07.11.22"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 600,
+          "date": "2022-11-07"
+        }
+      ]
+    },
+    {
+      "note": "Two cartons in every frame: the one by a keyword",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "24.04 18",
+            "BEST FØR 26.04 18"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "24.04 18",
+            "BEST FØR 26.04 18"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 300,
+          "date": "2018-04-26"
+        }
+      ]
+    },
+    {
+      "note": "No keyword: the date with two frames wins over one seen first on the line",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "24.11.26"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "01.11.26 24.11.26"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 300,
+          "date": "2026-11-24"
+        }
+      ]
+    },
+    {
+      "note": "Equal votes and confidence: the one seen first",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "24.11.26 01.11.26"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "24.11.26 01.11.26"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 300,
+          "date": "2026-11-24"
+        }
+      ]
+    },
+    {
+      "note": "The same date is not accepted again within 2 s; votes start afresh after each acceptance",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 600,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 900,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 2400,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 2700,
+          "lines": [
+            "07.11.22"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 300,
+          "date": "2022-11-07"
+        },
+        {
+          "at": 2700,
+          "date": "2022-11-07"
+        }
+      ]
+    },
+    {
+      "note": "Another date after an acceptance is accepted once it has its own two frames",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 600,
+          "lines": [
+            "24.04.18"
+          ]
+        },
+        {
+          "at": 900,
+          "lines": [
+            "24.04.18"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 300,
+          "date": "2022-11-07"
+        },
+        {
+          "at": 900,
+          "date": "2018-04-24"
+        }
+      ]
+    },
+    {
+      "note": "Frames with only a time or codes never vote",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "06:43 *1503 T51"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "06:43"
+          ]
+        },
+        {
+          "at": 600,
+          "lines": [
+            "T51"
+          ]
+        }
+      ],
+      "emits": []
+    },
+    {
+      "note": "Frames with no text count for nothing",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "07.11.22"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": []
+        },
+        {
+          "at": 600,
+          "lines": [
+            "07.11.22"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 600,
+          "date": "2022-11-07"
+        }
+      ]
+    },
+    {
+      "note": "A month and year without a keyword never votes (below the minimum confidence)",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "09/27"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "09/27"
+          ]
+        }
+      ],
+      "emits": []
+    },
+    {
+      "note": "Owner example 5: the BBF date beside a keyword wins at once; the time line under it never votes",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "BI 01:11:19"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "BBF 17/03/2026",
+            "BI 01:11:19"
+          ]
+        },
+        {
+          "at": 600,
+          "lines": [
+            "BI 01:11:19"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 300,
+          "date": "2026-03-17"
+        }
+      ]
+    },
+    {
+      "note": "Owner example 3 split over lines: forgiven, so it needs a second frame",
+      "frames": [
+        {
+          "at": 0,
+          "lines": [
+            "BEST FØR: 11.",
+            "11.",
+            "25"
+          ]
+        },
+        {
+          "at": 300,
+          "lines": [
+            "BEST FØR: 11. 11. 25"
+          ]
+        }
+      ],
+      "emits": [
+        {
+          "at": 300,
+          "date": "2025-11-11"
+        }
+      ]
+    }
+  ]
+}

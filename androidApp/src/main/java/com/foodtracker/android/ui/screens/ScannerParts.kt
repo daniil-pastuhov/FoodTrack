@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +55,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -69,7 +72,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.foodtracker.android.R
+import com.foodtracker.android.camera.AimRect
 import com.foodtracker.android.camera.CameraScanMode
+import com.foodtracker.android.camera.LocalScanAim
 import com.foodtracker.android.camera.MlKitModel
 import com.foodtracker.android.camera.MlKitModels
 import com.foodtracker.android.camera.ModelFailure
@@ -337,11 +342,16 @@ private fun AimArea(frame: Pair<Dp, Dp>?, hint: String?, modifier: Modifier = Mo
         verticalArrangement = Arrangement.spacedBy(LarderSpace.s4, Alignment.CenterVertically)
     ) {
         frame?.let { (width, height) ->
+            val aim = LocalScanAim.current
+            DisposableEffect(aim) { onDispose { aim?.setFrameBounds(null) } }
             Box(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .width(width)
                     .height(height)
+                    .onGloballyPositioned { coordinates ->
+                        aim?.setFrameBounds(coordinates.boundsInWindow().let { AimRect(it.left, it.top, it.right, it.bottom) })
+                    }
                     .scanDemoBackdrop()
                     .aimingFrame()
             )

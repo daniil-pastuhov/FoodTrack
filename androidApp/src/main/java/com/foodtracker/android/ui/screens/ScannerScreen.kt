@@ -21,6 +21,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,11 +48,13 @@ import com.foodtracker.android.BuildConfig
 import com.foodtracker.android.R
 import com.foodtracker.android.camera.CameraPreviewView
 import com.foodtracker.android.camera.CameraScanMode
+import com.foodtracker.android.camera.LocalScanAim
 import com.foodtracker.android.camera.MlKitModel
 import com.foodtracker.android.camera.MlKitModels
 import com.foodtracker.android.camera.ModelReadiness
 import com.foodtracker.android.camera.ProductImageLabeler
 import com.foodtracker.android.camera.ReceiptTextRecognizer
+import com.foodtracker.android.camera.ScanAim
 import com.foodtracker.android.notification.NotificationHelper
 import com.foodtracker.android.ui.design.LarderDialog
 import com.foodtracker.android.ui.navigation.LocalReviewPrompter
@@ -549,249 +552,253 @@ fun ScannerScreen(
     // Debug builds only (see ScanDemo); the constant check drops it from release builds.
     val demoFeed = if (BuildConfig.DEBUG) ScanDemo.feed else null
 
-    ScannerScaffold(
-        expanded = expanded,
-        modifier = modifier,
-        picture = {
-            if (demoFeed != null) {
-                ScanDemoPicture(
-                    feed = demoFeed,
-                    onBarcodeFound = { barcodeFound(it) },
-                    awaitProduct = { stateHolder.uiState.first { it.scannedProduct != null } },
-                    onDateFound = { dateFound(it) }
-                )
-            } else {
-                CameraPreviewView(
-                    mode = currentMode,
-                    onBarcodeFound = { barcodeFound(it) },
-                    onDateFound = { dateFound(it) },
-                    dateReadIntervalMillis = { stateHolder.dateReadIntervalMillis() },
-                    analyzerGeneration = analyzerGeneration,
-                    onImageCaptureReady = { imageCapture = it },
-                    torchEnabled = torchEnabled,
-                    onTorchAvailabilityChanged = { torchAvailable = it }
-                )
-            }
-            capturedPhotoUri?.let {
-                AsyncImage(
-                    model = it,
-                    contentDescription = stringResource(R.string.photo_captured_title),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        },
-        controls = {
-            ScanControls(
-                onClose = { requestNavigateBack() },
-                torchAvailable = torchAvailable,
-                torchOn = torchEnabled,
-                onToggleTorch = { torchEnabled = !torchEnabled },
-                onTypeItIn = if (showManualEntryShortcut) ({ requestTypeItIn() }) else null
-            )
-        },
-        frame = scanFrameSize(currentMode, expanded).takeIf { panel != ScanPanel.Photo },
-        hint = if (modelPanel) null else modelStatusLine(modelReadiness) ?: stringResource(
-            when (currentMode) {
-                CameraScanMode.BARCODE -> R.string.reticle_hint_barcode
-                CameraScanMode.DATE_OCR -> R.string.reticle_hint_date_ocr
-                CameraScanMode.PHOTO -> R.string.reticle_hint_photo
-                // While a row's date is being read again, the camera is after a date.
-                CameraScanMode.BATCH ->
-                    if (rescanRowId != null) R.string.reticle_hint_date_ocr else R.string.reticle_hint_batch
-                CameraScanMode.RECEIPT -> R.string.reticle_hint_receipt
-            }
-        ).takeIf { showsAimHint(currentMode, panel, state.batchQueue.isEmpty(), isReadingReceipt) },
-        foot = when {
-            // No shutter until the text reader is there (see the model panel).
-            currentMode == CameraScanMode.RECEIPT && modelReadiness != ModelReadiness.Ready && !isReadingReceipt -> null
-            currentMode == CameraScanMode.RECEIPT -> {
-                {
-                    ScanShutter(
-                        icon = LarderIcons.Receipt,
-                        description = stringResource(R.string.scan_receipt_button),
-                        busy = isReadingReceipt,
-                        onClick = { readReceipt() }
+    // Where the aim frame is over the picture: the date is read from inside it only.
+    val scanAim = remember { ScanAim() }
+    CompositionLocalProvider(LocalScanAim provides scanAim) {
+        ScannerScaffold(
+            expanded = expanded,
+            modifier = modifier,
+            picture = {
+                if (demoFeed != null) {
+                    ScanDemoPicture(
+                        feed = demoFeed,
+                        onBarcodeFound = { barcodeFound(it) },
+                        awaitProduct = { stateHolder.uiState.first { it.scannedProduct != null } },
+                        onDateFound = { dateFound(it) }
                     )
-                }
-            }
-            currentMode == CameraScanMode.PHOTO && capturedPhotoUri == null -> {
-                {
-                    ScanShutter(
-                        icon = LarderIcons.Camera,
-                        description = stringResource(R.string.take_photo_button),
-                        busy = isCapturingPhoto,
-                        onClick = { takePhoto() }
-                    )
-                }
-            }
-            else -> null
-        },
-        modeBar = {
-            ScanModeBar(
-                modes = enabledModes,
-                selected = currentMode,
-                queued = state.batchQueue.size,
-                onSelect = { selectMode(it) }
-            )
-        },
-        panel = if (modelPanel) {
-            { wide ->
-                ScannerModelPanel(
-                    expanded = wide,
-                    readiness = modelReadiness,
-                    onTryAgain = { modelTry++ },
-                    onUpdatePlayServices = { updatePlayServices() },
-                    // In Add/Edit the form is underneath, so going back is typing it in.
-                    onTypeItIn = { if (showManualEntryShortcut) requestTypeItIn() else onNavigateBack() }
-                )
-            }
-        } else when (panel) {
-            ScanPanel.None -> null
-            ScanPanel.Queue -> { wide ->
-                if (isReadingReceipt) {
-                    ReceiptReadingPanel(wide)
                 } else {
-                    QueuePanel(
+                    CameraPreviewView(
+                        mode = currentMode,
+                        onBarcodeFound = { barcodeFound(it) },
+                        onDateFound = { dateFound(it) },
+                        dateReadIntervalMillis = { stateHolder.dateReadIntervalMillis() },
+                        analyzerGeneration = analyzerGeneration,
+                        onImageCaptureReady = { imageCapture = it },
+                        torchEnabled = torchEnabled,
+                        onTorchAvailabilityChanged = { torchAvailable = it }
+                    )
+                }
+                capturedPhotoUri?.let {
+                    AsyncImage(
+                        model = it,
+                        contentDescription = stringResource(R.string.photo_captured_title),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            },
+            controls = {
+                ScanControls(
+                    onClose = { requestNavigateBack() },
+                    torchAvailable = torchAvailable,
+                    torchOn = torchEnabled,
+                    onToggleTorch = { torchEnabled = !torchEnabled },
+                    onTypeItIn = if (showManualEntryShortcut) ({ requestTypeItIn() }) else null
+                )
+            },
+            frame = scanFrameSize(currentMode, expanded).takeIf { panel != ScanPanel.Photo },
+            hint = if (modelPanel) null else modelStatusLine(modelReadiness) ?: stringResource(
+                when (currentMode) {
+                    CameraScanMode.BARCODE -> R.string.reticle_hint_barcode
+                    CameraScanMode.DATE_OCR -> R.string.reticle_hint_date_ocr
+                    CameraScanMode.PHOTO -> R.string.reticle_hint_photo
+                    // While a row's date is being read again, the camera is after a date.
+                    CameraScanMode.BATCH ->
+                        if (rescanRowId != null) R.string.reticle_hint_date_ocr else R.string.reticle_hint_batch
+                    CameraScanMode.RECEIPT -> R.string.reticle_hint_receipt
+                }
+            ).takeIf { showsAimHint(currentMode, panel, state.batchQueue.isEmpty(), isReadingReceipt) },
+            foot = when {
+                // No shutter until the text reader is there (see the model panel).
+                currentMode == CameraScanMode.RECEIPT && modelReadiness != ModelReadiness.Ready && !isReadingReceipt -> null
+                currentMode == CameraScanMode.RECEIPT -> {
+                    {
+                        ScanShutter(
+                            icon = LarderIcons.Receipt,
+                            description = stringResource(R.string.scan_receipt_button),
+                            busy = isReadingReceipt,
+                            onClick = { readReceipt() }
+                        )
+                    }
+                }
+                currentMode == CameraScanMode.PHOTO && capturedPhotoUri == null -> {
+                    {
+                        ScanShutter(
+                            icon = LarderIcons.Camera,
+                            description = stringResource(R.string.take_photo_button),
+                            busy = isCapturingPhoto,
+                            onClick = { takePhoto() }
+                        )
+                    }
+                }
+                else -> null
+            },
+            modeBar = {
+                ScanModeBar(
+                    modes = enabledModes,
+                    selected = currentMode,
+                    queued = state.batchQueue.size,
+                    onSelect = { selectMode(it) }
+                )
+            },
+            panel = if (modelPanel) {
+                { wide ->
+                    ScannerModelPanel(
                         expanded = wide,
-                        entries = state.batchQueue,
-                        emptyTitle = stringResource(
-                            if (currentMode == CameraScanMode.RECEIPT) {
-                                R.string.receipt_queue_empty
+                        readiness = modelReadiness,
+                        onTryAgain = { modelTry++ },
+                        onUpdatePlayServices = { updatePlayServices() },
+                        // In Add/Edit the form is underneath, so going back is typing it in.
+                        onTypeItIn = { if (showManualEntryShortcut) requestTypeItIn() else onNavigateBack() }
+                    )
+                }
+            } else when (panel) {
+                ScanPanel.None -> null
+                ScanPanel.Queue -> { wide ->
+                    if (isReadingReceipt) {
+                        ReceiptReadingPanel(wide)
+                    } else {
+                        QueuePanel(
+                            expanded = wide,
+                            entries = state.batchQueue,
+                            emptyTitle = stringResource(
+                                if (currentMode == CameraScanMode.RECEIPT) {
+                                    R.string.receipt_queue_empty
+                                } else {
+                                    R.string.batch_queue_empty
+                                }
+                            ),
+                            today = state.today,
+                            rescanRowId = rescanRowId.takeIf { currentMode == CameraScanMode.BATCH },
+                            onRescanDate = if (currentMode == CameraScanMode.BATCH) {
+                                { stateHolder.startBatchDateRescan(it.id) }
                             } else {
-                                R.string.batch_queue_empty
+                                null
+                            },
+                            onRemove = { removeQueueRow(it) },
+                            onClear = { clearQueue() },
+                            onCommit = {
+                                stateHolder.commitBatchQueue { added ->
+                                    if (added > 0) onBatchCommitted(added)
+                                }
                             }
-                        ),
-                        today = state.today,
-                        rescanRowId = rescanRowId.takeIf { currentMode == CameraScanMode.BATCH },
-                        onRescanDate = if (currentMode == CameraScanMode.BATCH) {
-                            { stateHolder.startBatchDateRescan(it.id) }
+                        )
+                    }
+                }
+                ScanPanel.LookingUp -> { wide -> LookingUpPanel(wide) }
+                ScanPanel.Photo -> { wide ->
+                    val barcode = product?.barcode ?: state.productNotFoundBarcode
+                    PhotoPanel(
+                        expanded = wide,
+                        imageUrl = capturedPhotoUri,
+                        // Name what this photo is being attached to, when there is something.
+                        subtitle = product?.name
+                            ?: state.productNotFoundBarcode?.let { stringResource(R.string.barcode_format, it) }
+                            ?: stringResource(R.string.photo_captured_message),
+                        identifying = state.isLabelingPhoto,
+                        suggestions = state.photoLabelSuggestions.mapNotNull { suggestion ->
+                            foodLabelName(context, suggestion)?.let { PhotoSuggestion(it, suggestion.category) }
+                        },
+                        onSuggestion = { suggestion ->
+                            // The saved item will point at this file, so it survives this screen
+                            // going away.
+                            photoHandedOff = true
+                            proceed(barcode, suggestion.label, product?.brand, capturedPhotoUri, suggestion.category)
+                        },
+                        onRetake = { discardCapturedPhoto() },
+                        onContinue = {
+                            photoHandedOff = true
+                            proceed(barcode, product?.name, product?.brand, capturedPhotoUri, product?.category)
+                        }
+                    )
+                }
+                ScanPanel.Product -> { wide ->
+                    val found = product!!
+                    ProductPanel(
+                        expanded = wide,
+                        product = found,
+                        date = state.detectedDate,
+                        dateSource = if (state.detectedDateReadOffPack) ScanDateSource.Packaging else ScanDateSource.Barcode,
+                        allergens = state.allergenWarnings,
+                        inPantry = inPantry?.quantity,
+                        forDate = currentMode == CameraScanMode.DATE_OCR,
+                        onUseOne = { inPantry?.let { onUseOne?.invoke(it) } },
+                        // A hand-off, not a mode pick: this deliberately carries the product forward
+                        // so the OCR'd date lands on it, which is why it assigns currentMode instead
+                        // of going through selectMode.
+                        onScanDate = { currentMode = CameraScanMode.DATE_OCR },
+                        onScanAgain = {
+                            clearResults()
+                            currentMode = CameraScanMode.BARCODE
+                        },
+                        onContinue = {
+                            if (inPantry != null) {
+                                askDuplicate = true
+                            } else {
+                                proceed(found.barcode, found.name, found.brand, found.imageUrl, found.category)
+                            }
+                        }
+                    )
+                }
+                ScanPanel.NotFound -> { wide ->
+                    val barcode = state.productNotFoundBarcode.orEmpty()
+                    NotFoundPanel(
+                        expanded = wide,
+                        barcode = barcode,
+                        // Also a hand-off: the unrecognised barcode has to survive into Photo mode
+                        // so the photo is attached to it. Hence not selectMode.
+                        onPhotoMode = if (CameraScanMode.PHOTO in enabledModes) {
+                            { currentMode = CameraScanMode.PHOTO }
                         } else {
                             null
                         },
-                        onRemove = { removeQueueRow(it) },
-                        onClear = { clearQueue() },
-                        onCommit = {
-                            stateHolder.commitBatchQueue { added ->
-                                if (added > 0) onBatchCommitted(added)
-                            }
-                        }
+                        onTypeItIn = { proceed(barcode) },
+                        onScanAgain = { clearResults() }
                     )
                 }
+                ScanPanel.Offline -> { wide ->
+                    val barcode = state.productNotFoundBarcode.orEmpty()
+                    OfflinePanel(
+                        expanded = wide,
+                        barcode = barcode,
+                        onTryAgain = {
+                            val retried = stateHolder.retryBarcodeLookup()
+                            if (retried != null && checkDuplicates) stateHolder.checkForDuplicate(retried)
+                        },
+                        onContinueByHand = { proceed(barcode) },
+                        busy = state.lookupResult == ProductLookupResult.Busy
+                    )
+                }
+                ScanPanel.Date -> { wide ->
+                    DateFoundPanel(
+                        expanded = wide,
+                        date = state.detectedDate!!,
+                        onScanAgain = { clearResults() },
+                        onUseDate = { proceed() }
+                    )
+                }
+            },
+            idlePanel = {
+                when (currentMode) {
+                    CameraScanMode.DATE_OCR -> ScanIdlePanel(
+                        stringResource(R.string.scan_idle_date_title),
+                        stringResource(R.string.scan_idle_date_message)
+                    )
+                    CameraScanMode.PHOTO -> ScanIdlePanel(
+                        stringResource(R.string.scan_idle_photo_title),
+                        stringResource(R.string.scan_idle_photo_message)
+                    )
+                    else -> ScanIdlePanel(
+                        stringResource(R.string.scan_idle_results_title),
+                        stringResource(R.string.scan_idle_results_message)
+                    )
+                }
+            },
+            snackbarHost = {
+                SnackbarHost(hostState = snackbars) { LarderSnackbar(it) }
             }
-            ScanPanel.LookingUp -> { wide -> LookingUpPanel(wide) }
-            ScanPanel.Photo -> { wide ->
-                val barcode = product?.barcode ?: state.productNotFoundBarcode
-                PhotoPanel(
-                    expanded = wide,
-                    imageUrl = capturedPhotoUri,
-                    // Name what this photo is being attached to, when there is something.
-                    subtitle = product?.name
-                        ?: state.productNotFoundBarcode?.let { stringResource(R.string.barcode_format, it) }
-                        ?: stringResource(R.string.photo_captured_message),
-                    identifying = state.isLabelingPhoto,
-                    suggestions = state.photoLabelSuggestions.mapNotNull { suggestion ->
-                        foodLabelName(context, suggestion)?.let { PhotoSuggestion(it, suggestion.category) }
-                    },
-                    onSuggestion = { suggestion ->
-                        // The saved item will point at this file, so it survives this screen
-                        // going away.
-                        photoHandedOff = true
-                        proceed(barcode, suggestion.label, product?.brand, capturedPhotoUri, suggestion.category)
-                    },
-                    onRetake = { discardCapturedPhoto() },
-                    onContinue = {
-                        photoHandedOff = true
-                        proceed(barcode, product?.name, product?.brand, capturedPhotoUri, product?.category)
-                    }
-                )
-            }
-            ScanPanel.Product -> { wide ->
-                val found = product!!
-                ProductPanel(
-                    expanded = wide,
-                    product = found,
-                    date = state.detectedDate,
-                    dateSource = if (state.detectedDateReadOffPack) ScanDateSource.Packaging else ScanDateSource.Barcode,
-                    allergens = state.allergenWarnings,
-                    inPantry = inPantry?.quantity,
-                    forDate = currentMode == CameraScanMode.DATE_OCR,
-                    onUseOne = { inPantry?.let { onUseOne?.invoke(it) } },
-                    // A hand-off, not a mode pick: this deliberately carries the product forward
-                    // so the OCR'd date lands on it, which is why it assigns currentMode instead
-                    // of going through selectMode.
-                    onScanDate = { currentMode = CameraScanMode.DATE_OCR },
-                    onScanAgain = {
-                        clearResults()
-                        currentMode = CameraScanMode.BARCODE
-                    },
-                    onContinue = {
-                        if (inPantry != null) {
-                            askDuplicate = true
-                        } else {
-                            proceed(found.barcode, found.name, found.brand, found.imageUrl, found.category)
-                        }
-                    }
-                )
-            }
-            ScanPanel.NotFound -> { wide ->
-                val barcode = state.productNotFoundBarcode.orEmpty()
-                NotFoundPanel(
-                    expanded = wide,
-                    barcode = barcode,
-                    // Also a hand-off: the unrecognised barcode has to survive into Photo mode
-                    // so the photo is attached to it. Hence not selectMode.
-                    onPhotoMode = if (CameraScanMode.PHOTO in enabledModes) {
-                        { currentMode = CameraScanMode.PHOTO }
-                    } else {
-                        null
-                    },
-                    onTypeItIn = { proceed(barcode) },
-                    onScanAgain = { clearResults() }
-                )
-            }
-            ScanPanel.Offline -> { wide ->
-                val barcode = state.productNotFoundBarcode.orEmpty()
-                OfflinePanel(
-                    expanded = wide,
-                    barcode = barcode,
-                    onTryAgain = {
-                        val retried = stateHolder.retryBarcodeLookup()
-                        if (retried != null && checkDuplicates) stateHolder.checkForDuplicate(retried)
-                    },
-                    onContinueByHand = { proceed(barcode) },
-                    busy = state.lookupResult == ProductLookupResult.Busy
-                )
-            }
-            ScanPanel.Date -> { wide ->
-                DateFoundPanel(
-                    expanded = wide,
-                    date = state.detectedDate!!,
-                    onScanAgain = { clearResults() },
-                    onUseDate = { proceed() }
-                )
-            }
-        },
-        idlePanel = {
-            when (currentMode) {
-                CameraScanMode.DATE_OCR -> ScanIdlePanel(
-                    stringResource(R.string.scan_idle_date_title),
-                    stringResource(R.string.scan_idle_date_message)
-                )
-                CameraScanMode.PHOTO -> ScanIdlePanel(
-                    stringResource(R.string.scan_idle_photo_title),
-                    stringResource(R.string.scan_idle_photo_message)
-                )
-                else -> ScanIdlePanel(
-                    stringResource(R.string.scan_idle_results_title),
-                    stringResource(R.string.scan_idle_results_message)
-                )
-            }
-        },
-        snackbarHost = {
-            SnackbarHost(hostState = snackbars) { LarderSnackbar(it) }
-        }
-    )
+        )
+    }
 
     pendingDiscard?.let { after ->
         LarderDialog(
