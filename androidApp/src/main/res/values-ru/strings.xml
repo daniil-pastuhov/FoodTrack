@@ -651,6 +651,16 @@
     <string name="scan_busy_title">Open Food Facts перегружен</string>
     <string name="scan_busy_message">Сейчас не удалось найти этот товар. Попробуйте через минуту или продолжите вручную, штрихкод останется у товара.</string>
     <string name="scan_try_again">Повторить</string>
+    <string name="scan_model_preparing">Готовим сканер…</string>
+    <string name="scan_model_preparing_note">В первый раз он загружает нужное через сервисы Google Play. Пока можно ввести товар вручную.</string>
+    <string name="scan_model_failed_title">Сканер не готов</string>
+    <string name="scan_model_failed_message">Не удалось загрузить нужное через сервисы Google Play. Проверьте подключение и повторите или введите товар вручную.</string>
+    <string name="scan_model_outdated_message">Сервисы Google Play нужно обновить, чтобы сканер заработал. Пока можно ввести товар вручную.</string>
+    <string name="scan_model_update">Обновить сервисы Google Play</string>
+    <string name="scan_model_turn_on">Включить сервисы Google Play</string>
+    <string name="scan_model_disabled_message">Сервисы Google Play отключены, а сканеру они нужны. Пока можно ввести товар вручную.</string>
+    <string name="scan_model_unsupported_title">На этом телефоне нет сканера</string>
+    <string name="scan_model_unsupported_message">Сканеру нужны сервисы Google Play, а на этом телефоне их нет. Товары можно вводить вручную.</string>
     <string name="scan_continue_by_hand">Продолжить вручную</string>
     <string name="scan_best_before_format">Годен до %1$s</string>
     <string name="scan_date_from_barcode">Считано со штрихкода</string>

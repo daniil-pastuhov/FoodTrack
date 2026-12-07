@@ -626,6 +626,16 @@
     <string name="scan_busy_title">Open Food Facts está saturado</string>
     <string name="scan_busy_message">Ahora mismo no se puede buscar este producto. Vuelve a intentarlo en un minuto o sigue a mano; el código de barras se queda con el producto.</string>
     <string name="scan_try_again">Reintentar</string>
+    <string name="scan_model_preparing">Preparando el escáner…</string>
+    <string name="scan_model_preparing_note">La primera vez descarga lo que necesita a través de los servicios de Google Play. Mientras tanto, puedes escribir el producto.</string>
+    <string name="scan_model_failed_title">El escáner no está listo</string>
+    <string name="scan_model_failed_message">No ha podido descargar lo que necesita a través de los servicios de Google Play. Comprueba la conexión y vuelve a intentarlo, o escribe el producto.</string>
+    <string name="scan_model_outdated_message">Hay que actualizar los servicios de Google Play para que funcione el escáner. Mientras tanto, puedes escribir el producto.</string>
+    <string name="scan_model_update">Actualizar servicios de Google Play</string>
+    <string name="scan_model_turn_on">Activar servicios de Google Play</string>
+    <string name="scan_model_disabled_message">Los servicios de Google Play están desactivados y el escáner los necesita. Mientras tanto, puedes escribir el producto.</string>
+    <string name="scan_model_unsupported_title">Este teléfono no tiene escáner</string>
+    <string name="scan_model_unsupported_message">El escáner necesita los servicios de Google Play, que este teléfono no tiene. Puedes seguir escribiendo los productos.</string>
     <string name="scan_continue_by_hand">Seguir a mano</string>
     <string name="scan_best_before_format">Consumo preferente: %1$s</string>
     <string name="scan_date_from_barcode">Leída del código de barras</string>

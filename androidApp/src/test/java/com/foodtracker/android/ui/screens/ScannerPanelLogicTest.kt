@@ -2,6 +2,9 @@ package com.foodtracker.android.ui.screens
 
 import androidx.compose.ui.unit.dp
 import com.foodtracker.android.camera.CameraScanMode
+import com.foodtracker.android.camera.MlKitModel
+import com.foodtracker.android.camera.ModelFailure
+import com.foodtracker.android.camera.ModelReadiness
 import com.foodtracker.api.ProductLookupResult
 import com.foodtracker.model.ProductInfo
 import com.foodtracker.viewmodel.PantryUiState
@@ -112,5 +115,28 @@ class ScannerPanelLogicTest {
         assertEquals(360.dp to 200.dp, scanFrameSize(CameraScanMode.BATCH, expanded = true))
         assertEquals(380.dp to 150.dp, scanFrameSize(CameraScanMode.DATE_OCR, expanded = true))
         assertEquals(340.dp to 340.dp, scanFrameSize(CameraScanMode.PHOTO, expanded = true))
+    }
+
+    @Test
+    fun `each mode needs its model, Photo none`() {
+        assertEquals(MlKitModel.BARCODE, CameraScanMode.BARCODE.neededModel)
+        assertEquals(MlKitModel.BARCODE, CameraScanMode.BATCH.neededModel)
+        assertEquals(MlKitModel.TEXT, CameraScanMode.DATE_OCR.neededModel)
+        assertEquals(MlKitModel.TEXT, CameraScanMode.RECEIPT.neededModel)
+        assertEquals(null, CameraScanMode.PHOTO.neededModel)
+    }
+
+    @Test
+    fun `the model panel takes only an empty panel, and only while the model is missing`() {
+        val preparing = ModelReadiness.Preparing
+        val failed = ModelReadiness.Failed(ModelFailure.NOT_DOWNLOADED)
+        assertTrue(showsModelPanel(preparing, ScanPanel.None, queueIsEmpty = true))
+        assertTrue(showsModelPanel(failed, ScanPanel.Queue, queueIsEmpty = true))
+        // Queued rows and a result keep their panel.
+        assertFalse(showsModelPanel(failed, ScanPanel.Queue, queueIsEmpty = false))
+        assertFalse(showsModelPanel(preparing, ScanPanel.Product, queueIsEmpty = true))
+        // A quick check, or a ready model, is the ordinary scanner.
+        assertFalse(showsModelPanel(ModelReadiness.Checking, ScanPanel.None, queueIsEmpty = true))
+        assertFalse(showsModelPanel(ModelReadiness.Ready, ScanPanel.None, queueIsEmpty = true))
     }
 }

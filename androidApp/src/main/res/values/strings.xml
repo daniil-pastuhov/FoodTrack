@@ -597,6 +597,16 @@
     <string name="scan_busy_title">Open Food Facts is busy</string>
     <string name="scan_busy_message">Couldn\'t look this product up right now. Try again in a minute, or carry on by hand, and the barcode stays with the item.</string>
     <string name="scan_try_again">Try again</string>
+    <string name="scan_model_preparing">Getting the scanner ready…</string>
+    <string name="scan_model_preparing_note">The first time, it fetches what it needs through Google Play services. You can type the item in meanwhile.</string>
+    <string name="scan_model_failed_title">The scanner isn\'t ready</string>
+    <string name="scan_model_failed_message">It couldn\'t fetch what it needs through Google Play services. Check your connection and try again, or type the item in.</string>
+    <string name="scan_model_outdated_message">Google Play services needs an update before the scanner can work. You can type the item in meanwhile.</string>
+    <string name="scan_model_update">Update Google Play services</string>
+    <string name="scan_model_turn_on">Turn on Google Play services</string>
+    <string name="scan_model_disabled_message">Google Play services is turned off, and the scanner needs it. You can type the item in meanwhile.</string>
+    <string name="scan_model_unsupported_title">No scanner on this phone</string>
+    <string name="scan_model_unsupported_message">The scanner needs Google Play services, which this phone doesn\'t have. You can still type items in.</string>
     <string name="scan_continue_by_hand">Continue by hand</string>
     <string name="scan_best_before_format">Best before %1$s</string>
     <string name="scan_date_from_barcode">Read from the barcode</string>

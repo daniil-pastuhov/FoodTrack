@@ -56,6 +56,9 @@ fun CameraPreviewView(
     /** Barcode and Batch: how long to leave between printed-date reads on the barcode's frames,
      *  null for none. Called on the analyzer thread. */
     dateReadIntervalMillis: () -> Long? = { BACKGROUND_DATE_READ_INTERVAL_MILLIS },
+    /** Raised when an ML Kit model arrives from Play services while the scanner is open
+     *  (see [MlKitModels]): the camera is bound again with fresh analyzers. */
+    analyzerGeneration: Int = 0,
     onImageCaptureReady: (ImageCapture) -> Unit = {},
     torchEnabled: Boolean = false,
     onTorchAvailabilityChanged: (Boolean) -> Unit = {},
@@ -99,7 +102,7 @@ fun CameraPreviewView(
         }
     }
 
-    LaunchedEffect(mode) {
+    LaunchedEffect(mode, analyzerGeneration) {
         try {
             val cameraProvider = ProcessCameraProvider.getInstance(context).await()
             boundProvider = cameraProvider

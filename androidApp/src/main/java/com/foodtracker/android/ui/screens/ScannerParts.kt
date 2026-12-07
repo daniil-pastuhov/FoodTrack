@@ -70,6 +70,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.foodtracker.android.R
 import com.foodtracker.android.camera.CameraScanMode
+import com.foodtracker.android.camera.MlKitModel
+import com.foodtracker.android.camera.MlKitModels
+import com.foodtracker.android.camera.ModelFailure
+import com.foodtracker.android.camera.ModelReadiness
 import com.foodtracker.android.ui.design.LarderBadge
 import com.foodtracker.android.ui.design.LarderButton
 import com.foodtracker.android.ui.design.LarderButtonStyle
@@ -150,6 +154,25 @@ internal fun scanPanelFor(mode: CameraScanMode, state: PantryUiState, hasCapture
         state.detectedDate != null -> ScanPanel.Date
         else -> ScanPanel.None
     }
+
+/** The model a mode can't work without ([MlKitModels]); Photo needs none, because its name
+ *  suggestions are a bonus that stays quiet when missing. */
+internal val CameraScanMode.neededModel: MlKitModel?
+    get() = when (this) {
+        CameraScanMode.BARCODE, CameraScanMode.BATCH -> MlKitModel.BARCODE
+        CameraScanMode.DATE_OCR, CameraScanMode.RECEIPT -> MlKitModel.TEXT
+        CameraScanMode.PHOTO -> null
+    }
+
+/** Whether the mode's model is still on its way or couldn't come, which the scanner says. A quick
+ *  check ([ModelReadiness.Checking]) shows as the ordinary scanner. */
+internal val ModelReadiness.blocksScanning: Boolean
+    get() = this is ModelReadiness.Preparing || this is ModelReadiness.Failed
+
+/** Whether the model's state takes the panel: in place of an empty one (nothing yet, or an empty
+ *  queue), never over a result or queued rows, where the aiming hint says it instead. */
+internal fun showsModelPanel(readiness: ModelReadiness, panel: ScanPanel, queueIsEmpty: Boolean): Boolean =
+    readiness.blocksScanning && (panel == ScanPanel.None || (panel == ScanPanel.Queue && queueIsEmpty))
 
 /** Whether the aiming hint shows. It goes once there is a result, except while a date is being
  *  read for a product, and on Receipt once the queue has something to check. */
@@ -963,6 +986,81 @@ internal fun ReceiptReadingPanel(expanded: Boolean) = ResultPanel(expanded) {
     LarderProgressBar(Modifier.clip(CircleShape))
 }
 
+/** One line on the model's state, for the aiming hint when a result or the queue has the panel. */
+@Composable
+internal fun modelStatusLine(readiness: ModelReadiness): String? = when (readiness) {
+    ModelReadiness.Preparing -> stringResource(R.string.scan_model_preparing)
+    is ModelReadiness.Failed -> stringResource(
+        if (readiness.reason == ModelFailure.NO_PLAY_SERVICES) R.string.scan_model_unsupported_title else R.string.scan_model_failed_title
+    )
+    else -> null
+}
+
+/**
+ * The scanner's model still on its way ([ModelReadiness.Preparing]) or not coming
+ * ([ModelReadiness.Failed]); see [MlKitModels]. A failure is never remembered: [onTryAgain] asks
+ * again, as does the next visit. Typing the item in stays offered throughout.
+ */
+@Composable
+internal fun ScannerModelPanel(
+    expanded: Boolean,
+    readiness: ModelReadiness,
+    onTryAgain: () -> Unit,
+    onUpdatePlayServices: () -> Unit,
+    onTypeItIn: () -> Unit
+) = ResultPanel(expanded) {
+    if (readiness !is ModelReadiness.Failed) {
+        ScanBusy(stringResource(R.string.scan_model_preparing))
+        Text(
+            text = stringResource(R.string.scan_model_preparing_note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        LarderProgressBar(Modifier.clip(CircleShape))
+        return@ResultPanel
+    }
+    val reason = readiness.reason
+    LarderCallout(
+        kind = LarderCalloutKind.Warning,
+        icon = if (reason == ModelFailure.NOT_DOWNLOADED) LarderIcons.WifiOff else LarderIcons.TriangleAlert,
+        title = stringResource(
+            if (reason == ModelFailure.NO_PLAY_SERVICES) R.string.scan_model_unsupported_title else R.string.scan_model_failed_title
+        ),
+        message = stringResource(
+            when (reason) {
+                ModelFailure.NOT_DOWNLOADED -> R.string.scan_model_failed_message
+                ModelFailure.PLAY_SERVICES_OUTDATED -> R.string.scan_model_outdated_message
+                ModelFailure.PLAY_SERVICES_DISABLED -> R.string.scan_model_disabled_message
+                ModelFailure.NO_PLAY_SERVICES -> R.string.scan_model_unsupported_message
+            }
+        )
+    )
+    ScanActions {
+        when (reason) {
+            ModelFailure.NOT_DOWNLOADED -> LarderButton(
+                text = stringResource(R.string.scan_try_again),
+                onClick = onTryAgain,
+                style = LarderButtonStyle.Outline,
+                modifier = Modifier.weight(1f)
+            )
+            ModelFailure.PLAY_SERVICES_OUTDATED, ModelFailure.PLAY_SERVICES_DISABLED -> LarderButton(
+                text = stringResource(
+                    if (reason == ModelFailure.PLAY_SERVICES_OUTDATED) R.string.scan_model_update else R.string.scan_model_turn_on
+                ),
+                onClick = onUpdatePlayServices,
+                style = LarderButtonStyle.Outline,
+                modifier = Modifier.weight(1f)
+            )
+            ModelFailure.NO_PLAY_SERVICES -> Unit
+        }
+        LarderButton(
+            text = stringResource(R.string.camera_off_add_by_hand),
+            onClick = onTypeItIn,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
 /**
  * The queue Batch and Receipt share. Rows appear the moment a barcode is read and fill in as their
  * lookups land. The list scrolls inside the panel, so the camera stays usable and Add all stays
@@ -1331,6 +1429,25 @@ internal fun QueuePanelPreview() = LarderPreview {
         // A row's date being read again.
         QueuePanel(false, PreviewQueue, "", PreviewToday, {}, {}, {}, rescanRowId = PreviewQueue.first().id, onRescanDate = {})
         ReceiptReadingPanel(false)
+    }
+}
+
+@PreviewLightDark
+@Composable
+internal fun ScannerModelPanelPreview() = LarderPreview {
+    Column(verticalArrangement = Arrangement.spacedBy(LarderSpace.s3)) {
+        ScannerModelPanel(false, ModelReadiness.Preparing, {}, {}, {})
+        ScannerModelPanel(false, ModelReadiness.Failed(ModelFailure.NOT_DOWNLOADED), {}, {}, {})
+    }
+}
+
+@PreviewLightDark
+@Composable
+internal fun ScannerModelPlayServicesPreview() = LarderPreview {
+    Column(verticalArrangement = Arrangement.spacedBy(LarderSpace.s3)) {
+        ScannerModelPanel(false, ModelReadiness.Failed(ModelFailure.PLAY_SERVICES_OUTDATED), {}, {}, {})
+        ScannerModelPanel(false, ModelReadiness.Failed(ModelFailure.PLAY_SERVICES_DISABLED), {}, {}, {})
+        ScannerModelPanel(false, ModelReadiness.Failed(ModelFailure.NO_PLAY_SERVICES), {}, {}, {})
     }
 }
 
