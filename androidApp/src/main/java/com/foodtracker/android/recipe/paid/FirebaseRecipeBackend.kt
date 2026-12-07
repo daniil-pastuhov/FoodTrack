@@ -33,6 +33,7 @@ import com.foodtracker.recipe.recipeCostsOf
 import com.foodtracker.recipe.acceptsRecipeImageOf
 import com.foodtracker.recipe.acceptsReportsOf
 import com.foodtracker.recipe.acceptsWishOf
+import com.foodtracker.recipe.acceptsWishWithoutItemsOf
 import com.foodtracker.recipe.ImportRequest
 import com.foodtracker.recipe.WelcomeOfferReply
 import com.foodtracker.recipe.acceptsRecipeImportOf
@@ -290,14 +291,14 @@ internal fun mergeReplyOf(json: JsonElement): MergeReply? {
     val reply = json as? JsonObject ?: return null
     val balance = (reply["balance"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull?.toInt() ?: return null
     val moved = (reply["moved"] as? JsonPrimitive)?.takeUnless { it.isString }?.longOrNull?.toInt() ?: 0
-    return MergeReply(balance, moved, recipeCostsOf(reply["costs"]), purchasesBlockedOf(reply["purchasesBlocked"]), acceptsOptionalIngredientsOf(reply["acceptsOptionalIngredients"]), acceptsMultiChoiceConfigOf(reply["acceptsMultiChoiceConfig"]), acceptsDanishOf(reply["acceptsDanish"]), acceptsMenuDaysOf(reply["acceptsMenuDays"]), acceptsTasteOf(reply["acceptsTaste"]), tasteQuizVersionOf(reply["tasteQuizVersion"]), acceptsWelcomeOf(reply["acceptsWelcome"]), welcomeRecipesFieldOf(reply["welcomeRecipes"]), acceptsStaplesOf(reply["acceptsStaples"]), acceptsRecipeImageOf(reply["acceptsRecipeImage"]), acceptsReportsOf(reply["acceptsReports"]), acceptsWishOf(reply["acceptsWish"]), acceptsRecipeImportOf(reply["acceptsRecipeImport"]), maxImportImagesOf(reply["maxImportImages"]))
+    return MergeReply(balance, moved, recipeCostsOf(reply["costs"]), purchasesBlockedOf(reply["purchasesBlocked"]), acceptsOptionalIngredientsOf(reply["acceptsOptionalIngredients"]), acceptsMultiChoiceConfigOf(reply["acceptsMultiChoiceConfig"]), acceptsDanishOf(reply["acceptsDanish"]), acceptsMenuDaysOf(reply["acceptsMenuDays"]), acceptsTasteOf(reply["acceptsTaste"]), tasteQuizVersionOf(reply["tasteQuizVersion"]), acceptsWelcomeOf(reply["acceptsWelcome"]), welcomeRecipesFieldOf(reply["welcomeRecipes"]), acceptsStaplesOf(reply["acceptsStaples"]), acceptsRecipeImageOf(reply["acceptsRecipeImage"]), acceptsReportsOf(reply["acceptsReports"]), acceptsWishOf(reply["acceptsWish"]), acceptsRecipeImportOf(reply["acceptsRecipeImport"]), maxImportImagesOf(reply["maxImportImages"]), acceptsWishWithoutItemsOf(reply["acceptsWishWithoutItems"]))
 }
 
 /** `getBalance`'s reply: the count, and the costs when they came and could be read. */
 internal fun balanceReplyOf(json: JsonElement): BalanceReply? {
     val reply = json as? JsonObject ?: return null
     val balance = (reply["balance"] as? JsonPrimitive)?.longOrNull?.toInt() ?: return null
-    return BalanceReply(balance, recipeCostsOf(reply["costs"]), purchasesBlockedOf(reply["purchasesBlocked"]), acceptsOptionalIngredientsOf(reply["acceptsOptionalIngredients"]), acceptsMultiChoiceConfigOf(reply["acceptsMultiChoiceConfig"]), acceptsDanishOf(reply["acceptsDanish"]), acceptsMenuDaysOf(reply["acceptsMenuDays"]), acceptsTasteOf(reply["acceptsTaste"]), tasteQuizVersionOf(reply["tasteQuizVersion"]), acceptsWelcomeOf(reply["acceptsWelcome"]), welcomeRecipesFieldOf(reply["welcomeRecipes"]), acceptsStaplesOf(reply["acceptsStaples"]), acceptsRecipeImageOf(reply["acceptsRecipeImage"]), acceptsReportsOf(reply["acceptsReports"]), acceptsWishOf(reply["acceptsWish"]), acceptsRecipeImportOf(reply["acceptsRecipeImport"]), maxImportImagesOf(reply["maxImportImages"]))
+    return BalanceReply(balance, recipeCostsOf(reply["costs"]), purchasesBlockedOf(reply["purchasesBlocked"]), acceptsOptionalIngredientsOf(reply["acceptsOptionalIngredients"]), acceptsMultiChoiceConfigOf(reply["acceptsMultiChoiceConfig"]), acceptsDanishOf(reply["acceptsDanish"]), acceptsMenuDaysOf(reply["acceptsMenuDays"]), acceptsTasteOf(reply["acceptsTaste"]), tasteQuizVersionOf(reply["tasteQuizVersion"]), acceptsWelcomeOf(reply["acceptsWelcome"]), welcomeRecipesFieldOf(reply["welcomeRecipes"]), acceptsStaplesOf(reply["acceptsStaples"]), acceptsRecipeImageOf(reply["acceptsRecipeImage"]), acceptsReportsOf(reply["acceptsReports"]), acceptsWishOf(reply["acceptsWish"]), acceptsRecipeImportOf(reply["acceptsRecipeImport"]), maxImportImagesOf(reply["maxImportImages"]), acceptsWishWithoutItemsOf(reply["acceptsWishWithoutItems"]))
 }
 
 /** `getWelcomeOffer`'s reply: the free recipes ([welcomeOfferOf]) and, while the import is on, its

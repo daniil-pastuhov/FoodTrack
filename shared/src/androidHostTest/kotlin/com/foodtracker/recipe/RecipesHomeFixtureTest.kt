@@ -144,7 +144,19 @@ class RecipesHomeFixtureTest {
             val o = case.jsonObject
             val can = o.getValue("canWrite").jsonPrimitive.boolean
             val takes = o.getValue("takesWish").jsonPrimitive.boolean
-            assertEquals(o.getValue("offered").jsonPrimitive.boolean, wishServerOffered(can, takes), "$can $takes")
+            val ticks = o.getValue("hasTicks").jsonPrimitive.boolean
+            val withoutItems = o.getValue("takesWithoutItems").jsonPrimitive.boolean
+            assertEquals(o.getValue("offered").jsonPrimitive.boolean, wishServerOffered(can, takes, ticks, withoutItems), "$can $takes $ticks $withoutItems")
+        }
+    }
+
+    @Test
+    fun wishIdea() {
+        root.getValue("wishIdea").jsonArray.forEach { case ->
+            val o = case.jsonObject
+            val seed = o.getValue("seed").jsonPrimitive.int
+            val count = o.getValue("count").jsonPrimitive.int
+            assertEquals(o.getValue("expected").jsonPrimitive.int, wishIdeaIndex(seed, count), "$seed $count")
         }
     }
 

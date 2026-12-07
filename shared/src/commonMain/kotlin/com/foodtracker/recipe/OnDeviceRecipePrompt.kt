@@ -68,7 +68,8 @@ fun buildOnDeviceRecipePrompt(
     allergens: Collection<String>,
     optional: List<RecipePromptItem> = emptyList(),
     staples: List<String> = emptyList(),
-    /** "Describe what you want"'s wish ([wireWish]): a soft line after the items; null for the form. */
+    /** "Describe what you want"'s wish ([wireWish]): a soft line after the items, or with no
+     *  [items] the opening ([onDeviceWishOpening]); null for the form. */
     wish: String? = null
 ): String {
     val normalized = config.normalized()
@@ -128,17 +129,24 @@ fun buildOnDeviceRecipePrompt(
     val askedMeals = orderedMeals(normalized.mealTypes)
     val mealChoices = (if (askedMeals.isEmpty()) RECIPE_MEAL_CHOICES else askedMeals).map { it.name.lowercase() }
     val asksMeal = askedMeals.size != 1
+    val wished = wish?.let(::wireWish)
     return buildString {
-        append("Write one home-cooking recipe that uses these items from my kitchen, ")
-        append("the ones closest to their date first.")
-        if (main.any { it.daysRemaining < 0 }) {
-            // The owner's rule: an item past its date is the cook's choice and is used, never
-            // dropped for its age; the app warns about it itself.
-            append(" Items past their date are ones I have checked and chosen to use: do not leave them out for their date.")
+        if (main.isEmpty() && wished != null) {
+            // "Describe what you want" with nothing ticked: the wish leads; the items below (if
+            // "Send all products" is on) and the basics are only there to use where they suit.
+            append(onDeviceWishOpening(wished))
+        } else {
+            append("Write one home-cooking recipe that uses these items from my kitchen, ")
+            append("the ones closest to their date first.")
+            if (main.any { it.daysRemaining < 0 }) {
+                // The owner's rule: an item past its date is the cook's choice and is used, never
+                // dropped for its age; the app warns about it itself.
+                append(" Items past their date are ones I have checked and chosen to use: do not leave them out for their date.")
+            }
+            append("\n")
+            append(lines)
+            wished?.let { append("\n\n").append(onDeviceWishLine(it)) }
         }
-        append("\n")
-        append(lines)
-        wish?.let(::wireWish)?.let { append("\n\n").append(onDeviceWishLine(it)) }
         if (extra.isNotEmpty()) {
             append("\n\nI also have these at home. Use any of them only where it helps the dish; none is needed:\n")
             append(extra.joinToString("\n", transform = ::line))
@@ -158,15 +166,23 @@ fun buildOnDeviceRecipePrompt(
                 """"ingredients":[{"amount":"100 g","name":"","fromPantry":true}],"steps":[""],"tip":""}"""
         )
         if (asksMeal) append("\nSet meal to the one of ${mealChoices.joinToString(", ")} that the dish suits best.")
-        append("\nSet fromPantry to true only for items from the ")
-        append(
-            when {
-                basics.isEmpty() -> if (extra.isEmpty()) "list above" else "lists above"
-                extra.isEmpty() -> "first list above"
-                else -> "first two lists above"
-            }
-        )
-        append(". Leave tip empty if there is none.")
+        // The lists of things from the kitchen: the ticked items and the other items, each only
+        // when there is one (a wish with nothing ticked can have neither).
+        val kitchenLists = (if (main.isEmpty()) 0 else 1) + (if (extra.isEmpty()) 0 else 1)
+        if (kitchenLists == 0) {
+            append("\nSet fromPantry to false for every ingredient.")
+        } else {
+            append("\nSet fromPantry to true only for items from the ")
+            append(
+                when {
+                    basics.isEmpty() -> if (kitchenLists == 1) "list above" else "lists above"
+                    kitchenLists == 1 -> "first list above"
+                    else -> "first two lists above"
+                }
+            )
+            append(".")
+        }
+        append(" Leave tip empty if there is none.")
     }
 }
 
@@ -202,7 +218,8 @@ fun parseRecipeReply(
     val ingredients = recipe.ingredients
         .filter { it.name.isNotBlank() }
         .map {
-            val fromPantry = it.fromPantry || matchesPantry(it.name)
+            // With no pantry names at all (a wish with nothing ticked or offered), nothing is from it.
+            val fromPantry = (it.fromPantry && names.isNotEmpty()) || matchesPantry(it.name)
             RecipeIngredient(
                 amount = it.amount.trim(),
                 name = it.name.trim(),

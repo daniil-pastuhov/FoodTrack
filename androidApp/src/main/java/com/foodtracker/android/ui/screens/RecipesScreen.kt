@@ -278,6 +278,8 @@ fun RecipesScreen(
                 stateHolder.dismissNewRecipe()
                 // A new import starts from an empty tray (one being read on our server goes on).
                 if (choice == NewRecipeChoice.Import && !stateHolder.uiState.value.isImporting) stateHolder.clearImport()
+                // A new wish starts empty, with nothing ticked.
+                if (choice == NewRecipeChoice.Wish) stateHolder.startWish()
                 navigator.navigate(choice.route)
             }
         )
@@ -291,6 +293,8 @@ fun RecipesScreen(
                 stateHolder.dismissNewRecipe()
                 // A new import starts from an empty tray (one being read on our server goes on).
                 if (choice == NewRecipeChoice.Import && !stateHolder.uiState.value.isImporting) stateHolder.clearImport()
+                // A new wish starts empty, with nothing ticked.
+                if (choice == NewRecipeChoice.Wish) stateHolder.startWish()
                 navigator.navigate(choice.route)
             }
         )

@@ -810,22 +810,160 @@
     {
       "canWrite": true,
       "takesWish": true,
+      "hasTicks": true,
+      "takesWithoutItems": false,
       "offered": true
     },
     {
       "canWrite": true,
       "takesWish": false,
+      "hasTicks": true,
+      "takesWithoutItems": false,
       "offered": false
     },
     {
       "canWrite": false,
       "takesWish": true,
+      "hasTicks": true,
+      "takesWithoutItems": false,
       "offered": false
     },
     {
       "canWrite": false,
       "takesWish": false,
+      "hasTicks": true,
+      "takesWithoutItems": false,
       "offered": false
+    },
+    {
+      "canWrite": true,
+      "takesWish": true,
+      "hasTicks": false,
+      "takesWithoutItems": true,
+      "offered": true
+    },
+    {
+      "canWrite": true,
+      "takesWish": true,
+      "hasTicks": false,
+      "takesWithoutItems": false,
+      "offered": false
+    },
+    {
+      "canWrite": true,
+      "takesWish": false,
+      "hasTicks": false,
+      "takesWithoutItems": true,
+      "offered": false
+    },
+    {
+      "canWrite": true,
+      "takesWish": false,
+      "hasTicks": false,
+      "takesWithoutItems": false,
+      "offered": false
+    },
+    {
+      "canWrite": false,
+      "takesWish": true,
+      "hasTicks": false,
+      "takesWithoutItems": true,
+      "offered": false
+    },
+    {
+      "canWrite": false,
+      "takesWish": true,
+      "hasTicks": false,
+      "takesWithoutItems": false,
+      "offered": false
+    },
+    {
+      "canWrite": false,
+      "takesWish": false,
+      "hasTicks": false,
+      "takesWithoutItems": true,
+      "offered": false
+    },
+    {
+      "canWrite": false,
+      "takesWish": false,
+      "hasTicks": false,
+      "takesWithoutItems": false,
+      "offered": false
+    },
+    {
+      "canWrite": true,
+      "takesWish": true,
+      "hasTicks": true,
+      "takesWithoutItems": true,
+      "offered": true
+    }
+  ],
+  "wishIdea": [
+    {
+      "seed": 0,
+      "count": 10,
+      "expected": 0
+    },
+    {
+      "seed": 7,
+      "count": 10,
+      "expected": 7
+    },
+    {
+      "seed": 10,
+      "count": 10,
+      "expected": 0
+    },
+    {
+      "seed": 23,
+      "count": 10,
+      "expected": 3
+    },
+    {
+      "seed": -1,
+      "count": 10,
+      "expected": 9
+    },
+    {
+      "seed": -10,
+      "count": 10,
+      "expected": 0
+    },
+    {
+      "seed": -23,
+      "count": 10,
+      "expected": 7
+    },
+    {
+      "seed": 2147483647,
+      "count": 10,
+      "expected": 7
+    },
+    {
+      "seed": -2147483648,
+      "count": 10,
+      "expected": 2
+    },
+    {
+      "seed": 5,
+      "count": 1,
+      "expected": 0
+    },
+    {
+      "seed": 5,
+      "count": 0,
+      "expected": 0
+    },
+    {
+      "seed": -5,
+      "count": 0,
+      "expected": 0
+    },
+    {
+      "seed": 3,
+      "count": -4,
+      "expected": 0
     }
   ],
   "ownMarks": {

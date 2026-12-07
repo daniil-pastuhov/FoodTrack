@@ -61,7 +61,10 @@ data class RecipePromptStrings(
     val staplesIntro: String? = null,
     /** "What I'd like: %1$s", given the wish from "Describe what you want" ([wireWish]). Null
      *  leaves it out. */
-    val wish: ((String) -> String)? = null
+    val wish: ((String) -> String)? = null,
+    /** Opens a prompt for a wish with no ticked item: "Please suggest one home-cooking recipe."
+     *  Used instead of [intro] and the (empty) item list; null keeps [intro]. */
+    val wishIntro: String? = null
 )
 
 /**
@@ -79,6 +82,10 @@ data class RecipePromptStrings(
  *
  * [staples] ([RecipeUiState.stapleNames]) follow, whatever "Send all products" says: one line
  * each, no date, after [strings]' `staplesIntro`. At most 20 short names, so no cap of their own.
+ *
+ * A [wish] with no [items] ("Describe what you want" with nothing ticked) opens with [strings]'
+ * `wishIntro` instead of the groceries intro and its list, then the wish, the other items and
+ * the staples as usual.
  */
 fun buildRecipePrompt(
     strings: RecipePromptStrings,
@@ -96,10 +103,17 @@ fun buildRecipePrompt(
         .joinToString(separator = "\n") { item ->
             "- " + strings.itemFormat(item.name, strings.daysRemainingLabel(item.daysRemaining(today)))
         }
+    val wished = wish?.let(::wireWish)
 
-    val prompt = StringBuilder(strings.intro)
-        .append("\n\n")
-        .append(lines)
+    // "Describe what you want" with nothing ticked: its own opening, no groceries intro over an
+    // empty list; the wish line follows as usual.
+    val prompt = if (items.isEmpty() && wished != null && strings.wish != null && strings.wishIntro != null) {
+        StringBuilder(strings.wishIntro)
+    } else {
+        StringBuilder(strings.intro)
+            .append("\n\n")
+            .append(lines)
+    }
 
     // The cook chose to use these despite their date: said once, under the ticked items it is
     // about (not the "other items", which the recipe may leave out), so the other AI doesn't drop them.
@@ -109,7 +123,6 @@ fun buildRecipePrompt(
     }
 
     // A wish, never a rule: right after what to use, so the items stay first.
-    val wished = wish?.let(::wireWish)
     if (wished != null && strings.wish != null) {
         prompt.append("\n\n").append(strings.wish.invoke(wished))
     }
