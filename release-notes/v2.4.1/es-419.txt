@@ -1,0 +1,4 @@
+• Las fechas impresas en el empaque, también las de puntos, se leen de forma mucho más confiable.
+• Describe lo que quieres: nada viene marcado, agrega productos de tu despensa solo si quieres, borra el texto con un toque y recibe una idea nueva cada vez.
+• Las recetas de los paquetes ya no desaparecen tras una falla puntual.
+• Android: la app pesa mucho menos al descargarla.
