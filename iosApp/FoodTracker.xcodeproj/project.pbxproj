@@ -43,6 +43,7 @@
 		7A3C0D1E2F4B5A69788800B3 /* RecipePhotoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788800B4 /* RecipePhotoViews.swift */; };
 		7A3C0D1E2F4B5A69788800A1 /* RecipeImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788800A2 /* RecipeImport.swift */; };
 		7A3C0D1E2F4B5A6978880C01 /* RecipeCast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A6978880C02 /* RecipeCast.swift */; };
+		7A3C0D1E2F4B5A6978880D01 /* AttestationGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A6978880D02 /* AttestationGate.swift */; };
 		7A3C0D1E2F4B5A69788801A1 /* KitchenUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788801A2 /* KitchenUnits.swift */; };
 		7A3C0D1E2F4B5A69788801A3 /* KitchenDensities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788801A4 /* KitchenDensities.swift */; };
 		B0A5CA5599509DE59D476E43 /* ShoppingSectionList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1025C863D9DEB8A7DEBBB78D /* ShoppingSectionList.swift */; };
@@ -238,6 +239,7 @@
 		7A3C0D1E2F4B5A69788800B4 /* RecipePhotoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipePhotoViews.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A69788800A2 /* RecipeImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeImport.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A6978880C02 /* RecipeCast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeCast.swift"; sourceTree = "<group>"; };
+		7A3C0D1E2F4B5A6978880D02 /* AttestationGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AttestationGate.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A69788801A2 /* KitchenUnits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KitchenUnits.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A69788801A4 /* KitchenDensities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KitchenDensities.swift"; sourceTree = "<group>"; };
 		1025C863D9DEB8A7DEBBB78D /* ShoppingSectionList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingSectionList.swift; sourceTree = "<group>"; };
@@ -685,6 +687,7 @@
 				7A3C0D1E2F4B5A69788800B2 /* RecipePhotos.swift */,
 				7A3C0D1E2F4B5A69788800A2 /* RecipeImport.swift */,
 				7A3C0D1E2F4B5A6978880C02 /* RecipeCast.swift */,
+				7A3C0D1E2F4B5A6978880D02 /* AttestationGate.swift */,
 				7A3C0D1E2F4B5A69788801A2 /* KitchenUnits.swift */,
 				7A3C0D1E2F4B5A69788801A4 /* KitchenDensities.swift */,
 				1835389C769FEF5873C16DB8 /* FoundationModelsRecipeModel.swift */,
@@ -945,6 +948,7 @@
 				7A3C0D1E2F4B5A69788800B3 /* RecipePhotoViews.swift in Sources */,
 				7A3C0D1E2F4B5A69788800A1 /* RecipeImport.swift in Sources */,
 				7A3C0D1E2F4B5A6978880C01 /* RecipeCast.swift in Sources */,
+				7A3C0D1E2F4B5A6978880D01 /* AttestationGate.swift in Sources */,
 				7A3C0D1E2F4B5A69788801A1 /* KitchenUnits.swift in Sources */,
 				7A3C0D1E2F4B5A69788801A3 /* KitchenDensities.swift in Sources */,
 				675566B5E3C943ACB13C6928 /* RecipeSettingsView.swift in Sources */,

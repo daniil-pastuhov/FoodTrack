@@ -108,6 +108,8 @@ struct RecipeView: View {
         // be offered): App Check only, nothing about the person, no account made.
         .task {
             await credits.loadPacksIfNeeded()
+            // App Check refusals hid the paid route: asked about again, at most every 10 minutes.
+            await credits.recheckAttestationIfHidden()
             await credits.refreshWelcomeOffer()
             await credits.refreshBalance()
         }
@@ -131,8 +133,7 @@ struct RecipeView: View {
             model.refreshAvailability()
             if !credits.unconfirmedHere.isEmpty {
                 Task { await credits.resubmitUnfinished(waitingOnly: true) }
-            }
-        }
+            }        }
         .onChange(of: model.failure) { _, failure in
             guard let failure else { return }
             model.failure = nil
@@ -460,6 +461,8 @@ struct RecipeView: View {
                     model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish)
                 }
             }
+        case .serverUnavailable(let kind):
+            showSnackbar(L10n.recipeServerFailed(kind))
         case .serverRefused(let kind, let taken):
             showSnackbar(L10n.recipeServerRefused(kind, taken: taken))
         case .serverUnrecognised(let kind, let taken):
