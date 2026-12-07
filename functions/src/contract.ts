@@ -138,6 +138,11 @@ export interface GenerateRequest {
    */
   days?: MenuDays;
   config: RecipeConfig;
+  /**
+   * The ticked pantry items, 1 to MAX_INGREDIENTS; empty only on a single recipe with a `wish`
+   * while the wish is switched on (CONTRACT.md "Capability `acceptsWishWithoutItems`"): the dish is
+   * then the one the wish describes, and the prompt takes its no-items wording (adapters/prompt.ts).
+   */
   ingredients: IngredientInput[];
   /**
    * The rest of the pantry, which the recipe MAY use as well ("Send all products" in the apps):
@@ -358,6 +363,15 @@ export interface BlockFlag {
    */
   acceptsWish?: true;
   /**
+   * Present and true exactly when `acceptsWish` is (the same switch, `config/runtime.wish.enabled`):
+   * this server also takes a single recipe with a `wish` and no ticked items (`ingredients: []`,
+   * optional items and staples allowed; CONTRACT.md "Capability `acceptsWishWithoutItems`"). A
+   * client sends such a request only after a response said so; a server from before it refuses
+   * empty `ingredients` as INVALID_REQUEST without `field`, which makes the client drop only this
+   * flag.
+   */
+  acceptsWishWithoutItems?: true;
+  /**
    * Present and true on every response that carries `balance` from a server that has
    * `importRecipe`, while the import is switched on and priced (`config/runtime.import.enabled`,
    * `costs.recipeImport`; CONTRACT.md "Capability `acceptsRecipeImport`"), with `maxImportImages`,
@@ -380,6 +394,7 @@ export const CAPABILITIES = {
   acceptsRecipeImage: true,
   acceptsReports: true,
   acceptsWish: true,
+  acceptsWishWithoutItems: true,
 } as const;
 
 /**
@@ -393,11 +408,16 @@ export function capabilitiesOf(
     import?: { enabled: boolean; maxImages: number };
     costs?: { recipeImport?: number };
   },
-): Omit<typeof CAPABILITIES, "acceptsWish"> & { acceptsWish?: true; tasteQuizVersion: string } & ImportFlag {
-  const { acceptsWish, ...rest } = CAPABILITIES;
-  // The wish's kill switch (config/runtime `wish.enabled`): off withdraws the flag, so the apps
-  // stop offering the server route on the wish screen.
-  return { ...rest, ...(config.wish.enabled ? { acceptsWish } : {}), ...importFlag(config), tasteQuizVersion: tasteQuizVersion(config.tasteQuiz.hidden) };
+): Omit<typeof CAPABILITIES, "acceptsWish" | "acceptsWishWithoutItems"> & { acceptsWish?: true; acceptsWishWithoutItems?: true; tasteQuizVersion: string } & ImportFlag {
+  const { acceptsWish, acceptsWishWithoutItems, ...rest } = CAPABILITIES;
+  // The wish's kill switch (config/runtime `wish.enabled`): off withdraws both wish flags, so the
+  // apps stop offering the server route on the wish screen.
+  return {
+    ...rest,
+    ...(config.wish.enabled ? { acceptsWish, acceptsWishWithoutItems } : {}),
+    ...importFlag(config),
+    tasteQuizVersion: tasteQuizVersion(config.tasteQuiz.hidden),
+  };
 }
 
 /** The import's flag and photo cap, present only while it is on and priced (model.ts importOn). */
@@ -753,7 +773,11 @@ export function validateGenerateRequest(
   const serverDayMs = Date.parse(`${new Date(nowMs).toISOString().slice(0, 10)}T00:00:00Z`);
   if (Math.abs(todayMs - serverDayMs) > 24 * 60 * 60 * 1000) invalid("today is too far from the server date");
 
-  if (!Array.isArray(v.ingredients) || v.ingredients.length === 0 || v.ingredients.length > MAX_INGREDIENTS) {
+  // No ticked item is allowed only on a single recipe that carries a wish while the wish is switched
+  // on (CONTRACT.md "Capability `acceptsWishWithoutItems`"); the wish itself is checked last, as
+  // ever, so a refused or blank one is still WISH_REFUSED / INVALID_REQUEST with `field`.
+  const wishOnly = kind === "recipe" && wishEnabled && present(v.wish);
+  if (!Array.isArray(v.ingredients) || (v.ingredients.length === 0 && !wishOnly) || v.ingredients.length > MAX_INGREDIENTS) {
     invalid(`ingredients must hold 1 to ${MAX_INGREDIENTS} items`);
   }
   const ingredients = v.ingredients.map((raw: unknown, i: number): IngredientInput => {

@@ -1414,13 +1414,32 @@
     <string name="recipe_new_own_title">Skriv ned min egen</string>
     <string name="recipe_new_own_body">Skriv eller lim inn en oppskrift du allerede kan.</string>
     <string name="recipe_wish_label">Hva du har lyst på</string>
-    <string name="recipe_wish_placeholder">Noe varmt, uten ovn, litt sterkt</string>
     <string name="recipe_wish_cooking_with">Lager mat med: %1$s</string>
     <string name="recipe_wish_change">Endre</string>
+    <string name="recipe_wish_add_items">Legg til fra matskapet</string>
+    <string name="recipe_wish_no_items">Ingen varer fra matskapet sendes</string>
+    <plurals name="recipe_wish_all_items">
+        <item quantity="one">%1$d vare i matskapet kan brukes</item>
+        <item quantity="other">Alle %1$d varene i matskapet kan brukes</item>
+    </plurals>
+    <!-- The wish field's hint: one picked at random each time the screen opens; never typed in or sent. Same ideas, same order, as iOS recipe_wish_idea_1…10. -->
+    <string-array name="recipe_wish_ideas">
+        <item>Noe varmt, uten ovn, litt sterkt</item>
+        <item>En rask pasta til en hverdagskveld</item>
+        <item>En lett lunsj med mye grønnsaker</item>
+        <item>Kosemat til en regnværsdag</item>
+        <item>Noe sprøtt å ha til suppe</item>
+        <item>En middag i én gryte med lite oppvask</item>
+        <item>En frisk salat som metter</item>
+        <item>Frokost jeg kan lage på ti minutter</item>
+        <item>En enkel dessert uten å bake</item>
+        <item>Noe mildt som barna vil spise</item>
+    </string-array>
     <string name="recipe_wish_needed">Si først hva du har lyst på.</string>
     <string name="recipe_wish_server_note">Beskrivelsen din sendes til serveren vår sammen med denne forespørselen.</string>
     <string name="recipe_wish_refused">Vi kan ikke bruke den beskrivelsen. Prøv å si det på en annen måte.</string>
     <string name="recipe_prompt_wish">Det jeg har lyst på: %1$s</string>
+    <string name="recipe_prompt_wish_intro">Foreslå én oppskrift på hjemmelaget mat.</string>
     <string name="own_recipe_title">Din egen oppskrift</string>
     <string name="own_recipe_save">Lagre</string>
     <string name="own_recipe_name">Navn</string>

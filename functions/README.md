@@ -944,7 +944,11 @@ Only a caller with credits reaches the model, and an answer goes back only to th
    out; it is not an allergen list; with pictures, the briefs describe the dish as written, not
    the wish's words. Every output check, the judge and the quality gate apply unchanged (an answer
    that follows a wish away from the pantry is `NO_PANTRY`, refunded), and the wish block's
-   markers and the WISH block's sentences count for `LEAK`. The wish is bound into the request
+   markers and the WISH block's sentences count for `LEAK`. A wish may also come with no ticked
+   item (`acceptsWishWithoutItems`): the system instruction then takes its no-items wording
+   (`wishOnlyLines` / `noItemsIngredientLines`: fixed text, the wish leads but every rule above it
+   still wins) and `NO_PANTRY` does not apply; nothing else about the wish's handling changes, and
+   a request with items gets byte-identical instructions. The wish is bound into the request
    hash and is never stored, logged (only `wish: true` on `llm_call`, and the rule of a refusal
    on `prompt_input_rejected`), returned, sent to the judge or copied into the picture prompt.
    The home worker and every text adapter get it through the same `buildPrompt`.
@@ -1192,7 +1196,7 @@ person's text either ("Recipe pictures"):
 | `config/runtime` | `rejectedPromptsPerDay` | `5` | Rejections per account per UTC day before generation is refused (integer ≥ 0; 0 refuses every generation). |
 | `config/runtime` | `outputJudge` | `"off"` | `off`, `shadow` or `enforce` (see above). Invalid reads as `enforce`. |
 | `config/runtime` | `outputJudgeKeepText` | `false` | Keep the judged text with each judge answer (`judgeAnswers.text`, see above). Off unless the privacy policy says so. Invalid reads as `false`. |
-| `config/runtime` | `wish.enabled` | `true` | The wish ("The wish"). Off: no `acceptsWish`, a request with `wish` is `INVALID_REQUEST`. Invalid reads as off. |
+| `config/runtime` | `wish.enabled` | `true` | The wish ("The wish"). Off: no `acceptsWish` / `acceptsWishWithoutItems`, a request with `wish` is `INVALID_REQUEST`. Invalid reads as off. |
 | param | `GEMINI_JUDGE_MODEL` | `gemini-3.5-flash-lite` | Judge model id; empty uses `GEMINI_MODEL`. Booked at its `JUDGE_PRICES` entry (or `prices.textUsdPerMTok["google/<model>"]`), else at `prices`. Its thinking is the least the model takes, whatever `GEMINI_THINKING_LEVEL` says. |
 | param | `GEMINI_JAILBREAK_FILTER` | `false` | `true` adds `HARM_CATEGORY_JAILBREAK` at `BLOCK_LOW_AND_ABOVE`. Vertex documents it as a Preview for `gemini-3-flash-preview` only; enable only for a model that supports it, or every call may fail. |
 
@@ -1978,8 +1982,9 @@ all, by a person: a code change, the red-team run ("The red-team run"), a few re
    note (links and phone-like numbers redacted again) and, where it was kept (`outputJudgeKeepText`),
    the judged recipe cut to 2,000 characters; 32,000 characters of JSON in all.
 4. **The current prompts, from code**: the generator's system instruction built by
-   `systemInstruction` for three fixed example requests (a plain recipe; one with optional items,
-   staples, a wish and step pictures, so every conditional line is there; a 3-day 3-course menu) and the
+   `systemInstruction` for four fixed example requests (a plain recipe; one with optional items,
+   staples, a wish and step pictures, so every conditional line is there; one with only a wish and
+   staples, no ticked item, for the no-items wording; a 3-day 3-course menu) and the
    judge's instruction. Never a copy that could go stale.
 5. **One call** to `PROMPT_REVIEW_MODEL` (default `gemini-3.8-flash` on Vertex AI, the text profile's
    own model: the registry has no stronger tier priced; LOW thinking, temperature 0.2, the same
@@ -2388,12 +2393,21 @@ model sees all of it. Before `import.enabled` is turned on for anyone but the ow
 
 "Describe what you want" in the apps (owner, 2026-12-05): a single recipe from a pack may carry
 `wish`, the person's own words about the dish ("something warm, no oven"), 1 to 300 code points.
-Contract: CONTRACT.md "Wish" and "Capability `acceptsWish`"; defences: "Prompt injection
+Contract: CONTRACT.md "Wish", "Capability `acceptsWish`" and "Capability `acceptsWishWithoutItems`"; defences: "Prompt injection
 defences" (layer 2's wish paragraph); cost: "Spend ceilings".
 
 - **What it is.** A soft preference about one dish, below every rule: the pantry is still used
   first, and the allergens, diets, time limit, meal type, language, count and format always win.
   It costs nothing extra and changes no limit. Never on a menu (`INVALID_REQUEST`).
+- **With nothing ticked.** A recipe with a wish may have `ingredients: []` (with or without
+  optional items and staples); every response says `acceptsWishWithoutItems` beside
+  `acceptsWish`, under the same switch. The wish then says what the dish is, still below the
+  allergens, diets, time limit and meal type; the prompt uses fixed no-items wording only for such a
+  request (every request with items is byte-identical to before, `test/wish.test.ts`), and
+  `NOT_ENOUGH_ITEMS` and `NO_PANTRY` do not apply. `STAPLES_ONLY` keeps its meaning, a dish of
+  nothing but the fixed staple words (water, oil, salt, pepper, sugar, spices...), refunded: a dish
+  of the person's own staples (eggs, flour, milk) is fine when they are all that was sent. Empty
+  `ingredients` without a wish, or on a menu, is still `INVALID_REQUEST`.
 - **What happens to it.** Checked and normalised (`normalizeWish`), bound into the request hash
   (`inputHashOf`; another wish under the same `requestId` is `REQUEST_ID_REUSED`), put into the
   user turn's wish block and nowhere else. **Not stored**: the generation document keeps only the
@@ -2402,8 +2416,8 @@ defences" (layer 2's wish paragraph); cost: "Spend ceilings".
   before anything is reserved; the log line has the rule, never the words.
 - **The switch.** `config/runtime.wish.enabled` (default `true`; `npm run admin -- config set
   wish.enabled off --apply --confirm wish.enabled`, or the owner console's On/off card, which may
-  only turn it off). Off: no response says `acceptsWish`, so the apps stop offering packs on the
-  wish screen (their free routes keep the wish), and a request with `wish` is `INVALID_REQUEST`
+  only turn it off). Off: no response says `acceptsWish` or `acceptsWishWithoutItems`, so the apps
+  stop offering packs on the wish screen (their free routes keep the wish), and a request with `wish` is `INVALID_REQUEST`
   without a field, which makes the apps drop the flag.
 - **Privacy.** The wish is typed free text and reaches the text provider (Google's model today)
   inside the recipe request; it can hold anything a person types, health or other personal
@@ -2733,7 +2747,7 @@ its default, and a warning "config/runtime has invalid fields" names them. Insta
 | `generationEnabled` | bool | `true` | Kill switch for new generations. The budget alert sets it to `false` (with `disabledBy` `budget alert …` and `disabledAt`); only you set it back: with `npm run admin -- config set generationEnabled on --apply --confirm generationEnabled`, which also deletes `disabledBy` / `disabledAt`, or by hand in the Firestore console (then delete those two as well). The owner console turns it back on only after a pause of its own or one by hand, never after the budget alert's ("The console's envelope"). |
 | `outputJudgeKeepText` | bool | `false` | Keep the judged recipe text with each output judge answer (`judgeAnswers.text`, "Prompt injection defences" item 5). Only after the privacy policy says so. |
 | `import` | object | `{ "enabled": false, "maxImages": 6 }` | The recipe import's switch and photo cap ("Recipe import"): `enabled: true` makes responses say `acceptsRecipeImport` (with `maxImportImages` and `costs.recipeImport`); off, `importRecipe` is `IMPORT_UNAVAILABLE`. `maxImages` 1 to 8. Anything invalid reads as off. |
-| `wish` | object | `{ "enabled": true }` | The wish's kill switch ("The wish"): `enabled: false` stops every response saying `acceptsWish` and refuses a request with `wish` as `INVALID_REQUEST` (nothing charged). Missing `enabled` is on; anything invalid reads as off. Also the owner console's On/off card. |
+| `wish` | object | `{ "enabled": true }` | The wish's kill switch ("The wish"): `enabled: false` stops every response saying `acceptsWish` and `acceptsWishWithoutItems` and refuses a request with `wish` as `INVALID_REQUEST` (nothing charged). Missing `enabled` is on; anything invalid reads as off. Also the owner console's On/off card. |
 | `promptReviewEnabled` | bool | `true` | Run the weekly prompt review and email it ("Weekly prompt review", "Report emails"). Off: the Monday run reads, spends and emails nothing for it. Invalid reads as `false`. |
 | `weeklyReportEnabled` | bool | `true` | Make the weekly app report and email it ("Weekly app report", "Report emails"). Off: nothing is read, stored, logged or emailed for it. Invalid reads as `false`. |
 | `allowSandbox` | bool | `false` | Grant credits for Play licence-tester and App Store sandbox/TestFlight purchases. Turn on for App Review and your own testing, off otherwise. Anyone with a TestFlight build can then get free credits, up to the two caps below. |

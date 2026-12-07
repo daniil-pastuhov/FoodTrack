@@ -19,8 +19,13 @@ enum RecipePromptBuilder {
         let past = request.items.filter { $0.daysRemaining < 0 }.count
         let pastLine = past == 0 ? "" : "\n\n" + L10n.recipePromptPastDate(count: past)
         // "Describe what you want": one line after the items, a wish after the pantry.
-        let wishLine = request.wish.flatMap(RecipeWish.toSend).map { "\n\n" + L10n.recipePromptWish($0) } ?? ""
-        return L10n.recipePromptIntro + "\n\n" + items + pastLine + wishLine + otherItemsSection(request.otherItems)
+        let wish = request.wish.flatMap(RecipeWish.toSend)
+        let wishLine = wish.map { "\n\n" + L10n.recipePromptWish($0) } ?? ""
+        // A wish with nothing ticked: no groceries list, the wish is the dish.
+        let opening = wish != nil && request.items.isEmpty
+            ? L10n.recipePromptWishIntro + wishLine
+            : L10n.recipePromptIntro + "\n\n" + items + pastLine + wishLine
+        return opening + otherItemsSection(request.otherItems)
             + staplesSection(request.staples)
             + "\n\n" + L10n.recipePromptPreferencesIntro + "\n" + preferences
     }
@@ -96,7 +101,10 @@ enum RecipePromptBuilder {
     /// Instructions for the phone's own model. Written in English, which the model follows most
     /// reliably, and told which language to answer in.
     static func onDeviceInstructions(for request: RecipeRequest) -> String {
-        """
+        if request.items.isEmpty, request.wish.flatMap(RecipeWish.toSend) != nil {
+            return onDeviceWishOnlyInstructions(for: request)
+        }
+        return """
         You help someone cook with food they already have before it goes off. Write exactly one \
         recipe. Build it around the pantry items listed, using the ones that expire soonest first; \
         it does not have to use all of them, and it may add common staples. Follow every preference \
@@ -105,6 +113,20 @@ enum RecipePromptBuilder {
         copy that item's name exactly as listed into pantryItem, untranslated. Write every other \
         text field in \(request.config.resolvedLanguage.englishName).\(request.otherItems.isEmpty ? "" : " " + onDeviceOtherItemsRule)\
         \(request.items.contains { $0.daysRemaining < 0 } ? " " + onDevicePastDateRule : "")\
+        \(request.staples.isEmpty ? "" : " " + onDeviceStaplesRule)
+        """
+    }
+
+    /// A wish with no pantry items ticked: the dish is the one the wish describes; any items
+    /// listed are optional, never required.
+    static func onDeviceWishOnlyInstructions(for request: RecipeRequest) -> String {
+        """
+        You help someone cook at home. Write exactly one recipe, the dish the person's wish \
+        describes. Follow every preference exactly. Never include an ingredient that is or \
+        contains a listed allergen. Mark an ingredient as from the pantry only when it is one of \
+        the listed items, and then copy that item's name exactly as listed into pantryItem, \
+        untranslated. Write every other text field in \(request.config.resolvedLanguage.englishName).\
+        \(request.otherItems.isEmpty ? "" : " " + onDeviceOtherItemsRule)\
         \(request.staples.isEmpty ? "" : " " + onDeviceStaplesRule)
         """
     }
@@ -131,13 +153,19 @@ enum RecipePromptBuilder {
 
     static func onDevicePrompt(for request: RecipeRequest) -> String {
         let config = request.config
-        var lines = ["Pantry items, soonest first:"]
+        var lines: [String] = []
         let main = request.items.prefix(maxOnDeviceItems)
-        lines += main.map { "- \($0.name) (\(englishExpiry($0.daysRemaining)))" }
-        // "Describe what you want": a soft line right after the items, as Android's.
-        if let wish = request.wish.flatMap(RecipeWish.toSend) {
-            lines.append("")
-            lines.append(RecipeWish.onDeviceLine(wish))
+        if main.isEmpty, let wish = request.wish.flatMap(RecipeWish.toSend) {
+            // "Describe what you want" with nothing ticked: the wish opens and leads.
+            lines.append(RecipeWish.onDeviceOpening(wish))
+        } else {
+            lines.append("Pantry items, soonest first:")
+            lines += main.map { "- \($0.name) (\(englishExpiry($0.daysRemaining)))" }
+            // "Describe what you want": a soft line right after the items, as Android's.
+            if let wish = request.wish.flatMap(RecipeWish.toSend) {
+                lines.append("")
+                lines.append(RecipeWish.onDeviceLine(wish))
+            }
         }
         let extra = request.otherItems.prefix(max(0, maxOnDeviceItems - main.count))
         if !extra.isEmpty {

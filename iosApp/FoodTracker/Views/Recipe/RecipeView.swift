@@ -188,7 +188,7 @@ struct RecipeView: View {
             actions: [
                 .cancel(L10n.cancelButton) { model.declineAllergenConsent() },
                 .init(L10n.recipeAllergenConsentAgree) {
-                    if model.agreeToAllergenConsent() { model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish) }
+                    if model.agreeToAllergenConsent() { model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish, ticks: model.lastWishTicks(in: pantry.items)) }
                 },
             ]
         )
@@ -217,6 +217,7 @@ struct RecipeView: View {
         .larderSheet(item: $addingItems, detents: [.large]) { other in
             AddOtherItemsSheet(
                 items: other.items,
+                forWish: other.forWish,
                 expiringSoonDays: expiringSoonDays,
                 model: model,
                 onDone: { addingItems = nil }
@@ -447,7 +448,7 @@ struct RecipeView: View {
         switch failure {
         case .onDeviceFailed:
             showSnackbar(L10n.recipeFailedOnDevice, actionTitle: L10n.settingsTryAgain) {
-                model.writeOnDevice(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish)
+                model.writeOnDevice(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish, ticks: model.lastWishTicks(in: pantry.items))
             }
         case .onDeviceRefused:
             showSnackbar(L10n.recipeRefusedOnDevice)
@@ -457,7 +458,7 @@ struct RecipeView: View {
                     model.resumeServerWrite()
                 } else {
                     if model.lastWish == nil { model.mode = kind == .menu ? .menu : .recipe }
-                    model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish)
+                    model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish, ticks: model.lastWishTicks(in: pantry.items))
                 }
             }
         case .serverRefused(let kind, let taken):
@@ -511,7 +512,7 @@ struct RecipeView: View {
             // Nothing was taken; the costs are asked for again, and Try again is a new request.
             showSnackbar(L10n.recipeImageUnavailable, actionTitle: L10n.settingsTryAgain) {
                 if model.lastWish == nil { model.mode = .recipe }
-                model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish)
+                model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish, ticks: model.lastWishTicks(in: pantry.items))
             }
         case .reportSent:
             showSnackbar(L10n.recipeReportSent)
@@ -747,7 +748,8 @@ struct RecipeView: View {
     /// `wish`: on "Describe what you want", its text (the rows that write are off while it is blank).
     @ViewBuilder
     private func otherWay(_ route: RecipeAction, showsTile: Bool, wish: String? = nil) -> some View {
-        let blocked = nothingTicked || (wish != nil && model.wishToSend == nil)
+        // The wish screen has no tick gate: a wish may go with nothing ticked.
+        let blocked = wish != nil ? model.wishToSend == nil : nothingTicked
         switch route {
         case .onDevice:
             RecipeWayRow(L10n.recipeGenerateOnPhone, icon: .smartphone, free: L10n.recipeCostFree, supporting: L10n.recipeOnDeviceCaption, showsTile: showsTile) {
@@ -900,17 +902,29 @@ private struct SharedText: Identifiable {
 }
 
 /// What "Add other items" lists, fixed when it opens so a row doesn't jump away as it is ticked.
+/// `forWish`: "Describe what you want"'s own ticks over the whole pantry, never the form's.
 private struct OtherItems: Identifiable {
     let id = UUID()
     let items: [PantryItem]
+    var forWish = false
 }
 
-/// The rest of the pantry, to tick more items to cook with.
+/// The rest of the pantry, to tick more items to cook with; or, `forWish`, the whole pantry for
+/// the wish screen's own ticks.
 private struct AddOtherItemsSheet: View {
     let items: [PantryItem]
+    var forWish = false
     let expiringSoonDays: Int
     @ObservedObject var model: RecipeViewModel
     let onDone: () -> Void
+
+    private func isSelected(_ id: String) -> Bool {
+        forWish ? model.wishSelectedIDs.contains(id) : model.selectedIDs.contains(id)
+    }
+
+    private func toggle(_ id: String) {
+        if forWish { model.toggleWish(id) } else { model.toggle(id) }
+    }
 
     var body: some View {
         NavigationStack {
@@ -921,16 +935,16 @@ private struct AddOtherItemsSheet: View {
                             item: item,
                             expiringSoonDays: expiringSoonDays,
                             place: "",
-                            selection: .init(isSelected: model.selectedIDs.contains(item.id), toggle: { model.toggle(item.id) })
+                            selection: .init(isSelected: isSelected(item.id), toggle: { toggle(item.id) })
                         )
                         .contentShape(Rectangle())
-                        .onTapGesture { model.toggle(item.id) }
+                        .onTapGesture { toggle(item.id) }
                     }
                 }
                 .padding(LarderSpace.s4)
             }
             .background(LarderColor.surfaceContainerHigh)
-            .navigationTitle(L10n.recipeAddOtherItems)
+            .navigationTitle(forWish ? L10n.recipeCookWith : L10n.recipeAddOtherItems)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -949,9 +963,10 @@ private extension Array {
 
 extension RecipeView {
     /// "Describe what you want" (owner's request 2026-12-05): its own screen, never a field on the
-    /// form. The wish, a quiet line of what it cooks with (the form's ticked items, Change opening
-    /// the form), then the form's action group for a single recipe, every route carrying the wish
-    /// (`RecipeViewModel.wishActions`: the server only where it said `acceptsWish`). The writing
+    /// form. The wish, a quiet line of what it cooks with (its own ticks, starting empty, picked in
+    /// a sheet over the whole pantry; never the form's), then the form's action group for a single
+    /// recipe with no tick gate, every route carrying the wish (`RecipeViewModel.wishActions`: the
+    /// server only where it said `acceptsWish`, and with nothing ticked `acceptsWishWithoutItems`). The writing
     /// screens are the form's; the result is the ordinary recipe flow.
     @ViewBuilder
     var wishScreen: some View {
@@ -969,7 +984,7 @@ extension RecipeView {
     }
 
     private var wishForm: some View {
-        let ticked = model.selectedItems(from: pantry.items)
+        let ticked = model.wishSelectedItems(from: pantry.items)
         return ScrollView {
             VStack(alignment: .leading, spacing: LarderSpace.s4) {
                 Text(L10n.wishTitle)
@@ -982,9 +997,12 @@ extension RecipeView {
                 LarderTextField(
                     L10n.wishField,
                     text: Binding(get: { model.wishDraft }, set: { model.wishDraft = RecipeWish.cut($0) }),
-                    placeholder: L10n.wishPlaceholder,
+                    // A random example idea each time the screen opens; never typed in or sent.
+                    placeholder: L10n.wishIdea(RecipeWish.ideaIndex(seed: model.wishIdeaSeed, count: RecipeWish.ideaCount)),
+                    showsClear: true,
                     count: RecipeWish.counter(model.wishDraft),
                     axis: .vertical,
+                    minLines: 3,
                     focusesOnAppear: model.wishDraft.isEmpty
                 )
                 wishCookingWith(ticked)
@@ -998,7 +1016,9 @@ extension RecipeView {
         .scrollDismissesKeyboard(.interactively)
     }
 
-    /// "Cooking with: Leeks, Mushrooms, Cream", and Change, which opens the form's Cook with.
+    /// "Cooking with: Leeks, Mushrooms, Cream" from the wish's own ticks, or with none what goes
+    /// ("No pantry items are sent", or with "Send all products" "All N items in your pantry may be
+    /// used"), and "Add from pantry" / "Change", which opens the picker over the whole pantry.
     private func wishCookingWith(_ ticked: [PantryItem]) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: LarderSpace.s2) {
@@ -1014,15 +1034,23 @@ extension RecipeView {
     }
 
     private func wishCookingText(_ ticked: [PantryItem]) -> some View {
-        Text(ticked.isEmpty ? L10n.recipeNoneSelectedHint : L10n.wishCookingWith(RecipeViewModel.soonestFirst(ticked).map(\.name)))
+        let optional = model.wishOptionalCount(from: pantry.items)
+        let text = !ticked.isEmpty ? L10n.wishCookingWith(RecipeViewModel.soonestFirst(ticked).map(\.name))
+            : optional > 0 ? L10n.wishAllItems(optional) : L10n.wishNoItems
+        return Text(text)
             .larderFont(.bodySm)
             .foregroundStyle(LarderColor.onSurfaceVariant)
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    @ViewBuilder
     private var wishChangeButton: some View {
-        LarderButton(L10n.wishChange, variant: .text) { model.path.append(.create) }
+        if !pantry.items.isEmpty {
+            LarderButton(model.wishSelectedIDs.isEmpty ? L10n.wishAddItems : L10n.wishChange, variant: .text) {
+                addingItems = OtherItems(items: RecipeViewModel.soonestFirst(pantry.items), forWish: true)
+            }
             .accessibilityHint(L10n.recipeCookWith)
+        }
     }
 
     /// The form's lasting paid-route callouts that matter for a single recipe.
@@ -1038,8 +1066,8 @@ extension RecipeView {
     private var wishActionGroup: some View {
         let actions = model.wishActions
         let empty = model.wishToSend == nil
-        let ticked = !model.selectedItems(from: pantry.items).isEmpty
-        let blocked = empty || !ticked
+        // No tick gate here: a wish may go with nothing ticked.
+        let blocked = empty
         let offer = actions.primary == .server ? nil : model.credits.welcomeHint
         return VStack(spacing: 0) {
             if empty { wishHint(L10n.wishEmptyHint).padding(.bottom, LarderSpace.s2) }

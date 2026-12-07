@@ -1420,13 +1420,32 @@
     <string name="recipe_new_own_title">Skriv ner mitt eget</string>
     <string name="recipe_new_own_body">Skriv eller klistra in ett recept du redan kan.</string>
     <string name="recipe_wish_label">Vad du är sugen på</string>
-    <string name="recipe_wish_placeholder">Något varmt, utan ugn, lite starkt</string>
     <string name="recipe_wish_cooking_with">Lagar med: %1$s</string>
     <string name="recipe_wish_change">Ändra</string>
+    <string name="recipe_wish_add_items">Lägg till från skafferiet</string>
+    <string name="recipe_wish_no_items">Inga varor från skafferiet skickas</string>
+    <plurals name="recipe_wish_all_items">
+        <item quantity="one">%1$d vara i ditt skafferi får användas</item>
+        <item quantity="other">Alla %1$d varor i ditt skafferi får användas</item>
+    </plurals>
+    <!-- The wish field's hint: one picked at random each time the screen opens; never typed in or sent. Same ideas, same order, as iOS recipe_wish_idea_1…10. -->
+    <string-array name="recipe_wish_ideas">
+        <item>Något varmt, utan ugn, lite starkt</item>
+        <item>En snabb pasta till en vardagskväll</item>
+        <item>En lätt lunch med mycket grönsaker</item>
+        <item>Tröstmat en regnig dag</item>
+        <item>Något krispigt till soppan</item>
+        <item>En middag i en gryta med lite disk</item>
+        <item>En fräsch sallad som mättar</item>
+        <item>Frukost jag kan laga på tio minuter</item>
+        <item>En enkel efterrätt utan bakning</item>
+        <item>Något milt som barnen äter</item>
+    </string-array>
     <string name="recipe_wish_needed">Säg först vad du är sugen på.</string>
     <string name="recipe_wish_server_note">Din beskrivning skickas till vår server med den här förfrågan.</string>
     <string name="recipe_wish_refused">Vi kan inte använda den beskrivningen. Försök säga det på ett annat sätt.</string>
     <string name="recipe_prompt_wish">Det jag är sugen på: %1$s</string>
+    <string name="recipe_prompt_wish_intro">Föreslå ett recept att laga hemma.</string>
     <string name="own_recipe_title">Ditt eget recept</string>
     <string name="own_recipe_save">Spara</string>
     <string name="own_recipe_name">Namn</string>

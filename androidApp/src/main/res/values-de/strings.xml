@@ -1420,13 +1420,32 @@
     <string name="recipe_new_own_title">Mein eigenes aufschreiben</string>
     <string name="recipe_new_own_body">Tipp oder füg ein Rezept ein, das du schon kennst.</string>
     <string name="recipe_wish_label">Worauf du Lust hast</string>
-    <string name="recipe_wish_placeholder">Etwas Warmes, ohne Ofen, ein bisschen scharf</string>
     <string name="recipe_wish_cooking_with">Gekocht wird mit: %1$s</string>
     <string name="recipe_wish_change">Ändern</string>
+    <string name="recipe_wish_add_items">Aus dem Vorrat hinzufügen</string>
+    <string name="recipe_wish_no_items">Es werden keine Artikel aus dem Vorrat gesendet</string>
+    <plurals name="recipe_wish_all_items">
+        <item quantity="one">%1$d Artikel aus deinem Vorrat darf verwendet werden</item>
+        <item quantity="other">Alle %1$d Artikel aus deinem Vorrat dürfen verwendet werden</item>
+    </plurals>
+    <!-- The wish field's hint: one picked at random each time the screen opens; never typed in or sent. Same ideas, same order, as iOS recipe_wish_idea_1…10. -->
+    <string-array name="recipe_wish_ideas">
+        <item>Etwas Warmes, ohne Ofen, ein bisschen scharf</item>
+        <item>Schnelle Pasta für einen Wochentag</item>
+        <item>Ein leichtes Mittagessen mit viel Gemüse</item>
+        <item>Wohlfühlessen für einen Regentag</item>
+        <item>Etwas Knuspriges zur Suppe</item>
+        <item>Ein Gericht aus einem Topf, wenig Abwasch</item>
+        <item>Ein frischer Salat, der satt macht</item>
+        <item>Ein Frühstück in zehn Minuten</item>
+        <item>Ein einfaches Dessert ohne Backen</item>
+        <item>Etwas Mildes, das Kinder gern essen</item>
+    </string-array>
     <string name="recipe_wish_needed">Sag zuerst, worauf du Lust hast.</string>
     <string name="recipe_wish_server_note">Deine Beschreibung wird mit dieser Anfrage an unseren Server gesendet.</string>
     <string name="recipe_wish_refused">Diese Beschreibung können wir nicht verwenden. Versuch es anders zu sagen.</string>
     <string name="recipe_prompt_wish">Worauf ich Lust habe: %1$s</string>
+    <string name="recipe_prompt_wish_intro">Bitte schlag mir ein Rezept zum Selberkochen vor.</string>
     <string name="own_recipe_title">Dein eigenes Rezept</string>
     <string name="own_recipe_save">Speichern</string>
     <string name="own_recipe_name">Name</string>

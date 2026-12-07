@@ -706,7 +706,11 @@ function checkLanguage(ch: Checker): void {
  * breaks a content rule is always settled as that content failure, never as a refunded quality one.
  */
 function gate(ch: Checker): OutputRule | null {
-  if (ch.pantryUses === 0) return "NO_PANTRY";
+  // A wish with no ticked item (CONTRACT.md "Capability `acceptsWishWithoutItems`") has no pantry
+  // item to use: NO_PANTRY does not apply, and optional items are never required. STAPLES_ONLY and
+  // DUPLICATE_DISH still do: a dish of only water, oil, salt, pepper, sugar and spices is no dish
+  // whatever was sent.
+  if (ch.pantryUses === 0 && ch.req.ingredients.length > 0) return "NO_PANTRY";
   if (ch.emptyDay) return "DAY_NO_PANTRY";
   if (ch.staplesOnly) return "STAPLES_ONLY";
   if (new Set(ch.titles).size < ch.titles.length) return "DUPLICATE_DISH";
@@ -792,8 +796,11 @@ export function checkMenuOutput(raw: unknown, ctx: OutputContext): OutputCheck<M
  * anyway). A recipe needs one usable item; a menu needs, on each of its days, one usable item it
  * may be planned on that day: no date, already past its date at request time (those may go on any
  * day), or a date on or after that day. Anything thinner is left to the model and its few extras.
+ * A recipe with a wish and no ticked item at all (validation allows it only then) is enough: the
+ * wish says what the dish is, and the quality gate does not ask for a pantry item (gate).
  */
 export function hasEnoughItems(req: GenerateRequest): boolean {
+  if (req.kind === "recipe" && req.ingredients.length === 0) return req.wish !== undefined;
   const allergen = allergenGuards(req.allergens);
   const diet = dietGuards(req);
   const usable = req.ingredients.filter((i) => {

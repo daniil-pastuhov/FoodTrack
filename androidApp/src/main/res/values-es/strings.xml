@@ -1507,13 +1507,33 @@
     <string name="recipe_new_own_title">Anotar una mía</string>
     <string name="recipe_new_own_body">Escribe o pega una receta que ya conoces.</string>
     <string name="recipe_wish_label">Lo que te apetece</string>
-    <string name="recipe_wish_placeholder">Algo caliente, sin horno, un poco picante</string>
     <string name="recipe_wish_cooking_with">Cocinando con: %1$s</string>
     <string name="recipe_wish_change">Cambiar</string>
+    <string name="recipe_wish_add_items">Añadir de la despensa</string>
+    <string name="recipe_wish_no_items">No se envía ningún producto de la despensa</string>
+    <plurals name="recipe_wish_all_items">
+        <item quantity="one">Se puede usar %1$d producto de tu despensa</item>
+        <item quantity="many">Se pueden usar los %1$d productos de tu despensa</item>
+        <item quantity="other">Se pueden usar los %1$d productos de tu despensa</item>
+    </plurals>
+    <!-- The wish field's hint: one picked at random each time the screen opens; never typed in or sent. Same ideas, same order, as iOS recipe_wish_idea_1…10. -->
+    <string-array name="recipe_wish_ideas">
+        <item>Algo caliente, sin horno, un poco picante</item>
+        <item>Una pasta rápida para un día entre semana</item>
+        <item>Un almuerzo ligero con muchas verduras</item>
+        <item>Comida reconfortante para un día de lluvia</item>
+        <item>Algo crujiente para acompañar una sopa</item>
+        <item>Una cena en una sola olla, con poco que fregar</item>
+        <item>Una ensalada fresca y que sacie</item>
+        <item>Un desayuno listo en diez minutos</item>
+        <item>Un postre sencillo sin horno</item>
+        <item>Algo suave que coman los niños</item>
+    </string-array>
     <string name="recipe_wish_needed">Primero di lo que te apetece.</string>
     <string name="recipe_wish_server_note">Tu descripción se envía a nuestro servidor con esta petición.</string>
     <string name="recipe_wish_refused">No podemos usar esa descripción. Prueba a decirlo de otra forma.</string>
     <string name="recipe_prompt_wish">Lo que me apetece: %1$s</string>
+    <string name="recipe_prompt_wish_intro">Sugiéreme una receta casera.</string>
     <string name="own_recipe_title">Tu propia receta</string>
     <string name="own_recipe_save">Guardar</string>
     <string name="own_recipe_name">Nombre</string>

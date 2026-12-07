@@ -251,6 +251,8 @@ data class GenerateReply(
     val acceptsReports: JsonElement? = null,
     /** Read with [acceptsWishOf]. */
     val acceptsWish: JsonElement? = null,
+    /** Read with [acceptsWishWithoutItemsOf]. */
+    val acceptsWishWithoutItems: JsonElement? = null,
     /** Read with [acceptsRecipeImportOf]. */
     val acceptsRecipeImport: JsonElement? = null,
     /** Read with [maxImportImagesOf]. */
@@ -302,7 +304,8 @@ data class VerifyReply(
     val acceptsReports: JsonElement? = null,
     val acceptsWish: JsonElement? = null,
     val acceptsRecipeImport: JsonElement? = null,
-    val maxImportImages: JsonElement? = null
+    val maxImportImages: JsonElement? = null,
+    val acceptsWishWithoutItems: JsonElement? = null
 )
 
 /** `getBalance`'s answer. */
@@ -330,7 +333,9 @@ data class BalanceReply(
     val acceptsWish: Boolean = false,
     /** The server has `importRecipe` ([acceptsRecipeImportOf]), with at most [maxImportImages] photos. */
     val acceptsRecipeImport: Boolean = false,
-    val maxImportImages: Int? = null
+    val maxImportImages: Int? = null,
+    /** The server writes a wish's recipe with no ticked item ([acceptsWishWithoutItemsOf]). */
+    val acceptsWishWithoutItems: Boolean = false
 )
 
 /** `mergeBalance`'s answer: the joined [balance], what [moved] from this install (negative when a
@@ -356,7 +361,8 @@ data class MergeReply(
     val acceptsReports: Boolean = false,
     val acceptsWish: Boolean = false,
     val acceptsRecipeImport: Boolean = false,
-    val maxImportImages: Int? = null
+    val maxImportImages: Int? = null,
+    val acceptsWishWithoutItems: Boolean = false
 )
 
 /** A reply's `purchasesBlocked`, read leniently: only a JSON `true` blocks; anything else
@@ -403,6 +409,12 @@ fun acceptsReportsOf(json: JsonElement?): Boolean = purchasesBlockedOf(json)
  *  says the server reads a request's `wish`. Without it "Describe what you want" offers no server
  *  route; the wish is never left out of a request instead. */
 fun acceptsWishOf(json: JsonElement?): Boolean = purchasesBlockedOf(json)
+
+/** A reply's `acceptsWishWithoutItems` (functions/CONTRACT.md "Capability `acceptsWishWithoutItems`"):
+ *  only a JSON `true` says the server writes a wish's single recipe from `ingredients: []` (no
+ *  ticked item; optional items and staples as usual). Without it "Describe what you want" with
+ *  nothing ticked offers no server route; items are never made up to send instead. */
+fun acceptsWishWithoutItemsOf(json: JsonElement?): Boolean = purchasesBlockedOf(json)
 
 /** A reply's `tasteQuizVersion` (functions/CONTRACT.md): the version `getTasteQuiz` would answer
  *  with now, so the app can tell new questions without opening the quiz; null when absent or not
@@ -787,6 +799,10 @@ data class RecipePaidSnapshot(
      *  `wish` is sent. Cleared when a request that carried one is refused as INVALID_REQUEST
      *  without a field (a rolled-back server). */
     val serverTakesWish: Boolean = false,
+    /** The same for `acceptsWishWithoutItems`: only then does "Describe what you want" with nothing
+     *  ticked offer the server, and a wish go with `ingredients: []`. Cleared (alone, never
+     *  [serverTakesWish]) when such a request is refused as INVALID_REQUEST without a field. */
+    val serverTakesWishWithoutItems: Boolean = false,
     /** The same for `acceptsRecipeImport`: only then (and while the costs price `recipeImport`) is
      *  our server's reader of photos offered ([importTermsOf]). Cleared by IMPORT_UNAVAILABLE. */
     val serverTakesImport: Boolean = false,
