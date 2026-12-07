@@ -456,7 +456,8 @@ export interface RuntimeConfig {
   homeWorker: HomeWorkerConfig;
   /**
    * The wish's kill switch (CONTRACT.md "Wish", README "The wish"): `enabled` true by default.
-   * Off: no response says `acceptsWish`, and a request with `wish` is INVALID_REQUEST. An invalid
+   * Off: no response says `acceptsWish` or `acceptsWishWithoutItems`, and a request with `wish` is
+   * INVALID_REQUEST (with or without ticked items). An invalid
    * `wish` reads as off (never fail open).
    */
   wish: { enabled: boolean };

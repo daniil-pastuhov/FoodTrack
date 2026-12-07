@@ -220,7 +220,14 @@ final class RecipeViewModel: ObservableObject {
             // A result's picture lines go once it is left (one that arrived unread keeps them until
             // it has been opened and left): the saved copy opens without them, as on Android.
             // The wish lives only as the screen's draft: gone once the screen is.
-            if !path.contains(.wish), !wishDraft.isEmpty { wishDraft = "" }
+            // Its own ticks too: the wish screen starts with nothing ticked each time it opens.
+            if !path.contains(.wish) {
+                if !wishDraft.isEmpty { wishDraft = "" }
+                if !wishSelectedIDs.isEmpty { wishSelectedIDs = [] }
+            } else if !oldValue.contains(.wish) {
+                // A new example idea in the field's placeholder each time the screen opens.
+                wishIdeaSeed = Int.random(in: 0..<1_000_000)
+            }
             // A result that just arrived shows the warning it was written with until it is left;
             // opened again later, its warning is worked out live from the pantry.
             if let id = justArrivedId, !path.contains(.result(id: id)) { justArrivedId = nil }
@@ -252,8 +259,20 @@ final class RecipeViewModel: ObservableObject {
     /// "Describe what you want"'s text, as typed (`RecipeWish.cut`). Never stored: not in
     /// `RecipeConfig`, the options or a backup, and not saved with the recipe.
     @Published var wishDraft = ""
+    /// "Describe what you want"'s own ticks, apart from the form's: in memory only, empty each
+    /// time the screen opens (the form's soonest-three never apply to a wish).
+    @Published private(set) var wishSelectedIDs: Set<String> = []
+    /// Which example idea the wish field's placeholder shows (`RecipeWish.ideaIndex`): picked
+    /// anew each time the screen opens; `-demoWishIdea <n>` fixes it. Never typed or sent.
+    @Published var wishIdeaSeed = Int.random(in: 0..<1_000_000)
     /// The wish the last write carried, for its snackbar's Try again (nil: the form's).
     private(set) var lastWish: String?
+    /// The wish screen's ticks the last wish write carried, so a Try again sends the same items
+    /// (nil: not known in this run, see `lastWishNames`).
+    private var lastWishTicks: Set<String>?
+    /// After a relaunch, the held wish request's item names (cleaned, lower-cased), matched
+    /// against the pantry for a Try again that builds the request anew.
+    private var lastWishNames: Set<String>?
     /// The own recipe the phone's model laid out, with the text it was laid out from: kept while
     /// the editor is open, saved with the recipe only while the text is still that one.
     @Published var ownStructure: OwnRecipeStructure?
@@ -870,9 +889,11 @@ final class RecipeViewModel: ObservableObject {
 
     /// What "Send all products" adds from `items`: everything not ticked, soonest first; empty
     /// with it off.
-    func optionalItems(from items: [PantryItem]) -> [PantryItem] {
+    /// `ticked`: the ids ticked (the form's when nil; a wish's own).
+    func optionalItems(from items: [PantryItem], ticked: Set<String>? = nil) -> [PantryItem] {
         guard options.sendAllItems else { return [] }
-        return Self.soonestFirst(items.filter { !selectedIDs.contains($0.id) })
+        let ticked = ticked ?? selectedIDs
+        return Self.soonestFirst(items.filter { !ticked.contains($0.id) })
     }
 
     /// Re-asks the model, which can finish downloading or be switched on while the app runs.
@@ -902,11 +923,42 @@ final class RecipeViewModel: ObservableObject {
         } else {
             selectedIDs = Set(Self.defaultSelection(items))
         }
+        if !wishSelectedIDs.isSubset(of: ids) { wishSelectedIDs.formIntersection(ids) }
     }
 
     func toggle(_ id: String) {
         selectionIsCustom = true
         if selectedIDs.contains(id) { selectedIDs.remove(id) } else { selectedIDs.insert(id) }
+    }
+
+    /// A tick on "Describe what you want"'s own list; the form's ticks stay as they are.
+    func toggleWish(_ id: String) {
+        if wishSelectedIDs.contains(id) { wishSelectedIDs.remove(id) } else { wishSelectedIDs.insert(id) }
+    }
+
+    /// The wish screen's ticked items, soonest first.
+    func wishSelectedItems(from items: [PantryItem]) -> [PantryItem] {
+        Self.soonestFirst(items.filter { wishSelectedIDs.contains($0.id) })
+    }
+
+    /// What a wish with nothing ticked may still use: the whole pantry with "Send all products"
+    /// on (as the request would carry it), else nothing.
+    func wishOptionalCount(from items: [PantryItem]) -> Int {
+        optionalItems(from: items, ticked: wishSelectedIDs).count
+    }
+
+    /// The ids a write ticks: the form's, or for a wish the wish screen's own (`ticks` when
+    /// given: what a retry carried).
+    private func tickedIDs(wish: String?, ticks: Set<String>?) -> Set<String> {
+        wish == nil ? selectedIDs : (ticks ?? wishSelectedIDs)
+    }
+
+    /// The ticks a Try again of the last wish write sends: the same as that write (nil without a wish).
+    func lastWishTicks(in items: [PantryItem]) -> Set<String>? {
+        guard lastWish != nil else { return nil }
+        if let lastWishTicks { return lastWishTicks }
+        guard let names = lastWishNames else { return nil }
+        return Set(items.filter { RecipeWire.cleanName($0.name).map { names.contains($0.lowercased()) } ?? false }.map(\.id))
     }
 
     /// Home's "Get recipe ideas" and the summary notification's action arrive with their own
@@ -928,16 +980,19 @@ final class RecipeViewModel: ObservableObject {
     /// `staples`: the person's staples (`NativePantryViewModel.stapleRows`); those not on the
     /// shopping list go to every route whatever "Send all products" says, less those it already lists.
     /// `wish`: "Describe what you want"'s text (`RecipeWish.toSend` makes it what is sent).
-    func request(for items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil) -> RecipeRequest {
-        let ticked = selectedItems(from: items)
-        let others = optionalItems(from: items)
+    /// A wish uses the wish screen's own ticks (`ticks`: a retry's), which may be none.
+    func request(for items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil, ticks: Set<String>? = nil) -> RecipeRequest {
+        let wish = wish.flatMap(RecipeWish.toSend)
+        let ids = tickedIDs(wish: wish, ticks: ticks)
+        let ticked = Self.soonestFirst(items.filter { ids.contains($0.id) })
+        let others = optionalItems(from: items, ticked: ids)
         return RecipeRequest(
             items: ticked.map(RecipeIngredientInput.init),
             config: config,
             allergens: Array(SettingsStore.shared.settings.allergens),
             otherItems: others.map(RecipeIngredientInput.init),
-            staples: stapleNames(for: items, staples: staples),
-            wish: wish.flatMap(RecipeWish.toSend)
+            staples: Staples.promptStaples(staples, ticked: ticked.map(\.name), others: others.map(\.name)),
+            wish: wish
         )
     }
 
@@ -947,8 +1002,8 @@ final class RecipeViewModel: ObservableObject {
         Staples.promptStaples(staples, ticked: selectedItems(from: items).map(\.name), others: optionalItems(from: items).map(\.name))
     }
 
-    func sharePrompt(for items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil) -> String {
-        RecipePromptBuilder.sharePrompt(for: request(for: items, staples: staples, wish: wish))
+    func sharePrompt(for items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil, ticks: Set<String>? = nil) -> String {
+        RecipePromptBuilder.sharePrompt(for: request(for: items, staples: staples, wish: wish, ticks: ticks))
     }
 
     // MARK: Describe what you want
@@ -957,11 +1012,17 @@ final class RecipeViewModel: ObservableObject {
     var wishToSend: String? { RecipeWish.toSend(wishDraft) }
 
     /// "Describe what you want"'s actions: the form's rule for a single recipe, the server only
-    /// where it said `acceptsWish` (`RecipeWish.serverOffered`).
+    /// where it said `acceptsWish`, and with nothing ticked only where it also said
+    /// `acceptsWishWithoutItems` (`RecipeWish.serverOffered`).
     var wishActions: RecipeActions {
         RecipeActions.of(
             isMenu: false,
-            serverCanWrite: RecipeWish.serverOffered(canWrite: serverCanWriteRecipe, takesWish: credits.serverTakesWish),
+            serverCanWrite: RecipeWish.serverOffered(
+                canWrite: serverCanWriteRecipe,
+                takesWish: credits.serverTakesWish,
+                hasTicks: !wishSelectedIDs.isEmpty,
+                takesWithoutItems: credits.serverTakesWishWithoutItems
+            ),
             offline: credits.showsOffline,
             onDevice: routes.onDevice,
             canBuy: credits.canBuy
@@ -1058,13 +1119,25 @@ final class RecipeViewModel: ObservableObject {
     }
 
     /// `wish`: from "Describe what you want", a single recipe whatever the form's mode, only to a
-    /// server that said `acceptsWish` (never sent with the wish left out).
-    func writeOnServer(from items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil) {
+    /// server that said `acceptsWish` (never sent with the wish left out), with the wish screen's
+    /// own ticks (`ticks`: a retry's); with none ticked only to a server that also said
+    /// `acceptsWishWithoutItems`.
+    func writeOnServer(from items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil, ticks: Set<String>? = nil) {
         let wish = wish.flatMap(RecipeWish.toSend)
         let kind: RecipeKind = wish != nil ? .recipe : mode == .menu ? .menu : .recipe
-        let request = request(for: items, staples: staples, wish: wish)
-        guard !request.items.isEmpty, phase == .idle else { return }
-        if wish != nil, !credits.serverTakesWish { return }
+        let request = request(for: items, staples: staples, wish: wish, ticks: ticks)
+        guard phase == .idle else { return }
+        if let wish {
+            guard credits.serverTakesWish else { return }
+            guard !request.items.isEmpty || credits.serverTakesWishWithoutItems else { return }
+            let ids = tickedIDs(wish: wish, ticks: ticks)
+            lastWishTicks = Set(items.map(\.id)).intersection(ids)
+            lastWishNames = nil
+        } else {
+            guard !request.items.isEmpty else { return }
+            lastWishTicks = nil
+            lastWishNames = nil
+        }
         lastWish = wish
         // Allergens are health data: sent only with the person's consent, and never left out
         // instead (a recipe written without them could be unsafe).
@@ -1110,7 +1183,7 @@ final class RecipeViewModel: ObservableObject {
             failure = .languageNeedsServerUpdate
             return
         }
-        guard !fresh.ingredients.isEmpty else {
+        guard !fresh.ingredients.isEmpty || request.items.isEmpty else {
             // Every ticked name was made of characters the server refuses.
             failure = .serverFailed(kind, sameRequest: false)
             return
@@ -1129,8 +1202,20 @@ final class RecipeViewModel: ObservableObject {
     /// connection or a server error, and at launch.
     func resumeServerWrite() {
         guard phase == .idle, let wire = credits.storage.pendingGeneration else { return }
-        // The wish stays with the held request: a later "Try again" that builds anew keeps it too.
+        // The wish stays with the held request: a later "Try again" that builds anew keeps it too,
+        // with the same items (none, or the held names matched against the pantry).
         lastWish = wire.wish
+        if wire.wish != nil {
+            if wire.ingredients.isEmpty {
+                lastWishTicks = []
+                lastWishNames = nil
+            } else if lastWishTicks == nil {
+                lastWishNames = Set(wire.ingredients.map { $0.name.lowercased() })
+            }
+        } else {
+            lastWishTicks = nil
+            lastWishNames = nil
+        }
         runServerWrite(wire, start: false)
     }
 
@@ -1449,24 +1534,32 @@ final class RecipeViewModel: ObservableObject {
         credits.note(error)
         let serverError = error as? RecipeServerError ?? .server
         if !serverError.isRetryableWithSameID { credits.storage.pendingGeneration = nil }
+        // A wish sent with no items refused as invalid: only acceptsWishWithoutItems goes (the
+        // server may be one from before it), and the balance says again what it reads.
+        let wishWithoutItems = RecipeWire.clearsWishWithoutItemsFlag(after: serverError, request: wire)
+        if wishWithoutItems {
+            credits.setServerTakesWishWithoutItems(false)
+            let credits = credits
+            Task { await credits.refreshBalance() }
+        }
         // The multi-choice config refused as invalid: the server was rolled back to one that
         // reads only the legacy config. The next try sends the legacy values (or says it can't);
         // the next answer with a balance says again what the server reads.
-        if serverError == .invalidRequest, wire.config.isMultiChoice { credits.storage.serverTakesMultiChoice = false }
+        if !wishWithoutItems, serverError == .invalidRequest, wire.config.isMultiChoice { credits.storage.serverTakesMultiChoice = false }
         // Likewise Danish refused as invalid: a server rolled back to one from before it.
-        if serverError == .invalidRequest, wire.config.language == RecipeLanguage.da.rawValue { credits.storage.serverTakesDanish = false }
+        if !wishWithoutItems, serverError == .invalidRequest, wire.config.language == RecipeLanguage.da.rawValue { credits.storage.serverTakesDanish = false }
         // And a menu set (days, or one course a day): back to the 3-day menu of two or three.
         if serverError == .invalidRequest, MenuSet.needsMenuDays(wire) { credits.setServerTakesMenuDays(false) }
         // And a taste profile: the next request goes without it.
-        if TasteProfile.clearsFlag(after: serverError, request: wire) { credits.storage.serverTakesTaste = false }
+        if !wishWithoutItems, TasteProfile.clearsFlag(after: serverError, request: wire) { credits.storage.serverTakesTaste = false }
         // And staples: the next request goes without them, and the balance says again what the server reads.
-        if RecipeWire.clearsStaplesFlag(after: serverError, request: wire) {
+        if !wishWithoutItems, RecipeWire.clearsStaplesFlag(after: serverError, request: wire) {
             credits.storage.serverTakesStaples = false
             let credits = credits
             Task { await credits.refreshBalance() }
         }
         // And pictures: the next request goes without them until a reply says acceptsRecipeImage.
-        if RecipeWire.clearsPictureFlag(after: serverError, request: wire) {
+        if !wishWithoutItems, RecipeWire.clearsPictureFlag(after: serverError, request: wire) {
             credits.setServerTakesRecipeImage(false)
             let credits = credits
             Task { await credits.refreshBalance() }
@@ -1592,14 +1685,18 @@ final class RecipeViewModel: ObservableObject {
 
     // MARK: On-device route
 
-    func writeOnDevice(from items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil) {
-        let request = request(for: items, staples: staples, wish: wish)
-        guard !request.items.isEmpty, phase == .idle else { return }
+    /// A wish may have nothing ticked (`ticks`: a retry's): the wish is then the dish.
+    func writeOnDevice(from items: [PantryItem], staples: [StapleRow] = [], wish: String? = nil, ticks: Set<String>? = nil) {
+        let request = request(for: items, staples: staples, wish: wish, ticks: ticks)
+        guard !request.items.isEmpty || request.wish != nil, phase == .idle else { return }
+        let ids = tickedIDs(wish: request.wish, ticks: ticks)
         lastWish = request.wish
+        lastWishTicks = request.wish == nil ? nil : Set(items.map(\.id)).intersection(ids)
+        lastWishNames = nil
         phase = .writingOnDevice
         let model = onDeviceModel
         // From the ticked items' own dates, never from the model's text.
-        let pastDate = Self.pastDate(of: selectedItems(from: items))
+        let pastDate = Self.pastDate(of: items.filter { ids.contains($0.id) })
         writeTask = Task { [weak self] in
             do {
                 var recipe = try await model.write(request)

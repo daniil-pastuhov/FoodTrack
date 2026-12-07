@@ -895,7 +895,14 @@ extension L10n {
     static var ownReviewKeep: String { library("own_recipe_keep_text") }
     static var wishTitle: String { library("recipe_new_wish_title") }
     static var wishField: String { library("recipe_wish_label") }
-    static var wishPlaceholder: String { library("recipe_wish_placeholder") }
+    /// The field's example idea `index` (0-based), `recipe_wish_idea_1` ... `_10`: a placeholder only.
+    static func wishIdea(_ index: Int) -> String { library("recipe_wish_idea_\(index + 1)") }
+    /// Nothing ticked and "Send all products" off: no pantry item goes anywhere.
+    static var wishNoItems: String { library("recipe_wish_no_items") }
+    /// Nothing ticked and "Send all products" on: what may be used, `count` items.
+    static func wishAllItems(_ count: Int) -> String { plural("recipe_wish_all_items", count) }
+    /// Opens the picker while nothing is ticked ("Change" once something is).
+    static var wishAddItems: String { library("recipe_wish_add_items") }
     static func wishCookingWith(_ names: [String]) -> String { String(format: library("recipe_wish_cooking_with"), isolatedList(names)) }
     static var wishChange: String { library("recipe_wish_change") }
     static var wishEmptyHint: String { library("recipe_wish_needed") }

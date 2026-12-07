@@ -98,6 +98,7 @@ struct RecipeCreditsStorage {
         static let serverTakesRecipeImage = "com.foodtracker.recipe.server_takes_recipe_image"
         static let serverTakesReports = "com.foodtracker.recipe.server_takes_reports"
         static let serverTakesWish = "com.foodtracker.recipe.server_takes_wish"
+        static let serverTakesWishWithoutItems = "com.foodtracker.recipe.server_takes_wish_without_items"
         static let welcomeOffer = "com.foodtracker.recipe.welcome_offer"
         static let welcomeOfferAskedAt = "com.foodtracker.recipe.welcome_offer_asked_at"
         static let welcomeClaimed = "com.foodtracker.recipe.welcome_claimed"
@@ -234,6 +235,13 @@ struct RecipeCreditsStorage {
         nonmutating set { defaults.set(newValue, forKey: Key.serverTakesWish) }
     }
 
+    /// The same for `acceptsWishWithoutItems`: only then does a wish with nothing ticked go to
+    /// the server (`ingredients: []`). Cleared when such a request was refused as invalid.
+    var serverTakesWishWithoutItems: Bool {
+        get { defaults.bool(forKey: Key.serverTakesWishWithoutItems) }
+        nonmutating set { defaults.set(newValue, forKey: Key.serverTakesWishWithoutItems) }
+    }
+
     /// The answer to sending allergens to our server (`AllergenConsent`), with its time and the
     /// wording's version. Nil until asked.
     var allergenConsent: AllergenConsentRecord? {
@@ -361,6 +369,8 @@ final class RecipeCredits: ObservableObject {
     @Published private(set) var serverTakesReports: Bool
     /// The same for `acceptsWish` ("Describe what you want"), republished so the screen follows.
     @Published private(set) var serverTakesWish: Bool
+    /// The same for `acceptsWishWithoutItems`: a wish with nothing ticked may go to the server.
+    @Published private(set) var serverTakesWishWithoutItems: Bool
     /// The same for `acceptsRecipeImport` and `maxImportImages` ("Import from photos").
     @Published private(set) var serverTakesImport: Bool
     @Published private(set) var maxImportImages: Int?
@@ -448,6 +458,7 @@ final class RecipeCredits: ObservableObject {
         serverTakesRecipeImage = storage.serverTakesRecipeImage
         serverTakesReports = storage.serverTakesReports
         serverTakesWish = storage.serverTakesWish
+        serverTakesWishWithoutItems = storage.serverTakesWishWithoutItems
         serverTakesImport = storage.serverTakesImport
         maxImportImages = storage.maxImportImages
         importOffer = storage.importOffer
@@ -620,6 +631,7 @@ final class RecipeCredits: ObservableObject {
         storage.serverTakesReports = reports
         if serverTakesReports != reports { serverTakesReports = reports }
         setServerTakesWish(response.acceptsWish?.value ?? false)
+        setServerTakesWishWithoutItems(response.acceptsWishWithoutItems?.value ?? false)
         setServerTakesImport(response.acceptsRecipeImport?.value ?? false, maxImages: response.maxImportImages?.value)
         let quizVersion = response.tasteQuizVersion?.value
         if serverTasteQuizVersion != quizVersion { serverTasteQuizVersion = quizVersion }
@@ -641,6 +653,13 @@ final class RecipeCredits: ObservableObject {
     func setServerTakesWish(_ takes: Bool) {
         storage.serverTakesWish = takes
         if serverTakesWish != takes { serverTakesWish = takes }
+    }
+
+    /// Kept and republished, as `setServerTakesWish`; cleared too when a wish sent with no items
+    /// was refused as invalid (a rolled-back server).
+    func setServerTakesWishWithoutItems(_ takes: Bool) {
+        storage.serverTakesWishWithoutItems = takes
+        if serverTakesWishWithoutItems != takes { serverTakesWishWithoutItems = takes }
     }
 
     /// Kept and republished; `IMPORT_UNAVAILABLE` (or a server without `importRecipe`) clears it
@@ -1249,6 +1268,7 @@ final class RecipeCredits: ObservableObject {
         serverTakesRecipeImage = pictures != "off"
         serverTakesReports = true
         serverTakesWish = true
+        serverTakesWishWithoutItems = true
         demoImportTerms = ImportTerms(maxImages: ImportRules.defaultMaxImages, cost: 2)
         if menuSets {
             serverTakesMenuDays = true

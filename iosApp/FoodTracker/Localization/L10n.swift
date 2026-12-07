@@ -206,6 +206,8 @@ public enum L10n {
     public static var moreOptionsButton: String { NSLocalizedString("more_options_button", comment: "") }
     public static var actionGetRecipeIdeas: String { NSLocalizedString("action_get_recipe_ideas", comment: "") }
     public static var recipePromptIntro: String { NSLocalizedString("recipe_prompt_intro", comment: "") }
+    /// The shared prompt's opening for a wish with no items ticked.
+    public static var recipePromptWishIntro: String { NSLocalizedString("recipe_prompt_wish_intro", comment: "") }
 
     public static func selectionCount(_ count: Int) -> String {
         String.localizedStringWithFormat(NSLocalizedString("selection_count_format", comment: ""), count)

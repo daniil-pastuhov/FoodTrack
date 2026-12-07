@@ -1028,6 +1028,24 @@
 			<string>Solo %d productos para {dishes} platos. Habrá que comprar casi todo para este menú.</string>
 		</dict>
 	</dict>
+    <key>recipe_wish_all_items</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>Se puede usar %d producto de tu despensa</string>
+            <key>many</key>
+            <string>Se pueden usar los %d productos de tu despensa</string>
+            <key>other</key>
+            <string>Se pueden usar los %d productos de tu despensa</string>
+        </dict>
+    </dict>
 	<key>recipe_optional_count</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
