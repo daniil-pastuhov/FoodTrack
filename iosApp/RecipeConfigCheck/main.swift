@@ -1781,21 +1781,33 @@ var neutralGate = AttestationGate()
 neutralGate.record(.refused, now: Date(timeIntervalSince1970: 0))
 neutralGate.record(.neutral, now: Date(timeIntervalSince1970: 1))
 expect(neutralGate.refusals, 1, "gate: neutral keeps the count")
-// What an error says (Android attestationSignalOf).
-expect(AttestationGate.outcome(of: RecipeServerError.unauthenticated), .refused, "gate: unauthenticated refuses")
-for e: RecipeServerError in [.offline, .serversBusy, .callableMissing, .appCheckReplayed, .server] {
-    expect(AttestationGate.outcome(of: e), .neutral, "gate: \(e) says nothing")
-}
-for e: RecipeServerError in [.busy, .insufficientCredits, .generationDisabled, .signInRequired, .noUser, .notEnoughItems, .unrecognised(charged: false)] {
-    expect(AttestationGate.outcome(of: e), .accepted, "gate: \(e) is past App Check")
-}
+// What a call's result says about App Check (Android attestationSignalOf): the table's `signals`,
+// each callable failure read by RecipeServerError.from as the app reads it. A reply is .accepted by
+// construction (AttestationObservingBackend).
 struct NotAServerError: Error {}
-expect(AttestationGate.outcome(of: NotAServerError() as Error), .neutral, "gate: another error says nothing")
-// The server's own "Sign-in required" is not an App Check refusal; the framework's "Unauthenticated" is.
-expect(RecipeServerError.from(code: "unauthenticated", reason: nil, message: "Sign-in required"), .noUser, "gate: sign-in required")
-expect(RecipeServerError.from(code: "unauthenticated", reason: nil, message: "Unauthenticated"), .unauthenticated, "gate: framework 401")
-expect(RecipeServerError.from(code: "unauthenticated", reason: nil), .unauthenticated, "gate: 401 without a message")
-expect(RecipeServerError.from(code: "unauthenticated", reason: "APP_CHECK_REPLAYED", message: "App Check token already used"), .appCheckReplayed, "gate: replayed")
+if let data = FileManager.default.contents(atPath: gatePath),
+   let table = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+    let signals = table["signals"] as? [[String: Any]] ?? []
+    expect(signals.isEmpty, false, "gate: signals")
+    for entry in signals where entry["ok"] as? Bool != true {
+        let name = entry["name"] as! String
+        let outcome: AttestationGate.Outcome
+        if let code = entry["code"] as? String {
+            let error = RecipeServerError.from(code: code, reason: entry["reason"] as? String, message: entry["message"] as? String)
+            outcome = AttestationGate.outcome(of: error)
+        } else if entry["client"] as? String == "offline" {
+            outcome = AttestationGate.outcome(of: RecipeServerError.offline as Error)
+        } else {
+            outcome = AttestationGate.outcome(of: NotAServerError() as Error)
+        }
+        let expected: AttestationGate.Outcome = switch entry["signal"] as! String {
+        case "refused": .refused
+        case "accepted": .accepted
+        default: .neutral
+        }
+        expect(outcome, expected, "gate signal: \(name)")
+    }
+}
 
 if failures > 0 {
     print("\(failures) failed")

@@ -62,15 +62,21 @@ class AttestationGateFixtureTest {
         }
     }
 
+    /** The table's `signals`: what each error says about App Check. How a callable failure becomes
+     *  that error is androidApp's CallableErrorTest, over the same entries. */
     @Test
     fun whatAResultSaysAboutAppCheck() {
-        assertEquals(AttestationSignal.ACCEPTED, attestationSignalOf(ServerResult.Ok(1)))
-        assertEquals(AttestationSignal.REFUSED, attestationSignalOf(ServerResult.Err(ServerError.UNAUTHENTICATED)))
-        for (error in listOf(ServerError.OFFLINE, ServerError.OVERLOADED, ServerError.CALLABLE_MISSING, ServerError.APP_CHECK_REPLAYED, ServerError.INTERNAL, ServerError.UNKNOWN)) {
-            assertEquals(AttestationSignal.NONE, attestationSignalOf(ServerResult.Err(error)), "$error")
-        }
-        for (error in listOf(ServerError.BUSY, ServerError.INSUFFICIENT_CREDITS, ServerError.GENERATION_DISABLED, ServerError.SIGN_IN_REQUIRED, ServerError.NO_USER, ServerError.NOT_ENOUGH_ITEMS)) {
-            assertEquals(AttestationSignal.ACCEPTED, attestationSignalOf(ServerResult.Err(error)), "$error")
+        val signals = root.getValue("signals").jsonArray.map { it.jsonObject }
+        assertTrue(signals.isNotEmpty())
+        for (entry in signals) {
+            val name = entry.getValue("name").jsonPrimitive.content
+            val result: ServerResult<*> = if (entry["ok"]?.jsonPrimitive?.boolean == true) {
+                ServerResult.Ok(Unit)
+            } else {
+                ServerResult.Err(ServerError.valueOf(entry.getValue("error").jsonPrimitive.content))
+            }
+            val expected = AttestationSignal.valueOf(entry.getValue("signal").jsonPrimitive.content.uppercase())
+            assertEquals(expected, attestationSignalOf(result), name)
         }
     }
 }

@@ -12,11 +12,16 @@ import com.google.firebase.functions.FirebaseFunctionsException.Code
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 import java.io.IOException
 
 /** How a callable's failure becomes the contract's error, which decides whether a held request
@@ -61,6 +66,32 @@ class CallableErrorTest {
         assertEquals(ServerError.UNKNOWN, error(Code.UNKNOWN, "SOMETHING_NEW"))
         assertEquals(ServerError.UNKNOWN, error(Code.RESOURCE_EXHAUSTED, "TOO_MANY_FAILURES_TODAY"))
         assertEquals(ServerError.UNKNOWN, error(Code.FAILED_PRECONDITION, "CONTENT_REFUND_LIMIT"))
+    }
+
+    /** The `signals` of shared/src/androidHostTest/fixtures/attestation_gate.json (iOS runs them in
+     *  iosApp/RecipeConfigCheck): each callable failure reads as the table's error, whose App Check
+     *  signal shared's AttestationGateFixtureTest checks. */
+    @Test
+    fun callableFailuresReadAsTheAttestationTableSays() {
+        var dir: File? = File(System.getProperty("user.dir")).absoluteFile
+        var fixture: File? = null
+        while (dir != null && fixture == null) {
+            fixture = File(dir, "shared/src/androidHostTest/fixtures/attestation_gate.json").takeIf { it.isFile }
+            dir = dir.parentFile
+        }
+        val signals = Json.parseToJsonElement((fixture ?: throw AssertionError("attestation_gate.json not found")).readText())
+            .jsonObject.getValue("signals").jsonArray.map { it.jsonObject }
+        for (entry in signals) {
+            val code = entry["code"]?.jsonPrimitive?.content ?: continue
+            val expected = ServerError.valueOf(entry.getValue("error").jsonPrimitive.content)
+            val read = serverErrorOf(
+                Code.valueOf(code.uppercase().replace('-', '_')),
+                entry["reason"]?.jsonPrimitive?.content,
+                null,
+                entry["message"]?.jsonPrimitive?.content
+            )
+            assertEquals(entry.getValue("name").jsonPrimitive.content, expected, read)
+        }
     }
 
     @Test

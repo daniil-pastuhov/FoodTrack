@@ -803,9 +803,8 @@ final class RecipeCredits: ObservableObject {
             if RecipeAccount.isNetwork(error) || (error as? RecipeServerError) == .offline {
                 return .storeUnavailable
             }
-            // No user could be made for it: counted as a refusal too, so it hides the route only
-            // after several in a row, and only until a re-check passes.
-            recordAttestation(.refused)
+            // No user could be made for it. Not an App Check refusal, so not counted (as on Android);
+            // any server call made for it is counted as it comes back.
             return .notAvailableHere(appCheck: false)
         }
         let result: Product.PurchaseResult

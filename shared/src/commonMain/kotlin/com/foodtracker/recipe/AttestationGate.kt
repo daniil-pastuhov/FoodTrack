@@ -48,8 +48,10 @@ data class AttestationGate(
 }
 
 /** What a call's result says about App Check: [ServerError.UNAUTHENTICATED] is a refusal; a reply, or
- *  an error the server itself gave past App Check, is acceptance; anything the client worked out
- *  (offline, busy, a replayed token, a missing callable, an unreadable failure) says nothing. */
+ *  an error the server itself gave past App Check (any `details.reason`, one this app doesn't know
+ *  yet included), is acceptance; a replayed token and anything the client worked out (offline, busy
+ *  servers, a missing callable, `internal` or an unreadable reply) say nothing. The cases are the
+ *  `signals` section of attestation_gate.json, which iOS runs too. */
 enum class AttestationSignal { REFUSED, ACCEPTED, NONE }
 
 /** [ServerError.NO_USER] ("Sign-in required") is acceptance: the server checks App Check first. */
@@ -58,7 +60,7 @@ fun attestationSignalOf(result: ServerResult<*>): AttestationSignal = when (resu
     is ServerResult.Err -> when (result.error) {
         ServerError.UNAUTHENTICATED -> AttestationSignal.REFUSED
         ServerError.OFFLINE, ServerError.OVERLOADED, ServerError.CALLABLE_MISSING, ServerError.APP_CHECK_REPLAYED,
-        ServerError.INTERNAL, ServerError.UNKNOWN -> AttestationSignal.NONE
+        ServerError.INTERNAL -> AttestationSignal.NONE
         else -> AttestationSignal.ACCEPTED
     }
 }

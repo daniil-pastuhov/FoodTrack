@@ -906,6 +906,12 @@ enum RecipeServerError: Error, Equatable, Sendable {
     /// `details.reason`, `charged` its `details.charged` and `message` the error's message.
     static func from(code: String, reason: String?, charged: Bool? = nil, field: String? = nil, message: String? = nil) -> RecipeServerError {
         if reason == "INVALID_REQUEST", let field, !field.isEmpty { return .refusedName(field: field) }
+        // As Android's `serverErrorOf`: a 401 is a replayed token, the server's own "Sign-in required"
+        // (no reason), or else an App Check refusal, whatever other reason it carries.
+        if code == "unauthenticated" {
+            if reason == "APP_CHECK_REPLAYED" { return .appCheckReplayed }
+            return (reason ?? "").isEmpty && message == noUserMessage ? .noUser : .unauthenticated
+        }
         switch reason {
         case "INSUFFICIENT_CREDITS": return .insufficientCredits
         case "BUSY": return .busy
@@ -935,7 +941,6 @@ enum RecipeServerError: Error, Equatable, Sendable {
         default: return .unrecognised(charged: charged ?? false)
         }
         switch code {
-        case "unauthenticated": return message == noUserMessage ? .noUser : .unauthenticated
         case "unavailable", "deadline-exceeded": return .offline
         case "invalid-argument": return .invalidRequest
         case "not-found", "unimplemented": return .callableMissing

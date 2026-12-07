@@ -65,10 +65,12 @@ struct AttestationGate: Equatable {
         if hidden { lastCheck = now }
     }
 
-    /// What a failed call's error says about App Check. A 401 whose message is the server's own
+    /// What a failed call's error says about App Check (Android `attestationSignalOf`; cases in the
+    /// `signals` section of attestation_gate.json). A 401 whose message is the server's own
     /// "Sign-in required" (`noUser`) came after App Check passed, so it counts as accepted; the
     /// framework's plain "Unauthenticated" can also mean an invalid ID token, which can't be told
-    /// apart from an App Check refusal and counts as one.
+    /// apart from an App Check refusal and counts as one. Any `details.reason` but a replayed token,
+    /// one this version doesn't know included (`unrecognised`), was written past App Check.
     static func outcome(of error: RecipeServerError) -> Outcome {
         switch error {
         case .unauthenticated: return .refused
