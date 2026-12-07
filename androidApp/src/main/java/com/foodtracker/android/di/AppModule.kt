@@ -167,7 +167,7 @@ val appModule = module {
             shareSheetCopies = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q,
             pictureStore = get(),
             importPhotos = get<com.foodtracker.android.recipe.AndroidImportPhotoStore>(),
-            importTextReader = com.foodtracker.android.recipe.MlKitImportTextReader
+            importTextReader = com.foodtracker.android.recipe.MlKitImportTextReader(androidContext())
         )
     }
 }

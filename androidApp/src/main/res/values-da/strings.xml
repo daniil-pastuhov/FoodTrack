@@ -598,6 +598,16 @@
     <string name="scan_busy_title">Open Food Facts har travlt</string>
     <string name="scan_busy_message">Varen kunne ikke slås op lige nu. Prøv igen om et minut, eller fortsæt i hånden, og stregkoden bliver gemt med varen.</string>
     <string name="scan_try_again">Prøv igen</string>
+    <string name="scan_model_preparing">Gør scanneren klar…</string>
+    <string name="scan_model_preparing_note">Første gang henter den det, den skal bruge, via Google Play-tjenester. Du kan skrive varen ind imens.</string>
+    <string name="scan_model_failed_title">Scanneren er ikke klar</string>
+    <string name="scan_model_failed_message">Den kunne ikke hente det, den skal bruge, via Google Play-tjenester. Tjek forbindelsen og prøv igen, eller skriv varen ind.</string>
+    <string name="scan_model_outdated_message">Google Play-tjenester skal opdateres, før scanneren kan virke. Du kan skrive varen ind imens.</string>
+    <string name="scan_model_update">Opdater Google Play-tjenester</string>
+    <string name="scan_model_turn_on">Slå Google Play-tjenester til</string>
+    <string name="scan_model_disabled_message">Google Play-tjenester er slået fra, og scanneren skal bruge dem. Du kan skrive varen ind imens.</string>
+    <string name="scan_model_unsupported_title">Ingen scanner på denne telefon</string>
+    <string name="scan_model_unsupported_message">Scanneren skal bruge Google Play-tjenester, som denne telefon ikke har. Du kan stadig skrive varer ind.</string>
     <string name="scan_continue_by_hand">Fortsæt i hånden</string>
     <string name="scan_best_before_format">Bedst før %1$s</string>
     <string name="scan_date_from_barcode">Læst fra stregkoden</string>

@@ -9,9 +9,10 @@ kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.11.0"
 ktor = "3.5.2"
 camerax = "1.6.2"
-mlkit-barcode = "17.3.0"
-mlkit-text = "16.0.1"
-mlkit-image-labeling = "17.0.9"
+mlkit-barcode = "18.3.1"
+mlkit-text = "19.0.2"
+mlkit-image-labeling = "16.0.8"
+play-services-base = "18.11.1"
 mlkit-genai-prompt = "1.0.0-beta5"
 coil = "2.7.0"
 desugar-jdk = "2.1.5"
@@ -82,10 +83,14 @@ guava = { module = "com.google.guava:guava", version = "33.7.1-android" }
 # ZXing - QR *generation* only (scanning is ML Kit's job, see BarcodeAnalyzer).
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing-core" }
 
-# Google ML Kit
-mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkit-barcode" }
-mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkit-text" }
-mlkit-image-labeling = { module = "com.google.mlkit:image-labeling", version.ref = "mlkit-image-labeling" }
+# Google ML Kit. Barcode, text and image labeling are the Google Play services (unbundled)
+# artifacts: their models live in Play services, not in the APK, fetched at install time
+# (com.google.mlkit.vision.DEPENDENCIES in the manifest) or on first use; see camera/MlKitModels.kt.
+mlkit-barcode-scanning = { module = "com.google.android.gms:play-services-mlkit-barcode-scanning", version.ref = "mlkit-barcode" }
+mlkit-text-recognition = { module = "com.google.android.gms:play-services-mlkit-text-recognition", version.ref = "mlkit-text" }
+mlkit-image-labeling = { module = "com.google.android.gms:play-services-mlkit-image-labeling", version.ref = "mlkit-image-labeling" }
+# ModuleInstallClient: whether those models are on the device yet, and asking for them.
+play-services-base = { module = "com.google.android.gms:play-services-base", version.ref = "play-services-base" }
 mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkit-genai-prompt" }
 
 # Crash reporting (Firebase Crashlytics, configured by androidApp/google-services.json)

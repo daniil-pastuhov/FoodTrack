@@ -12,7 +12,7 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
- * Names a photographed product using ML Kit's bundled image-labeling model, so an item with no
+ * Names a photographed product using ML Kit's image-labeling model, so an item with no
  * barcode (produce, bakery, market goods) can be added without typing its name.
  *
  * Deliberately **not** an `ImageAnalysis.Analyzer` like [BarcodeAnalyzer] and [TextOcrAnalyzer]:
@@ -21,8 +21,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * classifying every preview frame would burn battery to produce a label that changes under them.
  * One pass over the captured photo is both cheaper and more stable.
  *
- * Runs entirely on-device against the bundled model - no photo, and no part of one, leaves the
- * device.
+ * Runs entirely on-device - no photo, and no part of one, leaves the device. The model comes from
+ * Google Play services ([MlKitModels]); until it is there the labeller fails and this returns no
+ * suggestions, while asking Play services for it.
  */
 object ProductImageLabeler {
 
@@ -54,7 +55,11 @@ object ProductImageLabeler {
                 .addOnSuccessListener { result ->
                     continuation.resume(result.map { RecognizedLabel(it.text, it.confidence) })
                 }
-                .addOnFailureListener { continuation.resume(emptyList()) }
+                .addOnFailureListener {
+                    // Most likely the model isn't on the device yet: ask for it for next time.
+                    MlKitModels.requestQuietly(context, listOf(MlKitModel.LABELS))
+                    continuation.resume(emptyList())
+                }
         }
         return FoodLabels.suggestionsFrom(labels)
     }

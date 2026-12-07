@@ -17,6 +17,9 @@ import com.foodtracker.recipe.ImportTextReader
 import com.foodtracker.recipe.RecipePicture
 import com.foodtracker.recipe.importPhotoBudget
 import com.foodtracker.recipe.importScaledSize
+import com.foodtracker.android.camera.MlKitModel
+import com.foodtracker.android.camera.MlKitModels
+import com.foodtracker.android.camera.ModelReadiness
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -209,12 +212,16 @@ internal fun squareThumbnail(jpeg: ByteArray, edge: Int): ByteArray? {
 
 /**
  * Reads the text off a prepared photo with ML Kit's on-device Latin model, blocks top to bottom;
- * nothing leaves the phone. Empty when nothing could be read.
+ * nothing leaves the phone. Empty when nothing could be read. The model comes from Google Play
+ * services: a read first waits for it ([MlKitModels.prepare], quick once it is there) and is empty
+ * when it can't come, which the import shows as a read that failed.
  */
-object MlKitImportTextReader : ImportTextReader {
+class MlKitImportTextReader(context: Context) : ImportTextReader {
+    private val appContext = context.applicationContext
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
     override suspend fun read(jpeg: ByteArray): String {
+        if (MlKitModels.prepare(appContext, MlKitModel.TEXT) != ModelReadiness.Ready) return ""
         val bitmap = withContext(Dispatchers.Default) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) } ?: return ""
         return suspendCancellableCoroutine { continuation ->
             recognizer.process(InputImage.fromBitmap(bitmap, 0))

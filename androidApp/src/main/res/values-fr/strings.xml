@@ -627,6 +627,16 @@
     <string name="scan_busy_title">Open Food Facts est surchargé</string>
     <string name="scan_busy_message">Impossible de rechercher ce produit pour le moment. Réessayez dans une minute, ou continuez à la main, et le code-barres reste associé au produit.</string>
     <string name="scan_try_again">Réessayer</string>
+    <string name="scan_model_preparing">Préparation du scanner…</string>
+    <string name="scan_model_preparing_note">La première fois, il télécharge ce dont il a besoin via les services Google Play. En attendant, vous pouvez saisir le produit à la main.</string>
+    <string name="scan_model_failed_title">Le scanner n\'est pas prêt</string>
+    <string name="scan_model_failed_message">Il n\'a pas pu télécharger ce dont il a besoin via les services Google Play. Vérifiez votre connexion et réessayez, ou saisissez le produit à la main.</string>
+    <string name="scan_model_outdated_message">Les services Google Play doivent être mis à jour pour que le scanner fonctionne. En attendant, vous pouvez saisir le produit à la main.</string>
+    <string name="scan_model_update">Mettre à jour les services Google Play</string>
+    <string name="scan_model_turn_on">Activer les services Google Play</string>
+    <string name="scan_model_disabled_message">Les services Google Play sont désactivés, et le scanner en a besoin. En attendant, vous pouvez saisir le produit à la main.</string>
+    <string name="scan_model_unsupported_title">Pas de scanner sur ce téléphone</string>
+    <string name="scan_model_unsupported_message">Le scanner a besoin des services Google Play, absents de ce téléphone. Vous pouvez toujours saisir les produits à la main.</string>
     <string name="scan_continue_by_hand">Continuer à la main</string>
     <string name="scan_best_before_format">Date : %1$s</string>
     <string name="scan_date_from_barcode">Lue dans le code-barres</string>

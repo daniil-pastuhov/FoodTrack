@@ -33,6 +33,13 @@
             android:name="firebase_crashlytics_collection_enabled"
             android:value="${crashlyticsCollectionEnabled}" />
 
+        <!-- ML Kit's barcode, text (OCR) and image-labeling models come from Google Play
+             services, not the APK: this asks Play to fetch them when the app is installed.
+             camera/MlKitModels.kt covers the time before they are there. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode,ocr,ica" />
+
         <!-- singleTop: widget taps, notifications and shortcuts all start this activity, and
              with the default "standard" mode each one pushed a second copy on top of the
              running one, so Back revealed the same screen again. singleTop routes them through

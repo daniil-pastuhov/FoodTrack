@@ -597,6 +597,16 @@
     <string name="scan_busy_title">Open Food Facts är överbelastat</string>
     <string name="scan_busy_message">Kunde inte slå upp produkten just nu. Försök igen om en minut eller fortsätt för hand, och streckkoden följer med varan.</string>
     <string name="scan_try_again">Försök igen</string>
+    <string name="scan_model_preparing">Gör skannern redo…</string>
+    <string name="scan_model_preparing_note">Första gången hämtar den det den behöver via Google Play-tjänster. Du kan skriva in varan så länge.</string>
+    <string name="scan_model_failed_title">Skannern är inte redo</string>
+    <string name="scan_model_failed_message">Den kunde inte hämta det den behöver via Google Play-tjänster. Kontrollera anslutningen och försök igen, eller skriv in varan.</string>
+    <string name="scan_model_outdated_message">Google Play-tjänster måste uppdateras innan skannern kan fungera. Du kan skriva in varan så länge.</string>
+    <string name="scan_model_update">Uppdatera Google Play-tjänster</string>
+    <string name="scan_model_turn_on">Slå på Google Play-tjänster</string>
+    <string name="scan_model_disabled_message">Google Play-tjänster är avstängda, och skannern behöver dem. Du kan skriva in varan så länge.</string>
+    <string name="scan_model_unsupported_title">Ingen skanner på den här telefonen</string>
+    <string name="scan_model_unsupported_message">Skannern behöver Google Play-tjänster, som den här telefonen inte har. Du kan fortfarande skriva in varor.</string>
     <string name="scan_continue_by_hand">Fortsätt för hand</string>
     <string name="scan_best_before_format">Bäst före %1$s</string>
     <string name="scan_date_from_barcode">Avläst från streckkoden</string>

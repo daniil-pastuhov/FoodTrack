@@ -24,7 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -45,6 +47,9 @@ import com.foodtracker.android.BuildConfig
 import com.foodtracker.android.R
 import com.foodtracker.android.camera.CameraPreviewView
 import com.foodtracker.android.camera.CameraScanMode
+import com.foodtracker.android.camera.MlKitModel
+import com.foodtracker.android.camera.MlKitModels
+import com.foodtracker.android.camera.ModelReadiness
 import com.foodtracker.android.camera.ProductImageLabeler
 import com.foodtracker.android.camera.ReceiptTextRecognizer
 import com.foodtracker.android.notification.NotificationHelper
@@ -62,6 +67,7 @@ import com.foodtracker.model.ShelfLifeSuggestion
 import com.foodtracker.share.ShoppingListShare
 import com.foodtracker.viewmodel.BatchScanEntry
 import com.foodtracker.viewmodel.PantryStateHolder
+import com.google.android.gms.common.GoogleApiAvailability
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -173,6 +179,41 @@ fun ScannerScreen(
         cameraAccess = cameraAccess.resumed(hasCameraPermission(context))
         requestCameraIfNeeded()
     }
+    // The ML Kit model the current mode needs comes from Google Play services (see MlKitModels):
+    // checked on every visit and mode, asked for when missing, a few tries before it says it
+    // can't, and never remembered as failed. The debug demo's still picture needs none.
+    val scanDemoRunning = BuildConfig.DEBUG && ScanDemo.feed != null
+    val neededModel = currentMode.neededModel.takeUnless { scanDemoRunning }
+    var modelTry by remember { mutableIntStateOf(0) }
+    val modelReadiness by produceState<ModelReadiness>(ModelReadiness.Checking, neededModel, modelTry) {
+        value = if (neededModel == null) ModelReadiness.Ready else MlKitModels.prepare(context, neededModel) { value = it }
+    }
+    // The others are asked for too, quietly, so the date read beside a barcode and Photo's name
+    // suggestions work as soon as possible.
+    LaunchedEffect(Unit) { if (!scanDemoRunning) MlKitModels.requestQuietly(context, MlKitModel.entries) }
+    // Back from updating Play services, or from settings with a connection: try again.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (modelReadiness is ModelReadiness.Failed) modelTry++ }
+    // A model that arrived while the scanner was open gets fresh ML Kit clients.
+    var analyzerGeneration by remember { mutableIntStateOf(0) }
+    var modelWasMissing by remember { mutableStateOf(false) }
+    LaunchedEffect(modelReadiness) {
+        if (modelReadiness.blocksScanning) {
+            modelWasMissing = true
+        } else if (modelReadiness == ModelReadiness.Ready && modelWasMissing) {
+            modelWasMissing = false
+            analyzerGeneration++
+        }
+    }
+    fun updatePlayServices() {
+        val activity = view.context as? Activity
+        if (activity == null) {
+            modelTry++
+        } else {
+            GoogleApiAvailability.getInstance().makeGooglePlayServicesAvailable(activity)
+                .addOnCompleteListener { modelTry++ }
+        }
+    }
+
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var isCapturingPhoto by remember { mutableStateOf(false) }
     var capturedPhotoUri by remember { mutableStateOf<String?>(null) }
@@ -344,6 +385,14 @@ fun ScannerScreen(
         val uri = pendingReceiptUri ?: return@LaunchedEffect
         val lines = ReceiptTextRecognizer.recognizeLines(context, uri)
         runCatching { File(Uri.parse(uri).path!!).delete() }
+        if (lines == null) {
+            // The reader itself failed (its model went missing): not "nothing found".
+            showMessage(context.getString(R.string.scan_model_failed_title))
+            isReadingReceipt = false
+            pendingReceiptUri = null
+            modelTry++
+            return@LaunchedEffect
+        }
         stateHolder.enqueueReceiptLines(lines) { added ->
             showMessage(
                 if (added > 0) {
@@ -444,6 +493,7 @@ fun ScannerScreen(
     }
 
     val panel = scanPanelFor(currentMode, state, hasCapturedPhoto = capturedPhotoUri != null)
+    val modelPanel = showsModelPanel(modelReadiness, panel, state.batchQueue.isEmpty())
     val product = state.scannedProduct
     // duplicateOf is looked up alongside the product, not after it, so it is checked against
     // this product's barcode rather than trusted to be about the same scan.
@@ -516,6 +566,7 @@ fun ScannerScreen(
                     onBarcodeFound = { barcodeFound(it) },
                     onDateFound = { dateFound(it) },
                     dateReadIntervalMillis = { stateHolder.dateReadIntervalMillis() },
+                    analyzerGeneration = analyzerGeneration,
                     onImageCaptureReady = { imageCapture = it },
                     torchEnabled = torchEnabled,
                     onTorchAvailabilityChanged = { torchAvailable = it }
@@ -540,7 +591,7 @@ fun ScannerScreen(
             )
         },
         frame = scanFrameSize(currentMode, expanded).takeIf { panel != ScanPanel.Photo },
-        hint = stringResource(
+        hint = if (modelPanel) null else modelStatusLine(modelReadiness) ?: stringResource(
             when (currentMode) {
                 CameraScanMode.BARCODE -> R.string.reticle_hint_barcode
                 CameraScanMode.DATE_OCR -> R.string.reticle_hint_date_ocr
@@ -552,6 +603,8 @@ fun ScannerScreen(
             }
         ).takeIf { showsAimHint(currentMode, panel, state.batchQueue.isEmpty(), isReadingReceipt) },
         foot = when {
+            // No shutter until the text reader is there (see the model panel).
+            currentMode == CameraScanMode.RECEIPT && modelReadiness != ModelReadiness.Ready && !isReadingReceipt -> null
             currentMode == CameraScanMode.RECEIPT -> {
                 {
                     ScanShutter(
@@ -582,7 +635,18 @@ fun ScannerScreen(
                 onSelect = { selectMode(it) }
             )
         },
-        panel = when (panel) {
+        panel = if (modelPanel) {
+            { wide ->
+                ScannerModelPanel(
+                    expanded = wide,
+                    readiness = modelReadiness,
+                    onTryAgain = { modelTry++ },
+                    onUpdatePlayServices = { updatePlayServices() },
+                    // In Add/Edit the form is underneath, so going back is typing it in.
+                    onTypeItIn = { if (showManualEntryShortcut) requestTypeItIn() else onNavigateBack() }
+                )
+            }
+        } else when (panel) {
             ScanPanel.None -> null
             ScanPanel.Queue -> { wide ->
                 if (isReadingReceipt) {

@@ -597,6 +597,16 @@
     <string name="scan_busy_title">Open Food Facts ist ausgelastet</string>
     <string name="scan_busy_message">Dieses Produkt konnte gerade nicht nachgeschlagen werden. Versuch es in einer Minute noch einmal oder mach von Hand weiter, der Barcode bleibt beim Artikel.</string>
     <string name="scan_try_again">Erneut versuchen</string>
+    <string name="scan_model_preparing">Scanner wird vorbereitet…</string>
+    <string name="scan_model_preparing_note">Beim ersten Mal lädt er über die Google Play-Dienste herunter, was er braucht. Du kannst den Artikel so lange eintippen.</string>
+    <string name="scan_model_failed_title">Der Scanner ist nicht bereit</string>
+    <string name="scan_model_failed_message">Er konnte über die Google Play-Dienste nicht herunterladen, was er braucht. Prüfe deine Verbindung und versuche es erneut, oder tippe den Artikel ein.</string>
+    <string name="scan_model_outdated_message">Die Google Play-Dienste müssen aktualisiert werden, damit der Scanner funktioniert. Du kannst den Artikel so lange eintippen.</string>
+    <string name="scan_model_update">Google Play-Dienste aktualisieren</string>
+    <string name="scan_model_turn_on">Google Play-Dienste aktivieren</string>
+    <string name="scan_model_disabled_message">Die Google Play-Dienste sind deaktiviert, und der Scanner braucht sie. Du kannst den Artikel so lange eintippen.</string>
+    <string name="scan_model_unsupported_title">Kein Scanner auf diesem Telefon</string>
+    <string name="scan_model_unsupported_message">Der Scanner braucht die Google Play-Dienste, die dieses Telefon nicht hat. Du kannst Artikel weiterhin eintippen.</string>
     <string name="scan_continue_by_hand">Von Hand weiter</string>
     <string name="scan_best_before_format">Mindestens haltbar bis %1$s</string>
     <string name="scan_date_from_barcode">Aus dem Barcode gelesen</string>
