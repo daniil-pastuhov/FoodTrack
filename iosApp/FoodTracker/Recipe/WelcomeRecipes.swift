@@ -61,6 +61,7 @@ struct ClaimWelcomeResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsTaste: WireFlag?
     var acceptsStaples: WireFlag?
     var acceptsWish: WireFlag?
+    var acceptsWishWithoutItems: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
     var acceptsRecipeImport: WireFlag?

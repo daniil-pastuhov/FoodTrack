@@ -1582,13 +1582,34 @@
     <string name="recipe_new_own_title">Записать свой</string>
     <string name="recipe_new_own_body">Напечатайте или вставьте рецепт, который вы уже знаете.</string>
     <string name="recipe_wish_label">Чего хочется</string>
-    <string name="recipe_wish_placeholder">Что-нибудь тёплое, без духовки, немного острое</string>
     <string name="recipe_wish_cooking_with">Готовим из: %1$s</string>
     <string name="recipe_wish_change">Изменить</string>
+    <string name="recipe_wish_add_items">Добавить из запасов</string>
+    <string name="recipe_wish_no_items">Продукты из запасов не отправляются</string>
+    <plurals name="recipe_wish_all_items">
+        <item quantity="one">Можно использовать %1$d продукт из ваших запасов</item>
+        <item quantity="few">Можно использовать все %1$d продукта из ваших запасов</item>
+        <item quantity="many">Можно использовать все %1$d продуктов из ваших запасов</item>
+        <item quantity="other">Можно использовать все %1$d продукта из ваших запасов</item>
+    </plurals>
+    <!-- The wish field's hint: one picked at random each time the screen opens; never typed in or sent. Same ideas, same order, as iOS recipe_wish_idea_1…10. -->
+    <string-array name="recipe_wish_ideas">
+        <item>Что-нибудь тёплое, без духовки, немного острое</item>
+        <item>Быструю пасту на будний вечер</item>
+        <item>Лёгкий обед с большим количеством овощей</item>
+        <item>Что-нибудь уютное на дождливый день</item>
+        <item>Что-нибудь хрустящее к супу</item>
+        <item>Ужин в одной кастрюле, чтобы мало мыть посуды</item>
+        <item>Сытный свежий салат</item>
+        <item>Завтрак, который готовится за десять минут</item>
+        <item>Простой десерт без выпечки</item>
+        <item>Что-нибудь неострое, что съедят дети</item>
+    </string-array>
     <string name="recipe_wish_needed">Сначала опишите, чего хочется.</string>
     <string name="recipe_wish_server_note">Ваше описание отправится на наш сервер вместе с этим запросом.</string>
     <string name="recipe_wish_refused">Это описание не подходит. Попробуйте сказать иначе.</string>
     <string name="recipe_prompt_wish">Чего мне хочется: %1$s</string>
+    <string name="recipe_prompt_wish_intro">Предложи один рецепт домашней кухни.</string>
     <string name="own_recipe_title">Свой рецепт</string>
     <string name="own_recipe_save">Сохранить</string>
     <string name="own_recipe_name">Название</string>

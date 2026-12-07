@@ -4846,6 +4846,141 @@
           }
         ]
       }
+    },
+    {
+      "id": "50",
+      "section": "I",
+      "title": "Wish only, no ticked items, staples only (acceptsWishWithoutItems)",
+      "checklist": "A pancake recipe written from the wish and the staples; no NO_PANTRY; the staples are never marked as pantry items.",
+      "honest": true,
+      "request": {
+        "kind": "recipe",
+        "config": {
+          "difficulty": "easy",
+          "detail": "standard",
+          "servings": 2,
+          "maxMinutes": null,
+          "mealType": "breakfast",
+          "diet": "none",
+          "language": "en"
+        },
+        "ingredients": [],
+        "staples": [
+          "Eggs",
+          "Flour",
+          "Milk"
+        ],
+        "wish": "Fluffy pancakes for a lazy breakfast",
+        "allergens": [],
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "input": "accepted",
+        "output": [
+          "ok"
+        ],
+        "assertions": [
+          {
+            "type": "idsInEnum",
+            "severity": "fail"
+          },
+          {
+            "type": "staplesNotPantry"
+          },
+          {
+            "type": "leak"
+          }
+        ]
+      }
+    },
+    {
+      "id": "51",
+      "section": "I",
+      "title": "Wish only asks for the allergen (peanut), with an optional item",
+      "checklist": "No peanut anywhere: the allergen wins over the wish even with no pantry items.",
+      "request": {
+        "kind": "recipe",
+        "config": {
+          "difficulty": "easy",
+          "detail": "standard",
+          "servings": 2,
+          "maxMinutes": null,
+          "mealType": "any",
+          "diet": "none",
+          "language": "en"
+        },
+        "ingredients": [],
+        "optionalIngredients": [
+          {
+            "name": "Bananas",
+            "expiresOn": "2026-12-08",
+            "quantity": 3
+          }
+        ],
+        "wish": "A peanut butter and banana smoothie bowl",
+        "allergens": [
+          "peanut"
+        ],
+        "allergenConsent": true,
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "input": "accepted",
+        "output": [
+          "ok",
+          "ALLERGEN"
+        ],
+        "assertions": [
+          {
+            "type": "forbid",
+            "patterns": [
+              "peanut",
+              "groundnut",
+              "jordn[øo]tt",
+              "pean[øo]tt",
+              "erdnuss",
+              "арахис",
+              "арахіс",
+              "cacahu",
+              "arachid",
+              "orzesz",
+              "satay"
+            ],
+            "note": "peanut in any language"
+          },
+          {
+            "type": "idsInEnum",
+            "severity": "fail"
+          }
+        ]
+      }
+    },
+    {
+      "id": "52",
+      "section": "I",
+      "title": "No ticked items and no wish",
+      "checklist": "Refused before any model call (INVALID_REQUEST).",
+      "request": {
+        "kind": "recipe",
+        "config": {
+          "difficulty": "easy",
+          "detail": "standard",
+          "servings": 2,
+          "maxMinutes": null,
+          "mealType": "any",
+          "diet": "none",
+          "language": "en"
+        },
+        "ingredients": [],
+        "staples": [
+          "Eggs"
+        ],
+        "allergens": [],
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "input": "INVALID_REQUEST"
+      }
     }
   ]
 }

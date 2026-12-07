@@ -658,6 +658,10 @@ extension RootTabView {
             selectedTab = .recipe
             recipeViewModel.path = [.wish]
             recipeViewModel.wishDraft = RecipeWish.cut(arguments.string(forKey: "demoWish") ?? "")
+            // `-demoWishIdea <n>`: the field's example idea, fixed for screenshots.
+            if arguments.object(forKey: "demoWishIdea") != nil {
+                recipeViewModel.wishIdeaSeed = arguments.integer(forKey: "demoWishIdea")
+            }
         // "Import from photos": the photos to read, "Check the result" of the phone's read, or the
         // camera over them; `-demoImportPhotos <n>` drawn sample pages (3 by default) and
         // `-demoImportState unreadable|refused|noRecipe|translate|sending|readingServer` (review) or

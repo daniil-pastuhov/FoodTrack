@@ -123,6 +123,71 @@ class RecipesHomeTest {
         assertFalse("a wish" in buildOnDeviceRecipePrompt(listOf(RecipePromptItem("Leeks", 1)), RecipeConfig(), "en", emptyList()))
     }
 
+    private val wishStrings = RecipePromptStrings(
+        intro = "INTRO",
+        itemFormat = { name, expiry -> "$name ($expiry)" },
+        otherItemsIntro = "OTHER",
+        otherItemsOmitted = { "" },
+        daysRemainingLabel = { "$it d" },
+        preferencesIntro = "PREFS",
+        difficulty = { "" }, detail = { "" }, servings = { "" }, maxMinutes = { "" }, minMinutes = { "" },
+        mealTypes = { "" }, diet = { "" }, allergens = { "" }, language = { "" },
+        staplesIntro = "STAPLES",
+        wish = { "WISH: $it" },
+        wishIntro = "SUGGEST"
+    )
+
+    @Test
+    fun theSharedPromptForAWishWithNothingTickedOpensWithItsOwnIntro() {
+        val today = LocalDate(2026, 12, 5)
+        assertEquals("SUGGEST\n\nWISH: something warm", buildRecipePrompt(wishStrings, today, emptyList(), wish = " something warm "))
+        // "Send all products" on: the pantry follows as other items, then the staples.
+        val leeks = PantryItem(id = "1", name = "Leeks", expiryDate = LocalDate(2026, 12, 6), addedDate = today)
+        val prompt = buildRecipePrompt(wishStrings, today, emptyList(), otherItems = listOf(leeks), staples = listOf("Salt"), wish = "warm")
+        assertEquals("SUGGEST\n\nWISH: warm\n\nOTHER\n- Leeks (1 d)\n\nSTAPLES\n- Salt", prompt)
+        assertFalse("INTRO" in prompt, "no groceries intro over an empty list")
+    }
+
+    @Test
+    fun theSharedPromptWithTickedItemsIsUnchangedByTheWishIntro() {
+        val today = LocalDate(2026, 12, 5)
+        val leeks = listOf(PantryItem(id = "1", name = "Leeks", expiryDate = LocalDate(2026, 12, 6), addedDate = today))
+        assertEquals(
+            buildRecipePrompt(wishStrings.copy(wishIntro = null), today, leeks, staples = listOf("Salt"), wish = "warm"),
+            buildRecipePrompt(wishStrings, today, leeks, staples = listOf("Salt"), wish = "warm")
+        )
+        // And no wish, no items: the form's prompt as ever.
+        assertTrue(buildRecipePrompt(wishStrings, today, emptyList()).startsWith("INTRO"))
+    }
+
+    @Test
+    fun thePhonesModelWritesFromTheWishWhenNothingIsTicked() {
+        val alone = buildOnDeviceRecipePrompt(emptyList(), RecipeConfig(), "en", emptyList(), wish = " no oven ")
+        assertTrue(alone.startsWith("Write one home-cooking recipe for this wish: no oven"))
+        assertFalse("uses these items from my kitchen" in alone)
+        assertFalse("I also have these at home" in alone)
+        assertTrue("Set fromPantry to false for every ingredient." in alone)
+
+        val withOthers = buildOnDeviceRecipePrompt(emptyList(), RecipeConfig(), "en", emptyList(), optional = listOf(RecipePromptItem("Leeks", 1)), staples = listOf("Salt"), wish = "no oven")
+        assertTrue("I also have these at home. Use any of them only where it helps the dish; none is needed:\n- Leeks (its date is tomorrow)" in withOthers)
+        assertTrue("I always have these basics too." in withOthers)
+        assertTrue("Set fromPantry to true only for items from the first list above." in withOthers)
+    }
+
+    @Test
+    fun aWishWithNoPantryNamesMarksNothingFromThePantry() {
+        val reply = """{"title":"Soup","summary":"Warm.","minutes":20,"servings":2,"difficulty":"easy","ingredients":[{"amount":"1","name":"Onion","fromPantry":true}],"steps":["Cook."]}"""
+        val recipe = parseRecipeReply(reply, RecipeSource.DEVICE, RecipeConfig(), emptyList())
+        assertFalse(recipe!!.ingredients.single().fromPantry)
+    }
+
+    @Test
+    fun theWishIdeaIsPickedWithinTheList() {
+        assertEquals(3, wishIdeaIndex(13, 10))
+        assertEquals(9, wishIdeaIndex(-1, 10))
+        assertEquals(0, wishIdeaIndex(4, 0))
+    }
+
     @Test
     fun aRequestWithoutAWishHasNoWishKey() {
         val request = GenerateRequest("r", WireKind.RECIPE, config = WireConfig(language = "en"), ingredients = emptyList(), allergens = emptyList(), today = "2026-12-05")

@@ -657,6 +657,9 @@ protocol BalanceCarrying {
     /// From a server that reads a recipe request's `wish` ("Describe what you want"):
     /// `acceptsWish: true`.
     var acceptsWish: WireFlag? { get }
+    /// From a server that also writes a wish with no pantry items (`ingredients: []`):
+    /// `acceptsWishWithoutItems: true`.
+    var acceptsWishWithoutItems: WireFlag? { get }
     /// The taste quiz's current `version` (as `getTasteQuiz` returns it), beside `acceptsTaste`.
     var tasteQuizVersion: WireText? { get }
     /// From a server that reads a recipe request's `image`: `acceptsRecipeImage: true`. Which
@@ -711,6 +714,7 @@ struct GenerateResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsTaste: WireFlag?
     var acceptsStaples: WireFlag?
     var acceptsWish: WireFlag?
+    var acceptsWishWithoutItems: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
     var acceptsRecipeImport: WireFlag?
@@ -742,6 +746,7 @@ struct VerifyPurchaseResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsTaste: WireFlag?
     var acceptsStaples: WireFlag?
     var acceptsWish: WireFlag?
+    var acceptsWishWithoutItems: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
     var acceptsRecipeImport: WireFlag?
@@ -762,6 +767,7 @@ struct BalanceResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsTaste: WireFlag?
     var acceptsStaples: WireFlag?
     var acceptsWish: WireFlag?
+    var acceptsWishWithoutItems: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
     var acceptsRecipeImport: WireFlag?
@@ -784,6 +790,7 @@ struct MergeBalanceResponse: Decodable, Sendable, BalanceCarrying {
     var acceptsTaste: WireFlag?
     var acceptsStaples: WireFlag?
     var acceptsWish: WireFlag?
+    var acceptsWishWithoutItems: WireFlag?
     var acceptsRecipeImage: WireFlag?
     var acceptsReports: WireFlag?
     var acceptsRecipeImport: WireFlag?
@@ -1406,10 +1413,18 @@ enum RecipeWire {
         error == .invalidRequest && request.image != nil
     }
 
-    /// A request that carried `wish` refused as invalid without naming a field: a server rolled
-    /// back to one from before wishes, so `acceptsWish` is cleared (and the balance asked again).
+    /// A request that carried `wish` (with items) refused as invalid without naming a field: a
+    /// server rolled back to one from before wishes, so `acceptsWish` is cleared (and the balance
+    /// asked again). A wish without items is `clearsWishWithoutItemsFlag`'s instead.
     static func clearsWishFlag(after error: RecipeServerError, request: GenerateRequest) -> Bool {
-        error == .invalidRequest && request.wish != nil
+        error == .invalidRequest && request.wish != nil && !request.ingredients.isEmpty
+    }
+
+    /// A wish sent with no items (`ingredients: []`) refused as invalid without naming a field:
+    /// a server rolled back to one from before `acceptsWishWithoutItems`, so only that flag is
+    /// cleared (never `acceptsWish`) and the balance asked again.
+    static func clearsWishWithoutItemsFlag(after error: RecipeServerError, request: GenerateRequest) -> Bool {
+        error == .invalidRequest && request.wish != nil && request.ingredients.isEmpty
     }
 
     static func optionalIngredients(ticked: [WireIngredient], others: [WireIngredient]) -> [WireIngredient] {

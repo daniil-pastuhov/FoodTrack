@@ -914,6 +914,22 @@
             <string>Kun %d varer til {dishes} retter. Det meste til denne menu skal købes ind.</string>
         </dict>
     </dict>
+    <key>recipe_wish_all_items</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d vare i dit forråd må bruges</string>
+            <key>other</key>
+            <string>Alle %d varer i dit forråd må bruges</string>
+        </dict>
+    </dict>
     <key>recipe_optional_count</key>
     <dict>
         <key>NSStringLocalizedFormatKey</key>

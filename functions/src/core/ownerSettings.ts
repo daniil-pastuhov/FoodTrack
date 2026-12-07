@@ -264,7 +264,7 @@ export const SETTINGS: readonly SettingDef[] = [
   },
   {
     id: "wish.enabled", web: { kind: "offOnly" }, section: "onoff", label: "\"Describe what you want\" (the wish)",
-    help: "On: a recipe from a pack may carry the person's own words about the dish (README \"The wish\"), a soft preference in a fenced data block. Off: responses stop saying acceptsWish, the apps stop offering packs on the wish screen, and a request with a wish is refused (nothing charged). The free routes keep the wish either way.",
+    help: "On: a recipe from a pack may carry the person's own words about the dish (README \"The wish\"), a soft preference in a fenced data block. Off: responses stop saying acceptsWish (and acceptsWishWithoutItems), the apps stop offering packs on the wish screen, and a request with a wish is refused (nothing charged). The free routes keep the wish either way.",
     control: { kind: "toggle" }, sensitive: "it decides whether typed text reaches the recipe model", path: ["wish", "enabled"], read: (c) => c.wish.enabled,
   },
   {

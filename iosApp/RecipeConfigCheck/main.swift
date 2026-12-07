@@ -1298,7 +1298,15 @@ if let data = FileManager.default.contents(atPath: fixturePath),
         expect(RecipeWish.counter(raw), c["counter"] as? String, "fixture wish counter: \(raw.prefix(20))")
     }
     for c in list("wishServer") {
-        expect(RecipeWish.serverOffered(canWrite: c["canWrite"] as! Bool, takesWish: c["takesWish"] as! Bool), c["offered"] as! Bool, "fixture wishServer: \(c)")
+        expect(RecipeWish.serverOffered(
+            canWrite: c["canWrite"] as! Bool,
+            takesWish: c["takesWish"] as! Bool,
+            hasTicks: c["hasTicks"] as? Bool ?? true,
+            takesWithoutItems: c["takesWithoutItems"] as? Bool ?? false
+        ), c["offered"] as! Bool, "fixture wishServer: \(c)")
+    }
+    for c in list("wishIdea") {
+        expect(RecipeWish.ideaIndex(seed: c["seed"] as! Int, count: c["count"] as! Int), c["expected"] as! Int, "fixture wishIdea: \(c)")
     }
     if let s = root["ownMarks"] as? [String: Any] {
         let names = s["items"] as! [String], staples = s["staples"] as! [String]
@@ -1339,7 +1347,7 @@ if let data = FileManager.default.contents(atPath: fixturePath),
             expect(pairs(live.pastDate), expected(m["expectedMenu"]), "fixture livePastDate: menu")
         }
     }
-    for key in ["fold", "namesMatch", "findIngredients", "ownEdits", "wish", "wishServer"] where list(key).isEmpty {
+    for key in ["fold", "namesMatch", "findIngredients", "ownEdits", "wish", "wishServer", "wishIdea"] where list(key).isEmpty {
         expect(key, "", "fixture: \(key) has cases")
     }
 } else {
@@ -1432,6 +1440,28 @@ expect(RecipeWish.serverOffered(canWrite: true, takesWish: true), true, "wish: t
 expect(RecipeWish.serverOffered(canWrite: false, takesWish: true), false, "wish: not without sparks")
 expect(RecipeWish.cut("  " + String(repeating: "a", count: 299) + "🍅🍅").unicodeScalars.count, 300, "wish: the field drops leading spaces, then 300")
 expect(RecipeWish.onDeviceLine(" warm ").hasSuffix("below): warm"), true, "wish: the phone's model's line")
+// A wish with nothing ticked: only to a server that said acceptsWishWithoutItems.
+expect(RecipeWish.serverOffered(canWrite: true, takesWish: true, hasTicks: false, takesWithoutItems: false), false, "wish: nothing ticked needs acceptsWishWithoutItems")
+expect(RecipeWish.serverOffered(canWrite: true, takesWish: true, hasTicks: false, takesWithoutItems: true), true, "wish: nothing ticked with acceptsWishWithoutItems")
+expect(RecipeWish.serverOffered(canWrite: true, takesWish: false, hasTicks: false, takesWithoutItems: true), false, "wish: acceptsWishWithoutItems alone is not enough")
+expect(RecipeWish.serverOffered(canWrite: true, takesWish: true, hasTicks: true, takesWithoutItems: false), true, "wish: ticked items need no new flag")
+let wEmptyRequest = RecipeRequest(items: [], config: RecipeConfig(), allergens: [],
+    otherItems: [RecipeIngredientInput(name: "Rice", daysRemaining: 9, expiryText: "")], staples: ["Salt"], wish: "warm soup")
+let wEmpty = RecipeWire.request(for: wEmptyRequest, kind: .recipe, courses: 2, requestID: UUID(), withOptional: true, withStaples: true)!
+expect(wEmpty.ingredients.isEmpty, true, "wish without items: ingredients: []")
+expect(wEmpty.wish, "warm soup", "wish without items: the wish is sent")
+expect(wEmpty.optionalIngredients?.map(\.name), ["Rice"], "wish without items: Send all's items as optional ones")
+expect(wEmpty.staples, ["Salt"], "wish without items: staples as always")
+expect(RecipeWire.clearsWishWithoutItemsFlag(after: .invalidRequest, request: wEmpty), true, "wish without items: INVALID_REQUEST clears the new flag")
+expect(RecipeWire.clearsWishFlag(after: .invalidRequest, request: wEmpty), false, "wish without items: acceptsWish stays")
+expect(RecipeWire.clearsWishWithoutItemsFlag(after: .invalidRequest, request: wRecipe), false, "wish with items: not the new flag")
+expect(RecipeWire.clearsWishWithoutItemsFlag(after: .invalidRequest, request: wNone), false, "no wish: not the new flag")
+expect(RecipeWire.clearsWishWithoutItemsFlag(after: .wishRefused, request: wEmpty), false, "wish without items: WISH_REFUSED keeps the flag")
+expect(RecipeWish.onDeviceOpening(" warm soup "), "Write one home-cooking recipe for this wish: warm soup\nIt is a wish, not a rule: keep to every rule below.", "wish without items: the phone's model's opening")
+// The field's example idea: any seed, negative too, lands in range; no ideas is 0.
+expect(RecipeWish.ideaIndex(seed: 13, count: 10), 3, "wish idea: seed mod count")
+expect(RecipeWish.ideaIndex(seed: -1, count: 10), 9, "wish idea: a negative seed")
+expect(RecipeWish.ideaIndex(seed: 5, count: 0), 0, "wish idea: no ideas")
 
 // Import from photos (RecipeImport.swift) against the shared table Android runs
 // (RecipeImportFixtureTest): shared/src/androidHostTest/fixtures/recipe_import.json.

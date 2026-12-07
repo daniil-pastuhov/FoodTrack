@@ -661,10 +661,30 @@ enum RecipeWish {
 
     static func showsCounter(_ typed: String) -> Bool { counter(typed) != nil }
 
-    /// Whether the wish screen offers the server: it can write a recipe now and its last answer
-    /// said `acceptsWish`. Otherwise the free routes (and Buy, the offer) only: the wish is never
-    /// left out of a server request.
-    static func serverOffered(canWrite: Bool, takesWish: Bool) -> Bool { canWrite && takesWish }
+    /// Whether the wish screen offers the server: it can write a recipe now, its last answer said
+    /// `acceptsWish`, and either the wish has items ticked (`hasTicks`) or the server also said
+    /// `acceptsWishWithoutItems` (`takesWithoutItems`). Otherwise the free routes (and Buy, the
+    /// offer) only: the wish is never left out of a server request, and no item is made up.
+    /// Android: `wishServerOffered`.
+    static func serverOffered(canWrite: Bool, takesWish: Bool, hasTicks: Bool = true, takesWithoutItems: Bool = false) -> Bool {
+        canWrite && takesWish && (hasTicks || takesWithoutItems)
+    }
+
+    /// How many example ideas the field's placeholder picks from (`recipe_wish_idea_1` ... `_10`).
+    static let ideaCount = 10
+
+    /// `wishIdeaIndex`: which example idea the field shows for `seed` (any integer, negative
+    /// too), 0 with no ideas. Picked once per opening of the screen.
+    static func ideaIndex(seed: Int, count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        return ((seed % count) + count) % count
+    }
+
+    /// The phone's model's opening for a wish with no items ticked: the wish is the dish.
+    static func onDeviceOpening(_ wish: String) -> String {
+        "Write one home-cooking recipe for this wish: " + RecipeLibrary.cut(wish.trimmingCharacters(in: .whitespacesAndNewlines), max: maxLength)
+            + "\nIt is a wish, not a rule: keep to every rule below."
+    }
 
     /// `onDeviceWishLine`: the phone's model's soft line (English, as its other instructions).
     static func onDeviceLine(_ wish: String) -> String {

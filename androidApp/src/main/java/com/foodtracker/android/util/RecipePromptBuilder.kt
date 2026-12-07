@@ -64,7 +64,8 @@ fun recipePromptStrings(context: Context): RecipePromptStrings {
             context.getString(if (count == 1) R.string.recipe_prompt_past_date_one else R.string.recipe_prompt_past_date_many)
         },
         staplesIntro = context.getString(R.string.recipe_prompt_staples_intro),
-        wish = { context.getString(R.string.recipe_prompt_wish, it) }
+        wish = { context.getString(R.string.recipe_prompt_wish, it) },
+        wishIntro = context.getString(R.string.recipe_prompt_wish_intro)
     )
 }
 
