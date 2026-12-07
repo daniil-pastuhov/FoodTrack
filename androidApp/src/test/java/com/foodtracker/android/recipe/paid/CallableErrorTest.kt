@@ -196,6 +196,15 @@ class CallableErrorTest {
     @Test
     fun noUserOrNoAppCheckTokenIsUnauthenticated() {
         assertEquals(ServerError.UNAUTHENTICATED, error(Code.UNAUTHENTICATED))
+        // firebase-functions' own refusal of App Check (or of an ID token): not told apart.
+        assertEquals(ServerError.UNAUTHENTICATED, serverErrorOf(Code.UNAUTHENTICATED, null, null, "Unauthenticated"))
+    }
+
+    @Test
+    fun ourSignInRequiredIsNotAnAppCheckRefusal() {
+        // functions/src/index.ts callerOf: thrown after App Check has passed.
+        assertEquals(ServerError.NO_USER, serverErrorOf(Code.UNAUTHENTICATED, null, null, "Sign-in required"))
+        assertEquals(ServerError.APP_CHECK_REPLAYED, serverErrorOf(Code.UNAUTHENTICATED, "APP_CHECK_REPLAYED", null, "App Check token already used"))
     }
 
     @Test

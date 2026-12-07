@@ -382,14 +382,22 @@ internal fun refusedNameFromDetails(details: Any?): RefusedName? {
 }
 
 internal fun FirebaseFunctionsException.toServerError(): ServerError =
-    serverErrorOf(code, (details as? Map<*, *>)?.get("reason") as? String, cause)
+    serverErrorOf(code, (details as? Map<*, *>)?.get("reason") as? String, cause, message)
 
-/** The contract's error for a callable failure's code, `details.reason` and cause. */
-internal fun serverErrorOf(code: FirebaseFunctionsException.Code, reason: String?, cause: Throwable?): ServerError {
+/** The message our functions refuse a call without an Auth user with (functions/src/index.ts
+ *  `callerOf`), after App Check has passed. App Check's own refusal, and an ID token that fails to
+ *  verify, both come from firebase-functions as "Unauthenticated" and can't be told apart. */
+internal const val SIGN_IN_REQUIRED_MESSAGE = "Sign-in required"
+
+/** The contract's error for a callable failure's code, `details.reason`, cause and message. */
+internal fun serverErrorOf(code: FirebaseFunctionsException.Code, reason: String?, cause: Throwable?, message: String? = null): ServerError {
     return when (code) {
         // A replayed token isn't a build that can't attest: asking again with a fresh one works.
-        FirebaseFunctionsException.Code.UNAUTHENTICATED ->
-            if (reason == ServerError.APP_CHECK_REPLAYED.name) ServerError.APP_CHECK_REPLAYED else ServerError.UNAUTHENTICATED
+        FirebaseFunctionsException.Code.UNAUTHENTICATED -> when {
+            reason == ServerError.APP_CHECK_REPLAYED.name -> ServerError.APP_CHECK_REPLAYED
+            reason.isNullOrEmpty() && message == SIGN_IN_REQUIRED_MESSAGE -> ServerError.NO_USER
+            else -> ServerError.UNAUTHENTICATED
+        }
         FirebaseFunctionsException.Code.DEADLINE_EXCEEDED -> ServerError.OFFLINE
         // Without a reason, the callable itself isn't on this server (an older deployment).
         FirebaseFunctionsException.Code.NOT_FOUND, FirebaseFunctionsException.Code.UNIMPLEMENTED ->

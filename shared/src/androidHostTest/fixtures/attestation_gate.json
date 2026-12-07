@@ -1,0 +1,351 @@
+{
+ "_comment": "AttestationGate (shared/.../recipe/AttestationGate.kt, iOS Recipe/AttestationGate.swift). Each case is a run from a clean gate; each step happens at 'at' (ms) and is followed by the expected state, recheckDue evaluated at the same 'at'. Events: refused (a call refused by App Check), accepted (a reply past App Check), recheck (a quiet re-check sent), query (nothing happens).",
+ "refusalsToHide": 3,
+ "recheckMillis": 600000,
+ "cases": [
+  {
+   "name": "one refusal keeps the route",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "two refusals keep the route",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 1000,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "the third in a row hides",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 1000,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 2000,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "a reply in between counts from zero",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 1000,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 2000,
+     "event": "accepted",
+     "refusals": 0,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 3000,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 4000,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 5000,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "no re-check while shown",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 1800000,
+     "event": "query",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "re-check due ten minutes after hiding, not before",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 1000,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 600999,
+     "event": "query",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 601000,
+     "event": "query",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": true
+    }
+   ]
+  },
+  {
+   "name": "a failed re-check stays hidden and waits ten minutes again",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 600000,
+     "event": "recheck",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 600500,
+     "event": "refused",
+     "refusals": 4,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 1200000,
+     "event": "query",
+     "refusals": 4,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 1200500,
+     "event": "query",
+     "refusals": 4,
+     "hidden": true,
+     "recheckDue": true
+    }
+   ]
+  },
+  {
+   "name": "a re-check that gets no answer still waits ten minutes",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 1200000,
+     "event": "recheck",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 1799999,
+     "event": "query",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 1800000,
+     "event": "query",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": true
+    }
+   ]
+  },
+  {
+   "name": "a successful re-check brings the route back",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 600000,
+     "event": "recheck",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 600200,
+     "event": "accepted",
+     "refusals": 0,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 3000000,
+     "event": "query",
+     "refusals": 0,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 3000000,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "a re-check while shown changes nothing",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 600000,
+     "event": "recheck",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 600001,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    }
+   ]
+  }
+ ]
+}

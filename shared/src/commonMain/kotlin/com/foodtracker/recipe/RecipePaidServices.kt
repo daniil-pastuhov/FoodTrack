@@ -498,12 +498,17 @@ enum class ServerError {
      *  refused before anything was held: try later, nothing taken. */
     UNKNOWN,
 
-    /** No Auth user or no valid App Check token: this build can't use the server. */
-    UNAUTHENTICATED;
+    /** Refused as unauthenticated without a reason: no valid App Check token (this build, or this
+     *  one call, couldn't attest), or an ID token the server couldn't verify; the two can't be told
+     *  apart. Counted by the App Check gate ([AttestationGate]). */
+    UNAUTHENTICATED,
+
+    /** Refused as "Sign-in required": App Check passed, but the call carried no Auth user. */
+    NO_USER;
 
     companion object {
         /** What the client works out itself; never a server's `details.reason`. */
-        private val CLIENT_ONLY = setOf(UNKNOWN, OFFLINE, UNAUTHENTICATED, CALLABLE_MISSING, OVERLOADED)
+        private val CLIENT_ONLY = setOf(UNKNOWN, OFFLINE, UNAUTHENTICATED, NO_USER, CALLABLE_MISSING, OVERLOADED)
 
         /** The error for a callable failure's `details.reason`, [fallback] when it has none, and
          *  [UNKNOWN] for a reason this app doesn't know. */
