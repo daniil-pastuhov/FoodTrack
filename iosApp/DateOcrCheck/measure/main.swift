@@ -1,14 +1,16 @@
+// Measures reading dot-matrix dates (run with measure.sh): renders the owner's carton layouts as
+// dot grids (5x7 dots, jittered, with sensor noise, sizes, polarities, a slight blur, tilts),
+// several frames each, and reads them as the scanner did before the date-scan work, as it did
+// with one clean-up blur, and as it does now (DateImageCleanup.readAgain: two blurs, then the crop
+// turned level), counting right and wrong days per frame and what the vote accepts per picture.
+// An argument (a layout's first letters) measures only that layout; -v prints every picture.
 import CoreGraphics
 import CoreImage
-import CoreText
 import Foundation
 import ImageIO
 import Vision
 
-// Synthetic dot-matrix dates through Vision, plain and after DateImageCleanup, on the Mac.
-// Run with measure.sh. Prints how many of the pictures each pass reads.
-
-let glyphs: [Character: [String]] = [
+let g: [Character: [String]] = [
     "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
     "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
     "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
@@ -20,115 +22,131 @@ let glyphs: [Character: [String]] = [
     "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
     "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
     ".": ["00000", "00000", "00000", "00000", "00000", "01100", "01100"],
+    ",": ["00000", "00000", "00000", "00000", "01100", "00100", "01000"],
     ":": ["00000", "01100", "01100", "00000", "01100", "01100", "00000"],
     "/": ["00001", "00001", "00010", "00100", "01000", "10000", "10000"],
     "*": ["00000", "00100", "10101", "01110", "10101", "00100", "00000"],
-    "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
-    "M": ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
     "-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],
     " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
+    "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "Å": ["00100", "01010", "01110", "10001", "11111", "10001", "10001"],
+    "B": ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+    "D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+    "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+    "F": ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+    "G": ["01110", "10001", "10000", "10111", "10001", "10001", "01111"],
+    "H": ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "I": ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
+    "K": ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+    "L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+    "M": ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+    "N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+    "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "Ø": ["01111", "10011", "10101", "10101", "10101", "11001", "11110"],
+    "R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+    "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+    "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
 ]
 
-struct Case {
-    let name: String
-    let dotMatrix: String       // the date, in dots
-    let after: String           // dots after it on the same line (a time, batch codes)
-    let smallBefore: String?    // small ordinary text before it ("BEST FØR")
-    let smallAfter: String?     // small ordinary text after it
-    let expected: String        // yyyy-MM-dd
-}
+/// A column of dot lines at one scale (1 = the date's height).
+struct Block { let lines: [String]; let scale: CGFloat; var fill: CGFloat? = nil }
+/// A layout: rows of blocks left to right.
+struct Layout { let name: String; let rows: [[Block]]; let fill: CGFloat; let expected: String; let rotations: [CGFloat] }
 
-let cases = [
-    Case(name: "carton top", dotMatrix: "07.11.22", after: "  06:43 *1503 T51", smallBefore: nil, smallAfter: nil, expected: "2022-11-07"),
-    Case(name: "best før", dotMatrix: "24.04 18", after: "", smallBefore: "BEST FØR", smallAfter: "07:12M311-6 TRONDHEIM", expected: "2018-04-24"),
-    Case(name: "plain", dotMatrix: "15.03.27", after: "", smallBefore: nil, smallAfter: nil, expected: "2027-03-15"),
-    Case(name: "four-digit year", dotMatrix: "03.12.2026", after: "  L4", smallBefore: nil, smallAfter: nil, expected: "2026-12-03"),
-    Case(name: "slashes", dotMatrix: "28/02/26", after: "  12:05", smallBefore: nil, smallAfter: nil, expected: "2026-02-28"),
+let layouts: [Layout] = [
+    Layout(name: "a carton top", rows: [[Block(lines: ["07.11.22"], scale: 1), Block(lines: ["06:43 *1503 T51"], scale: 0.45)]], fill: 0.6, expected: "2022-11-07", rotations: [0]),
+    Layout(name: "b best før", rows: [[Block(lines: ["BEST", "FØR"], scale: 0.45), Block(lines: ["24.04 18"], scale: 1)], [Block(lines: ["07:12M311-6 TRONDHEIM"], scale: 0.4)]], fill: 0.6, expected: "2018-04-24", rotations: [0]),
+    Layout(name: "c thin, wide gaps", rows: [[Block(lines: ["BEST FØR: 11.  11.  25"], scale: 1)], [Block(lines: ["19516:05F1 OFTE GOD ETTER"], scale: 0.8)]], fill: 0.3, expected: "2025-11-11", rotations: [0]),
+    Layout(name: "d bold, tilted", rows: [[Block(lines: ["BEST", "FØR,"], scale: 0.45, fill: 0.55), Block(lines: ["21.09.17"], scale: 1), Block(lines: ["13:32", "*1503"], scale: 0.45, fill: 0.55)], [Block(lines: ["MEN IKKE DÅRLIG ETTER"], scale: 0.45, fill: 0.55)]], fill: 0.85, expected: "2017-09-21", rotations: [0, 10, 20, 30]),
+    Layout(name: "e small sparse", rows: [[Block(lines: ["BBF 17/03/2026"], scale: 1)], [Block(lines: ["BI 01:11:19"], scale: 1)]], fill: 0.3, expected: "2026-03-17", rotations: [0]),
+    Layout(name: "e tilted", rows: [[Block(lines: ["BBF 17/03/2026"], scale: 1)], [Block(lines: ["BI 01:11:19"], scale: 1)]], fill: 0.3, expected: "2026-03-17", rotations: [15, 25]),
+    Layout(name: "plain", rows: [[Block(lines: ["15.03.27"], scale: 1)]], fill: 0.6, expected: "2027-03-15", rotations: [0]),
+    Layout(name: "four-digit year", rows: [[Block(lines: ["03.12.2026"], scale: 1), Block(lines: ["L4"], scale: 0.45)]], fill: 0.6, expected: "2026-12-03", rotations: [0]),
+    Layout(name: "slashes", rows: [[Block(lines: ["28/02/26"], scale: 1), Block(lines: ["12:05"], scale: 0.45)]], fill: 0.6, expected: "2026-02-28", rotations: [0]),
 ]
+for l in layouts { for r in l.rows { for b in r { for line in b.lines { for ch in line where g[ch] == nil { print("missing glyph \(ch)") } } } } }
 
-/// Renders one picture: a carton-coloured ground, the date in dots `height` pixels tall.
-func render(_ c: Case, height: CGFloat, dotFill: CGFloat, lightOnDark: Bool, blur: Double) -> CGImage {
-    let pitch = height / 7
-    let text = Array(c.dotMatrix + c.after)
-    let smallFont = max(height * 0.35, 8)
-    let beforeWidth: CGFloat = c.smallBefore == nil ? 0 : smallFont * 3.2
-    let width = Int(beforeWidth + CGFloat(text.count) * pitch * 6 + pitch * 8 + (c.smallAfter == nil ? 0 : smallFont * 8))
-    let imageHeight = Int(height * 3.2)
-    let space = CGColorSpaceCreateDeviceRGB()
-    let ctx = CGContext(data: nil, width: width, height: imageHeight, bitsPerComponent: 8, bytesPerRow: 0,
-                        space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    let ground = lightOnDark ? CGColor(red: 0.18, green: 0.22, blue: 0.35, alpha: 1) : CGColor(red: 0.93, green: 0.91, blue: 0.86, alpha: 1)
-    let ink = lightOnDark ? CGColor(red: 0.92, green: 0.92, blue: 0.9, alpha: 1) : CGColor(red: 0.12, green: 0.14, blue: 0.2, alpha: 1)
-    ctx.setFillColor(ground)
-    ctx.fill(CGRect(x: 0, y: 0, width: width, height: imageHeight))
-    // A fold's shading across the carton.
-    ctx.setFillColor(CGColor(gray: lightOnDark ? 1 : 0, alpha: 0.06))
-    ctx.fill(CGRect(x: 0, y: 0, width: width, height: imageHeight / 3))
-    var x = pitch * 4 + beforeWidth
-    let baseY = (CGFloat(imageHeight) - height) / 2
-    let dot = pitch * dotFill
+let context = CIContext(options: [.useSoftwareRenderer: false])
+
+func render(_ l: Layout, height h: CGFloat, lightOnDark: Bool, blur: Double, rotation: CGFloat) -> CGImage {
+    let pitch = h / 7
+    // Size: rows stacked, each row as tall as its tallest block.
+    func blockWidth(_ b: Block) -> CGFloat { CGFloat(b.lines.map(\.count).max()!) * pitch * b.scale * 6 }
+    func blockHeight(_ b: Block) -> CGFloat { CGFloat(b.lines.count) * h * b.scale + CGFloat(b.lines.count - 1) * pitch * b.scale * 2 }
+    let rowHeights = l.rows.map { $0.map(blockHeight).max()! }
+    let rowWidths = l.rows.map { $0.map(blockWidth).reduce(0, +) + CGFloat($0.count - 1) * pitch * 2 }
+    let contentW = rowWidths.max()!, contentH = rowHeights.reduce(0, +) + CGFloat(l.rows.count - 1) * pitch * 2
+    // The crop: the content rotated, with margin round it (about as Date mode's crop holds a date).
+    let rad = rotation * .pi / 180
+    let rw = abs(contentW * cos(rad)) + abs(contentH * sin(rad)), rh = abs(contentW * sin(rad)) + abs(contentH * cos(rad))
+    let width = Int(rw + h * 3), height = Int(rh + h * 3)
+    let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    let ground = lightOnDark ? CGColor(red: 0.16, green: 0.17, blue: 0.2, alpha: 1) : CGColor(red: 0.93, green: 0.92, blue: 0.9, alpha: 1)
+    let ink = lightOnDark ? CGColor(red: 0.92, green: 0.92, blue: 0.9, alpha: 1) : CGColor(red: 0.12, green: 0.13, blue: 0.16, alpha: 1)
+    ctx.setFillColor(ground); ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    ctx.translateBy(x: CGFloat(width) / 2, y: CGFloat(height) / 2)
+    ctx.rotate(by: rad)   // counter-clockwise, y up: the line rises to the right
+    ctx.translateBy(x: -contentW / 2, y: contentH / 2)  // top-left of content at origin, y up
     var rng = SystemRandomNumberGenerator()
     ctx.setFillColor(ink)
-    for ch in text {
-        let rows = glyphs[ch] ?? glyphs[" "]!
-        for (r, row) in rows.enumerated() {
-            for (col, bit) in row.enumerated() where bit == "1" {
-                let jitter = { CGFloat(Double.random(in: -0.08...0.08, using: &rng)) * pitch }
-                let cx = x + CGFloat(col) * pitch + pitch / 2 + jitter()
-                let cy = baseY + CGFloat(6 - r) * pitch + pitch / 2 + jitter()
-                ctx.fillEllipse(in: CGRect(x: cx - dot / 2, y: cy - dot / 2, width: dot, height: dot))
+    var top: CGFloat = 0
+    for (ri, row) in l.rows.enumerated() {
+        var x: CGFloat = 0
+        for b in row {
+            let p = pitch * b.scale, dot = p * (b.fill ?? l.fill)
+            for (li, line) in b.lines.enumerated() {
+                let lineTop = top + CGFloat(li) * (h * b.scale + p * 2)
+                var cx0 = x
+                for ch in line {
+                    for (r, bits) in g[ch]!.enumerated() {
+                        for (c, bit) in bits.enumerated() where bit == "1" {
+                            let j = { CGFloat(Double.random(in: -0.08...0.08, using: &rng)) * p }
+                            let cx = cx0 + CGFloat(c) * p + p / 2 + j()
+                            let cy = -(lineTop + CGFloat(r) * p + p / 2) + j()
+                            ctx.fillEllipse(in: CGRect(x: cx - dot / 2, y: cy - dot / 2, width: dot, height: dot))
+                        }
+                    }
+                    cx0 += p * 6
+                }
             }
+            x += blockWidth(b) + pitch * 2
         }
-        x += pitch * 6
+        top += rowHeights[ri] + pitch * 2
     }
-    func small(_ s: String, at px: CGFloat, lines: Int) {
-        let font = CTFontCreateWithName("Helvetica-Bold" as CFString, smallFont, nil)
-        let parts = lines == 2 ? s.split(separator: " ").map(String.init) : [s]
-        for (i, part) in parts.enumerated() {
-            let attr = NSAttributedString(string: part, attributes: [
-                NSAttributedString.Key(kCTFontAttributeName as String): font,
-                NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink,
-            ])
-            let line = CTLineCreateWithAttributedString(attr)
-            ctx.textPosition = CGPoint(x: px, y: baseY + height - smallFont * CGFloat(i + 1) * 1.1)
-            CTLineDraw(line, ctx)
-        }
-    }
-    if let before = c.smallBefore { small(before, at: pitch, lines: 2) }
-    if let afterText = c.smallAfter { small(afterText, at: x + pitch * 2, lines: 1) }
     var image = CIImage(cgImage: ctx.makeImage()!)
-    if blur > 0 {
-        image = image.clampedToExtent().applyingGaussianBlur(sigma: blur).cropped(to: image.extent)
-    }
-    // Sensor noise.
+    if blur > 0 { image = image.clampedToExtent().applyingGaussianBlur(sigma: blur).cropped(to: image.extent) }
     let noise = CIFilter(name: "CIRandomGenerator")!.outputImage!
         .applyingFilter("CIColorMatrix", parameters: [
             "inputRVector": CIVector(x: 0.08, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: 0.08, y: 0, z: 0, w: 0),
             "inputBVector": CIVector(x: 0.08, y: 0, z: 0, w: 0), "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1),
             "inputBiasVector": CIVector(x: -0.04, y: -0.04, z: -0.04, w: 0),
-        ])
-        .cropped(to: image.extent)
+        ]).cropped(to: image.extent)
     image = noise.applyingFilter("CIAdditionCompositing", parameters: [kCIInputBackgroundImageKey: image])
     return context.createCGImage(image, from: image.extent)!
 }
 
-let context = CIContext(options: [.useSoftwareRenderer: false])
-
-/// Text Vision reads in a picture. `languageCorrection` was on before this change.
-func recognise(_ image: CGImage, languageCorrection: Bool = false) -> [VNRecognizedTextObservation] {
+func recognise(_ image: CGImage) -> [VNRecognizedTextObservation] {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
-    request.usesLanguageCorrection = languageCorrection
-    let handler = VNImageRequestHandler(cgImage: image, options: [:])
-    try? handler.perform([request])
+    request.usesLanguageCorrection = false
+    try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
     return request.results ?? []
 }
-
-func lines(_ observations: [VNRecognizedTextObservation]) -> [String] {
-    observations.compactMap { $0.topCandidates(1).first?.string }
-}
-
+func lines(_ o: [VNRecognizedTextObservation]) -> [String] { o.compactMap { $0.topCandidates(1).first?.string } }
 let referenceYear = 2026
+func worth(_ f: [DateOcrResult]) -> Bool { f.contains { $0.confidence >= DateOcrParser.minConfidence } }
+
+func parse(_ o: [VNRecognizedTextObservation]) -> [DateOcrResult] { DateOcrParser.parseCandidates(lines(o), referenceYear: referenceYear) }
+
+/// Before the date-scan work: the frame's text with language correction, the old parser.
+func readOld(_ image: CGImage) -> String? {
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = true
+    try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+    return OldDateParser.extractDate(from: lines(request.results ?? [])).map(isoDay.string)
+}
 let isoDay: DateFormatter = {
     let f = DateFormatter()
     f.dateFormat = "yyyy-MM-dd"
@@ -136,131 +154,72 @@ let isoDay: DateFormatter = {
     return f
 }()
 
-/// Before: the frame's text with language correction, the old parser, the first date decides.
-func readBefore(_ image: CGImage) -> String? {
-    OldDateParser.extractDate(from: lines(recognise(image, languageCorrection: true))).map(isoDay.string)
+/// One frame as CameraScannerViewController.readDates reads its region: the plain read, then
+/// DateImageCleanup.readAgain (one blur only and no levelling for the pass before this change).
+func readNew(_ image: CGImage, plainObs: [VNRecognizedTextObservation], strongBlur: Bool, level: Bool) -> [DateOcrResult] {
+    let candidates = parse(plainObs)
+    guard !worth(candidates) else { return candidates }
+    return DateImageCleanup.readAgain(CIImage(cgImage: image), plain: plainObs, context: context,
+                                      strongBlur: strongBlur, level: level, read: recognise, parse: parse) ?? candidates
 }
 
-/// After, one frame: the plain read, then the clean-up pass when it found nothing worth a vote,
-/// as `CameraScannerViewController.readDates` does.
-func readAfter(_ image: CGImage, cleansUp: Bool) -> [DateOcrResult] {
-    let plain = recognise(image)
-    let candidates = DateOcrParser.parseCandidates(lines(plain), referenceYear: referenceYear)
-    let worth = { (found: [DateOcrResult]) in found.contains { $0.confidence >= DateOcrParser.minConfidence } }
-    guard cleansUp, !worth(candidates) else { return candidates }
-    let ci = CIImage(cgImage: image)
-    let textHeight = DateImageCleanup.textHeight(observations: plain, regionHeight: ci.extent.height)
-    for cleaned in DateImageCleanup.cleaned(ci, textHeight: textHeight, context: context) {
-        guard let cg = context.createCGImage(cleaned, from: cleaned.extent) else { continue }
-        let found = DateOcrParser.parseCandidates(lines(recognise(cg)), referenceYear: referenceYear)
-        if worth(found) { return found }
-    }
-    return candidates
-}
-
-struct Config {
-    let c: Case
-    let height: CGFloat
-    let fill: CGFloat
-    let lightOnDark: Bool
-    let blur: Double
-}
+let variants = ["old parser, first frame decides", "one blur (before)", "two blurs + level (after)"]
+struct Config { let l: Layout; let h: CGFloat; let light: Bool; let blur: Double; let rot: CGFloat }
 var configs: [Config] = []
-for c in cases {
-    for lightOnDark in [false, true] {
-        for h in [CGFloat(14), 18, 24, 32, 48] {
-            for fill in [CGFloat(0.45), 0.6, 0.8] {
-                for blur in [0.0, 1.0] {
-                    configs.append(Config(c: c, height: h, fill: fill, lightOnDark: lightOnDark, blur: blur))
-                }
-            }
-        }
-    }
+let only = CommandLine.arguments.dropFirst().first { !$0.hasPrefix("-") }
+for l in layouts where only == nil || l.name.hasPrefix(only!) {
+    for light in [false, true] { for h in [CGFloat(18), 24, 32, 48] { for blur in [0.0, 1.0] { for rot in l.rotations {
+        configs.append(Config(l: l, h: h, light: light, blur: blur, rot: rot)) } } } }
 }
-
-/// Frames per picture, as the camera sees one pack a few times a second (each with its own dot
-/// jitter and noise).
-let framesPerPicture = 4
-let frameStep: TimeInterval = 0.15
-
-struct Outcome {
-    var beforeFrame: [String?] = []          // the old reading of each frame
-    var plainFrame: [String?] = []           // the new parser on the plain read only
-    var afterFrame: [String?] = []           // plain, then cleaned: the best date of each frame
-    var accepted: String?                    // what the vote accepted over the frames
-    var plainSeconds = 0.0
-    var cleanSeconds = 0.0
-}
-
-var outcomes = [Outcome](repeating: Outcome(), count: configs.count)
+let framesPer = 4
+struct Out { var frame = [[String?]](repeating: [], count: variants.count); var voted = [String?](repeating: nil, count: variants.count); var ms = [Double](repeating: 0, count: variants.count) }
+var outs = [Out](repeating: Out(), count: configs.count)
 let lock = NSLock()
-DispatchQueue.concurrentPerform(iterations: configs.count) { index in
-    let config = configs[index]
-    var outcome = Outcome()
-    var vote = DateReadVote()
-    for frame in 0..<framesPerPicture {
-        let image = render(config.c, height: config.height, dotFill: config.fill, lightOnDark: config.lightOnDark, blur: config.blur)
-        outcome.beforeFrame.append(readBefore(image))
-        var t = Date()
-        let plainOnly = readAfter(image, cleansUp: false)
-        outcome.plainSeconds += Date().timeIntervalSince(t)
-        outcome.plainFrame.append(plainOnly.filter { $0.confidence >= DateOcrParser.minConfidence }.max { $0.confidence < $1.confidence }?.day.description)
-        t = Date()
-        let candidates = readAfter(image, cleansUp: true)
-        outcome.cleanSeconds += Date().timeIntervalSince(t)
-        outcome.afterFrame.append(candidates.filter { $0.confidence >= DateOcrParser.minConfidence }.max { $0.confidence < $1.confidence }?.day.description)
-        if outcome.accepted == nil, let accepted = vote.add(candidates, at: Double(frame) * frameStep) {
-            outcome.accepted = accepted.day.description
+DispatchQueue.concurrentPerform(iterations: configs.count) { i in
+    let c = configs[i]
+    var o = Out()
+    var votes = [DateReadVote](repeating: DateReadVote(), count: variants.count)
+    for fi in 0..<framesPer {
+        let cg = render(c.l, height: c.h, lightOnDark: c.light, blur: c.blur, rotation: c.rot)
+        let old = readOld(cg)
+        o.frame[0].append(old)
+        if o.voted[0] == nil { o.voted[0] = old }   // the first frame with a date decided
+        let plainObs = recognise(cg)
+        for v in 1..<variants.count {
+            let t = Date()
+            let cands = readNew(cg, plainObs: plainObs, strongBlur: v == 2, level: v == 2)
+            o.ms[v] += Date().timeIntervalSince(t) * 1000
+            o.frame[v].append(cands.filter { $0.confidence >= DateOcrParser.minConfidence }.max { $0.confidence < $1.confidence }?.day.description)
+            if o.voted[v] == nil, let a = votes[v].add(cands, at: Double(fi) * 0.15) { o.voted[v] = a.day.description }
+        }
+        if fi == 0 && CommandLine.arguments.contains("-save") {
+            let url = URL(fileURLWithPath: "/private/tmp/claude-502/s/418657313966/scratchpad/iosmeas/\(c.l.name.prefix(1))-h\(Int(c.h))-\(c.light ? "L" : "D")-b\(Int(c.blur))-r\(Int(c.rot)).png")
+            let d = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)!
+            CGImageDestinationAddImage(d, cg, nil); CGImageDestinationFinalize(d)
         }
     }
-    lock.withLock { outcomes[index] = outcome }
+    if CommandLine.arguments.contains("-v") { lock.withLock { print(c.l.name, "h=\(Int(c.h))", c.light ? "light" : "dark", "blur=\(c.blur)", "rot=\(Int(c.rot))", o.frame.map { $0.map { $0 ?? "-" } }, o.voted.map { $0 ?? "-" }) } }
+    lock.withLock { outs[i] = o }
+}
+print("Synthetic dot-matrix dates through Vision on this Mac (\(ProcessInfo.processInfo.activeProcessorCount) reads at once): per layout, 18-48 px tall, dark and light print, sharp and blurred; frames read right/wrong, and per picture what the scanner takes")
+for l in layouts where only == nil || l.name.hasPrefix(only!) {
+    let idx = configs.indices.filter { configs[$0].l.name == l.name }
+    print("\(l.name) (\(idx.count) pictures × \(framesPer) frames)")
+    for v in variants.indices {
+        var fr = 0, fw = 0, pr = 0, pw = 0
+        for i in idx {
+            for d in outs[i].frame[v] { if d == l.expected { fr += 1 } else if d != nil { fw += 1 } }
+            if outs[i].voted[v] == l.expected { pr += 1 } else if outs[i].voted[v] != nil { pw += 1 }
+        }
+        print(String(format: "  %-32@ frames right %3d wrong %3d | voted right %3d wrong %3d", variants[v] as NSString, fr, fw, pr, pw))
+    }
+    if l.rotations.count > 1 {
+        for r in l.rotations {
+            let ri = idx.filter { configs[$0].rot == r }
+            print("    rot \(Int(r)): " + variants.indices.map { v in "\(ri.filter { outs[$0].voted[v] == l.expected }.count)/\(ri.count)" }.joined(separator: " "))
+        }
+    }
 }
 
-func tally(_ reads: [String?], _ expected: String) -> (right: Int, wrong: Int) {
-    (reads.filter { $0 == expected }.count, reads.filter { $0 != nil && $0 != expected }.count)
-}
-var frameTotal = 0
-var before = (right: 0, wrong: 0), plain = (right: 0, wrong: 0), after = (right: 0, wrong: 0)
-var beforeDecides = (right: 0, wrong: 0), voted = (right: 0, wrong: 0)
-var plainSeconds = 0.0, cleanSeconds = 0.0
-var perCase: [String: (Int, Int, Int)] = [:]
-for (config, outcome) in zip(configs, outcomes) {
-    let expected = config.c.expected
-    frameTotal += framesPerPicture
-    for (sum, reads) in [(\Outcome.beforeFrame, 0), (\Outcome.plainFrame, 1), (\Outcome.afterFrame, 2)].map({ (outcome[keyPath: $0.0], $0.1) }) {
-        let t = tally(sum, expected)
-        switch reads {
-        case 0: before.right += t.right; before.wrong += t.wrong
-        case 1: plain.right += t.right; plain.wrong += t.wrong
-        default: after.right += t.right; after.wrong += t.wrong
-        }
-    }
-    // Before, the first frame that read a date decided.
-    let first = outcome.beforeFrame.compactMap { $0 }.first
-    if first == expected { beforeDecides.right += 1 } else if first != nil { beforeDecides.wrong += 1 }
-    if outcome.accepted == expected { voted.right += 1 } else if outcome.accepted != nil { voted.wrong += 1 }
-    var row = perCase[config.c.name] ?? (0, 0, 0)
-    row.0 += 1
-    if first == expected { row.1 += 1 }
-    if outcome.accepted == expected { row.2 += 1 }
-    perCase[config.c.name] = row
-    if CommandLine.arguments.contains("-v") {
-        print("\(config.c.name)\t\(config.lightOnDark ? "light" : "dark")\th=\(Int(config.height))\tfill=\(config.fill)\tblur=\(config.blur)\tbefore=\(outcome.beforeFrame.map { $0 ?? "-" })\tafter=\(outcome.afterFrame.map { $0 ?? "-" })\taccepted=\(outcome.accepted ?? "-")")
-    }
-    plainSeconds += outcome.plainSeconds
-    cleanSeconds += outcome.cleanSeconds
-}
-print("\(configs.count) pictures × \(framesPerPicture) frames (dot-matrix dates beside times, codes and small text; 14–48 px tall, three dot sizes, sharp and blurred, dark and light print)")
-print("Per frame (\(frameTotal)):            right  wrong date")
-print(String(format: "  before (old parser, correction on) %5d  %5d", before.right, before.wrong))
-print(String(format: "  new parser, plain read only        %5d  %5d", plain.right, plain.wrong))
-print(String(format: "  new parser, plain then clean-up    %5d  %5d", after.right, after.wrong))
-print("Per picture (\(configs.count)), what the scanner takes:")
-print(String(format: "  before: first frame with a date    %5d  %5d", beforeDecides.right, beforeDecides.wrong))
-print(String(format: "  after: the vote over the frames    %5d  %5d", voted.right, voted.wrong))
-for name in cases.map(\.name) {
-    let row = perCase[name]!
-    print("    \(name): before \(row.1)/\(row.0), after \(row.2)/\(row.0)")
-}
-print(String(format: "Time per frame on this Mac (\(ProcessInfo.processInfo.activeProcessorCount) reads at once): plain read %.0f ms, plain then clean-up %.0f ms",
-             plainSeconds / Double(frameTotal) * 1000, cleanSeconds / Double(frameTotal) * 1000))
+let frameCount = Double(configs.count * framesPer)
+print(String(format: "Time per frame: one blur %.0f ms, two blurs + level %.0f ms", outs.map { $0.ms[1] }.reduce(0, +) / frameCount, outs.map { $0.ms[2] }.reduce(0, +) / frameCount))

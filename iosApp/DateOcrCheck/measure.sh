@@ -1,11 +1,12 @@
 #!/bin/sh
-# Measures reading dot-matrix dates: renders synthetic dot-matrix dates (with a time, batch codes
-# and small text beside them, as on milk cartons) at several sizes, dot sizes and blurs, on dark
-# and light packs, a few frames each, and counts the right and wrong days read before this change
-# (old parser, language correction on, first frame decides) and after it (DateOcrParser, the
-# DateImageCleanup pass, the DateReadVote over the frames). Runs Vision on the Mac, so it is close
-# to, not the same as, the phone; takes a few minutes. -v prints every picture.
-#   iosApp/DateOcrCheck/measure.sh [-v]
+# Measures reading dot-matrix dates: renders the owner's carton layouts as synthetic dot-matrix
+# pictures (a time, batch codes and small dotted text beside the date; thin and bold dots; tilted;
+# several sizes, dark and light packs, sharp and blurred), a few frames each, and counts the right
+# and wrong days read before the date-scan work (old parser, language correction on, first frame
+# decides), with the one clean-up blur it had first, and now (DateOcrParser, then
+# DateImageCleanup.readAgain: two blurs, then the crop turned level; DateReadVote over the frames).
+# Runs Vision on the Mac, so it is close to, not the same as, the phone; takes a few minutes.
+#   iosApp/DateOcrCheck/measure.sh [-v] [layout]
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
