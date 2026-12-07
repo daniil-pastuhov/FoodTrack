@@ -152,7 +152,8 @@ struct FirebaseRecipeBackend: RecipeBackend {
             code: name(of: code),
             reason: details?["reason"] as? String,
             charged: details?["charged"] as? Bool,
-            field: details?["field"] as? String
+            field: details?["field"] as? String,
+            message: nsError.userInfo[NSLocalizedDescriptionKey] as? String
         )
     }
 

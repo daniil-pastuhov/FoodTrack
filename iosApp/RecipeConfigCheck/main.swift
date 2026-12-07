@@ -1745,6 +1745,58 @@ if let data = FileManager.default.contents(atPath: unitsPath),
     print("FAIL units: \(unitsPath) not found")
 }
 
+// "App Check refusals": AttestationGate (Recipe/AttestationGate.swift), against the shared table
+// shared/src/androidHostTest/fixtures/attestation_gate.json (ATTESTATION_GATE_FIXTURE=<path>), the
+// same one Android's AttestationGateFixtureTest runs; then what an error says about App Check.
+let gatePath = ProcessInfo.processInfo.environment["ATTESTATION_GATE_FIXTURE"] ?? "shared/src/androidHostTest/fixtures/attestation_gate.json"
+if let data = FileManager.default.contents(atPath: gatePath),
+   let table = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+    expect(table["refusalsToHide"] as? Int, AttestationGate.refusalsToHide, "gate: refusals to hide")
+    expect((table["recheckMillis"] as? NSNumber)?.doubleValue, AttestationGate.recheckInterval * 1000, "gate: re-check interval")
+    let cases = table["cases"] as? [[String: Any]] ?? []
+    expect(cases.isEmpty, false, "gate: cases")
+    for c in cases {
+        let name = c["name"] as! String
+        var gate = AttestationGate()
+        for (i, step) in (c["steps"] as! [[String: Any]]).enumerated() {
+            let at = Date(timeIntervalSince1970: (step["at"] as! NSNumber).doubleValue / 1000)
+            switch step["event"] as! String {
+            case "refused": gate.record(.refused, now: at)
+            case "accepted": gate.record(.accepted, now: at)
+            case "recheck": gate.recheckStarted(now: at)
+            case "query": break
+            case let event: expect(event, "a known event", "gate: \(name), step \(i)")
+            }
+            expect(gate.refusals, step["refusals"] as! Int, "gate: \(name), step \(i): refusals")
+            expect(gate.hidden, step["hidden"] as! Bool, "gate: \(name), step \(i): hidden")
+            expect(gate.mayRecheck(now: at), step["recheckDue"] as! Bool, "gate: \(name), step \(i): recheckDue")
+        }
+    }
+} else {
+    failures += 1
+    print("FAIL gate: \(gatePath) not found")
+}
+// A neutral outcome changes nothing, hidden or not.
+var neutralGate = AttestationGate()
+neutralGate.record(.refused, now: Date(timeIntervalSince1970: 0))
+neutralGate.record(.neutral, now: Date(timeIntervalSince1970: 1))
+expect(neutralGate.refusals, 1, "gate: neutral keeps the count")
+// What an error says (Android attestationSignalOf).
+expect(AttestationGate.outcome(of: RecipeServerError.unauthenticated), .refused, "gate: unauthenticated refuses")
+for e: RecipeServerError in [.offline, .serversBusy, .callableMissing, .appCheckReplayed, .server] {
+    expect(AttestationGate.outcome(of: e), .neutral, "gate: \(e) says nothing")
+}
+for e: RecipeServerError in [.busy, .insufficientCredits, .generationDisabled, .signInRequired, .noUser, .notEnoughItems, .unrecognised(charged: false)] {
+    expect(AttestationGate.outcome(of: e), .accepted, "gate: \(e) is past App Check")
+}
+struct NotAServerError: Error {}
+expect(AttestationGate.outcome(of: NotAServerError() as Error), .neutral, "gate: another error says nothing")
+// The server's own "Sign-in required" is not an App Check refusal; the framework's "Unauthenticated" is.
+expect(RecipeServerError.from(code: "unauthenticated", reason: nil, message: "Sign-in required"), .noUser, "gate: sign-in required")
+expect(RecipeServerError.from(code: "unauthenticated", reason: nil, message: "Unauthenticated"), .unauthenticated, "gate: framework 401")
+expect(RecipeServerError.from(code: "unauthenticated", reason: nil), .unauthenticated, "gate: 401 without a message")
+expect(RecipeServerError.from(code: "unauthenticated", reason: "APP_CHECK_REPLAYED", message: "App Check token already used"), .appCheckReplayed, "gate: replayed")
+
 if failures > 0 {
     print("\(failures) failed")
     exit(1)
