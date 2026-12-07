@@ -62,6 +62,10 @@ public struct ScannerSheetView: View {
     @State private var cameraAccess = AVCaptureDevice.authorizationStatus(for: .video)
     @State private var mode: IOSCameraMode
     @State private var cameraController: CameraScannerViewController?
+    /// The aiming frame and the camera's picture in one coordinate space, so the camera can read
+    /// dates inside the frame (`CameraScannerViewController.aimRect`).
+    @State private var aimFrameGlobal: CGRect?
+    @State private var cameraFrameGlobal: CGRect?
     /// Why the camera shows no picture right now (another app sharing the iPad's screen, the
     /// camera busy), said over the picture rather than left black.
     @State private var cameraProblem: CameraProblem?
@@ -549,10 +553,21 @@ public struct ScannerSheetView: View {
             onControllerReady: { controller in
                 controller.readsBatchDatesUntil = viewModel.batchDateWindow?.closesAt
                 controller.pausesAutomaticDates = pausesAutomaticDates
+                controller.aimRect = Self.aimRect(aimFrameGlobal, in: cameraFrameGlobal)
                 cameraController = controller
             },
             onProblemChange: { cameraProblem = $0 }
         )
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+            cameraFrameGlobal = frame
+            cameraController?.aimRect = Self.aimRect(aimFrameGlobal, in: frame)
+        }
+    }
+
+    /// The aiming frame in the camera view's own coordinates, once both have been laid out.
+    private static func aimRect(_ aim: CGRect?, in camera: CGRect?) -> CGRect? {
+        guard let aim, let camera else { return nil }
+        return aim.offsetBy(dx: -camera.minX, dy: -camera.minY)
     }
 
     private func barcodeFound(_ barcode: String) {
@@ -669,6 +684,10 @@ public struct ScannerSheetView: View {
                 let size = mode.frameSize(expanded: expanded)
                 AimingFrame()
                     .frame(maxWidth: size.width, maxHeight: size.height)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                        aimFrameGlobal = frame
+                        cameraController?.aimRect = Self.aimRect(frame, in: cameraFrameGlobal)
+                    }
                     #if DEBUG
                     .background {
                         if let demo = Self.demoFeed { ScanDemoBackdrop(image: demo.image) }

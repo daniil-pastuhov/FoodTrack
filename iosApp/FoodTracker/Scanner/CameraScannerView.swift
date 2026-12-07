@@ -2,6 +2,7 @@ import SwiftUI
 import AVFoundation
 import UIKit
 import Vision
+import CoreImage
 
 /// Vision works in `CGImagePropertyOrientation`, which `UIImage` does not expose directly — a
 /// photo taken in any orientation but the default would otherwise be OCR'd sideways.
@@ -98,11 +99,10 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
     public var mode: IOSCameraMode = .barcode {
         didSet {
             guard mode != oldValue else { return }
-            // A date the last mode read must not be held back for 2 s in the next one.
-            ocrQueue.async { [weak self] in
-                self?.lastDateString = nil
-                self?.lastDateTime = .distantPast
-            }
+            // Frames the last mode read don't vote in the next one, and a date it accepted
+            // must not be held back for 2 s here.
+            ocrQueue.async { [weak self] in self?.dateVote.reset() }
+            updateCameraFocus()
         }
     }
     public var onBarcodeFound: ((String) -> Void)?
@@ -187,11 +187,38 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
 
     /// Barcodes in view, for `handleCodes`; main thread only, like the metadata delegate.
     private var sightings = BarcodeSightings()
-    private var lastDateString: String?
-    /// The date reads' own clock, apart from the barcodes': both run at once.
-    /// Touched only on the OCR queue, like `lastTextReadAt`.
-    private var lastDateTime: Date = Date()
+    /// The frames voting for a printed date (`DateReadVote`). Touched only on the OCR queue,
+    /// like `lastTextReadAt`.
+    private var dateVote = DateReadVote()
     private var lastTextReadAt: Date = .distantPast
+    /// For the dot-matrix clean-up pass; OCR queue only.
+    private lazy var ciContext = CIContext(options: [.cacheIntermediates: false])
+
+    /// The aiming frame drawn over the picture, in this view's coordinates; set by the sheet.
+    /// Dates are read only inside it, with a margin (`DateReadRegion`), never the whole picture,
+    /// so text beside it can't become the date; the camera focuses on its middle.
+    public var aimRect: CGRect? {
+        didSet {
+            guard aimRect != oldValue else { return }
+            updateReadRegions()
+        }
+    }
+    /// Where text is read, as Vision regions of the frames the video output delivers: the aim
+    /// frame with Date mode's margin and with Barcode and Batch's. Worked out on the main thread,
+    /// read on the OCR queue; same lock.
+    private struct ReadRegions {
+        var date: CGRect?
+        var barcode: CGRect?
+    }
+    private var readRegionsStore = ReadRegions()
+    private var readRegions: ReadRegions {
+        get { batchDateLock.withLock { readRegionsStore } }
+        set { batchDateLock.withLock { readRegionsStore = newValue } }
+    }
+    /// The video output's rotation, from `applyRotation`; main thread.
+    private var captureRotationAngle: CGFloat = 0
+    /// The aim frame's middle in the sensor's own space, where focus and exposure points live.
+    private var aimSensorCenter: CGPoint?
     private var photoCaptureCompletion: ((URL?) -> Void)?
     private var isPhotoOutputConfigured = false
 
@@ -226,6 +253,7 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
     public override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         previewLayer?.frame = view.bounds
+        updateReadRegions()
     }
 
     private func setupCamera() {
@@ -268,6 +296,10 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
         } else {
             print("AVCaptureSession.canAddOutput(photoOutput) returned false — photo capture will be unavailable")
         }
+
+        // Every frame that can't be read in time is dropped (the default, said here because the
+        // date reads rely on it: one read at a time, never a backlog).
+        videoOutput.alwaysDiscardsLateVideoFrames = true
 
         // On iPad the app can run in Split View, Slide Over or a Stage Manager window, where the
         // camera is otherwise cut off (the session is interrupted and the preview goes black).
@@ -357,7 +389,12 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
     }
 
     @objc nonisolated private func sessionDidStartRunning(_ notification: Notification) {
-        DispatchQueue.main.async { [weak self] in self?.problem = nil }
+        DispatchQueue.main.async { [weak self] in
+            self?.problem = nil
+            // The layer's conversions into the sensor's space hold only once frames flow.
+            self?.updateReadRegions()
+            self?.updateCameraFocus()
+        }
     }
 
     /// A session stopped by an error stays stopped (and the preview black) until started again.
@@ -392,6 +429,75 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
         let captureAngle = coordinator.videoRotationAngleForHorizonLevelCapture
         if let connection = videoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(captureAngle) {
             connection.videoRotationAngle = captureAngle
+            captureRotationAngle = captureAngle
+        }
+        updateReadRegions()
+    }
+
+    // MARK: - Where dates are read, and focus
+
+    /// Works out the regions text is read in (`ReadRegions`) from the aim frame and the preview,
+    /// and points focus and exposure at the aim frame when its middle moves. Main thread.
+    private func updateReadRegions() {
+        guard let preview = previewLayer, preview.bounds.width > 0, preview.bounds.height > 0 else { return }
+        let angle = captureRotationAngle
+        var regions = ReadRegions()
+        var center: CGPoint?
+        if let aimRect, aimRect.width > 0, aimRect.height > 0 {
+            let inLayer = view.layer.convert(aimRect, to: preview)
+            let region = { (margin: CGFloat) in
+                DateReadRegion.visionRegion(
+                    sensorRect: preview.metadataOutputRectConverted(
+                        fromLayerRect: DateReadRegion.withMargin(inLayer, in: preview.bounds, margin: margin)),
+                    rotationAngle: angle)
+            }
+            regions = ReadRegions(date: region(DateReadRegion.dateMargin), barcode: region(DateReadRegion.barcodeMargin))
+            let sensorRect = preview.metadataOutputRectConverted(fromLayerRect: inLayer)
+            center = CGPoint(x: sensorRect.midX, y: sensorRect.midY)
+        }
+        readRegions = regions
+        let moved: Bool = {
+            guard let center else { return false }
+            guard let old = aimSensorCenter else { return true }
+            return hypot(center.x - old.x, center.y - old.y) > 0.02
+        }()
+        if moved {
+            aimSensorCenter = center
+            updateCameraFocus()
+        }
+    }
+
+    /// Focus and exposure on the aim frame's middle; in Date mode focus kept to the near range (a
+    /// date is read from a hand's length) and a modest zoom where the lens can't focus at 10 cm
+    /// (`DateReadRegion.closeUpZoom`). Barcode and Batch keep the full focus range and no zoom,
+    /// so codes read from as far as before.
+    private func updateCameraFocus() {
+        guard let device = videoDevice else { return }
+        let point = aimSensorCenter ?? CGPoint(x: 0.5, y: 0.5)
+        let closeUp = mode == .dateOcr
+        Self.sessionQueue.async {
+            do {
+                try device.lockForConfiguration()
+            } catch {
+                return
+            }
+            defer { device.unlockForConfiguration() }
+            // The point first: setting a focus mode is what applies it.
+            if device.isFocusPointOfInterestSupported { device.focusPointOfInterest = point }
+            if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
+            if device.isExposurePointOfInterestSupported { device.exposurePointOfInterest = point }
+            if device.isExposureModeSupported(.continuousAutoExposure) { device.exposureMode = .continuousAutoExposure }
+            if device.isAutoFocusRangeRestrictionSupported {
+                device.autoFocusRangeRestriction = closeUp ? .near : .none
+            }
+            var zoom: CGFloat = closeUp
+                ? DateReadRegion.closeUpZoom(minimumFocusDistance: device.minimumFocusDistance,
+                                             maximum: device.maxAvailableVideoZoomFactor)
+                : 1
+            zoom = min(max(zoom, device.minAvailableVideoZoomFactor), device.maxAvailableVideoZoomFactor)
+            if abs(device.videoZoomFactor - zoom) > 0.01 {
+                device.ramp(toVideoZoomFactor: zoom, withRate: 4)
+            }
         }
     }
 
@@ -436,40 +542,73 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
 
         guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
 
-        let request = VNRecognizeTextRequest { [weak self] request, error in
-            guard let observations = request.results as? [VNRecognizedTextObservation], error == nil else { return }
+        // Only the aim frame and its margin are read: Date mode's narrow margin, or the wider one
+        // the reads beside a barcode need. The whole frame only before the layout is known.
+        let regions = readRegions
+        let candidates = readDates(in: pixelBuffer, region: readMode == .dateOcr ? regions.date : regions.barcode)
 
-            var recognizedLines: [String] = []
-            for observation in observations {
-                if let candidate = observation.topCandidates(1).first {
-                    recognizedLines.append(candidate.string)
-                }
-            }
-
-            if let date = self?.extractDate(from: recognizedLines) {
-                let formatter = DateFormatter()
-                formatter.dateFormat = "yyyy-MM-dd"
-                let dateStr = formatter.string(from: date)
-
-                let now = Date()
-                if dateStr != self?.lastDateString || now.timeIntervalSince(self?.lastDateTime ?? Date()) > 2.0 {
-                    self?.lastDateString = dateStr
-                    self?.lastDateTime = now
-                    DispatchQueue.main.async {
-                        // A read that outlived its mode belongs to none of the next one's results.
-                        guard let self, self.mode == readMode else { return }
-                        // Outside Date mode most reads go on nothing, so the sheet confirms only
-                        // the ones that land.
-                        if readMode == .dateOcr { Self.confirmDateRead() }
-                        self.onDateFound?(date)
-                    }
-                }
-            }
+        guard let accepted = dateVote.add(candidates, at: ProcessInfo.processInfo.systemUptime),
+              let date = accepted.day.date else { return }
+        DispatchQueue.main.async { [weak self] in
+            // A read that outlived its mode belongs to none of the next one's results.
+            guard let self, self.mode == readMode else { return }
+            // Outside Date mode most reads go on nothing, so the sheet confirms only the ones
+            // that land.
+            if readMode == .dateOcr { Self.confirmDateRead() }
+            self.onDateFound?(date)
         }
-        request.recognitionLevel = .accurate
+    }
 
-        let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, options: [:])
+    /// One frame's dates (`DateOcrParser.parseCandidates`) in `region` (a Vision region, nil for
+    /// the whole frame). When the plain read finds none worth a vote, the region is read again
+    /// cleaned up for dot-matrix print (`DateImageCleanup`): dark print, then light.
+    private func readDates(in pixelBuffer: CVPixelBuffer, region: CGRect?) -> [DateOcrResult] {
+        let year = Calendar(identifier: .gregorian).component(.year, from: Date())
+        let worthAVote = { (found: [DateOcrResult]) in found.contains { $0.confidence >= DateOcrParser.minConfidence } }
+        let plain = Self.recognizeText(VNImageRequestHandler(cvPixelBuffer: pixelBuffer, options: [:]), region: region)
+        let candidates = DateOcrParser.parseCandidates(Self.lines(of: plain), referenceYear: year)
+        guard !worthAVote(candidates) else { return candidates }
+
+        // Vision's regions and Core Image share an origin at the bottom left, and the frames
+        // already come upright (the connection's rotation), so the region crops as it is.
+        var image = CIImage(cvPixelBuffer: pixelBuffer)
+        let extent = image.extent
+        if let region {
+            image = image.cropped(to: CGRect(
+                x: extent.minX + region.minX * extent.width, y: extent.minY + region.minY * extent.height,
+                width: region.width * extent.width, height: region.height * extent.height).integral)
+        }
+        image = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
+        guard image.extent.width >= 8, image.extent.height >= 8 else { return candidates }
+        let textHeight = DateImageCleanup.textHeight(observations: plain, regionHeight: image.extent.height)
+        for cleaned in DateImageCleanup.cleaned(image, textHeight: textHeight, context: ciContext) {
+            guard let cgImage = ciContext.createCGImage(cleaned, from: cleaned.extent) else { continue }
+            let observations = Self.recognizeText(VNImageRequestHandler(cgImage: cgImage, options: [:]), region: nil)
+            let found = DateOcrParser.parseCandidates(Self.lines(of: observations), referenceYear: year)
+            if worthAVote(found) { return found }
+        }
+        return candidates
+    }
+
+    /// Accurate recognition without language correction, which would "correct" a date's digits
+    /// and codes towards words.
+    private static func recognizeText(_ handler: VNImageRequestHandler, region: CGRect?) -> [VNRecognizedTextObservation] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = false
+        if let region {
+            request.regionOfInterest = region
+            // A sixteenth of the region: text smaller than that in the aim frame is not a date
+            // anyone aimed at. Given against the whole frame, so it stays that small whichever
+            // Vision measures against (on the Mac, the accurate level ignores it altogether).
+            request.minimumTextHeight = Float(region.height / 16)
+        }
         try? handler.perform([request])
+        return request.results ?? []
+    }
+
+    private static func lines(of observations: [VNRecognizedTextObservation]) -> [String] {
+        observations.compactMap { $0.topCandidates(1).first?.string }
     }
 
     /// Reads the text off a photographed till receipt, in reading order.
@@ -507,76 +646,6 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
 
             DispatchQueue.main.async { completion(lines) }
         }
-    }
-
-    private func extractDate(from lines: [String]) -> Date? {
-        let formats = [
-            "dd.MM.yyyy", "dd/MM/yyyy", "dd-MM-yyyy",
-            "yyyy-MM-dd",
-            "dd.MM.yy", "dd/MM/yy",
-            "dd MMM yyyy", "dd MMM yy",
-            "MM/yy", "MM/yyyy", "MM.yy", "MM.yyyy", "MM-yy", "MM-yyyy"
-        ]
-        // Month/year-only formats have no day component, so DateFormatter defaults to the
-        // 1st of the month; expiry dates are conventionally the last day of the printed month.
-        let monthYearOnlyFormats: Set<String> = ["MM/yy", "MM/yyyy", "MM.yy", "MM.yyyy", "MM-yy", "MM-yyyy"]
-
-        for line in lines {
-            // A month written as a word in any of the app's languages ("15 DÉC 2026", "15. MÄR 27",
-            // "15 ОКТ 2026"); DateFormatter's "MMM" below reads only English ones.
-            if let date = TextualMonthDate.parse(line) { return date }
-            // Check for date pattern
-            let datePatterns = [
-                "\\b(\\d{1,2})[\\.\\/\\-](\\d{1,2})[\\.\\/\\-](\\d{2,4})\\b",
-                "\\b(20\\d{2})[\\.\\/\\-](\\d{1,2})[\\.\\/\\-](\\d{1,2})\\b",
-                "\\b(\\d{1,2})\\s+([A-Za-z]{3})\\.?\\s+(\\d{2,4})\\b",
-                "\\b(0[1-9]|1[0-2])[\\.\\/\\-](20\\d{2}|\\d{2})\\b"
-            ]
-
-            for pattern in datePatterns {
-                guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
-                let nsString = line as NSString
-                let matches = regex.matches(in: line, range: NSRange(location: 0, length: nsString.length))
-
-                for match in matches {
-                    let matchedStr = nsString.substring(with: match.range)
-                    for format in formats {
-                        let formatter = DateFormatter()
-                        formatter.dateFormat = format
-                        formatter.locale = Locale(identifier: "en_US_POSIX")
-                        if format.contains("yy") && !format.contains("yyyy") {
-                            // en_US_POSIX parses two-digit years literally (e.g. "26" -> year 26 AD)
-                            // instead of inferring a century, unlike locale-aware formatters. Pin the
-                            // pivot so every 00-99 value maps to 2000-2099, the only plausible range
-                            // for a scanned grocery expiry date.
-                            formatter.twoDigitStartDate = Calendar(identifier: .gregorian)
-                                .date(from: DateComponents(year: 2000, month: 1, day: 1))
-                        }
-                        // ICU is lenient about digit count, so a "yyyy" format happily parses
-                        // "29.07.27" as year 27 AD (and it is tried before the "yy" variant that
-                        // applies the century pivot). Reject implausible years so the match
-                        // falls through to the next format instead of storing a bogus date.
-                        if let parsed = formatter.date(from: matchedStr), ExpiryDatePlausibility.isPlausible(parsed) {
-                            if monthYearOnlyFormats.contains(format) {
-                                return lastDayOfMonth(containing: parsed)
-                            }
-                            return parsed
-                        }
-                    }
-                }
-            }
-        }
-
-        return nil
-    }
-
-    private func lastDayOfMonth(containing date: Date) -> Date {
-        let calendar = Calendar(identifier: .gregorian)
-        guard let range = calendar.range(of: .day, in: .month, for: date),
-              let firstOfMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: date)) else {
-            return date
-        }
-        return calendar.date(byAdding: .day, value: range.count - 1, to: firstOfMonth) ?? date
     }
 
     public override func viewWillDisappear(_ animated: Bool) {
@@ -633,48 +702,6 @@ extension CameraScannerViewController: AVCapturePhotoCaptureDelegate {
         }
 
         return thumbnail.jpegData(compressionQuality: 0.7)
-    }
-}
-
-/// A date whose month is a word in any of the app's languages, for `extractDate`.
-enum TextualMonthDate {
-    /// Month abbreviations and names by their first three letters, then whole: en, es, de, fr,
-    /// sv, da, nb, ru. The same table as `shared`'s `DateOcrParser.MONTH_NAMES`; change both.
-    static let monthNames: [String: Int] = [
-        "jan": 1, "ene": 1, "janv": 1, "янв": 1,
-        "feb": 2, "fev": 2, "fév": 2, "фев": 2,
-        "mar": 3, "mrz": 3, "mär": 3, "мар": 3,
-        "apr": 4, "avr": 4, "abr": 4, "апр": 4,
-        "may": 5, "mai": 5, "maj": 5, "мая": 5, "май": 5,
-        "jun": 6, "juin": 6, "июн": 6,
-        "jul": 7, "juil": 7, "juillet": 7, "июл": 7,
-        "aug": 8, "août": 8, "aout": 8, "aoû": 8, "ago": 8, "авг": 8,
-        "sep": 9, "sept": 9, "сен": 9,
-        "oct": 10, "okt": 10, "окт": 10,
-        "nov": 11, "ноя": 11,
-        "dec": 12, "dez": 12, "déc": 12, "dic": 12, "des": 12, "дек": 12,
-    ]
-
-    private static let regex = try? NSRegularExpression(
-        pattern: #"\b(\d{1,2})\.?\s+(\p{L}{3,10})\.?\s+(\d{2,4})\b"#)
-
-    /// "DD MMM YYYY" (or YY) with the month as a word in any of the app's languages.
-    static func parse(_ line: String) -> Date? {
-        guard let regex else { return nil }
-        let ns = line as NSString
-        for match in regex.matches(in: line, range: NSRange(location: 0, length: ns.length)) {
-            let word = ns.substring(with: match.range(at: 2)).lowercased()
-            guard let day = Int(ns.substring(with: match.range(at: 1))),
-                  let month = monthNames[String(word.prefix(3))] ?? monthNames[word],
-                  var year = Int(ns.substring(with: match.range(at: 3))) else { continue }
-            if year < 100 { year += 2000 } else if !(2000...2099).contains(year) { continue }
-            var components = DateComponents(year: year, month: month, day: day)
-            components.calendar = Calendar(identifier: .gregorian)
-            guard components.isValidDate, let date = components.date,
-                  ExpiryDatePlausibility.isPlausible(date) else { continue }
-            return date
-        }
-        return nil
     }
 }
 
