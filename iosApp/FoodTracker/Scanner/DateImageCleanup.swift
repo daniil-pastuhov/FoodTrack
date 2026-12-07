@@ -10,6 +10,13 @@ import Vision
 ///
 /// A blur, not a morphological closing: on the synthetic pictures `measure.sh` renders, a closing
 /// read about 145 of 300 and the blur about 195 (the plain read about 87), with fewer wrong days.
+/// Two strengths, tried in turn (`blurSigmas`), and, still with no date, the crop turned level
+/// when the longest line Vision saw is tilted (`tiltDegrees`), as Android's `DotMatrixCleanup`
+/// and `TextOcrAnalyzer` do. On `measure.sh`'s pictures (dates the vote accepted, before → after):
+/// thin, widely spaced dots 0 → 3 of 16, a bold date upright and tilted 10-30° 60 → 64 of 64, small
+/// sparse dots 4 → 7 of 16, the same tilted 15-25° 2 → 13 of 32 (levelling alone 11 → 14), and no
+/// change on the other layouts; one wrong day in 32 tilted pictures in one of two runs, none
+/// otherwise. A frame with no date costs about 0.3 s more on the Mac.
 ///
 /// Only Core Image and Vision, so `iosApp/DateOcrCheck/measure.sh` runs it on the Mac over
 /// synthetic dot-matrix pictures. Runs on the camera's text queue, one frame at a time.
@@ -20,6 +27,91 @@ enum DateImageCleanup {
     /// anything from a twentieth to an eighth of the height reads about the same.
     static func blurSigma(textHeight: CGFloat) -> Double {
         Double(min(max((textHeight / 12).rounded(), 1), 8))
+    }
+
+    /// The blurs to try, in turn: the one for the text height (`blurSigma`), then a strong one
+    /// for print that nearly fills the region read, a hundredth of its height (about Android's box
+    /// blur of a sixtieth, `DotMatrixCleanup.radiiForCrop`).
+    static func blurSigmas(textHeight: CGFloat, regionHeight: CGFloat) -> [Double] {
+        let first = blurSigma(textHeight: textHeight)
+        let strong = Double(min(max((regionHeight / 100).rounded(), 1), 8))
+        return strong == first ? [first] : [first, strong]
+    }
+
+    /// Below this a tilted line is read as it is; above `maxTiltDegrees` it is not turned.
+    static let minTiltDegrees: CGFloat = 5
+    static let maxTiltDegrees: CGFloat = 45
+
+    /// How far the print is tilted, in degrees anticlockwise as the picture is seen, from the lines
+    /// Vision found in a region `size` pixels big (their corners normalised to it): the angle of
+    /// the top edge of the longest line of three characters or more, when it is between
+    /// `minTiltDegrees` and `maxTiltDegrees`; otherwise nil. Vision finds dot-matrix lines and
+    /// their slant even where it can't read them. Android's `DotMatrixCleanup.tiltOf`.
+    static func tiltDegrees(observations: [VNRecognizedTextObservation], size: CGSize) -> CGFloat? {
+        var longest: (length: Int, observation: VNRecognizedTextObservation)?
+        for observation in observations {
+            guard let text = observation.topCandidates(1).first?.string.trimmingCharacters(in: .whitespaces),
+                  text.count >= 3, text.count > (longest?.length ?? 0) else { continue }
+            longest = (text.count, observation)
+        }
+        guard let line = longest?.observation else { return nil }
+        let dx = (line.topRight.x - line.topLeft.x) * size.width
+        let dy = (line.topRight.y - line.topLeft.y) * size.height
+        let degrees = atan2(dy, dx) * 180 / .pi
+        return (minTiltDegrees...maxTiltDegrees).contains(abs(degrees)) ? degrees : nil
+    }
+
+    /// `image` turned `degrees` clockwise about its centre, same extent (a line tilted by
+    /// `tiltDegrees` comes out level); the corners take the nearest edge's colour.
+    static func levelled(_ image: CIImage, degrees: CGFloat) -> CIImage {
+        let extent = image.extent
+        let turn = CGAffineTransform(translationX: -extent.midX, y: -extent.midY)
+            .concatenating(CGAffineTransform(rotationAngle: -degrees * .pi / 180))
+            .concatenating(CGAffineTransform(translationX: extent.midX, y: extent.midY))
+        return image.clampedToExtent().transformed(by: turn).cropped(to: extent)
+    }
+
+    /// The second look at a region whose plain read (`plain`, normalised to the region) found no
+    /// date worth a vote: `image` (the region, upright, origin at zero) cleaned up at each of
+    /// `blurSigmas`, dark print then light; then, still none and the lines seen tilted, all of
+    /// that once more on the region turned level, its plain read first. The first dates worth a vote,
+    /// or nil. `read` is Vision on a picture, `parse` the lines' dates. `measure.sh` runs this
+    /// very function, with `strongBlur` and `level` off for the pass before them.
+    static func readAgain(
+        _ image: CIImage,
+        plain: [VNRecognizedTextObservation],
+        context: CIContext,
+        strongBlur: Bool = true,
+        level: Bool = true,
+        read: (CGImage) -> [VNRecognizedTextObservation],
+        parse: ([VNRecognizedTextObservation]) -> [DateOcrResult]
+    ) -> [DateOcrResult]? {
+        let worthAVote = { (found: [DateOcrResult]) in found.contains { $0.confidence >= DateOcrParser.minConfidence } }
+        var seen = plain
+        func cleanedReads(_ picture: CIImage, plain: [VNRecognizedTextObservation]) -> [DateOcrResult]? {
+            let textHeight = textHeight(observations: plain, regionHeight: picture.extent.height)
+            let sigmas = strongBlur
+                ? blurSigmas(textHeight: textHeight, regionHeight: picture.extent.height)
+                : [blurSigma(textHeight: textHeight)]
+            for sigma in sigmas {
+                for cleaned in cleaned(picture, sigma: sigma, context: context) {
+                    guard let cgImage = context.createCGImage(cleaned, from: cleaned.extent) else { continue }
+                    let observations = read(cgImage)
+                    seen += observations
+                    let found = parse(observations)
+                    if worthAVote(found) { return found }
+                }
+            }
+            return nil
+        }
+        if let found = cleanedReads(image, plain: plain) { return found }
+        guard level, let tilt = tiltDegrees(observations: seen, size: image.extent.size) else { return nil }
+        let turned = levelled(image, degrees: tilt)
+        guard let cgImage = context.createCGImage(turned, from: turned.extent) else { return nil }
+        let turnedPlain = read(cgImage)
+        let found = parse(turnedPlain)
+        if worthAVote(found) { return found }
+        return cleanedReads(turned, plain: turnedPlain)
     }
 
     /// The cleaned copies to read, dark print first, then the inverted one.

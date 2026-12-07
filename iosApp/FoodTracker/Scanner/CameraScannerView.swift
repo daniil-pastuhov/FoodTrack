@@ -561,7 +561,7 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
 
     /// One frame's dates (`DateOcrParser.parseCandidates`) in `region` (a Vision region, nil for
     /// the whole frame). When the plain read finds none worth a vote, the region is read again
-    /// cleaned up for dot-matrix print (`DateImageCleanup`): dark print, then light.
+    /// cleaned up for dot-matrix print, and turned level when tilted (`DateImageCleanup.readAgain`).
     private func readDates(in pixelBuffer: CVPixelBuffer, region: CGRect?) -> [DateOcrResult] {
         let year = Calendar(identifier: .gregorian).component(.year, from: Date())
         let worthAVote = { (found: [DateOcrResult]) in found.contains { $0.confidence >= DateOcrParser.minConfidence } }
@@ -580,14 +580,11 @@ public class CameraScannerViewController: UIViewController, AVCaptureMetadataOut
         }
         image = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
         guard image.extent.width >= 8, image.extent.height >= 8 else { return candidates }
-        let textHeight = DateImageCleanup.textHeight(observations: plain, regionHeight: image.extent.height)
-        for cleaned in DateImageCleanup.cleaned(image, textHeight: textHeight, context: ciContext) {
-            guard let cgImage = ciContext.createCGImage(cleaned, from: cleaned.extent) else { continue }
-            let observations = Self.recognizeText(VNImageRequestHandler(cgImage: cgImage, options: [:]), region: nil)
-            let found = DateOcrParser.parseCandidates(Self.lines(of: observations), referenceYear: year)
-            if worthAVote(found) { return found }
-        }
-        return candidates
+        return DateImageCleanup.readAgain(
+            image, plain: plain, context: ciContext,
+            read: { Self.recognizeText(VNImageRequestHandler(cgImage: $0, options: [:]), region: nil) },
+            parse: { DateOcrParser.parseCandidates(Self.lines(of: $0), referenceYear: year) }
+        ) ?? candidates
     }
 
     /// Accurate recognition without language correction, which would "correct" a date's digits
