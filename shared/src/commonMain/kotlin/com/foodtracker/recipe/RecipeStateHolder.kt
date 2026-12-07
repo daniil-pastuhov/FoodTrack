@@ -276,6 +276,11 @@ data class RecipeUiState(
     /** This state is "Describe what you want"'s (a copy the screen makes, single recipe): the server
      *  is offered only when it reads a wish ([PaidUiState.takesWish]). Never set on the tab's own state. */
     val forWish: Boolean = false,
+    /** "Describe what you want"'s own ticks, by item id (owner's request 2026-12-07): in memory
+     *  only, starting empty, never the form's [selection] (whose three pre-ticks never apply to a
+     *  wish), reset with [wish] when the screen is opened afresh ([RecipeStateHolder.startWish]).
+     *  [forWishScreen] makes them the selection. */
+    val wishSelection: Set<String> = emptySet(),
     /** The Recipes screen's "New recipe" sheet is open. */
     val newRecipeSheet: Boolean = false,
     /** "Tidy into ingredients and steps" on the own-recipe editor; null when not asked. */
@@ -435,9 +440,21 @@ data class RecipeUiState(
     /** What the current mode takes from a pack, with the pictures really sent ([pictures]). */
     val serverCost: Int get() = if (mode == RecipeMode.MENU) baseServerCost else paid.costs.picture(pictures.sent) ?: paid.costs.recipe
 
-    /** Whether the server can be asked now: a pack with enough left, nothing in the way. */
+    /** Whether the server can be asked now: a pack with enough left, nothing in the way; for a
+     *  wish also a server that reads it, with nothing ticked one that says so ([wishServerOffered]). */
     val canGenerateOnServer: Boolean
-        get() = (paid.available && paid.issue != ServerIssue.PAUSED && (paid.balance ?: 0) >= baseServerCost).let { canWrite -> if (forWish) wishServerOffered(canWrite, paid.takesWish) else canWrite }
+        get() = (paid.available && paid.issue != ServerIssue.PAUSED && (paid.balance ?: 0) >= baseServerCost).let { canWrite ->
+            if (forWish) wishServerOffered(canWrite, paid.takesWish, selectedRows.isNotEmpty(), paid.takesWishWithoutItems) else canWrite
+        }
+
+    /**
+     * This state as "Describe what you want" offers and sends it: one recipe, never a menu, with
+     * the wish's own ticks ([selection], by default [wishSelection]) as the selection, so the
+     * ticked and other items, the staples and the past-date warning all follow the wish's ticks.
+     * Used by the screen and by both routes that send a wish, retries included.
+     */
+    fun forWishScreen(selection: Set<String> = wishSelection): RecipeUiState =
+        copy(mode = RecipeMode.RECIPE, forWish = true, selection = RecipeSelection.Chosen(selection))
 
     /** The form's Pictures row ([pictureChoice]): only while the server is the primary of a single
      *  recipe, says `acceptsRecipeImage` and prices a level. */
@@ -852,13 +869,15 @@ class RecipeStateHolder(
 
     /** Writes a recipe with the phone's own model from the ticked items. Saved when it arrives,
      *  then [RecipeEvent.Written]; [RecipeEvent.Failed] when the model fails twice over. */
-    fun generateOnDevice(wish: String? = null) {
-        val state = _uiState.value
-        if (state.isBusy || state.selectedRows.isEmpty() || state.onDeviceRoute != OnDeviceRoute.READY) return
-        // A wish only from "Describe what you want", where it is never empty.
+    fun generateOnDevice(wish: String? = null, wishSelection: Set<String>? = null) {
+        // A wish only from "Describe what you want", where it is never empty, with its own ticks
+        // (none is allowed: the wish then leads).
+        val state = _uiState.value.let { if (wish != null) it.forWishScreen(wishSelection ?: it.wishSelection) else it }
+        if (state.isBusy || (state.selectedRows.isEmpty() && wish == null) || state.onDeviceRoute != OnDeviceRoute.READY) return
         val wished = wish?.let(::wireWish)
         if (wish != null && wished == null) return
         lastDeviceWish = wished
+        lastDeviceWishSelection = if (wished != null) state.selectedIds else emptySet()
         val items = state.selectedRows.map { RecipePromptItem(it.item.name, it.daysRemaining) }
         val optional = if (state.options.sendAllItems) state.otherRows.map { RecipePromptItem(it.item.name, it.daysRemaining) } else emptyList()
         val staples = state.stapleNames
@@ -928,19 +947,23 @@ class RecipeStateHolder(
     /** "Describe what you want"'s server route: one recipe with [wish] ([wireWish]); only to a server
      *  that reads it ([PaidUiState.takesWish]), otherwise nothing is sent. */
     fun generateOnServer(wish: String) {
-        paid.generate(wireWish(wish) ?: return)
+        paid.generate(wireWish(wish) ?: return, _uiState.value.wishSelection)
     }
 
     /** The phone's model's last wish (null: the form's), for its failure's Try again. */
     private var lastDeviceWish: String? = null
 
-    /** A failure snackbar's Try again for the phone's model: the same ask, wish included, wherever
-     *  the snackbar shows (the wish screen may have been left meanwhile). */
-    fun generateAgainOnDevice() = generateOnDevice(lastDeviceWish)
+    /** The ticks that went with [lastDeviceWish]. */
+    private var lastDeviceWishSelection: Set<String> = emptySet()
 
-    /** A server failure snackbar's Try again: the last ask again, with its wish when it had one
-     *  ([RecipePaid.lastWish]), so a wish is never dropped by a Try again on another screen. */
-    fun generateAgainOnServer() = paid.generate(paid.lastWish)
+    /** A failure snackbar's Try again for the phone's model: the same ask, wish and its ticks
+     *  included, wherever the snackbar shows (the wish screen may have been left meanwhile). */
+    fun generateAgainOnDevice() = generateOnDevice(lastDeviceWish, lastDeviceWishSelection)
+
+    /** A server failure snackbar's Try again: the last ask again, with its wish and the wish's
+     *  ticks when it had one ([RecipePaid.lastWish]), so a wish is never dropped or changed by a
+     *  Try again on another screen. */
+    fun generateAgainOnServer() = paid.generate(paid.lastWish, paid.lastWishSelection)
 
     /** The last server ask's wish, if it had one: its failure is about one recipe, whatever the
      *  form's mode ([RecipePaid.lastWish]). */
@@ -952,6 +975,20 @@ class RecipeStateHolder(
     fun setWish(raw: String) {
         val kept = wishInput(raw)
         if (kept != _uiState.value.wish) _uiState.update { it.copy(wish = kept) }
+    }
+
+    /** "Describe what you want" opened afresh (from the New recipe choices): an empty wish and no
+     *  item ticked. A wish being written or held keeps its own copy for retries. */
+    fun startWish() {
+        _uiState.update { it.copy(wish = "", wishSelection = emptySet()) }
+    }
+
+    /** Ticks or unticks [id] for the wish only; the form's ticks stay as they are. */
+    fun toggleWishItem(id: String) {
+        _uiState.update { state ->
+            val current = state.forWishScreen().selectedIds
+            state.copy(wishSelection = if (id in current) current - id else current + id)
+        }
     }
 
     // --- Import from photos (RecipeImport.kt) ------------------------------------------------
@@ -1570,7 +1607,7 @@ class RecipeStateHolder(
         configRepository.saveTaste(TasteProfile())
         configRepository.saveTasteSeen(emptyList())
         _uiState.update {
-            it.copy(config = RecipeConfig(), options = RecipeOptions(), taste = TasteProfile(), tasteQuiz = null, tasteSeen = emptyList(), mode = RecipeMode.RECIPE, courses = DEFAULT_MENU_COURSES, days = DEFAULT_MENU_DAYS, selection = RecipeSelection.Default)
+            it.copy(config = RecipeConfig(), options = RecipeOptions(), taste = TasteProfile(), tasteQuiz = null, tasteSeen = emptyList(), mode = RecipeMode.RECIPE, courses = DEFAULT_MENU_COURSES, days = DEFAULT_MENU_DAYS, selection = RecipeSelection.Default, wishSelection = emptySet())
                 .withLanguageSupport()
         }
         coroutineScope.launch {

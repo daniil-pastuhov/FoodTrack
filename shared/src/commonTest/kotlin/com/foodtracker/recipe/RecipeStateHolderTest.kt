@@ -705,6 +705,45 @@ class RecipeStateHolderTest {
     }
 
     @Test
+    fun aWishWithNothingTickedWritesOnThePhoneFromTheWishAlone() = runUnconfined {
+        model.replies += { GOOD_REPLY }
+        val holder = holder()
+        holder.generateOnDevice("no oven")
+        val prompt = model.prompts.single()
+        assertTrue(prompt.startsWith("Write one home-cooking recipe for this wish: no oven"))
+        assertFalse(prompt.contains("- Bread"), "the form's pre-ticks never apply to a wish")
+        assertFalse(prompt.contains("I also have these at home"), "Send all products is off: nothing from the pantry")
+    }
+
+    @Test
+    fun withSendAllOnAWishWithNothingTickedOffersThePhoneThePantry() = runUnconfined {
+        model.replies += { GOOD_REPLY }
+        val holder = holder()
+        holder.setSendAllItems(true)
+        holder.generateOnDevice("no oven")
+        val prompt = model.prompts.single()
+        val extra = prompt.substringAfter("I also have these at home").substringBefore("Keep to this")
+        assertEquals(7, extra.lines().count { it.startsWith("- ") })
+    }
+
+    @Test
+    fun theWishsOwnTicksGoToThePhoneAndATryAgainKeepsThem() = runUnconfined {
+        model.replies += { "not json" }
+        model.replies += { "not json" }
+        model.replies += { GOOD_REPLY }
+        val holder = holder()
+        holder.toggleWishItem("milk")
+        holder.generateOnDevice("no oven")
+        assertTrue(model.prompts.last().contains("- Milk"))
+        assertFalse(model.prompts.last().contains("- Bread"))
+        holder.consumeEvent()
+        holder.startWish()
+        holder.generateAgainOnDevice()
+        assertTrue(model.prompts.last().contains("- Milk"), "the same ask again")
+        assertTrue(model.prompts.last().contains("no oven"))
+    }
+
+    @Test
     fun clearAllTurnsSendAllProductsOffAgain() = runUnconfined {
         val holder = holder()
         holder.setSendAllItems(true)

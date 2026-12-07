@@ -1417,13 +1417,32 @@
     <string name="recipe_new_own_title">Write down my own</string>
     <string name="recipe_new_own_body">Type or paste a recipe you already know.</string>
     <string name="recipe_wish_label">What you\'d like</string>
-    <string name="recipe_wish_placeholder">Something warm, no oven, a bit spicy</string>
     <string name="recipe_wish_cooking_with">Cooking with: %1$s</string>
     <string name="recipe_wish_change">Change</string>
+    <string name="recipe_wish_add_items">Add from pantry</string>
+    <string name="recipe_wish_no_items">No pantry items are sent</string>
+    <plurals name="recipe_wish_all_items">
+        <item quantity="one">The %1$d item in your pantry may be used</item>
+        <item quantity="other">All %1$d items in your pantry may be used</item>
+    </plurals>
+    <!-- The wish field's hint: one picked at random each time the screen opens; never typed in or sent. Same ideas, same order, as iOS recipe_wish_idea_1…10. -->
+    <string-array name="recipe_wish_ideas">
+        <item>Something warm, no oven, a bit spicy</item>
+        <item>A quick pasta for a weeknight</item>
+        <item>A light lunch with lots of vegetables</item>
+        <item>Comfort food for a rainy day</item>
+        <item>Something crispy to go with soup</item>
+        <item>A one-pot dinner with little washing up</item>
+        <item>A fresh salad that keeps me full</item>
+        <item>Breakfast I can make in ten minutes</item>
+        <item>A simple dessert without baking</item>
+        <item>Something mild that children will eat</item>
+    </string-array>
     <string name="recipe_wish_needed">Say what you\'d like first.</string>
     <string name="recipe_wish_server_note">Your description is sent to our server with this request.</string>
     <string name="recipe_wish_refused">We can\'t use that description. Try saying it another way.</string>
     <string name="recipe_prompt_wish">What I\'d like: %1$s</string>
+    <string name="recipe_prompt_wish_intro">Please suggest one home-cooking recipe.</string>
     <string name="own_recipe_title">Your own recipe</string>
     <string name="own_recipe_save">Save</string>
     <string name="own_recipe_name">Name</string>

@@ -1411,13 +1411,32 @@
     <string name="recipe_new_own_title">Skriv min egen ned</string>
     <string name="recipe_new_own_body">Skriv eller indsæt en opskrift, du allerede kender.</string>
     <string name="recipe_wish_label">Hvad du har lyst til</string>
-    <string name="recipe_wish_placeholder">Noget varmt, uden ovn, lidt stærkt</string>
     <string name="recipe_wish_cooking_with">Laver mad med: %1$s</string>
     <string name="recipe_wish_change">Skift</string>
+    <string name="recipe_wish_add_items">Tilføj fra forrådet</string>
+    <string name="recipe_wish_no_items">Ingen varer fra forrådet sendes</string>
+    <plurals name="recipe_wish_all_items">
+        <item quantity="one">%1$d vare i dit forråd må bruges</item>
+        <item quantity="other">Alle %1$d varer i dit forråd må bruges</item>
+    </plurals>
+    <!-- The wish field's hint: one picked at random each time the screen opens; never typed in or sent. Same ideas, same order, as iOS recipe_wish_idea_1…10. -->
+    <string-array name="recipe_wish_ideas">
+        <item>Noget varmt, uden ovn, lidt stærkt</item>
+        <item>En hurtig pasta til en hverdagsaften</item>
+        <item>En let frokost med masser af grøntsager</item>
+        <item>Hyggemad til en regnvejrsdag</item>
+        <item>Noget sprødt til suppen</item>
+        <item>En aftensmad i én gryde med lidt opvask</item>
+        <item>En frisk salat, der mætter</item>
+        <item>Morgenmad, jeg kan lave på ti minutter</item>
+        <item>En nem dessert uden bagning</item>
+        <item>Noget mildt, som børnene vil spise</item>
+    </string-array>
     <string name="recipe_wish_needed">Sig først, hvad du har lyst til.</string>
     <string name="recipe_wish_server_note">Din beskrivelse sendes til vores server sammen med denne forespørgsel.</string>
     <string name="recipe_wish_refused">Vi kan ikke bruge den beskrivelse. Prøv at sige det på en anden måde.</string>
     <string name="recipe_prompt_wish">Det, jeg har lyst til: %1$s</string>
+    <string name="recipe_prompt_wish_intro">Foreslå én opskrift på hjemmelavet mad.</string>
     <string name="own_recipe_title">Din egen opskrift</string>
     <string name="own_recipe_save">Gem</string>
     <string name="own_recipe_name">Navn</string>

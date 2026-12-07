@@ -901,10 +901,12 @@ internal fun ColumnScope.RouteActions(
     serverCaption: String? = null
 ) {
     val paid = state.paid
-    val nothingTicked = state.selectedIds.isEmpty() || blockedHint != null
+    // "Describe what you want" may go with nothing ticked (the wish leads); the form may not.
+    val tickNeeded = state.selectedIds.isEmpty() && !state.forWish
+    val nothingTicked = tickNeeded || blockedHint != null
     Column(modifier = Modifier.fillMaxWidth().padding(top = LarderSpace.s2)) {
         if (nothingTicked) {
-            RecipeHint(if (state.selectedIds.isEmpty()) stringResource(R.string.recipe_tick_hint) else blockedHint.orEmpty())
+            RecipeHint(if (tickNeeded) stringResource(R.string.recipe_tick_hint) else blockedHint.orEmpty())
             Spacer(Modifier.height(LarderSpace.s2))
         }
         if (state.mode == RecipeMode.MENU) {
@@ -1293,17 +1295,19 @@ internal fun Writing(title: String, body: String, bottom: Dp, onStop: (() -> Uni
     }
 }
 
-/** Everything past the first few, to tick or untick. */
+/** Pantry rows to tick or untick: the form's past the first few, or every row for "Describe what
+ *  you want"'s own ticks (with its own [title]). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OtherItemsSheet(
+internal fun OtherItemsSheet(
     rows: List<PantryRow>,
     selectedIds: Set<String>,
     onToggle: (String) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String = stringResource(R.string.recipe_add_other)
 ) {
     val toggle by rememberUpdatedState(onToggle)
-    LarderSheet(onDismissRequest = onDismiss, title = stringResource(R.string.recipe_add_other)) {
+    LarderSheet(onDismissRequest = onDismiss, title = title) {
         LarderGroup {
             rows.forEachIndexed { index, row ->
                 if (index > 0) LarderDivider()

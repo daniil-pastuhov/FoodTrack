@@ -156,6 +156,9 @@ data class PaidUiState(
     val takesReports: Boolean = false,
     /** The server said `acceptsWish`: "Describe what you want" may offer the server route. */
     val takesWish: Boolean = false,
+    /** The server said `acceptsWishWithoutItems`: "Describe what you want" may offer it with nothing
+     *  ticked too ([wishServerOffered]). */
+    val takesWishWithoutItems: Boolean = false,
     /** Our server reads photos into a recipe on this install, on these terms ([importTermsOf]);
      *  null: it doesn't (or hasn't said). */
     val importTerms: ImportTerms? = null,
@@ -423,6 +426,7 @@ internal class RecipePaid(
                 takesRecipeImage = kept.serverTakesRecipeImage,
                 takesReports = kept.serverTakesReports,
                 takesWish = kept.serverTakesWish,
+                takesWishWithoutItems = kept.serverTakesWishWithoutItems,
                 importTerms = importTermsOf(kept.serverTakesImport, kept.maxImportImages, kept.costs?.recipeImport)
                     ?: if (kept.balance == null) kept.importOffer?.terms(nowMillis()) else null
             )
@@ -455,7 +459,8 @@ internal class RecipePaid(
         reports: JsonElement?,
         wish: JsonElement? = null,
         recipeImport: JsonElement? = null,
-        maxImport: JsonElement? = null
+        maxImport: JsonElement? = null,
+        wishWithoutItems: JsonElement? = null
     ): RecipePaidSnapshot =
         also { termsArrived = true }.copy(
             costs = recipeCostsOf(costs) ?: this.costs,
@@ -469,6 +474,7 @@ internal class RecipePaid(
             serverTakesRecipeImage = acceptsRecipeImageOf(recipeImage),
             serverTakesReports = acceptsReportsOf(reports),
             serverTakesWish = acceptsWishOf(wish),
+            serverTakesWishWithoutItems = acceptsWishWithoutItemsOf(wishWithoutItems),
             serverTakesImport = acceptsRecipeImportOf(recipeImport),
             maxImportImages = maxImportImagesOf(maxImport),
             tasteQuizVersion = tasteQuizVersionOf(tasteVersion) ?: tasteQuizVersion,
@@ -551,7 +557,7 @@ internal class RecipePaid(
         balanceAskedAt = nowMillis()
         return when (val result = backend.getBalance()) {
             is ServerResult.Ok -> {
-                persist { it.copy(balance = result.value.balance, costs = result.value.costs ?: it.costs, purchasesBlocked = result.value.purchasesBlocked, serverTakesOptional = result.value.acceptsOptional, serverTakesMultiChoice = result.value.acceptsMultiChoice, serverTakesDanish = result.value.acceptsDanish, serverTakesMenuDays = result.value.acceptsMenuDays, serverTakesTaste = result.value.acceptsTaste, serverTakesStaples = result.value.acceptsStaples, serverTakesRecipeImage = result.value.acceptsRecipeImage, serverTakesReports = result.value.acceptsReports, serverTakesWish = result.value.acceptsWish, serverTakesImport = result.value.acceptsRecipeImport, maxImportImages = result.value.maxImportImages, tasteQuizVersion = result.value.tasteQuizVersion ?: it.tasteQuizVersion).withBalanceWelcome(result.value).also { termsArrived = true } }
+                persist { it.copy(balance = result.value.balance, costs = result.value.costs ?: it.costs, purchasesBlocked = result.value.purchasesBlocked, serverTakesOptional = result.value.acceptsOptional, serverTakesMultiChoice = result.value.acceptsMultiChoice, serverTakesDanish = result.value.acceptsDanish, serverTakesMenuDays = result.value.acceptsMenuDays, serverTakesTaste = result.value.acceptsTaste, serverTakesStaples = result.value.acceptsStaples, serverTakesRecipeImage = result.value.acceptsRecipeImage, serverTakesReports = result.value.acceptsReports, serverTakesWish = result.value.acceptsWish, serverTakesWishWithoutItems = result.value.acceptsWishWithoutItems, serverTakesImport = result.value.acceptsRecipeImport, maxImportImages = result.value.maxImportImages, tasteQuizVersion = result.value.tasteQuizVersion ?: it.tasteQuizVersion).withBalanceWelcome(result.value).also { termsArrived = true } }
                 updatePaid { if (it.issue == ServerIssue.BUSY && held() == null) it.copy(issue = null) else it }
                 updatePaid { if (it.issue == ServerIssue.OFFLINE) it.copy(issue = null) else it }
                 true
@@ -842,7 +848,7 @@ internal class RecipePaid(
                             current.copy(
                                 unverified = if (settled) current.unverified.filterNot { it.token == purchase.token } else current.unverified,
                                 balance = reply.balance ?: current.balance
-                            ).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages)
+                            ).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages, reply.acceptsWishWithoutItems)
                         }
                         when (reply.status) {
                             VerifyStatus.GRANTED -> updatePaid { it.copy(event = PaidEvent.RecipesAdded(purchase.recipes)) }
@@ -946,7 +952,7 @@ internal class RecipePaid(
         when (val result = whileBusy(setOf(ServerError.OVERLOADED, ServerError.BUSY)) { account.completeMerge(merge) }) {
             is ServerResult.Ok -> {
                 val reply = result.value
-                persist { it.copy(balance = reply.balance, costs = reply.costs ?: it.costs, purchasesBlocked = reply.purchasesBlocked, serverTakesOptional = reply.acceptsOptional, serverTakesMultiChoice = reply.acceptsMultiChoice, serverTakesDanish = reply.acceptsDanish, serverTakesMenuDays = reply.acceptsMenuDays, serverTakesTaste = reply.acceptsTaste, serverTakesStaples = reply.acceptsStaples, serverTakesRecipeImage = reply.acceptsRecipeImage, serverTakesReports = reply.acceptsReports, serverTakesWish = reply.acceptsWish, serverTakesImport = reply.acceptsRecipeImport, maxImportImages = reply.maxImportImages, tasteQuizVersion = reply.tasteQuizVersion ?: it.tasteQuizVersion, welcomeAccount = welcomeAccountAnswerOf(reply.acceptsWelcome, reply.welcomeRecipes, nowMillis())).also { termsArrived = true } }
+                persist { it.copy(balance = reply.balance, costs = reply.costs ?: it.costs, purchasesBlocked = reply.purchasesBlocked, serverTakesOptional = reply.acceptsOptional, serverTakesMultiChoice = reply.acceptsMultiChoice, serverTakesDanish = reply.acceptsDanish, serverTakesMenuDays = reply.acceptsMenuDays, serverTakesTaste = reply.acceptsTaste, serverTakesStaples = reply.acceptsStaples, serverTakesRecipeImage = reply.acceptsRecipeImage, serverTakesReports = reply.acceptsReports, serverTakesWish = reply.acceptsWish, serverTakesWishWithoutItems = reply.acceptsWishWithoutItems, serverTakesImport = reply.acceptsRecipeImport, maxImportImages = reply.maxImportImages, tasteQuizVersion = reply.tasteQuizVersion ?: it.tasteQuizVersion, welcomeAccount = welcomeAccountAnswerOf(reply.acceptsWelcome, reply.welcomeRecipes, nowMillis())).also { termsArrived = true } }
                 val event = if (reply.moved != 0) PaidEvent.Merged(reply.moved) else null
                 updatePaid { it.copy(accountBusy = false, merge = null, event = event ?: it.event) }
                 if (claimAfterMerge) {
@@ -1252,7 +1258,7 @@ internal class RecipePaid(
                         serverTakesDanish = reply.acceptsDanish,
                         serverTakesMenuDays = reply.acceptsMenuDays,
                         serverTakesTaste = reply.acceptsTaste,
-                        serverTakesStaples = reply.acceptsStaples, serverTakesRecipeImage = reply.acceptsRecipeImage, serverTakesReports = reply.acceptsReports, serverTakesWish = reply.acceptsWish, serverTakesImport = reply.acceptsRecipeImport, maxImportImages = reply.maxImportImages,
+                        serverTakesStaples = reply.acceptsStaples, serverTakesRecipeImage = reply.acceptsRecipeImage, serverTakesReports = reply.acceptsReports, serverTakesWish = reply.acceptsWish, serverTakesWishWithoutItems = reply.acceptsWishWithoutItems, serverTakesImport = reply.acceptsRecipeImport, maxImportImages = reply.maxImportImages,
                         tasteQuizVersion = reply.tasteQuizVersion ?: it.tasteQuizVersion
                     ).withBalanceWelcome(reply).also { termsArrived = true }
                 }
@@ -1289,8 +1295,10 @@ internal class RecipePaid(
         updatePaid { it.copy(consentPrompt = null) }
         if (prompt == ConsentPrompt.BEFORE_WRITING) {
             val wish = consentWish
+            val wishSelection = consentWishSelection
             consentWish = null
-            generate(wish)
+            consentWishSelection = emptySet()
+            generate(wish, wishSelection)
         }
     }
 
@@ -1438,7 +1446,10 @@ internal class RecipePaid(
                 }
             }
             .take(MAX_REQUEST_INGREDIENTS)
-        if (ingredients.isEmpty()) {
+        // A wish with nothing ticked goes with `ingredients: []` (generate only asks for it from a
+        // server that says acceptsWishWithoutItems); ticked items whose every name failed stay blocked.
+        val wishWithoutItems = wish != null && current.mode != RecipeMode.MENU && current.selectedRows.isEmpty()
+        if (ingredients.isEmpty() && !wishWithoutItems) {
             return Built.Blocked(leftOut.firstOrNull()?.let { RecipeEvent.IngredientNotSent(it) } ?: RecipeEvent.ServerFailed)
         }
         // Never sent without an allergen the person set, or with part of one cut away: a recipe
@@ -1502,8 +1513,9 @@ internal class RecipePaid(
     }
 
     /** The wish of the request waiting behind the allergen consent step, so "Agree and continue"
-     *  sends what was asked. */
+     *  sends what was asked, with the wish's ticks ([consentWishSelection]). */
     private var consentWish: String? = null
+    private var consentWishSelection: Set<String> = emptySet()
 
     /** The wish of the last server ask (null: the form's), from [generate], or from the held
      *  request [retry] or a recovery sends: a "Try again" after a failure that settled it builds
@@ -1512,15 +1524,30 @@ internal class RecipePaid(
     var lastWish: String? = null
         private set
 
+    /** The wish's own ticks that went with [lastWish] (item ids), so a Try again resends the same
+     *  items; worked out from the held request's items after a recovery. */
+    var lastWishSelection: Set<String> = emptySet()
+        private set
+
+    /** The item ids [request]'s ingredients came from, as [buildRequest] names them. */
+    private fun wishSelectionOf(request: GenerateRequest): Set<String> =
+        state.value.rows.filter { row ->
+            val name = cleanWireName(row.item.name)
+            request.ingredients.any { it.name == name && it.expiresOn == row.item.expiryDate.toString() }
+        }.mapTo(LinkedHashSet()) { it.id }
+
     /** [wish]: "Describe what you want"'s, already through [wireWish]; null from the form. A
      *  wish goes only to a server that reads it, as a single recipe: otherwise nothing is sent. */
-    fun generate(wish: String? = null) {
-        // "Describe what you want" is always one recipe, whatever the form's mode.
-        val current = state.value.let { if (wish != null) it.copy(mode = RecipeMode.RECIPE, forWish = true) else it }
-        if (current.isBusy || !current.paid.available || current.selectedRows.isEmpty()) return
+    fun generate(wish: String? = null, wishSelection: Set<String> = emptySet()) {
+        // "Describe what you want" is always one recipe, whatever the form's mode, with its own
+        // ticks ([RecipeUiState.forWishScreen]); none is allowed only where the server says so.
+        val current = state.value.let { if (wish != null) it.forWishScreen(wishSelection) else it }
+        if (current.isBusy || !current.paid.available) return
+        if (current.selectedRows.isEmpty() && (wish == null || !snapshot.serverTakesWishWithoutItems)) return
         if (wish != null && !snapshot.serverTakesWish) return
         if (current.paid.issue == ServerIssue.PAUSED) return
         lastWish = wish
+        lastWishSelection = if (wish != null) current.selectedIds else emptySet()
         if ((current.paid.balance ?: 0) < current.serverCost) {
             openPacks()
             return
@@ -1530,6 +1557,7 @@ internal class RecipePaid(
         when (allergenConsentStep(current.allergens.any { it.isNotBlank() }, snapshot.allergenConsent)) {
             AllergenConsentStep.ASK -> {
                 consentWish = wish
+                consentWishSelection = wishSelection
                 updatePaid { it.copy(consentPrompt = ConsentPrompt.BEFORE_WRITING) }
                 return
             }
@@ -1615,6 +1643,7 @@ internal class RecipePaid(
             return
         }
         lastWish = held.wish
+        lastWishSelection = if (held.wish != null) wishSelectionOf(held) else emptySet()
         updatePaid { it.copy(writing = if (held.kind == WireKind.MENU) RecipeMode.MENU else RecipeMode.RECIPE, writingDays = held.days ?: DEFAULT_MENU_DAYS, writingPictures = held.image ?: PictureLevel.NONE, issue = null) }
         scope.launch {
             generationLock.withLock {
@@ -1634,6 +1663,7 @@ internal class RecipePaid(
         try {
             val held = held() ?: return
             lastWish = held.wish
+            lastWishSelection = if (held.wish != null) wishSelectionOf(held) else emptySet()
             recoveryFailedAt = if (send(held, interactive = false) == Sent.SETTLED) null else nowMillis()
         } finally {
             generationLock.unlock()
@@ -1776,7 +1806,7 @@ internal class RecipePaid(
                     busy(false)
                     fun applied(it: RecipePaidSnapshot, settled: Boolean): RecipePaidSnapshot =
                         (if (settled) it.copy(pendingImport = null, balance = reply.balance) else it)
-                            .withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages)
+                            .withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages, reply.acceptsWishWithoutItems)
                     when (reply.status) {
                         GenerateStatus.DONE -> {
                             val saved = savedFromImport(pending, reply)
@@ -2043,7 +2073,7 @@ internal class RecipePaid(
                             if (saved == null) {
                                 // The contract promises the content with DONE; without it there is
                                 // nothing to show, and asking again with this id returns the same.
-                                persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages) }
+                                persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages, reply.acceptsWishWithoutItems) }
                                 finish(interactive, RecipeEvent.ServerFailed)
                                 return Sent.SETTLED
                             }
@@ -2053,7 +2083,7 @@ internal class RecipePaid(
                             // recipes as unread.
                             val shown = interactive && isOnScreen()
                             if (!shown) markUnread(saved.id)
-                            persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages) }
+                            persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages, reply.acceptsWishWithoutItems) }
                             updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
                             if (shown) {
                                 state.update { current ->
@@ -2082,7 +2112,7 @@ internal class RecipePaid(
                             failures = 0
                             // The balance it reports is held, not spent: the count waits for the
                             // result. The costs and the block stand as they are.
-                            persist { it.withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages) }
+                            persist { it.withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages, reply.acceptsWishWithoutItems) }
                             if (nowMillis() >= deadline) {
                                 finish(interactive, null, ServerIssue.OFFLINE)
                                 return Sent.KEPT_OFFLINE
@@ -2090,7 +2120,7 @@ internal class RecipePaid(
                             pollDelay(if (nowMillis() - began < SLOW_POLL_AFTER_MILLIS) POLL_MILLIS else SLOW_POLL_MILLIS)
                         }
                         GenerateStatus.FAILED -> {
-                            persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages) }
+                            persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages, reply.acceptsWishWithoutItems) }
                             updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
                             if (!interactive && reply.charged) updatePaid { it.copy(event = PaidEvent.EarlierRefused(cost)) }
                             finish(interactive, if (reply.charged) RecipeEvent.ServerRefused(cost) else RecipeEvent.ServerFailed)
@@ -2264,8 +2294,15 @@ internal class RecipePaid(
                                 // Pictures likewise: hidden until a reply says acceptsRecipeImage again.
                                 if (request.image != null) persist { it.copy(serverTakesRecipeImage = false) }
                                 // A wish likewise: "Describe what you want" offers no server route
-                                // until a reply says acceptsWish again.
-                                if (request.wish != null) persist { it.copy(serverTakesWish = false) }
+                                // until a reply says acceptsWish again. A wish with no items clears
+                                // only acceptsWishWithoutItems: one with items still goes.
+                                if (request.wish != null) {
+                                    if (request.ingredients.isEmpty()) {
+                                        persist { it.copy(serverTakesWishWithoutItems = false) }
+                                    } else {
+                                        persist { it.copy(serverTakesWish = false) }
+                                    }
+                                }
                                 if (request.config.isMultiChoice || request.config.language == DANISH || menuSet || request.taste != null || request.staples != null || request.image != null || request.wish != null) refreshBalance()
                                 finish(interactive, RecipeEvent.ServerFailed)
                                 return Sent.SETTLED

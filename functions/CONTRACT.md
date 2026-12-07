@@ -341,6 +341,42 @@ with the cached balance (`serverTakesWish`); absent in a later response withdraw
 - `WISH_REFUSED` is about the words, not the capability: keep the flag (see "Wish").
 - Old clients ignore the flag and never send the field. A wish costs nothing: the price, the
   limits and every check are the same with and without it.
+- A wish with **no ticked items** is a capability of its own: see "Capability
+  `acceptsWishWithoutItems`".
+
+## Capability `acceptsWishWithoutItems`
+
+"Describe what you want" with nothing ticked (December 2026, "Wish" below): every response that
+carries `balance` (the same calls as `acceptsWish`) carries `"acceptsWishWithoutItems": true`
+exactly when it carries `acceptsWish`, under the same switch (`config/runtime.wish.enabled`); a
+server deployed before the field existed, or one with the switch off, sends nothing. Keep the flag
+with the cached balance (`serverTakesWishWithoutItems`); absent in a later response withdraws it.
+
+- With the flag, a **single recipe** with a `wish` may have `"ingredients": []`, optionally with
+  `optionalIngredients` ("Send all products") and `staples`. Nothing else changes: the price
+  (`costs.recipe`, and the picture levels as usual), the `requestId` and hash rules (an empty list
+  is bound like any other), `WISH_REFUSED`, `getGeneration` recovery and the response shape.
+- Never sent without the wish, and never with items made up: without the flag, a wish with nothing
+  ticked is not offered the server route (the free routes, Buy and the offer still are). A menu
+  always needs ticked items, flag or not; `ingredients: []` without a `wish` is still
+  `INVALID_REQUEST`.
+- A request with `wish` and `ingredients: []` refused as `INVALID_REQUEST` **without**
+  `details.field` (a server from before the flag, a rolled-back one, or the switch turned off since
+  the client last looked) makes the apps clear **only** this flag (not `acceptsWish`) and refresh
+  the balance.
+- What the server does with such a request: `NOT_ENOUGH_ITEMS` does not apply (the wish says what
+  the dish is). The prompt takes its own fixed wording, used only when there are no ticked items:
+  no "from the user's pantry", no dates block, the dish is the one the wish describes, optional
+  items only where they suit (none required), the staples freely (none required; the dish may be
+  built on them, since they are all that was sent), every other ingredient an everyday one; the
+  wish leads, but the allergens and the diet always win and the time limit and the meal type stand.
+  Every request **with** ticked items gets byte-identical instructions to before.
+- The quality gate: `NO_PANTRY` does not apply (there is no pantry item to use). `STAPLES_ONLY` and
+  `DUPLICATE_DISH` keep their meaning: `STAPLES_ONLY` is a dish made of nothing but water, ice, oil,
+  salt, pepper, sugar, vinegar and spices (the fixed staple words), never "a dish of the person's
+  staples", so pancakes from the person's staples Eggs, Flour and Milk are delivered while "water
+  and salt" is refused and refunded, whatever was sent. Every other output check and the judge
+  apply unchanged; an id that was not sent is `PANTRY_REF`.
 
 ## Capability `acceptsRecipeImport`
 
@@ -574,7 +610,8 @@ of it in the answer is not caught unless the word lists have it.
 `wish` (`generateRecipe`, optional, **a single recipe only**) is the person's own words about the
 dish they would like ("Describe what you want" in the apps: "something warm, no oven"). It is the
 one free text a person types into a paid request, so it is treated as untrusted text throughout.
-Send it only to a server that says `acceptsWish`.
+Send it only to a server that says `acceptsWish`. With it, `ingredients` may be empty, but only to
+a server that also says `acceptsWishWithoutItems` (see that section).
 
 ```json
 "wish": "Something warm and filling, no oven, a bit spicy"
@@ -603,13 +640,15 @@ Send it only to a server that says `acceptsWish`.
   rejection limit (`USER_DAILY_LIMIT`, see "Name rules"); the others, which someone typing freely
   can trip, do not. The apps show one wording for all of them ("We can't use that description.
   Try saying it another way.") and send the next attempt with a new `requestId`.
-- **A soft preference, never a rule.** The pantry comes first; the allergens, the diets, the time
+- **A soft preference, never a rule.** With ticked items, the pantry comes first; the allergens, the diets, the time
   limit, the meal type, the language, the recipe count, the format and every server rule always
   win, and nothing in the wish can change them. The wish is not an allergen list and never adds,
   relaxes or replaces an allergen or a diet: "no nuts" may be followed as a preference, but only
   `allergens` is enforced. A part of the wish that a rule forbids is left out, not refused. Every
   output check, the second check (judge) and the quality gate apply unchanged, so a wish cannot
-  produce a recipe that ignores the pantry (`NO_PANTRY` and the rest are refunded as always).
+  produce a recipe that ignores the ticked items (`NO_PANTRY` and the rest are refunded as always).
+  With no ticked items (`acceptsWishWithoutItems`) the wish says what the dish is, still below
+  the allergens, the diets, the time limit and the meal type, and `NO_PANTRY` does not apply.
 - **Binding.** The wish as normalised is part of the inputs a `requestId` is bound to: a retry
   with other words is `REQUEST_ID_REUSED`; a request without a wish binds exactly as before the
   field existed. Retries and recovery (`getGeneration`) keep it unchanged.
@@ -618,8 +657,10 @@ Send it only to a server that says `acceptsWish`.
   report or the judge's records. It never reaches the picture prompt: the picture brief is written
   by the model and checked as before ("Recipe picture (response)"), and the server copies no
   request text into the picture template.
-- **No other effect.** The price, `NOT_ENOUGH_ITEMS`, the limits and the response shape are the
-  same with and without a wish.
+- **No other effect.** The price, the limits and the response shape are the same with and
+  without a wish, and so is `NOT_ENOUGH_ITEMS` for a request with ticked items (one whose ticked
+  items the allergens or diets all rule out is still refused, wish or not); a wish with no ticked
+  items is never `NOT_ENOUGH_ITEMS`.
 
 The model gets it in a fourth data block of the user turn, `{"wish": "..."}` between
 `BEGIN_WISH_DATA` and `END_WISH_DATA`, framed as untrusted data like the others, and the system
@@ -852,7 +893,8 @@ absent, `null` or anything with an empty list otherwise. See "Allergen consent" 
 must be absent or null for `recipe`. `days` (1, 2, 3 or 4, optional) is allowed only for `menu`:
 absent or null is 3, anything else, or `days` on a recipe, is `INVALID_REQUEST`; send it only to a
 server that says `acceptsMenuDays`, and only when it is not 3 (see that section). `days` is part
-of the inputs a `requestId` is bound to; `days: 3` binds exactly as no `days`. 1 to 30 ingredients.
+of the inputs a `requestId` is bound to; `days: 3` binds exactly as no `days`. 1 to 30 ingredients
+(0 only on a recipe with a `wish`, to a server that says `acceptsWishWithoutItems`).
 `optionalIngredients`: see "Optional ingredients"; send it only to a server that says
 `acceptsOptionalIngredients` (see that section). `staples` (optional): the names of the person's
 staples (see "Staples"); send it only to a server that says `acceptsStaples`, and only when it
@@ -877,7 +919,8 @@ Response:
   "costs": { "recipe": 1, "menu2": 4, "menu3": 5, "menuSets": { "...": "see Costs" }, "recipeImage": 2 },
   "acceptsOptionalIngredients": true, "acceptsMultiChoiceConfig": true, "acceptsDanish": true,
   "acceptsMenuDays": true, "acceptsTaste": true, "tasteQuizVersion": "35244e855cd4327f",
-  "acceptsStaples": true, "acceptsRecipeImage": true, "acceptsReports": true, "acceptsWish": true }
+  "acceptsStaples": true, "acceptsRecipeImage": true, "acceptsReports": true, "acceptsWish": true,
+  "acceptsWishWithoutItems": true }
 ```
 
 `image` is present only on a `DONE` recipe asked with `image` whose dish picture was made,

@@ -914,6 +914,22 @@
             <string>Nur %d Artikel für {dishes} Gerichte. Für dieses Menü musst du das meiste einkaufen.</string>
         </dict>
     </dict>
+    <key>recipe_wish_all_items</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d Artikel aus deinem Vorrat darf verwendet werden</string>
+            <key>other</key>
+            <string>Alle %d Artikel aus deinem Vorrat dürfen verwendet werden</string>
+        </dict>
+    </dict>
     <key>recipe_optional_count</key>
     <dict>
         <key>NSStringLocalizedFormatKey</key>

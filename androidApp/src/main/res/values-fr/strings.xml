@@ -1498,13 +1498,33 @@
     <string name="recipe_new_own_title">Noter la mienne</string>
     <string name="recipe_new_own_body">Tapez ou collez une recette que vous connaissez déjà.</string>
     <string name="recipe_wish_label">Ce qui vous ferait envie</string>
-    <string name="recipe_wish_placeholder">Quelque chose de chaud, sans four, un peu épicé</string>
     <string name="recipe_wish_cooking_with">Avec : %1$s</string>
     <string name="recipe_wish_change">Modifier</string>
+    <string name="recipe_wish_add_items">Ajouter depuis le garde-manger</string>
+    <string name="recipe_wish_no_items">Aucun produit du garde-manger n\'est envoyé</string>
+    <plurals name="recipe_wish_all_items">
+        <item quantity="one">%1$d produit de votre garde-manger peut être utilisé</item>
+        <item quantity="many">Les %1$d produits de votre garde-manger peuvent être utilisés</item>
+        <item quantity="other">Les %1$d produits de votre garde-manger peuvent être utilisés</item>
+    </plurals>
+    <!-- The wish field's hint: one picked at random each time the screen opens; never typed in or sent. Same ideas, same order, as iOS recipe_wish_idea_1…10. -->
+    <string-array name="recipe_wish_ideas">
+        <item>Quelque chose de chaud, sans four, un peu épicé</item>
+        <item>Des pâtes rapides pour un soir de semaine</item>
+        <item>Un déjeuner léger avec beaucoup de légumes</item>
+        <item>Un plat réconfortant pour un jour de pluie</item>
+        <item>Quelque chose de croustillant avec une soupe</item>
+        <item>Un dîner en une seule casserole, peu de vaisselle</item>
+        <item>Une salade fraîche et rassasiante</item>
+        <item>Un petit-déjeuner prêt en dix minutes</item>
+        <item>Un dessert simple sans cuisson</item>
+        <item>Quelque chose de doux que les enfants aiment</item>
+    </string-array>
     <string name="recipe_wish_needed">Dites d\'abord ce qui vous ferait envie.</string>
     <string name="recipe_wish_server_note">Votre description est envoyée à notre serveur avec cette demande.</string>
     <string name="recipe_wish_refused">Nous ne pouvons pas utiliser cette description. Essayez de le dire autrement.</string>
     <string name="recipe_prompt_wish">Ce qui me ferait envie : %1$s</string>
+    <string name="recipe_prompt_wish_intro">Proposez-moi une recette maison.</string>
     <string name="own_recipe_title">Votre recette</string>
     <string name="own_recipe_save">Enregistrer</string>
     <string name="own_recipe_name">Nom</string>

@@ -135,7 +135,8 @@ class MainActivity : ComponentActivity() {
      * The Recipes tab (2026-12-05): `--es demoRoute recipes` (or its old name `savedRecipes`),
      * `recipesEmpty` (nothing saved: the choices inline), `recipeNew` (the "New recipe" sheet),
      * `ownRecipe` / `ownRecipeReview` (the editor with a sample, or "Check the result"), and
-     * `recipeWish` with `--es demoWish <text>` ("Describe what you want"). `--es demoTab recipe`
+     * `recipeWish` with `--es demoWish <text>` and `--ei demoWishIdea <n>` ("Describe what you want",
+     * the hint's example idea fixed). `--es demoTab recipe`
      * opens the Recipes tab, or the Recipe form over it when the form's demo extras are given.
      *
      * Recipe on a big screen: `--ei demoCastStep <n>` (with `demoRoute recipeResult`) starts
@@ -282,9 +283,13 @@ class MainActivity : ComponentActivity() {
                 ownRecipeDemoState.value = com.foodtracker.android.ui.screens.OwnRecipeDemo(draft, review)
                 currentScreenState.value = LarderRoute.OwnRecipe()
             }
-            // "Describe what you want", with `--es demoWish <text>` typed in.
+            // "Describe what you want", with `--es demoWish <text>` typed in and `--ei demoWishIdea <n>`
+            // the example idea its hint shows (random otherwise).
             "recipeWish" -> {
                 intent.getStringExtra(EXTRA_DEMO_WISH)?.let(recipeStateHolder::setWish)
+                if (intent.hasExtra(EXTRA_DEMO_WISH_IDEA)) {
+                    com.foodtracker.android.ui.screens.WishDemo.idea = intent.getIntExtra(EXTRA_DEMO_WISH_IDEA, 0)
+                }
                 currentScreenState.value = LarderRoute.RecipeWish
             }
             // "Import from photos" (pages drawn in code as the tray's photos, nothing sent):
@@ -741,6 +746,7 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_DEMO_REPORT = "demoReport"
         private const val EXTRA_DEMO_UNITS = "demoUnits"
         private const val EXTRA_DEMO_WISH = "demoWish"
+        private const val EXTRA_DEMO_WISH_IDEA = "demoWishIdea"
         private const val EXTRA_DEMO_IMPORT_PHOTOS = "demoImportPhotos"
         private const val EXTRA_DEMO_IMPORT_STATE = "demoImportState"
         private const val DEMO_REQUEST_ID = "demo-request"

@@ -914,6 +914,22 @@
             <string>Only %d items for {dishes} dishes. Most of this menu will need shopping.</string>
         </dict>
     </dict>
+    <key>recipe_wish_all_items</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>The %d item in your pantry may be used</string>
+            <key>other</key>
+            <string>All %d items in your pantry may be used</string>
+        </dict>
+    </dict>
     <key>recipe_optional_count</key>
     <dict>
         <key>NSStringLocalizedFormatKey</key>

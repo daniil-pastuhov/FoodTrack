@@ -7,6 +7,11 @@ package com.foodtracker.recipe
  * phone's model as a soft line, the server as the request's `wish` (only to a server that says
  * acceptsWish). It is a draft of that screen only: never kept in RecipeConfig, the backup file or
  * the saved recipe. One rule on both platforms; iOS twin: `RecipeWish` in RecipeLibrary.swift.
+ *
+ * The wish has its own ticks (owner's request 2026-12-07, [RecipeUiState.wishSelection]): in
+ * memory only, starting empty, never the form's. Nothing ticked is allowed: the pantry then goes
+ * only as optional items with "Send all products" on, and to the server only where it says
+ * `acceptsWishWithoutItems` ([wishServerOffered]).
  */
 
 /** At most this many Unicode code points, after trimming (functions/CONTRACT.md "wish"). */
@@ -64,15 +69,30 @@ fun wireWish(raw: String): String? =
     cutCodePoints(raw.replace(WISH_INVISIBLE, "").replace(WISH_SPACES, " ").trim(), MAX_WISH_LENGTH).trim().ifEmpty { null }
 
 /** Whether "Describe what you want" offers the server: it could write a recipe now
- *  ([RecipeUiState.canGenerateOnServer] without the wish) and a reply said `acceptsWish`. Never
- *  sent without the wish instead. iOS: `RecipeWish.serverOffered`. */
-fun wishServerOffered(canWrite: Boolean, takesWish: Boolean): Boolean = canWrite && takesWish
+ *  ([RecipeUiState.canGenerateOnServer] without the wish), a reply said `acceptsWish`, and either
+ *  the wish has items ticked ([hasTicks]) or a reply said `acceptsWishWithoutItems`
+ *  ([takesWithoutItems]). Never sent without the wish, and never with items made up, instead.
+ *  iOS: `RecipeWish.serverOffered`. */
+fun wishServerOffered(canWrite: Boolean, takesWish: Boolean, hasTicks: Boolean = true, takesWithoutItems: Boolean = false): Boolean =
+    canWrite && takesWish && (hasTicks || takesWithoutItems)
+
+/** Which of [count] example ideas the wish field shows as its hint (owner's request 2026-12-07):
+ *  [seed] (random once per opening of the screen, or a demo's or preview's fixed number) folded
+ *  into 0 until [count], negative seeds included; 0 when there are none. A hint only: never typed
+ *  in, never sent. iOS: `RecipeWish.ideaIndex`. */
+fun wishIdeaIndex(seed: Int, count: Int): Int = if (count <= 0) 0 else ((seed % count) + count) % count
 
 /** "290 / 300" under the field, only near the cap; null otherwise. */
 fun wishCounter(raw: String): String? {
     val count = codePointCount(wishInput(raw).trim())
     return if (count >= WISH_COUNTER_FROM) "$count / $MAX_WISH_LENGTH" else null
 }
+
+/** The phone's model's opening for [wish] when nothing is ticked (English, as the rest of its
+ *  instructions): the wish leads, every rule below still holds. */
+internal fun onDeviceWishOpening(wish: String): String =
+    "Write one home-cooking recipe for this wish: " + cutCodePoints(wish.trim(), MAX_WISH_LENGTH) +
+        "\nIt is a wish, not a rule: keep to every rule below."
 
 /** The phone's model's soft line for [wish] (English, as the rest of its instructions). */
 internal fun onDeviceWishLine(wish: String): String =
