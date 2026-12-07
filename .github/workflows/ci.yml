@@ -142,6 +142,16 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v5
+      # Robolectric fetches its android-all-instrumented jars from Maven Central at test time, into
+      # the local Maven repository, which setup-gradle doesn't cache; when that download fails, every
+      # Robolectric test class fails with it. Keyed on what sets its version and SDK levels, shared
+      # with the ui-screenshots job; like every cache here, it is saved only when the job succeeds.
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'androidApp/build.gradle.kts', 'androidApp/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-${{ runner.os }}-
       # androidApp's debug signing config uses the key alias "debug", and the Android Gradle
       # Plugin only generates a debug keystore by itself for its default alias, so a fresh runner
       # has none. A throwaway one is fine: nothing signed with it leaves the runner.
@@ -192,6 +202,13 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v5
+      # As in the android job (the base's render in $RUNNER_TEMP/base-src uses it too).
+      - name: Cache Robolectric's Android jars
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'androidApp/build.gradle.kts', 'androidApp/src/test/resources/robolectric.properties') }}
+          restore-keys: robolectric-${{ runner.os }}-
       # As in the android job.
       - name: Create a debug keystore
         run: |
