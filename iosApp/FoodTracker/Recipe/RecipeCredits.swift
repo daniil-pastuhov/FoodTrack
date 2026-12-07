@@ -396,7 +396,11 @@ final class RecipeCredits: ObservableObject {
     /// The server takes no App Store purchases from this build (`STORE_MISMATCH`), for this
     /// launch: buying is hidden, and the purchase stays unfinished rather than being lost.
     @Published private(set) var storeMismatch = false { didSet { if storeMismatch { Self.noteReviewProblem() } } }
-    @Published private(set) var attestationFailed = false
+    /// App Check refusals in a row, and whether they hide the paid route for now (`AttestationGate`):
+    /// in memory only, so a relaunch starts clean. Every call through `backend` is counted.
+    @Published private(set) var attestationGate = AttestationGate()
+    /// The time the gate's re-check interval is measured with; a test or demo may set another.
+    var clock: () -> Date = Date.init
     /// A server call failed for want of a connection, or the phone has none.
     @Published private(set) var connectionLost = false { didSet { if connectionLost { Self.noteReviewProblem() } } }
     @Published private(set) var isOnline = true
@@ -451,7 +455,8 @@ final class RecipeCredits: ObservableObject {
     static let pendingTimeout: TimeInterval = 7 * 24 * 60 * 60
 
     init(backend: RecipeBackend = FirebaseRecipeBackend(), storage: RecipeCreditsStorage = RecipeCreditsStorage()) {
-        self.backend = backend
+        let relay = AttestationRelay()
+        self.backend = AttestationObservingBackend(base: backend, relay: relay)
         self.storage = storage
         costs = storage.costs ?? .fallback
         serverTakesMenuDays = storage.serverTakesMenuDays
@@ -466,6 +471,7 @@ final class RecipeCredits: ObservableObject {
         paymentPending = Self.isPending(since: storage.paymentPendingSince, now: Date())
         welcomeOffer = storage.welcomeOffer
         welcomeClaimed = storage.welcomeClaimed
+        relay.credits = self
     }
 
     // MARK: What the screen shows
@@ -473,7 +479,7 @@ final class RecipeCredits: ObservableObject {
     /// Whether the paid route exists in this build: it can attest, and the store sells packs to
     /// it (or it already holds recipes). Otherwise only the free routes show.
     var isPaidRouteAvailable: Bool {
-        guard FirebaseBootstrap.canAttest, !attestationFailed else { return false }
+        guard FirebaseBootstrap.canAttest, !attestationGate.hidden else { return false }
         #if DEBUG
         if demoMode { return true }
         #endif
@@ -742,9 +748,42 @@ final class RecipeCredits: ObservableObject {
             accountService.signOut()
             account = .none
             balance = nil
-        case .unauthenticated?: attestationFailed = true
         case .storeMismatch?: storeMismatch = true
         default: break
+        }
+    }
+
+    // MARK: App Check
+
+    /// What one call said about App Check (`AttestationObservingBackend` reports every call made
+    /// through `backend`; the purchase's own token check reports itself).
+    func recordAttestation(_ outcome: AttestationGate.Outcome) {
+        var gate = attestationGate
+        gate.record(outcome, now: clock())
+        if gate != attestationGate { attestationGate = gate }
+    }
+
+    /// While App Check refusals hide the paid route: one quiet call that needs App Check and takes
+    /// nothing, at most every 10 minutes (`AttestationGate.mayRecheck`), when the app comes to the
+    /// foreground and when the Recipe tab shows. `getBalance` for an install with a user, else
+    /// `getWelcomeOffer`; never creates a user. Accepted, the route is back at once.
+    func recheckAttestationIfHidden() async {
+        #if DEBUG
+        if demoMode { return }
+        #endif
+        let now = clock()
+        guard attestationGate.mayRecheck(now: now) else { return }
+        attestationGate.recheckStarted(now: now)
+        if account.uid != nil {
+            do {
+                apply(try await backend.balance())
+                connectionLost = false
+            } catch {
+                note(error)
+            }
+        } else if welcomeOfferTask == nil {
+            storage.welcomeOfferAskedAt = now
+            await askWelcomeOffer()
         }
     }
 
@@ -772,7 +811,8 @@ final class RecipeCredits: ObservableObject {
         } catch {
             if RecipeAccount.isNetwork(error) { return .storeUnavailable }
             // Said as it is, not as a store problem: nothing was charged, the free ways still work.
-            attestationFailed = true
+            // One App Check refusal like any other (`AttestationGate`).
+            recordAttestation(.refused)
             return .notAvailableHere(appCheck: true)
         }
         do {
@@ -782,7 +822,8 @@ final class RecipeCredits: ObservableObject {
             if RecipeAccount.isNetwork(error) || (error as? RecipeServerError) == .offline {
                 return .storeUnavailable
             }
-            attestationFailed = true
+            // No user could be made for it. Not an App Check refusal, so not counted (as on Android);
+            // any server call made for it is counted as it comes back.
             return .notAvailableHere(appCheck: false)
         }
         let result: Product.PurchaseResult
@@ -1442,4 +1483,52 @@ final class RecipeCredits: ObservableObject {
     static func accountNotice(for error: Error, otherwise: RecipeCreditsNotice) -> RecipeCreditsNotice {
         (error as? RecipeServerError) == .busy ? .accountBusy : otherwise
     }
+}
+
+// MARK: App Check counting
+
+/// Hands what each call said about App Check to the one `RecipeCredits`, on the main actor.
+@MainActor
+final class AttestationRelay {
+    weak var credits: RecipeCredits?
+
+    func record(_ outcome: AttestationGate.Outcome) {
+        credits?.recordAttestation(outcome)
+    }
+}
+
+/// `RecipeCredits.backend`: the real backend, every call's outcome counted by `AttestationGate`
+/// before the caller sees it, so a caller that handles `unauthenticated` already knows whether
+/// the paid route is still there.
+struct AttestationObservingBackend: RecipeBackend {
+    let base: RecipeBackend
+    let relay: AttestationRelay
+
+    private func observed<T>(_ call: () async throws -> T) async throws -> T {
+        do {
+            let value = try await call()
+            await relay.record(.accepted)
+            return value
+        } catch {
+            await relay.record(AttestationGate.outcome(of: error))
+            throw error
+        }
+    }
+
+    func generate(_ request: GenerateRequest) async throws -> GenerateResponse { try await observed { try await base.generate(request) } }
+    func importRecipe(_ request: ImportRequest) async throws -> GenerateResponse { try await observed { try await base.importRecipe(request) } }
+    func generation(requestId: String) async throws -> GenerateResponse { try await observed { try await base.generation(requestId: requestId) } }
+    func balance() async throws -> BalanceResponse { try await observed { try await base.balance() } }
+    func verifyPurchase(signedTransaction: String, consumptionConsent: Bool) async throws -> VerifyPurchaseResponse {
+        try await observed { try await base.verifyPurchase(signedTransaction: signedTransaction, consumptionConsent: consumptionConsent) }
+    }
+    func mergeBalance(sourceIdToken: String) async throws -> MergeBalanceResponse { try await observed { try await base.mergeBalance(sourceIdToken: sourceIdToken) } }
+    func deleteAccount(appleAuthorizationCode: String?) async throws -> DeleteAccountResponse {
+        try await observed { try await base.deleteAccount(appleAuthorizationCode: appleAuthorizationCode) }
+    }
+    func registerAppleSignIn(authorizationCode: String) async throws { try await observed { try await base.registerAppleSignIn(authorizationCode: authorizationCode) } }
+    func tasteQuiz(language: String) async throws -> TasteQuiz { try await observed { try await base.tasteQuiz(language: language) } }
+    func welcomeOffer() async throws -> WelcomeOfferResponse { try await observed { try await base.welcomeOffer() } }
+    func claimWelcome() async throws -> ClaimWelcomeResponse { try await observed { try await base.claimWelcome() } }
+    func reportRecipe(_ request: ReportRecipeRequest) async throws { try await observed { try await base.reportRecipe(request) } }
 }

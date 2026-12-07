@@ -25,6 +25,7 @@ struct RootTabView: View {
     @Environment(\.isExpanded) private var isExpanded
     /// The OS rating prompt, asked for only when `ReviewPrompter` says so.
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.scenePhase) private var scenePhase
 
     /// What the scanner should open in, or nil while it is closed.
     @State private var isKeyboardVisible = false
@@ -102,6 +103,13 @@ struct RootTabView: View {
         .background(safeAreaReader)
         // Store transactions waiting for the server are sent at launch, not when Recipe opens.
         .task { recipeViewModel.start() }
+        // App Check refusals hid the paid route for a while: asked about again on coming to the
+        // foreground, whatever the tab (at most every 10 minutes; the Recipe tab asks too).
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            let credits = recipeViewModel.credits
+            Task { await credits.recheckAttestationIfHidden() }
+        }
         #if DEBUG
         .onAppear(perform: applyScreenshotLaunchArguments)
         #endif

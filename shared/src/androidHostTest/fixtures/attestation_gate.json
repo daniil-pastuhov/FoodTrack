@@ -1,0 +1,506 @@
+{
+ "_comment": "AttestationGate (shared/.../recipe/AttestationGate.kt, iOS Recipe/AttestationGate.swift). Each case is a run from a clean gate; each step happens at 'at' (ms) and is followed by the expected state, recheckDue evaluated at the same 'at'. Events: refused (a call refused by App Check), accepted (a reply past App Check), recheck (a quiet re-check sent), query (nothing happens).",
+ "refusalsToHide": 3,
+ "recheckMillis": 600000,
+ "cases": [
+  {
+   "name": "one refusal keeps the route",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "two refusals keep the route",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 1000,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "the third in a row hides",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 1000,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 2000,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "a reply in between counts from zero",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 1000,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 2000,
+     "event": "accepted",
+     "refusals": 0,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 3000,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 4000,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 5000,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "no re-check while shown",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 1800000,
+     "event": "query",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "re-check due ten minutes after hiding, not before",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 1000,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 600999,
+     "event": "query",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 601000,
+     "event": "query",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": true
+    }
+   ]
+  },
+  {
+   "name": "a failed re-check stays hidden and waits ten minutes again",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 600000,
+     "event": "recheck",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 600500,
+     "event": "refused",
+     "refusals": 4,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 1200000,
+     "event": "query",
+     "refusals": 4,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 1200500,
+     "event": "query",
+     "refusals": 4,
+     "hidden": true,
+     "recheckDue": true
+    }
+   ]
+  },
+  {
+   "name": "a re-check that gets no answer still waits ten minutes",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 1200000,
+     "event": "recheck",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 1799999,
+     "event": "query",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 1800000,
+     "event": "query",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": true
+    }
+   ]
+  },
+  {
+   "name": "a successful re-check brings the route back",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 600000,
+     "event": "recheck",
+     "refusals": 3,
+     "hidden": true,
+     "recheckDue": false
+    },
+    {
+     "at": 600200,
+     "event": "accepted",
+     "refusals": 0,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 3000000,
+     "event": "query",
+     "refusals": 0,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 3000000,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    }
+   ]
+  },
+  {
+   "name": "a re-check while shown changes nothing",
+   "steps": [
+    {
+     "at": 0,
+     "event": "refused",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 600000,
+     "event": "recheck",
+     "refusals": 1,
+     "hidden": false,
+     "recheckDue": false
+    },
+    {
+     "at": 600001,
+     "event": "refused",
+     "refusals": 2,
+     "hidden": false,
+     "recheckDue": false
+    }
+   ]
+  }
+ ],
+ "_signalsComment": "What one call's result says about App Check (Android attestationSignalOf, iOS AttestationGate.outcome(of:)). 'code' is the callable error's code name, with its details.reason and message as the server or the framework send them; 'error' is the contract's error the client reads from it (Android ServerError); 'ok' is a reply; 'client' is a failure the client works out itself (offline: no connection; other: an unreadable reply or any other error). A details.reason is only ever written by our functions, after App Check has passed, so any reason but APP_CHECK_REPLAYED is acceptance; an unauthenticated with a reason other than APP_CHECK_REPLAYED, or without the server's own 'Sign-in required', is read as an App Check refusal (an invalid ID token can't be told apart from one).",
+ "signals": [
+  {
+   "name": "a reply",
+   "ok": true,
+   "signal": "accepted"
+  },
+  {
+   "name": "App Check refused by the framework",
+   "code": "unauthenticated",
+   "message": "Unauthenticated",
+   "error": "UNAUTHENTICATED",
+   "signal": "refused"
+  },
+  {
+   "name": "401 without a message",
+   "code": "unauthenticated",
+   "error": "UNAUTHENTICATED",
+   "signal": "refused"
+  },
+  {
+   "name": "our function found no App Check token",
+   "code": "unauthenticated",
+   "message": "App Check required",
+   "error": "UNAUTHENTICATED",
+   "signal": "refused"
+  },
+  {
+   "name": "401 with a reason this app doesn't know",
+   "code": "unauthenticated",
+   "reason": "SOMETHING_NEW",
+   "message": "Something new",
+   "error": "UNAUTHENTICATED",
+   "signal": "refused"
+  },
+  {
+   "name": "the server's own sign-in required: App Check passed",
+   "code": "unauthenticated",
+   "message": "Sign-in required",
+   "error": "NO_USER",
+   "signal": "accepted"
+  },
+  {
+   "name": "a replayed App Check token",
+   "code": "unauthenticated",
+   "reason": "APP_CHECK_REPLAYED",
+   "message": "App Check token already used",
+   "error": "APP_CHECK_REPLAYED",
+   "signal": "none"
+  },
+  {
+   "name": "connection lost",
+   "code": "unavailable",
+   "error": "OFFLINE",
+   "signal": "none"
+  },
+  {
+   "name": "timed out",
+   "code": "deadline-exceeded",
+   "error": "OFFLINE",
+   "signal": "none"
+  },
+  {
+   "name": "every server instance busy",
+   "code": "resource-exhausted",
+   "error": "OVERLOADED",
+   "signal": "none"
+  },
+  {
+   "name": "the callable isn't on this server",
+   "code": "not-found",
+   "error": "CALLABLE_MISSING",
+   "signal": "none"
+  },
+  {
+   "name": "a server bug",
+   "code": "internal",
+   "error": "INTERNAL",
+   "signal": "none"
+  },
+  {
+   "name": "an unknown code",
+   "code": "unknown",
+   "error": "INTERNAL",
+   "signal": "none"
+  },
+  {
+   "name": "not enough sparks",
+   "code": "failed-precondition",
+   "reason": "INSUFFICIENT_CREDITS",
+   "error": "INSUFFICIENT_CREDITS",
+   "signal": "accepted"
+  },
+  {
+   "name": "busy account",
+   "code": "failed-precondition",
+   "reason": "BUSY",
+   "error": "BUSY",
+   "signal": "accepted"
+  },
+  {
+   "name": "paused",
+   "code": "unavailable",
+   "reason": "GENERATION_DISABLED",
+   "error": "GENERATION_DISABLED",
+   "signal": "accepted"
+  },
+  {
+   "name": "rate limited",
+   "code": "resource-exhausted",
+   "reason": "RATE_LIMITED",
+   "error": "RATE_LIMITED",
+   "signal": "accepted"
+  },
+  {
+   "name": "claim without a Google or Apple sign-in",
+   "code": "failed-precondition",
+   "reason": "SIGN_IN_REQUIRED",
+   "error": "SIGN_IN_REQUIRED",
+   "signal": "accepted"
+  },
+  {
+   "name": "not enough items",
+   "code": "failed-precondition",
+   "reason": "NOT_ENOUGH_ITEMS",
+   "error": "NOT_ENOUGH_ITEMS",
+   "signal": "accepted"
+  },
+  {
+   "name": "an unknown request id",
+   "code": "not-found",
+   "reason": "UNKNOWN_REQUEST",
+   "error": "UNKNOWN_REQUEST",
+   "signal": "accepted"
+  },
+  {
+   "name": "a reason this app doesn't know yet",
+   "code": "failed-precondition",
+   "reason": "SOMETHING_NEW",
+   "error": "UNKNOWN",
+   "signal": "accepted"
+  },
+  {
+   "name": "no connection, found by the client",
+   "client": "offline",
+   "error": "OFFLINE",
+   "signal": "none"
+  },
+  {
+   "name": "an unreadable reply or any other error",
+   "client": "other",
+   "error": "INTERNAL",
+   "signal": "none"
+  }
+ ]
+}

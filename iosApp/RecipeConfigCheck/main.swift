@@ -1775,6 +1775,70 @@ if let data = FileManager.default.contents(atPath: unitsPath),
     print("FAIL units: \(unitsPath) not found")
 }
 
+// "App Check refusals": AttestationGate (Recipe/AttestationGate.swift), against the shared table
+// shared/src/androidHostTest/fixtures/attestation_gate.json (ATTESTATION_GATE_FIXTURE=<path>), the
+// same one Android's AttestationGateFixtureTest runs; then what an error says about App Check.
+let gatePath = ProcessInfo.processInfo.environment["ATTESTATION_GATE_FIXTURE"] ?? "shared/src/androidHostTest/fixtures/attestation_gate.json"
+if let data = FileManager.default.contents(atPath: gatePath),
+   let table = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+    expect(table["refusalsToHide"] as? Int, AttestationGate.refusalsToHide, "gate: refusals to hide")
+    expect((table["recheckMillis"] as? NSNumber)?.doubleValue, AttestationGate.recheckInterval * 1000, "gate: re-check interval")
+    let cases = table["cases"] as? [[String: Any]] ?? []
+    expect(cases.isEmpty, false, "gate: cases")
+    for c in cases {
+        let name = c["name"] as! String
+        var gate = AttestationGate()
+        for (i, step) in (c["steps"] as! [[String: Any]]).enumerated() {
+            let at = Date(timeIntervalSince1970: (step["at"] as! NSNumber).doubleValue / 1000)
+            switch step["event"] as! String {
+            case "refused": gate.record(.refused, now: at)
+            case "accepted": gate.record(.accepted, now: at)
+            case "recheck": gate.recheckStarted(now: at)
+            case "query": break
+            case let event: expect(event, "a known event", "gate: \(name), step \(i)")
+            }
+            expect(gate.refusals, step["refusals"] as! Int, "gate: \(name), step \(i): refusals")
+            expect(gate.hidden, step["hidden"] as! Bool, "gate: \(name), step \(i): hidden")
+            expect(gate.mayRecheck(now: at), step["recheckDue"] as! Bool, "gate: \(name), step \(i): recheckDue")
+        }
+    }
+} else {
+    failures += 1
+    print("FAIL gate: \(gatePath) not found")
+}
+// A neutral outcome changes nothing, hidden or not.
+var neutralGate = AttestationGate()
+neutralGate.record(.refused, now: Date(timeIntervalSince1970: 0))
+neutralGate.record(.neutral, now: Date(timeIntervalSince1970: 1))
+expect(neutralGate.refusals, 1, "gate: neutral keeps the count")
+// What a call's result says about App Check (Android attestationSignalOf): the table's `signals`,
+// each callable failure read by RecipeServerError.from as the app reads it. A reply is .accepted by
+// construction (AttestationObservingBackend).
+struct NotAServerError: Error {}
+if let data = FileManager.default.contents(atPath: gatePath),
+   let table = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+    let signals = table["signals"] as? [[String: Any]] ?? []
+    expect(signals.isEmpty, false, "gate: signals")
+    for entry in signals where entry["ok"] as? Bool != true {
+        let name = entry["name"] as! String
+        let outcome: AttestationGate.Outcome
+        if let code = entry["code"] as? String {
+            let error = RecipeServerError.from(code: code, reason: entry["reason"] as? String, message: entry["message"] as? String)
+            outcome = AttestationGate.outcome(of: error)
+        } else if entry["client"] as? String == "offline" {
+            outcome = AttestationGate.outcome(of: RecipeServerError.offline as Error)
+        } else {
+            outcome = AttestationGate.outcome(of: NotAServerError() as Error)
+        }
+        let expected: AttestationGate.Outcome = switch entry["signal"] as! String {
+        case "refused": .refused
+        case "accepted": .accepted
+        default: .neutral
+        }
+        expect(outcome, expected, "gate signal: \(name)")
+    }
+}
+
 if failures > 0 {
     print("\(failures) failed")
     exit(1)

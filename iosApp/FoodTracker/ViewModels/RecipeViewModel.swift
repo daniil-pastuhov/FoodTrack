@@ -34,6 +34,9 @@ enum RecipeFailure: Equatable {
     /// Failed, nothing taken. `sameRequest` retries under the same id (a server error), else a
     /// new attempt (the generation itself failed).
     case serverFailed(RecipeKind, sameRequest: Bool)
+    /// Failed, nothing taken, and App Check refusals have just hidden the paid route for a while
+    /// (`AttestationGate`): the same words, without a Try again that would point at a route gone.
+    case serverUnavailable(RecipeKind)
     /// Failed and counted: a failure caused by the request itself, once the account is past its
     /// allowance of given-back failures (one for every ten recipes bought). `taken` is what that
     /// kind of write takes.
@@ -1585,6 +1588,9 @@ final class RecipeViewModel: ObservableObject {
             for: serverError, kind: kind, takenIfCharged: credits.costs.cost(of: wire), days: wire.days ?? MenuSet.defaultDays
         ) else { return }
         if retriesFresh, case .serverFailed = failure { failure = .serverFailed(kind, sameRequest: false) }
+        // An App Check refusal: Try again while the route stays; once refusals in a row have
+        // hidden it, the same words without Try again.
+        if serverError == .unauthenticated, !credits.isPaidRouteAvailable { failure = .serverUnavailable(kind) }
         self.failure = failure
     }
 
@@ -1607,7 +1613,7 @@ final class RecipeViewModel: ObservableObject {
         case .server, .appCheckReplayed, .unknownRequest, .callableMissing, .serversBusy:
             // Nothing was decided on the server for this attempt: ask again under the same id.
             return .serverFailed(kind, sameRequest: true)
-        case .requestIdReused, .unauthenticated, .invalidRequest, .recentSignInRequired, .mergeNotAllowed,
+        case .requestIdReused, .unauthenticated, .noUser, .invalidRequest, .recentSignInRequired, .mergeNotAllowed,
              .storeMismatch, .purchaseAccountMismatch, .refusedName, .allergenConsentRequired, .signInRequired, .reportLimit,
              .importUnavailable, .importTooLarge:
             // REQUEST_ID_REUSED: the stored request is already dropped, so "Try again" builds a

@@ -352,7 +352,12 @@ extension RecipeViewModel {
         case .offline:
             // The offline callout says it; Try again there asks after the held import.
             return
-        case .unauthenticated, .generationDisabled, .accountClosed:
+        case .unauthenticated:
+            // An App Check refusal: an ordinary failure while the route stays (`AttestationGate`);
+            // once refusals in a row have hidden it, our server's reader is gone from the screen.
+            if interactive, credits.isPaidRouteAvailable { showImportProblem(ImportProblem(failure: .failed)) }
+            return
+        case .generationDisabled, .accountClosed:
             return
         case .insufficientCredits:
             if interactive, credits.canBuy { showsBuySheet = true }

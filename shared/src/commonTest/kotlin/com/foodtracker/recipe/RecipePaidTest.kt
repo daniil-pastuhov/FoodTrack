@@ -118,6 +118,13 @@ private class FakeBackend(var available: Boolean = true) : RecipeBackend {
     var deleteCalls = 0
     var attestation = Attestation.OK
     var attests = 0
+    var welcomeOffer: ServerResult<Int> = ServerResult.Err(ServerError.CALLABLE_MISSING)
+    var welcomeCalls = 0
+
+    override suspend fun getWelcomeOffer(): ServerResult<Int> {
+        welcomeCalls++
+        return welcomeOffer
+    }
 
     /** Null: a server that predates getGeneration. */
     var polls: ArrayDeque<ServerResult<GenerateReply>>? = null
@@ -534,16 +541,25 @@ class RecipePaidTest {
     }
 
     @Test
-    fun aBuildAppCheckRefusesHidesTheRouteBeforeAnyAccountOrPayment() = runUnconfined {
+    fun aPurchaseAppCheckRefusesIsSaidAsItIsAndTheThirdInARowHidesTheRoute() = runUnconfined {
         backend.attestation = Attestation.FAILED
         val holder = holder()
+        repeat(2) { attempt ->
+            holder.openPacks()
+            holder.continuePurchase()
+            val state = holder.uiState.value
+            assertTrue(state.paidRouteAvailable, "refusal ${attempt + 1}: the route stays")
+            // Said as it is, not as a store or connection problem.
+            assertEquals(BuySheet.NotAvailableHere, state.paid.sheet)
+            holder.dismissPacks()
+            assertNull(holder.uiState.value.paid.sheet)
+        }
         holder.openPacks()
         holder.continuePurchase()
 
         val state = holder.uiState.value
-        assertEquals(1, backend.attests)
-        assertFalse(state.paidRouteAvailable)
-        // Said as it is, not as a store or connection problem.
+        assertEquals(3, backend.attests)
+        assertFalse(state.paidRouteAvailable, "the third in a row hides it")
         assertEquals(BuySheet.NotAvailableHere, state.paid.sheet)
         assertEquals(0, account.anonymousCreated)
         assertTrue(store.bought.isEmpty())
@@ -1025,13 +1041,147 @@ class RecipePaidTest {
     }
 
     @Test
-    fun anAppCheckRejectionHidesThePaidRouteForTheRun() = runUnconfined {
+    fun oneOrTwoAppCheckRefusalsKeepTheRouteAndTryAgainWorks() = runUnconfined {
         withBalance(5)
         val holder = holder()
+        repeat(2) { attempt ->
+            backend.generateReplies += ServerResult.Err(ServerError.UNAUTHENTICATED)
+            if (attempt == 0) holder.generateOnServer() else holder.retryServer()
+            assertTrue(holder.uiState.value.paidRouteAvailable, "refusal ${attempt + 1}: the route stays")
+            assertEquals(RecipeEvent.ServerFailed, holder.uiState.value.event)
+            assertEquals("req0", paidRepository.get().pendingGeneration?.requestId, "kept: refused before anything was reserved")
+            holder.consumeEvent()
+        }
+        backend.generateReplies += done(4)
+        holder.retryServer()
+
+        assertTrue(holder.uiState.value.paidRouteAvailable)
+        assertEquals(4, holder.uiState.value.paid.balance)
+        assertNull(paidRepository.get().pendingGeneration)
+        assertEquals(listOf("req0", "req0", "req0"), backend.generated.map { it.requestId })
+    }
+
+    @Test
+    fun theThirdAppCheckRefusalInARowHidesTheRoute() = runUnconfined {
+        withBalance(5)
+        val holder = holder()
+        repeat(3) { attempt ->
+            backend.generateReplies += ServerResult.Err(ServerError.UNAUTHENTICATED)
+            if (attempt == 0) holder.generateOnServer() else holder.retryServer()
+            assertEquals(RecipeEvent.ServerFailed, holder.uiState.value.event)
+            holder.consumeEvent()
+        }
+        assertFalse(holder.uiState.value.paidRouteAvailable)
+        assertNull(holder.uiState.value.paid.writing)
+    }
+
+    @Test
+    fun aReplyPastAppCheckCountsTheRefusalsFromZero() = runUnconfined {
+        withBalance(5)
+        val holder = holder()
+        repeat(2) {
+            backend.generateReplies += ServerResult.Err(ServerError.UNAUTHENTICATED)
+            holder.generateOnServer()
+            holder.consumeEvent()
+        }
+        // A business error is a reply past App Check too.
+        backend.generateReplies += ServerResult.Err(ServerError.USER_DAILY_LIMIT)
+        holder.retryServer()
+        holder.consumeEvent()
+        repeat(2) {
+            backend.generateReplies += ServerResult.Err(ServerError.UNAUTHENTICATED)
+            holder.generateOnServer()
+            holder.consumeEvent()
+        }
+        assertTrue(holder.uiState.value.paidRouteAvailable, "two in a row since the reply")
+        backend.generateReplies += ServerResult.Err(ServerError.UNAUTHENTICATED)
+        holder.retryServer()
+        assertFalse(holder.uiState.value.paidRouteAvailable)
+    }
+
+    @Test
+    fun aSignInRequiredIsNotAnAppCheckRefusal() = runUnconfined {
+        withBalance(5)
+        val holder = holder()
+        repeat(3) {
+            backend.generateReplies += ServerResult.Err(ServerError.NO_USER)
+            holder.generateOnServer()
+            assertEquals(RecipeEvent.ServerFailed, holder.uiState.value.event)
+            holder.consumeEvent()
+        }
+        assertTrue(holder.uiState.value.paidRouteAvailable)
+    }
+
+    /** Refusals in a row from the balance until the route hides, as a phone App Check stopped
+     *  trusting would get; the clock is left where it hid. */
+    private fun TestScope.hiddenByAppCheck(): RecipeStateHolder {
+        backend.balance = ServerResult.Err(ServerError.UNAUTHENTICATED)
+        val holder = holder()
+        var resumes = 0
+        while (holder.uiState.value.paidRouteAvailable) {
+            assertTrue(resumes++ < 3, "hidden by the third refusal")
+            now += 60_000L
+            holder.onAppResume()
+        }
+        assertEquals(3, backend.balanceCalls)
+        return holder
+    }
+
+    @Test
+    fun whileHiddenTheRouteIsReCheckedOnResumeAtMostEveryTenMinutesAndComesBack() = runUnconfined {
+        withBalance(5)
+        val holder = hiddenByAppCheck()
+        val hiddenAt = now
+        val calls = backend.balanceCalls
+
+        now = hiddenAt + ATTESTATION_RECHECK_MILLIS - 1
+        holder.onAppResume()
+        holder.onRecipeTabShown()
+        assertEquals(calls, backend.balanceCalls, "not before ten minutes")
+
+        // Still refused: hidden, and the next re-check waits ten minutes from this one.
+        now = hiddenAt + ATTESTATION_RECHECK_MILLIS
+        holder.onAppResume()
+        assertEquals(calls + 1, backend.balanceCalls)
+        assertFalse(holder.uiState.value.paidRouteAvailable)
+        now += ATTESTATION_RECHECK_MILLIS - 1
+        holder.onRecipeTabShown()
+        assertEquals(calls + 1, backend.balanceCalls)
+
+        backend.balance = ServerResult.Ok(5)
+        now += 1
+        holder.onRecipeTabShown()
+        assertEquals(calls + 2, backend.balanceCalls)
+        assertTrue(holder.uiState.value.paidRouteAvailable, "back once a reply gets past App Check")
+        assertEquals(5, holder.uiState.value.paid.balance)
+
+        // Counted from zero again: one refusal doesn't hide it.
         backend.generateReplies += ServerResult.Err(ServerError.UNAUTHENTICATED)
         holder.generateOnServer()
+        assertTrue(holder.uiState.value.paidRouteAvailable)
+    }
+
+    @Test
+    fun withoutAnAccountTheReCheckIsTheWelcomeOfferAndOnlyWhenTheTabIsShown() = runUnconfined {
+        backend.attestation = Attestation.FAILED
+        val holder = holder()
+        repeat(3) {
+            holder.openPacks()
+            holder.continuePurchase()
+            holder.dismissPacks()
+        }
         assertFalse(holder.uiState.value.paidRouteAvailable)
-        assertEquals(RecipeEvent.ServerFailed, holder.uiState.value.event)
+        val asked = backend.welcomeCalls
+
+        now += ATTESTATION_RECHECK_MILLIS
+        holder.onAppResume()
+        assertEquals(asked, backend.welcomeCalls, "getWelcomeOffer is never asked from the app's resume")
+        backend.welcomeOffer = ServerResult.Ok(3)
+        holder.onRecipeTabShown()
+        assertTrue(backend.welcomeCalls > asked)
+        assertTrue(holder.uiState.value.paidRouteAvailable)
+        assertEquals(0, account.anonymousCreated, "no account made for it")
+        assertEquals(0, backend.balanceCalls)
     }
 
     // --- Account ---------------------------------------------------------------------------

@@ -899,16 +899,26 @@ enum RecipeServerError: Error, Equatable, Sendable {
     case offline
     /// `internal` and anything unexpected: also safe to retry with the same id.
     case server
-    /// No Auth user, or no valid App Check token: this build can't use the paid route.
+    /// No valid App Check token (or, rarely, an invalid ID token, which the framework's 401 doesn't
+    /// tell apart): counted by `AttestationGate`, whose third in a row hides the paid route for a while.
     case unauthenticated
+    /// `unauthenticated` with the server's own "Sign-in required": the call carried no Auth user.
+    /// App Check had passed by then, so it never counts as an App Check refusal.
+    case noUser
     /// A `details.reason` this version doesn't know, such as a limit added on the server since.
     /// `charged` is `details.charged`, false when absent. A new attempt needs a new id.
     case unrecognised(charged: Bool)
 
     /// `code` is the callable's error code name ("failed-precondition"), `reason` its
-    /// `details.reason` and `charged` its `details.charged`.
-    static func from(code: String, reason: String?, charged: Bool? = nil, field: String? = nil) -> RecipeServerError {
+    /// `details.reason`, `charged` its `details.charged` and `message` the error's message.
+    static func from(code: String, reason: String?, charged: Bool? = nil, field: String? = nil, message: String? = nil) -> RecipeServerError {
         if reason == "INVALID_REQUEST", let field, !field.isEmpty { return .refusedName(field: field) }
+        // As Android's `serverErrorOf`: a 401 is a replayed token, the server's own "Sign-in required"
+        // (no reason), or else an App Check refusal, whatever other reason it carries.
+        if code == "unauthenticated" {
+            if reason == "APP_CHECK_REPLAYED" { return .appCheckReplayed }
+            return (reason ?? "").isEmpty && message == noUserMessage ? .noUser : .unauthenticated
+        }
         switch reason {
         case "INSUFFICIENT_CREDITS": return .insufficientCredits
         case "BUSY": return .busy
@@ -938,7 +948,6 @@ enum RecipeServerError: Error, Equatable, Sendable {
         default: return .unrecognised(charged: charged ?? false)
         }
         switch code {
-        case "unauthenticated": return .unauthenticated
         case "unavailable", "deadline-exceeded": return .offline
         case "invalid-argument": return .invalidRequest
         case "not-found", "unimplemented": return .callableMissing
@@ -946,6 +955,10 @@ enum RecipeServerError: Error, Equatable, Sendable {
         default: return .server
         }
     }
+
+    /// The message of the server's own 401 for a call without an Auth user (`callerOf` in
+    /// functions/src/index.ts). The framework's App Check (and ID token) refusals say "Unauthenticated".
+    static let noUserMessage = "Sign-in required"
 
     /// Whether the same request may be sent again under the same id. A replayed App Check token
     /// is refused before anything is reserved, so the same id is still unused or still held.

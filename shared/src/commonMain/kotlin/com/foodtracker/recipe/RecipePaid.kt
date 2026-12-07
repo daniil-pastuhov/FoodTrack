@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -302,7 +303,7 @@ fun menuSavedTitle(days: Int): String = if (days == 1) "Menu for one day" else "
  */
 internal class RecipePaid(
     private val state: MutableStateFlow<RecipeUiState>,
-    private val backend: RecipeBackend,
+    backend: RecipeBackend,
     private val store: RecipeStore,
     private val account: RecipeAccount,
     private val repository: RecipePaidRepository,
@@ -333,6 +334,12 @@ internal class RecipePaid(
     /** An import was read and saved (on screen or not): the tray empties. */
     private val onImported: () -> Unit = {}
 ) {
+    /** Every call goes through this, so each reply tells the App Check gate what it found. */
+    private val backend: RecipeBackend = AttestationObservingBackend(backend) { noteAttestation(it) }
+
+    /** What App Check has said this run ([AttestationGate]): in memory only. */
+    private val gate = MutableStateFlow(AttestationGate())
+
     /** Set by a reply's terms, so [publish] calls [onTermsReply] once they are on screen. */
     @kotlin.concurrent.Volatile
     private var termsArrived = false
@@ -357,12 +364,12 @@ internal class RecipePaid(
     /** Purchases the server refused as from the wrong store this run: not sent again. */
     private val wrongStoreTokens = mutableSetOf<String>()
 
-    /** Set when this build turns out not to be able to use the paid route after all (App Check
-     *  refuses it, or the store sells it nothing and nothing is held): the route hides for the
-     *  rest of the run, and the free routes stay. */
+    /** Set when the store turns out to sell this build nothing and nothing is held: the route
+     *  hides for the rest of the run, and the free routes stay. App Check refusals hide it only
+     *  for a while ([gate]). */
     private var hiddenForRun = false
 
-    private val available: Boolean get() = backend.isAvailable && store.isSupported && !hiddenForRun
+    private val available: Boolean get() = backend.isAvailable && store.isSupported && !hiddenForRun && !gate.value.hidden
 
     private var probingPacks = false
 
@@ -517,13 +524,71 @@ internal class RecipePaid(
     private fun markUnavailable() {
         if (demo) return
         hiddenForRun = true
+        hideRoute()
+    }
+
+    private fun hideRoute() {
         // The menu has no free route, so the tab goes back to a single recipe.
         state.update { it.copy(mode = RecipeMode.RECIPE, paid = it.paid.copy(available = false, sheet = null, writing = null)) }
+    }
+
+    /** What a call found about App Check: the [ATTESTATION_REFUSALS_TO_HIDE]th refusal in a row
+     *  hides the route, and a reply past App Check while hidden brings it back. */
+    private fun noteAttestation(signal: AttestationSignal) {
+        if (demo) return
+        val now = nowMillis()
+        when (signal) {
+            AttestationSignal.NONE -> Unit
+            AttestationSignal.REFUSED -> {
+                val before = gate.getAndUpdate { it.refused(now) }
+                if (!before.hidden && before.refused(now).hidden) hideRoute()
+            }
+            AttestationSignal.ACCEPTED -> {
+                val before = gate.getAndUpdate { it.accepted() }
+                if (before.hidden) {
+                    updatePaid { it.copy(available = shown(it.packsOffered)) }
+                    publish(snapshot)
+                }
+            }
+        }
+    }
+
+    /**
+     * While App Check has the route hidden: one quiet call that needs App Check and takes nothing,
+     * at most every [ATTESTATION_RECHECK_MILLIS]. `getBalance` for an account; without one,
+     * `getWelcomeOffer`, and only when the Recipe tab is shown ([fromTab]), the one moment that
+     * call is made; never an account created for it.
+     */
+    private fun recheckAttestation(fromTab: Boolean) {
+        if (demo || !backend.isAvailable || !store.isSupported || hiddenForRun) return
+        val hasAccount = account.state.value.kind != AccountKind.NONE
+        if (!hasAccount && !fromTab) return
+        val now = nowMillis()
+        var due = false
+        gate.update { current ->
+            due = current.recheckDue(now)
+            if (due) current.rechecking(now) else current
+        }
+        if (!due) return
+        scope.launch {
+            if (hasAccount) {
+                refreshBalance()
+            } else {
+                try {
+                    backend.getWelcomeTerms()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Unit
+                }
+            }
+        }
     }
 
     // --- Resume ------------------------------------------------------------------------------
 
     fun resume() {
+        recheckAttestation(fromTab = false)
         if (!available || demo) return
         pausedAt?.let { at ->
             if (nowMillis() - at >= PAUSE_RECHECK_MILLIS) {
@@ -578,7 +643,7 @@ internal class RecipePaid(
                 runCatching { account.signOut() }
                 persist { it.copy(balance = null, pendingGeneration = null) }
             }
-            ServerError.UNAUTHENTICATED -> markUnavailable()
+            // Counted by the App Check gate as the reply came back (noteAttestation).
             else -> Unit
         }
     }
@@ -667,10 +732,10 @@ internal class RecipePaid(
             // then never be let in to add the recipes.
             if (backend.attest() == Attestation.FAILED) {
                 // Said as it is, not as a store or connection problem: nothing was charged, and
-                // the free routes still work. With nothing held the route then hides; what is
-                // held stays usable, and only buying is off.
+                // the free routes still work. One App Check refusal like any other: the third in
+                // a row hides the route for a while.
                 val stillOpen = state.value.paid.sheet == checking
-                if (holdsNothing()) markUnavailable()
+                noteAttestation(AttestationSignal.REFUSED)
                 if (stillOpen) updatePaid { it.copy(sheet = BuySheet.NotAvailableHere) }
                 return@launch
             }
@@ -1092,6 +1157,7 @@ internal class RecipePaid(
      * is the one call made before a sign-in or a purchase, and never at launch.
      */
     fun onTabShown() {
+        recheckAttestation(fromTab = true)
         if (!available || demo) return
         welcomeWanted = true
         publish(snapshot)
@@ -1889,12 +1955,12 @@ internal class RecipePaid(
                         finishImport(interactive, null, ServerIssue.OFFLINE)
                         return Sent.KEPT_OFFLINE
                     }
-                    ServerError.INTERNAL, ServerError.APP_CHECK_REPLAYED -> {
+                    ServerError.INTERNAL, ServerError.APP_CHECK_REPLAYED, ServerError.NO_USER -> {
                         finishImport(interactive, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED)))
                         return Sent.KEPT_OFFLINE
                     }
+                    // Counted by the App Check gate (noteAttestation); kept, so Try again sends it again.
                     ServerError.UNAUTHENTICATED -> {
-                        markUnavailable()
                         finishImport(interactive, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED)))
                         return Sent.KEPT_OFFLINE
                     }
@@ -2169,7 +2235,7 @@ internal class RecipePaid(
                     }
                     // A replayed App Check token was already asked again once with a fresh one; the
                     // request is kept like any other failure that can't have charged.
-                    ServerError.INTERNAL, ServerError.APP_CHECK_REPLAYED -> {
+                    ServerError.INTERNAL, ServerError.APP_CHECK_REPLAYED, ServerError.NO_USER -> {
                         finish(interactive, RecipeEvent.ServerFailed)
                         return Sent.KEPT_OFFLINE
                     }
@@ -2219,8 +2285,8 @@ internal class RecipePaid(
                         finish(interactive, RecipeEvent.PicturesUnavailable)
                         return Sent.SETTLED
                     }
+                    // Counted by the App Check gate (noteAttestation); kept, so Try again sends it again.
                     ServerError.UNAUTHENTICATED -> {
-                        markUnavailable()
                         finish(interactive, RecipeEvent.ServerFailed)
                         return Sent.KEPT_OFFLINE
                     }
