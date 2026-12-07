@@ -1,10 +1,19 @@
 package com.foodtracker.android.camera
 
+import android.hardware.camera2.CameraCharacteristics
+import android.util.Size
+import androidx.annotation.OptIn
+import androidx.camera.camera2.interop.Camera2CameraInfo
+import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,13 +26,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.concurrent.futures.await
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.foodtracker.viewmodel.BACKGROUND_DATE_READ_INTERVAL_MILLIS
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDate
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 enum class CameraScanMode {
     BARCODE,
@@ -66,6 +79,8 @@ fun CameraPreviewView(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    // The scanner's aim frame, so the date is read from inside it only (null: the whole frame).
+    val aim = LocalScanAim.current
 
     val previewView = remember { PreviewView(context) }
     val cameraExecutor = remember { Executors.newSingleThreadExecutor() }
@@ -116,8 +131,15 @@ fun CameraPreviewView(
                 created += analyzer
                 return ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .setResolutionSelector(analysisResolution(mode))
                     .build()
                     .apply { setAnalyzer(cameraExecutor, analyzer) }
+            }
+            val margin = if (mode == CameraScanMode.DATE_OCR) DateCrop.DATE_MARGIN else DateCrop.BARCODE_MARGIN
+            val crop = { width: Int, height: Int, rotation: Int ->
+                aim?.frameInPreview()?.let { placement ->
+                    DateCrop.cropFor(placement.frame, placement.viewWidth, placement.viewHeight, width, height, rotation, margin)
+                }
             }
 
             val imageAnalysis = when (mode) {
@@ -126,12 +148,12 @@ fun CameraPreviewView(
                 CameraScanMode.BARCODE, CameraScanMode.BATCH -> analyzer(
                     ScanFrameAnalyzer(
                         barcodes = BarcodeAnalyzer { barcode -> if (deliverable(mode)) onBarcodeFound(barcode) },
-                        dates = TextOcrAnalyzer { result -> if (deliverable(mode)) onDateFound(result.date) },
+                        dates = TextOcrAnalyzer(crop) { result -> if (deliverable(mode)) onDateFound(result.date) },
                         dateReadIntervalMillis = { currentDateReadInterval() }
                     )
                 )
                 CameraScanMode.DATE_OCR ->
-                    analyzer(TextOcrAnalyzer { result -> if (deliverable(mode)) onDateFound(result.date) })
+                    analyzer(TextOcrAnalyzer(crop) { result -> if (deliverable(mode)) onDateFound(result.date) })
                 // Both capture a still and process it afterwards, so neither wants a
                 // frame-by-frame analyzer running behind the preview - and an ImageAnalysis
                 // bound with nothing attached still costs a stream, so don't bind one at all.
@@ -158,8 +180,73 @@ fun CameraPreviewView(
         camera?.cameraControl?.enableTorch(torchEnabled)
     }
 
+    // Date mode: a modest zoom where the lens can't focus close, and focus and exposure on the
+    // aim frame, asked again every few seconds as the pack moves. Barcode and Batch: focus and
+    // exposure on the frame once, then the camera's own continuous focus.
+    LaunchedEffect(camera, mode) {
+        val bound = camera ?: return@LaunchedEffect
+        val zoom = if (mode == CameraScanMode.DATE_OCR) closeUpZoom(bound) else 1f
+        runCatching { bound.cameraControl.setZoomRatio(zoom) }
+        if (mode == CameraScanMode.PHOTO || mode == CameraScanMode.RECEIPT) return@LaunchedEffect
+        // The frame's place is known once the screen has been laid out.
+        var waited = 0L
+        while (aim != null && aim.frameInPreview() == null && waited < AIM_LAYOUT_WAIT_MILLIS) {
+            delay(100)
+            waited += 100
+        }
+        do {
+            focusOnAim(bound, previewView, aim)
+            if (mode != CameraScanMode.DATE_OCR) break
+            delay(DATE_REFOCUS_MILLIS)
+        } while (true)
+    }
+
     AndroidView(
         factory = { previewView },
-        modifier = modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize().onGloballyPositioned { coordinates ->
+            aim?.setPreviewBounds(coordinates.boundsInWindow().let { AimRect(it.left, it.top, it.right, it.bottom) })
+        }
     )
+}
+
+private const val AIM_LAYOUT_WAIT_MILLIS = 1_000L
+
+/** How often Date mode asks for focus on the aim frame again; also how long each request holds. */
+private const val DATE_REFOCUS_MILLIS = 4_000L
+
+/** The analysis frames: the preview's 4:3, so they see what it shows (see [DateCrop.cropFor]),
+ *  and big enough that the aim frame's crop holds a small printed date sharp (CameraX's own
+ *  default is 640 × 480). Date mode reads only the crop, so it can take more. */
+private fun analysisResolution(mode: CameraScanMode): ResolutionSelector =
+    ResolutionSelector.Builder()
+        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+        .setResolutionStrategy(
+            ResolutionStrategy(
+                if (mode == CameraScanMode.DATE_OCR) Size(1600, 1200) else Size(1280, 960),
+                ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
+            )
+        )
+        .build()
+
+@OptIn(ExperimentalCamera2Interop::class)
+private fun closeUpZoom(camera: Camera): Float {
+    val diopters = runCatching {
+        Camera2CameraInfo.from(camera.cameraInfo).getCameraCharacteristic(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE)
+    }.getOrNull()
+    val maxZoom = camera.cameraInfo.zoomState.value?.maxZoomRatio ?: 1f
+    return DateCrop.closeUpZoom(diopters, maxZoom)
+}
+
+/** Focus and exposure on the aim frame's centre (the preview's centre without one), for
+ *  [DATE_REFOCUS_MILLIS]; after that the camera goes back to its continuous focus. */
+private fun focusOnAim(camera: Camera, previewView: PreviewView, aim: ScanAim?) {
+    val frame = aim?.frameInPreview()?.frame
+    val x = frame?.centerX ?: (previewView.width / 2f)
+    val y = frame?.centerY ?: (previewView.height / 2f)
+    if (previewView.width == 0 || previewView.height == 0) return
+    val point = previewView.meteringPointFactory.createPoint(x, y)
+    val action = FocusMeteringAction.Builder(point, FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE)
+        .setAutoCancelDuration(DATE_REFOCUS_MILLIS, TimeUnit.MILLISECONDS)
+        .build()
+    if (camera.cameraInfo.isFocusMeteringSupported(action)) runCatching { camera.cameraControl.startFocusAndMetering(action) }
 }

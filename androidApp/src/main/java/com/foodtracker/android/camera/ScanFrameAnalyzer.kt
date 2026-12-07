@@ -16,8 +16,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * while a Batch date window is open, as Date mode does, not at all while Barcode mode holds a
  * scan that has its date, otherwise every 300 ms).
  *
- * The date is read from a copy of the frame, so the frame is closed as soon as the barcode
- * reader is done with it and the next frame never waits on text recognition.
+ * The date is read from a copy of the aim frame's crop (the frame's brightness only; see
+ * [TextOcrAnalyzer]), so the frame is closed as soon as the barcode reader is done with it and the
+ * next frame never waits on text recognition. The barcode is read from the whole frame.
  */
 class ScanFrameAnalyzer(
     private val barcodes: BarcodeAnalyzer,
@@ -40,8 +41,7 @@ class ScanFrameAnalyzer(
         val interval = dateReadIntervalMillis()
         if (interval != null && now - lastDateReadStartedAt >= interval && readingDate.compareAndSet(false, true)) {
             lastDateReadStartedAt = now
-            val reading = runCatching { imageProxy.toBitmap() }.getOrNull()
-                ?.let { copy -> dates.process(InputImage.fromBitmap(copy, rotation)) }
+            val reading = dates.cropOf(imageProxy)?.let(dates::process)
             if (reading == null) readingDate.set(false) else reading.addOnCompleteListener { readingDate.set(false) }
         }
         val barcodeRead = barcodes.process(InputImage.fromMediaImage(mediaImage, rotation))
