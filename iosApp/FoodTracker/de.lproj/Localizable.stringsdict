@@ -1542,5 +1542,69 @@
             <string>Du kannst noch %d hinzufügen.</string>
         </dict>
     </dict>
+    <key>assistant_shopping_added</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d Artikel auf deine Einkaufsliste gesetzt.</string>
+            <key>other</key>
+            <string>%d Artikel auf deine Einkaufsliste gesetzt.</string>
+        </dict>
+    </dict>
+    <key>assistant_shopping_already</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d stand schon darauf.</string>
+            <key>other</key>
+            <string>%d standen schon darauf.</string>
+        </dict>
+    </dict>
+    <key>assistant_error_several_staples</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d Grundzutat passt zu diesem Namen.</string>
+            <key>other</key>
+            <string>%d Grundzutaten passen zu diesem Namen. Sag den Namen so, wie er unter Grundzutaten steht.</string>
+        </dict>
+    </dict>
+    <key>assistant_error_several_items</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d Artikel in deinem Vorrat passt zu diesem Namen.</string>
+            <key>other</key>
+            <string>%d verschiedene Artikel in deinem Vorrat passen zu diesem Namen. Sag den vollen Namen.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

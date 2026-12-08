@@ -115,6 +115,30 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/overview_widget_info" />
         </receiver>
+
+        <!-- The assistant actions (AppFunctions, Android 16 / API 36 and up): KSP generates this
+             service from appfunctions/FoodTrackerAppFunctions.kt, with
+             assets/foodtracker_app_functions.xml. Only the system can bind it (the permission),
+             and it is off below API 36 (values-v36/app_functions.xml). -->
+        <service
+            android:name=".appfunctions.FoodTrackerAppFunctionService"
+            android:enabled="@bool/app_functions_enabled"
+            android:exported="true"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+            tools:targetApi="36">
+            <property
+                android:name="android.app.appfunctions.schema"
+                android:value="app_functions_schema.xsd" />
+            <property
+                android:name="android.app.appfunctions.v2"
+                android:value="foodtracker_app_functions.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
+        <property
+            android:name="android.app.appfunctions.app_metadata"
+            android:resource="@xml/app_functions_metadata" />
     </application>
 
 </manifest>

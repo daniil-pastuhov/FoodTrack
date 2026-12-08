@@ -10,6 +10,7 @@ No login, demo account or sample files are needed.
 - Home: all food, sorted by expiry.
 - Shopping List: essentials move here when used up.
 - Settings: reminders.
+- Siri and Shortcuts (optional): add to the shopping list, mark a staple run out, add an item, use one; e.g. "Add to my shopping list in BestBefore". Each confirms what it did.
 - Recipe: writes a recipe from the items closest to their date. Free: "Share prompt" hands a text prompt to any app; with Apple Intelligence (iOS 26 or later) "Generate on this iPhone" writes it on device. Paid: packs of 10, 50 or 100 sparks; one spark is one recipe from our server. "Menu set" (1 to 4 days, 1 to 3 courses a day) is server-only and takes several sparks, as the form shows. "Add to shopping list" adds its missing ingredients. "Pictures" (single pack recipes): the dish, or also tricky steps, labelled as made by AI, for the extra sparks shown. "Report this recipe" ends every result from our server (reason, optional note).
 
 TO TEST THE PURCHASE (sandbox purchases work during review, within a daily limit shared by all sandbox testers):
@@ -25,7 +26,7 @@ Deletion: Recipe tab > Recipe settings > Account > Delete account (signed in), o
 - Our server (Firebase Cloud Functions, Auth, App Check), reached only once a purchase is started: it verifies the purchase with Apple and, for a paid recipe, sends the ticked item names (all if "Send all products" is on), the staples' names (Settings > Staples), the recipe settings and the allergen list (only after explicit consent) to Google Gemini (Vertex AI) and returns the recipe. Pictures: Google's image model (Vertex AI) draws them from a dish description our server writes; no user text is copied in.
 - Sign in with Apple and Google Sign-In, both optional. Payments are Apple in-app purchases only.
 - Firebase Crashlytics for crash reports. No analytics.
-- On the device: AVFoundation, Vision, UserNotifications, WidgetKit, SwiftData, StoreKit, Foundation Models.
+- On the device: AVFoundation, Vision, UserNotifications, WidgetKit, SwiftData, StoreKit, Foundation Models, App Intents.
 
 5. REGIONAL DIFFERENCES
 Same in all regions and in English, Russian, Norwegian, Spanish, German, French, Swedish and Danish. Open Food Facts covers some countries better; an unknown barcode's name is typed in.

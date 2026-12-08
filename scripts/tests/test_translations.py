@@ -1,8 +1,10 @@
 """Offline checks of the apps' translations against English, on both platforms.
 
 Android: androidApp/src/main/res/values-<lang>/strings.xml against values/strings.xml.
-iOS: iosApp/FoodTracker/<lang>.lproj/{Localizable.strings,Localizable.stringsdict,InfoPlist.strings}
-against en.lproj.
+iOS: iosApp/FoodTracker/<lang>.lproj/{Localizable.strings,Localizable.stringsdict,InfoPlist.strings,
+AppShortcuts.strings} against en.lproj. AppShortcuts.strings (the App Shortcuts' spoken phrases) is
+also checked against the phrases in Intents/AssistantIntents.swift, and every phrase must name the
+app (${applicationName}), as App Shortcuts require.
 
 For every app language: the same keys as English (Android strings marked translatable="false"
 excepted), the same format placeholders, no apostrophe aapt2 would refuse, on iOS only the
@@ -21,7 +23,11 @@ RES = ROOT / "androidApp" / "src" / "main" / "res"
 IOS = ROOT / "iosApp" / "FoodTracker"
 # The app's languages besides English: Android values-<code>, iOS <code>.lproj.
 LANGUAGES = ["ru", "nb", "es", "de", "fr", "sv", "da"]
-IOS_FILES = ["Localizable.strings", "Localizable.stringsdict", "InfoPlist.strings"]
+IOS_FILES = ["Localizable.strings", "Localizable.stringsdict", "InfoPlist.strings", "AppShortcuts.strings"]
+# The App Shortcuts' phrases in the Swift source, \(.applicationName) written as AppShortcuts.strings
+# writes it.
+SHORTCUTS_SOURCE = IOS / "Intents" / "AssistantIntents.swift"
+APP_NAME_TOKEN = "${applicationName}"
 
 # printf-style placeholders: Android %1$s, %d, %.1f; iOS %@, %ld, %1$@, %#@name@.
 PRINTF = re.compile(r"%(?:\d+\$)?(?:#@\w+@|[-#+ 0,(]*\d*(?:\.\d+)?(?:l{0,2})[sdfx@iu])")
@@ -127,6 +133,21 @@ class TranslationTest(unittest.TestCase):
                 with self.subTest(language=language, file=name):
                     self.assertTrue(path.is_file(), f"{path.relative_to(ROOT)} is missing")
                     self.compare(f"{language}.lproj/{name}", english, read(path), IOS_BRACES)
+
+    def test_app_shortcut_phrases(self):
+        source = SHORTCUTS_SOURCE.read_text(encoding="utf-8")
+        phrases = [p.replace("\\(.applicationName)", APP_NAME_TOKEN)
+                   for p in re.findall(r'"((?:[^"\\]|\\.)*\\\(\.applicationName\)(?:[^"\\]|\\.)*)"', source)]
+        self.assertTrue(phrases, "no App Shortcut phrases found in AssistantIntents.swift")
+        english = ios_strings(IOS / "en.lproj" / "AppShortcuts.strings")
+        self.assertEqual(sorted(english), sorted(phrases), "en.lproj/AppShortcuts.strings keys aren't the phrases in AssistantIntents.swift")
+        for language in ["en"] + LANGUAGES:
+            table = ios_strings(IOS / f"{language}.lproj" / "AppShortcuts.strings")
+            for key, (value,) in table.items():
+                with self.subTest(language=language, phrase=key):
+                    self.assertIn(APP_NAME_TOKEN, key)
+                    self.assertIn(APP_NAME_TOKEN, value, f"{language}.lproj/AppShortcuts.strings: a phrase without the app's name")
+                    self.assertEqual(re.findall(r"\$\{\w+\}", value), [APP_NAME_TOKEN], f"{language}.lproj/AppShortcuts.strings: {value}")
 
     def test_every_language_is_registered_in_the_xcode_project(self):
         project = (ROOT / "iosApp" / "FoodTracker.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")

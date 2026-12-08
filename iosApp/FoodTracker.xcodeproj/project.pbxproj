@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A55157A1C700000000000021 /* AssistantRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A55157A1C700000000000011 /* AssistantRules.swift */; };
+		A55157A1C700000000000022 /* AssistantDirectActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A55157A1C700000000000012 /* AssistantDirectActions.swift */; };
+		A55157A1C700000000000023 /* AssistantIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A55157A1C700000000000013 /* AssistantIntents.swift */; };
+		A55157A1C700000000000039 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = A55157A1C700000000000030 /* AppShortcuts.strings */; };
 		39EAD2313A8F27CB79A3787F /* Staple.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2EE8F0D49F05DD88911E9CC /* Staple.swift */; };
 		0C03EE2322E8F562DC9F74D1 /* Staple.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2EE8F0D49F05DD88911E9CC /* Staple.swift */; };
 		9044149CB0C630612871E53D /* StapleRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4494ACC776FA5812E0E326E /* StapleRecord.swift */; };
@@ -212,6 +216,17 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A55157A1C700000000000011 /* AssistantRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantRules.swift; sourceTree = "<group>"; };
+		A55157A1C700000000000012 /* AssistantDirectActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantDirectActions.swift; sourceTree = "<group>"; };
+		A55157A1C700000000000013 /* AssistantIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantIntents.swift; sourceTree = "<group>"; };
+		A55157A1C700000000000031 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A55157A1C700000000000032 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A55157A1C700000000000033 /* nb */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nb; path = nb.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A55157A1C700000000000034 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A55157A1C700000000000035 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A55157A1C700000000000036 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A55157A1C700000000000037 /* sv */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = sv; path = sv.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		A55157A1C700000000000038 /* da */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = da; path = da.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		A2EE8F0D49F05DD88911E9CC /* Staple.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Staple.swift; sourceTree = "<group>"; };
 		C4494ACC776FA5812E0E326E /* StapleRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StapleRecord.swift; sourceTree = "<group>"; };
 		8E95C8D3D4D3348ABE88C292 /* StaplesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaplesView.swift; sourceTree = "<group>"; };
@@ -439,6 +454,7 @@
 				C0FFEE0000000000000000A1 /* PrivacyInfo.xcprivacy */,
 				99ADD03720EF74D5011F5B9C /* Recipes.storekit */,
 				C0FFEE0000000000000000C4 /* InfoPlist.strings */,
+				A55157A1C700000000000030 /* AppShortcuts.strings */,
 				CFE3E7A9677B455C8365937F /* Assets.xcassets */,
 				159A2BFDCB04E883857F16A7 /* AppGroup.swift */,
 				197B4ABF5AB08BED3889ED45 /* FoodTracker.entitlements */,
@@ -562,6 +578,9 @@
 			isa = PBXGroup;
 			children = (
 				A1C0DE5501B24A7E9F3C0001 /* PantryDirectActions.swift */,
+				A55157A1C700000000000011 /* AssistantRules.swift */,
+				A55157A1C700000000000012 /* AssistantDirectActions.swift */,
+				A55157A1C700000000000013 /* AssistantIntents.swift */,
 			);
 			path = Intents;
 			sourceTree = "<group>";
@@ -849,6 +868,7 @@
 				DEF85DB5F3DFB01B08613C8A /* Assets.xcassets in Resources */,
 				C0FFEE0000000000000000A2 /* PrivacyInfo.xcprivacy in Resources */,
 				C0FFEE0000000000000000C5 /* InfoPlist.strings in Resources */,
+				A55157A1C700000000000039 /* AppShortcuts.strings in Resources */,
 				F1EBA5E00000000000000001 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -932,6 +952,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A55157A1C700000000000021 /* AssistantRules.swift in Sources */,
+				A55157A1C700000000000022 /* AssistantDirectActions.swift in Sources */,
+				A55157A1C700000000000023 /* AssistantIntents.swift in Sources */,
 				DF5FFF1B3D19C019B0A33E7D /* RecipeMenuView.swift in Sources */,
 				DB8D4806E72D2A55803A21B2 /* RecipePictureViews.swift in Sources */,
 				9A6A4111B9E3C17C2F8A8AF2 /* RecipeAccountCard.swift in Sources */,
@@ -1066,6 +1089,21 @@
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
+		A55157A1C700000000000030 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A55157A1C700000000000031 /* en */,
+				A55157A1C700000000000032 /* ru */,
+				A55157A1C700000000000033 /* nb */,
+				A55157A1C700000000000034 /* es */,
+				A55157A1C700000000000035 /* de */,
+				A55157A1C700000000000036 /* fr */,
+				A55157A1C700000000000037 /* sv */,
+				A55157A1C700000000000038 /* da */,
+			);
+			name = AppShortcuts.strings;
+			sourceTree = "<group>";
+		};
 		B047C1A68DF14A948F57FDA3 /* Localizable.stringsdict */ = {
 			isa = PBXVariantGroup;
 			children = (

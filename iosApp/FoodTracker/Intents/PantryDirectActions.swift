@@ -15,33 +15,58 @@ import WidgetKit
 /// Compiled into both targets so those two paths share one implementation rather than each
 /// keeping its own copy to drift out of step with the app's own rules. Every operation here
 /// mirrors the matching `NativePantryViewModel` method; when one changes, so must the other.
+extension Notification.Name {
+    /// Posted on the main thread after `PantryDirectActions` writes to the store, so a running
+    /// `NativePantryViewModel` in the same process re-reads it (`reloadFromStore`). A write
+    /// made in the widget extension's process posts it there, where nobody listens; the app
+    /// picks that one up when its scene becomes active instead.
+    static let pantryStoreChanged = Notification.Name("com.foodtracker.pantryStoreChanged")
+}
+
+/// What `PantryDirectActions.useOne` did: the stored name acted on, how many are left (0 when
+/// removed), whether the last one went, and whether that put it on the shopping list.
+struct UseOneOutcome: Equatable {
+    let name: String
+    let remaining: Int
+    let removed: Bool
+    let addedToShoppingList: Bool
+}
+
 @MainActor
 enum PantryDirectActions {
 
     /// Consumes one unit, mirroring `NativePantryViewModel.decrementQuantity`: an item with more
     /// than one left stays in the pantry with one fewer, and only the last one being used removes
     /// it (re-stocking an essential, which `deleteItem` handles). Deleting outright would
-    /// silently lose the other units.
-    static func useOne(_ itemId: String) {
+    /// silently lose the other units. Nil when there is no such item.
+    @discardableResult
+    static func useOne(_ itemId: String) -> UseOneOutcome? {
         let context = ModelContext(NativePantryViewModel.sharedModelContainer)
         let descriptor = FetchDescriptor<PantryItemRecord>(predicate: #Predicate { $0.id == itemId })
-        guard let record = try? context.fetch(descriptor).first else { return }
+        guard let record = try? context.fetch(descriptor).first else { return nil }
         guard record.quantity > 1 else {
-            deleteItem(itemId)
-            return
+            let name = record.name
+            guard let addedToShoppingList = deleteItem(itemId) else { return nil }
+            return UseOneOutcome(name: name, remaining: 0, removed: true, addedToShoppingList: addedToShoppingList)
         }
         record.quantity -= 1
         try? context.save()
-        WidgetCenter.shared.reloadAllTimelines()
+        let outcome = UseOneOutcome(name: record.name, remaining: record.quantity, removed: false, addedToShoppingList: false)
+        rescheduleDigest(in: context)
+        didWrite()
+        return outcome
     }
 
-    /// Deletes a pantry item, mirroring `NativePantryViewModel.deleteItem`'s essential-item
-    /// shopping-list re-add.
-    static func deleteItem(_ itemId: String) {
+    /// Deletes a pantry item, re-adding an essential one to the shopping list the way
+    /// `NativePantryViewModel.decrementQuantity`'s last unit does (through
+    /// `insertShoppingEntryIfAbsent`, so it lands in its remembered place and section).
+    /// Returns whether it went onto the shopping list, or nil when there is no such item.
+    @discardableResult
+    static func deleteItem(_ itemId: String) -> Bool? {
         let context = ModelContext(NativePantryViewModel.sharedModelContainer)
         let descriptor = FetchDescriptor<PantryItemRecord>(predicate: #Predicate { $0.id == itemId })
-        guard let record = try? context.fetch(descriptor).first else { return }
-        defer { WidgetCenter.shared.reloadAllTimelines() }
+        guard let record = try? context.fetch(descriptor).first else { return nil }
+        defer { didWrite() }
 
         let wasEssential = record.essential
         let name = record.name
@@ -51,24 +76,10 @@ enum PantryDirectActions {
         context.delete(record)
         try? context.save()
         IOSNotificationManager.shared.cancelNotification(for: itemId)
+        rescheduleDigest(in: context)
 
-        guard wasEssential else { return }
-
-        let existing: ShoppingListEntryRecord?
-        if let barcode {
-            let shoppingDescriptor = FetchDescriptor<ShoppingListEntryRecord>(predicate: #Predicate { $0.barcode == barcode })
-            existing = try? context.fetch(shoppingDescriptor).first
-        } else {
-            let normalizedName = name.trimmingCharacters(in: .whitespaces).lowercased()
-            let shoppingDescriptor = FetchDescriptor<ShoppingListEntryRecord>()
-            existing = ((try? context.fetch(shoppingDescriptor)) ?? []).first {
-                $0.productName.trimmingCharacters(in: .whitespaces).lowercased() == normalizedName
-            }
-        }
-        guard existing == nil else { return }
-
-        context.insert(ShoppingListEntryRecord(from: ShoppingListEntry(productName: name, barcode: barcode, category: category)))
-        try? context.save()
+        guard wasEssential else { return false }
+        return insertShoppingEntryIfAbsent(name: name, barcode: barcode, category: category, in: context)
     }
 
     /// Pushes the expiry out, for the "Still good" notification action. Counted from the item's
@@ -85,7 +96,7 @@ enum PantryDirectActions {
         record.expiryDate = extended
         try? context.save()
         IOSNotificationManager.shared.scheduleNotification(for: record.asPantryItem)
-        WidgetCenter.shared.reloadAllTimelines()
+        didWrite()
     }
 
     /// Removes a shopping list entry, exactly as ticking it off in the app does. There is no
@@ -97,7 +108,7 @@ enum PantryDirectActions {
         guard let record = try? context.fetch(descriptor).first else { return }
         context.delete(record)
         try? context.save()
-        WidgetCenter.shared.reloadAllTimelines()
+        didWrite()
     }
 
     /// Folds or unfolds a shopping-list section from its widget header. The same stored flag
@@ -115,7 +126,89 @@ enum PantryDirectActions {
             return
         }
         try? context.save()
+        didWrite()
+    }
+
+    // MARK: Shared with NativePantryViewModel
+
+    /// Puts `name` on the shopping list unless an entry with its barcode (or, without one, its
+    /// trimmed lower-cased name) is there already. It goes back to the position the person last
+    /// dragged it to and the section they last moved it to, as long as that section still
+    /// exists; an explicit `sectionId` (an import) wins. Saves; returns whether it added one.
+    /// The one implementation behind `NativePantryViewModel.addShoppingListEntryIfAbsent` too.
+    @discardableResult
+    static func insertShoppingEntryIfAbsent(
+        name: String, barcode: String?, category: String?, sectionId: String? = nil, in context: ModelContext
+    ) -> Bool {
+        let existing: ShoppingListEntryRecord?
+        if let barcode {
+            let descriptor = FetchDescriptor<ShoppingListEntryRecord>(predicate: #Predicate { $0.barcode == barcode })
+            existing = try? context.fetch(descriptor).first
+        } else {
+            let normalizedName = name.trimmingCharacters(in: .whitespaces).lowercased()
+            existing = ((try? context.fetch(FetchDescriptor<ShoppingListEntryRecord>())) ?? []).first {
+                $0.productName.trimmingCharacters(in: .whitespaces).lowercased() == normalizedName
+            }
+        }
+        guard existing == nil else { return false }
+
+        let normalized = name.trimmingCharacters(in: .whitespaces).lowercased()
+        let known = try? context.fetch(FetchDescriptor<ProductNameRecord>(predicate: #Predicate { $0.normalizedName == normalized })).first
+        var lastDescriptor = FetchDescriptor<ShoppingListEntryRecord>(sortBy: [SortDescriptor(\.sortOrder, order: .reverse)])
+        lastDescriptor.fetchLimit = 1
+        let resolvedSortOrder = known?.sortOrder ?? (((try? context.fetch(lastDescriptor).first)?.sortOrder ?? 0) + 1)
+        let existingSections = Set(((try? context.fetch(FetchDescriptor<ShoppingSectionRecord>())) ?? []).map(\.id))
+        let resolvedSection = (sectionId ?? known?.shoppingSectionId)
+            .flatMap { $0 != ShoppingSection.defaultId && existingSections.contains($0) ? $0 : nil }
+
+        context.insert(ShoppingListEntryRecord(from: ShoppingListEntry(
+            productName: name,
+            barcode: barcode,
+            category: category,
+            sortOrder: resolvedSortOrder,
+            sectionId: resolvedSection
+        )))
+        try? context.save()
+        return true
+    }
+
+    /// Records `name` as a known product name for the shopping list's autosuggest (see
+    /// `ProductNameRecord`), or freshens it. Saves. Behind `NativePantryViewModel.recordProductName`.
+    static func recordProductName(_ name: String, in context: ModelContext) {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        let normalized = trimmed.lowercased()
+        let descriptor = FetchDescriptor<ProductNameRecord>(predicate: #Predicate { $0.normalizedName == normalized })
+        if let existing = try? context.fetch(descriptor).first {
+            existing.displayName = trimmed
+            existing.lastUsedAt = Date()
+        } else {
+            context.insert(ProductNameRecord(normalizedName: normalized, displayName: trimmed, lastUsedAt: Date()))
+        }
+        try? context.save()
+    }
+
+    /// The weekly/daily summary is worded from the pantry, so a change to it rewrites the summary,
+    /// as every pantry write in the view model does.
+    static func rescheduleDigest(in context: ModelContext) {
+        let items = ((try? context.fetch(FetchDescriptor<PantryItemRecord>())) ?? []).map(\.asPantryItem)
+        IOSNotificationManager.shared.scheduleDigestNotification(items: items)
+    }
+
+    /// Makes `location` the one the next new item starts in, when the person has "remember the
+    /// last location" on. Behind `NativePantryViewModel.rememberStorageLocation` too.
+    static func rememberStorageLocation(_ location: String) {
+        let store = SettingsStore.shared
+        var settings = store.settings
+        guard settings.rememberLastStorageLocation, settings.lastUsedStorageLocation != location else { return }
+        settings.lastUsedStorageLocation = location
+        store.save(settings)
+    }
+
+    /// After every write: the widgets redraw, and a view model in this process re-reads the store.
+    static func didWrite() {
         WidgetCenter.shared.reloadAllTimelines()
+        NotificationCenter.default.post(name: .pantryStoreChanged, object: nil)
     }
 }
 
@@ -125,6 +218,9 @@ struct ConsumeItemIntent: AppIntent {
     /// The button acts in place on the home screen; opening the app would defeat the point of
     /// putting it on the widget.
     static var openAppWhenRun: Bool = false
+    /// A widget button only, by item id: kept out of Shortcuts and Spotlight, where the
+    /// assistant actions (`AssistantIntents.swift`) are offered instead.
+    static var isDiscoverable: Bool = false
 
     @Parameter(title: "Item ID")
     var itemId: String
@@ -146,6 +242,7 @@ struct ConsumeItemIntent: AppIntent {
 struct TickOffShoppingEntryIntent: AppIntent {
     static var title: LocalizedStringResource = "Bought"
     static var openAppWhenRun: Bool = false
+    static var isDiscoverable: Bool = false
 
     @Parameter(title: "Entry ID")
     var entryId: String
@@ -167,6 +264,7 @@ struct TickOffShoppingEntryIntent: AppIntent {
 struct ToggleShoppingSectionIntent: AppIntent {
     static var title: LocalizedStringResource = "Toggle section"
     static var openAppWhenRun: Bool = false
+    static var isDiscoverable: Bool = false
 
     @Parameter(title: "Section ID")
     var sectionId: String

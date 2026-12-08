@@ -179,6 +179,7 @@ public class NativePantryViewModel: ObservableObject {
 
     private let modelContext: ModelContext
     private var dayChangeObserver: NSObjectProtocol?
+    private var storeChangeObserver: NSObjectProtocol?
 
     /// Shared on-disk container for pantry data. `NativePantryViewModel()` (used at every
     /// call site) resolves to this by default; a test can pass an in-memory container instead.
@@ -256,6 +257,35 @@ public class NativePantryViewModel: ObservableObject {
         loadStaples()
         IOSNotificationManager.shared.scheduleDigestNotification(items: items)
         observeDayChanges()
+        observeStoreChanges()
+    }
+
+    /// Re-reads everything the screens show from the store, for writes made outside this view
+    /// model: the notification actions and widget buttons (`PantryDirectActions`, which post
+    /// `.pantryStoreChanged` in this process), and the widget extension's process, whose
+    /// writes are picked up when the scene becomes active (`RootTabView`). A fetch through this
+    /// long-lived context returns the stored values, saves by other contexts and processes
+    /// included (checked on the simulator and with a two-process SwiftData test), so no fresh
+    /// context is needed.
+    public func reloadFromStore() {
+        loadItems()
+        loadShoppingSections()
+        loadShoppingList()
+        loadStaples()
+        loadKnownProductNames()
+        IOSNotificationManager.shared.scheduleDigestNotification(items: items)
+    }
+
+    private func observeStoreChanges() {
+        storeChangeObserver = NotificationCenter.default.addObserver(
+            forName: .pantryStoreChanged,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.reloadFromStore()
+            }
+        }
     }
 
     /// Whether the first-run flow is still to come.
@@ -535,17 +565,7 @@ public class NativePantryViewModel: ObservableObject {
     /// Persisted separately from shopping list entries themselves (see `ProductNameRecord`)
     /// so the suggestion survives an entry being checked off or deleted.
     private func recordProductName(_ name: String) {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
-        let normalized = trimmed.lowercased()
-        let descriptor = FetchDescriptor<ProductNameRecord>(predicate: #Predicate { $0.normalizedName == normalized })
-        if let existing = try? modelContext.fetch(descriptor).first {
-            existing.displayName = trimmed
-            existing.lastUsedAt = Date()
-        } else {
-            modelContext.insert(ProductNameRecord(normalizedName: normalized, displayName: trimmed, lastUsedAt: Date()))
-        }
-        try? modelContext.save()
+        PantryDirectActions.recordProductName(name, in: modelContext)
         loadKnownProductNames()
     }
 
@@ -670,15 +690,6 @@ public class NativePantryViewModel: ObservableObject {
         UserDefaults.standard.set(true, forKey: flagKey)
     }
 
-    /// The manual shopping-list position last recorded for `name` via `recordSortOrder`, or nil
-    /// if it has never been manually reordered. Lets a shopping list entry re-enter the list at
-    /// the position the user last dragged it to, rather than always appending.
-    private func sortOrder(forKnownProduct name: String) -> Double? {
-        let normalized = name.trimmingCharacters(in: .whitespaces).lowercased()
-        let descriptor = FetchDescriptor<ProductNameRecord>(predicate: #Predicate { $0.normalizedName == normalized })
-        return (try? modelContext.fetch(descriptor).first)?.sortOrder
-    }
-
     /// Persists `sortOrder` as `name`'s remembered manual position, creating the known-product
     /// record if this name has never been recorded before (e.g. an essential pantry item that
     /// was never manually typed/scanned into the shopping list).
@@ -693,13 +704,6 @@ public class NativePantryViewModel: ObservableObject {
             modelContext.insert(ProductNameRecord(normalizedName: normalized, displayName: trimmed, lastUsedAt: Date(), sortOrder: sortOrder))
         }
         try? modelContext.save()
-    }
-
-    /// The shopping-list section `name` was last moved to, or nil if it never left the default.
-    private func sectionId(forKnownProduct name: String) -> String? {
-        let normalized = name.trimmingCharacters(in: .whitespaces).lowercased()
-        let descriptor = FetchDescriptor<ProductNameRecord>(predicate: #Predicate { $0.normalizedName == normalized })
-        return (try? modelContext.fetch(descriptor).first)?.shoppingSectionId
     }
 
     private func recordSectionId(name: String, sectionId: String?) {
@@ -1378,11 +1382,7 @@ public class NativePantryViewModel: ObservableObject {
     /// location says nothing about where the next scan is going. Skipped while the feature is
     /// off so the stored value doesn't silently change underneath a user who disabled it.
     private func rememberStorageLocation(_ location: String) {
-        let store = SettingsStore.shared
-        var settings = store.settings
-        guard settings.rememberLastStorageLocation, settings.lastUsedStorageLocation != location else { return }
-        settings.lastUsedStorageLocation = location
-        store.save(settings)
+        PantryDirectActions.rememberStorageLocation(location)
     }
 
     public func saveItem(_ item: PantryItem) {
@@ -1483,8 +1483,16 @@ public class NativePantryViewModel: ObservableObject {
     /// `onItemRemoved` fires only when that full removal happens, receiving the item's state
     /// just before removal (quantity 1) and whether it was re-added to the shopping list, so
     /// callers can offer an undo that reverses both (see `restoreItem`).
+    ///
+    /// Counts from the stored row, not `items`: a widget or notification may have used one
+    /// since the list was last read, and saving the cached count would undo that.
     public func decrementQuantity(_ id: String, onItemRemoved: ((PantryItem, Bool) -> Void)? = nil) {
-        guard let item = items.first(where: { $0.id == id }) else { return }
+        let descriptor = FetchDescriptor<PantryItemRecord>(predicate: #Predicate { $0.id == id })
+        guard let item = (try? modelContext.fetch(descriptor).first)?.asPantryItem else {
+            // Gone from the store (used up or removed outside): show that rather than nothing.
+            if items.contains(where: { $0.id == id }) { loadItems() }
+            return
+        }
         if item.quantity <= 1 {
             removeItemRecord(id) { removed in
                 if removed.essential {
@@ -1516,10 +1524,12 @@ public class NativePantryViewModel: ObservableObject {
     /// `moveToShoppingList`: deletes the SwiftData record, cancels the item's notification, and
     /// reloads widgets. Never touches the shopping list itself — callers decide that.
     private func removeItemRecord(_ id: String, onItemRemoved: ((PantryItem) -> Void)? = nil) {
-        let deletedItem = items.first(where: { $0.id == id })
-
         let descriptor = FetchDescriptor<PantryItemRecord>(predicate: #Predicate { $0.id == id })
-        if let existing = try? modelContext.fetch(descriptor).first {
+        let stored = try? modelContext.fetch(descriptor).first
+        // The stored state, so an Undo puts back what was really there.
+        let deletedItem = stored?.asPantryItem ?? items.first(where: { $0.id == id })
+
+        if let existing = stored {
             modelContext.delete(existing)
             try? modelContext.save()
         }
@@ -1759,44 +1769,12 @@ public class NativePantryViewModel: ObservableObject {
     }
 
     private func addShoppingListEntryIfAbsent(name: String, barcode: String?, category: String?, sectionId: String? = nil) {
-        let existing: ShoppingListEntryRecord?
-        if let barcode {
-            let descriptor = FetchDescriptor<ShoppingListEntryRecord>(predicate: #Predicate { $0.barcode == barcode })
-            existing = try? modelContext.fetch(descriptor).first
-        } else {
-            let normalizedName = name.trimmingCharacters(in: .whitespaces).lowercased()
-            let descriptor = FetchDescriptor<ShoppingListEntryRecord>()
-            existing = ((try? modelContext.fetch(descriptor)) ?? []).first {
-                $0.productName.trimmingCharacters(in: .whitespaces).lowercased() == normalizedName
-            }
-        }
-        guard existing == nil else { return }
-
-        // Restore this product's last manually-dragged position if it has one, so a re-added
-        // item (e.g. an essential pantry item running out again) lands back where the user put
-        // it rather than always appending to the end.
-        let resolvedSortOrder = sortOrder(forKnownProduct: name) ?? (maxShoppingListSortOrder() + 1)
-        // Same for its section: back to wherever the user last moved it, as long as that section
-        // still exists. An explicit `sectionId` (an import) wins.
-        let existingSections = Set(shoppingSections.map(\.id))
-        let resolvedSection = (sectionId ?? self.sectionId(forKnownProduct: name))
-            .flatMap { $0 != ShoppingSection.defaultId && existingSections.contains($0) ? $0 : nil }
-
-        modelContext.insert(ShoppingListEntryRecord(from: ShoppingListEntry(
-            productName: name,
-            barcode: barcode,
-            category: category,
-            sortOrder: resolvedSortOrder,
-            sectionId: resolvedSection
-        )))
-        try? modelContext.save()
+        // Shared with the widget and notification paths: back to the product's last dragged
+        // position and section (when that section still exists), an explicit `sectionId` winning.
+        guard PantryDirectActions.insertShoppingEntryIfAbsent(
+            name: name, barcode: barcode, category: category, sectionId: sectionId, in: modelContext
+        ) else { return }
         loadShoppingList()
-    }
-
-    private func maxShoppingListSortOrder() -> Double {
-        var descriptor = FetchDescriptor<ShoppingListEntryRecord>(sortBy: [SortDescriptor(\.sortOrder, order: .reverse)])
-        descriptor.fetchLimit = 1
-        return (try? modelContext.fetch(descriptor).first)?.sortOrder ?? 0
     }
 
     /// Called after a drag-and-drop completes. `sectionId` is the section the entry was dropped

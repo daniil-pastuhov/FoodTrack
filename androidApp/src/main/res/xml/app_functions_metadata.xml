@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the assistant actions are, for an agent choosing among apps (AppFunctions app metadata,
+     read with each function's KDoc). English only: agents read it, people don't. No
+     displayDescription, which would be a user-visible string needing every app language. -->
+<AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
+    appfn:instructions="BestBefore tracks the food a household has at home, with expiry dates and reminders, and keeps its shopping list. Its functions add items to the shopping list, mark a staple (a basic always kept at home, such as salt or oil) as run out, add a food item to the pantry, and use up one unit of a pantry item. Each returns a short confirmation of what it changed, never the contents of the pantry or the shopping list. A name that matches several different pantry items or staples is refused with how many it matched." />

@@ -1542,5 +1542,69 @@
             <string>You can add %d more.</string>
         </dict>
     </dict>
+    <key>assistant_shopping_added</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>Added %d item to your shopping list.</string>
+            <key>other</key>
+            <string>Added %d items to your shopping list.</string>
+        </dict>
+    </dict>
+    <key>assistant_shopping_already</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d was already on it.</string>
+            <key>other</key>
+            <string>%d were already on it.</string>
+        </dict>
+    </dict>
+    <key>assistant_error_several_staples</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d staple matches that name.</string>
+            <key>other</key>
+            <string>%d staples match that name. Say it as it is written in Staples.</string>
+        </dict>
+    </dict>
+    <key>assistant_error_several_items</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d item in your pantry matches that name.</string>
+            <key>other</key>
+            <string>%d different items in your pantry match that name. Say the full name.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

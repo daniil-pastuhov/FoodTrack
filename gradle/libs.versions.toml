@@ -17,6 +17,8 @@ mlkit-genai-prompt = "1.0.0-beta5"
 coil = "2.7.0"
 desugar-jdk = "2.1.5"
 room = "2.8.4"
+# Assistant actions (AppFunctions, API 36+). Not appfunctions-testing: it pulls a Robolectric beta.
+appfunctions = "1.0.0"
 glance = "1.2.0"
 ksp = "2.3.11"
 koin-bom = "4.2.2"
@@ -117,6 +119,10 @@ desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref 
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+
+# AppFunctions: the assistant actions (appfunctions/FoodTrackerAppFunctions.kt) and their KSP compiler
+androidx-appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
+androidx-appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions" }
 
 # Glance (home-screen widgets)
 androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
