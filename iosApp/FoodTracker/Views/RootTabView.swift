@@ -107,6 +107,9 @@ struct RootTabView: View {
         // foreground, whatever the tab (at most every 10 minutes; the Recipe tab asks too).
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            // The widget extension writes from its own process, so nothing tells this one: what
+            // its buttons (or a notification action) changed is read back on coming forward.
+            viewModel.reloadFromStore()
             let credits = recipeViewModel.credits
             Task { await credits.recheckAttestationIfHidden() }
         }
