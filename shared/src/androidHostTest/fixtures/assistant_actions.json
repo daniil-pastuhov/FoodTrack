@@ -1,0 +1,1204 @@
+{
+ "_comment": "Assistant actions (shared/.../assistant/AssistantRules.kt; the iOS port runs the same table). Plain inputs and expected outputs; 'today' is fixed (a newItem case may override it). names: assistantName(in) -> out (null: refused). shoppingNames: assistantShoppingNames(in) -> {kind: ok|empty|tooMany|tooLong, names|count|index}. staples: findStaple(said, staples, shopping, language) -> {kind: found|several|none, id, shown, alreadyOut | count}; a case without 'staples' uses the section's. items: findPantryItem(said, items) -> {kind: found|several|none, id | names}; a case without 'items' uses the section's; dates are ISO yyyy-mm-dd. locations: assistantLocation(said, locations, shownNames, fallback) -> {location, recognised}; a case may override 'locations' and 'fallback'. newItem: assistantNewItem(quantity, expiry, today) -> {kind: ok|quantityOutOfRange|dateImplausible, quantity, expiry, expiryAssumed}; quantity 0 means none was given. Invisible characters are written as JSON escapes.",
+ "today": "2026-12-08",
+ "constants": {
+  "nameMax": 100,
+  "namesMax": 30,
+  "defaultExpiryDays": 7,
+  "maxQuantity": 99,
+  "plausibleYears": 10
+ },
+ "names": [
+  {
+   "name": "trimmed",
+   "in": "  Milk  ",
+   "out": "Milk"
+  },
+  {
+   "name": "tab is a space",
+   "in": "Whole\tmilk",
+   "out": "Whole milk"
+  },
+  {
+   "name": "line feeds collapse",
+   "in": "Whole\n\n milk",
+   "out": "Whole milk"
+  },
+  {
+   "name": "control character is a space",
+   "in": "Bell\u0007pepper",
+   "out": "Bell pepper"
+  },
+  {
+   "name": "no-break space",
+   "in": "Whole\u00A0milk",
+   "out": "Whole milk"
+  },
+  {
+   "name": "line separator",
+   "in": "Whole\u2028milk",
+   "out": "Whole milk"
+  },
+  {
+   "name": "zero-width space dropped",
+   "in": "Mi\u200Blk",
+   "out": "Milk"
+  },
+  {
+   "name": "soft hyphen dropped",
+   "in": "\u00ADSoft cheese",
+   "out": "Soft cheese"
+  },
+  {
+   "name": "bidi marks dropped",
+   "in": "\u200FMilk\u202C",
+   "out": "Milk"
+  },
+  {
+   "name": "zero-width joiner inside an emoji dropped",
+   "in": "👨\u200D🍳 pasta",
+   "out": "👨🍳 pasta"
+  },
+  {
+   "name": "empty",
+   "in": "",
+   "out": null
+  },
+  {
+   "name": "only spaces",
+   "in": "  \t\n ",
+   "out": null
+  },
+  {
+   "name": "only invisible",
+   "in": "\u200B\uFEFF",
+   "out": null
+  },
+  {
+   "name": "accents kept as said",
+   "in": "Crème fraîche",
+   "out": "Crème fraîche"
+  },
+  {
+   "name": "ligature kept",
+   "in": "Œufs",
+   "out": "Œufs"
+  },
+  {
+   "name": "emoji kept",
+   "in": "🥛 Milk",
+   "out": "🥛 Milk"
+  },
+  {
+   "name": "punctuation and case kept",
+   "in": "M&M's",
+   "out": "M&M's"
+  },
+  {
+   "name": "100 code points",
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "name": "101 code points refused",
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": null
+  },
+  {
+   "name": "spaces around do not count",
+   "in": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n",
+   "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "name": "100 emoji are 100 code points (200 UTF-16 units)",
+   "in": "🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚",
+   "out": "🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚"
+  },
+  {
+   "name": "101 emoji refused",
+   "in": "🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚",
+   "out": null
+  },
+  {
+   "name": "99 letters and an emoji",
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa🥚",
+   "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa🥚"
+  },
+  {
+   "name": "a combining accent is its own code point: 50 x 2",
+   "in": "e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301",
+   "out": "e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301"
+  },
+  {
+   "name": "a combining accent is its own code point: 51 x 2 refused",
+   "in": "e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301e\u0301",
+   "out": null
+  },
+  {
+   "name": "the space between words counts",
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "out": null
+  },
+  {
+   "name": "dropped invisibles do not count",
+   "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u200B",
+   "out": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+ ],
+ "shoppingNames": [
+  {
+   "name": "split at commas and semicolons",
+   "in": [
+    "Milk, eggs; bread"
+   ],
+   "out": {
+    "kind": "ok",
+    "names": [
+     "Milk",
+     "eggs",
+     "bread"
+    ]
+   }
+  },
+  {
+   "name": "split at line breaks",
+   "in": [
+    "Salt\nPepper\r\nOil"
+   ],
+   "out": {
+    "kind": "ok",
+    "names": [
+     "Salt",
+     "Pepper",
+     "Oil"
+    ]
+   }
+  },
+  {
+   "name": "several strings",
+   "in": [
+    "Milk",
+    "Bread"
+   ],
+   "out": {
+    "kind": "ok",
+    "names": [
+     "Milk",
+     "Bread"
+    ]
+   }
+  },
+  {
+   "name": "duplicates by key, first kept",
+   "in": [
+    "Milk",
+    "milk",
+    " MILK "
+   ],
+   "out": {
+    "kind": "ok",
+    "names": [
+     "Milk"
+    ]
+   }
+  },
+  {
+   "name": "cleaned before the key",
+   "in": [
+    "Mi\u200Blk",
+    "Milk"
+   ],
+   "out": {
+    "kind": "ok",
+    "names": [
+     "Milk"
+    ]
+   }
+  },
+  {
+   "name": "accents are different keys",
+   "in": [
+    "Crème fraîche",
+    "creme fraiche"
+   ],
+   "out": {
+    "kind": "ok",
+    "names": [
+     "Crème fraîche",
+     "creme fraiche"
+    ]
+   }
+  },
+  {
+   "name": "empty parts skipped",
+   "in": [
+    "Milk,, ;",
+    "  "
+   ],
+   "out": {
+    "kind": "ok",
+    "names": [
+     "Milk"
+    ]
+   }
+  },
+  {
+   "name": "nothing",
+   "in": [],
+   "out": {
+    "kind": "empty"
+   }
+  },
+  {
+   "name": "only separators",
+   "in": [
+    "",
+    " , ;\n"
+   ],
+   "out": {
+    "kind": "empty"
+   }
+  },
+  {
+   "name": "30 names",
+   "in": [
+    "Item 1",
+    "Item 2",
+    "Item 3",
+    "Item 4",
+    "Item 5",
+    "Item 6",
+    "Item 7",
+    "Item 8",
+    "Item 9",
+    "Item 10",
+    "Item 11",
+    "Item 12",
+    "Item 13",
+    "Item 14",
+    "Item 15",
+    "Item 16",
+    "Item 17",
+    "Item 18",
+    "Item 19",
+    "Item 20",
+    "Item 21",
+    "Item 22",
+    "Item 23",
+    "Item 24",
+    "Item 25",
+    "Item 26",
+    "Item 27",
+    "Item 28",
+    "Item 29",
+    "Item 30"
+   ],
+   "out": {
+    "kind": "ok",
+    "names": [
+     "Item 1",
+     "Item 2",
+     "Item 3",
+     "Item 4",
+     "Item 5",
+     "Item 6",
+     "Item 7",
+     "Item 8",
+     "Item 9",
+     "Item 10",
+     "Item 11",
+     "Item 12",
+     "Item 13",
+     "Item 14",
+     "Item 15",
+     "Item 16",
+     "Item 17",
+     "Item 18",
+     "Item 19",
+     "Item 20",
+     "Item 21",
+     "Item 22",
+     "Item 23",
+     "Item 24",
+     "Item 25",
+     "Item 26",
+     "Item 27",
+     "Item 28",
+     "Item 29",
+     "Item 30"
+    ]
+   }
+  },
+  {
+   "name": "31 names refused",
+   "in": [
+    "Item 1, Item 2, Item 3, Item 4, Item 5, Item 6, Item 7, Item 8, Item 9, Item 10, Item 11, Item 12, Item 13, Item 14, Item 15, Item 16, Item 17, Item 18, Item 19, Item 20, Item 21, Item 22, Item 23, Item 24, Item 25, Item 26, Item 27, Item 28, Item 29, Item 30, Item 31"
+   ],
+   "out": {
+    "kind": "tooMany",
+    "count": 31
+   }
+  },
+  {
+   "name": "31 with a duplicate are 30",
+   "in": [
+    "Item 1",
+    "Item 2",
+    "Item 3",
+    "Item 4",
+    "Item 5",
+    "Item 6",
+    "Item 7",
+    "Item 8",
+    "Item 9",
+    "Item 10",
+    "Item 11",
+    "Item 12",
+    "Item 13",
+    "Item 14",
+    "Item 15",
+    "Item 16",
+    "Item 17",
+    "Item 18",
+    "Item 19",
+    "Item 20",
+    "Item 21",
+    "Item 22",
+    "Item 23",
+    "Item 24",
+    "Item 25",
+    "Item 26",
+    "Item 27",
+    "Item 28",
+    "Item 29",
+    "Item 30",
+    "item 1"
+   ],
+   "out": {
+    "kind": "ok",
+    "names": [
+     "Item 1",
+     "Item 2",
+     "Item 3",
+     "Item 4",
+     "Item 5",
+     "Item 6",
+     "Item 7",
+     "Item 8",
+     "Item 9",
+     "Item 10",
+     "Item 11",
+     "Item 12",
+     "Item 13",
+     "Item 14",
+     "Item 15",
+     "Item 16",
+     "Item 17",
+     "Item 18",
+     "Item 19",
+     "Item 20",
+     "Item 21",
+     "Item 22",
+     "Item 23",
+     "Item 24",
+     "Item 25",
+     "Item 26",
+     "Item 27",
+     "Item 28",
+     "Item 29",
+     "Item 30"
+    ]
+   }
+  },
+  {
+   "name": "a long name refused with its string's index",
+   "in": [
+    "Milk",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "out": {
+    "kind": "tooLong",
+    "index": 1
+   }
+  },
+  {
+   "name": "a long part inside a list",
+   "in": [
+    "Milk",
+    "Eggs, aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "out": {
+    "kind": "tooLong",
+    "index": 1
+   }
+  },
+  {
+   "name": "too long wins over too many",
+   "in": [
+    "Item 0,Item 1,Item 2,Item 3,Item 4,Item 5,Item 6,Item 7,Item 8,Item 9,Item 10,Item 11,Item 12,Item 13,Item 14,Item 15,Item 16,Item 17,Item 18,Item 19,Item 20,Item 21,Item 22,Item 23,Item 24,Item 25,Item 26,Item 27,Item 28,Item 29,Item 30,Item 31,Item 32,Item 33,Item 34,Item 35,Item 36,Item 37,Item 38,Item 39",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   ],
+   "out": {
+    "kind": "tooLong",
+    "index": 1
+   }
+  },
+  {
+   "name": "100 emoji is not too long",
+   "in": [
+    "🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚"
+   ],
+   "out": {
+    "kind": "ok",
+    "names": [
+     "🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚🥚"
+    ]
+   }
+  }
+ ],
+ "staples": {
+  "staples": [
+   {
+    "id": "s-salt",
+    "name": "Соль",
+    "presetId": "salt",
+    "addedAtEpochMillis": 1
+   },
+   {
+    "id": "s-eggs",
+    "name": "Eggs",
+    "presetId": "eggs",
+    "addedAtEpochMillis": 2
+   },
+   {
+    "id": "s-milk",
+    "name": "Mjölk",
+    "presetId": "milk",
+    "addedAtEpochMillis": 3
+   },
+   {
+    "id": "s-pepper",
+    "name": "Black pepper",
+    "presetId": "black_pepper",
+    "addedAtEpochMillis": 4
+   },
+   {
+    "id": "s-own",
+    "name": "Chilli flakes",
+    "addedAtEpochMillis": 5
+   }
+  ],
+  "cases": [
+   {
+    "name": "English name of a preset ticked in Russian",
+    "said": "salt",
+    "shopping": [],
+    "language": "en",
+    "out": {
+     "kind": "found",
+     "id": "s-salt",
+     "shown": "Salt",
+     "alreadyOut": false
+    }
+   },
+   {
+    "name": "shown in the app's language",
+    "said": "Salt",
+    "shopping": [],
+    "language": "de",
+    "out": {
+     "kind": "found",
+     "id": "s-salt",
+     "shown": "Salz",
+     "alreadyOut": false
+    }
+   },
+   {
+    "name": "another language's preset name",
+    "said": "Яйца",
+    "shopping": [],
+    "language": "en",
+    "out": {
+     "kind": "found",
+     "id": "s-eggs",
+     "shown": "Eggs",
+     "alreadyOut": false
+    }
+   },
+   {
+    "name": "case and spaces",
+    "said": "BLACK PEPPER",
+    "shopping": [],
+    "language": "en",
+    "out": {
+     "kind": "found",
+     "id": "s-pepper",
+     "shown": "Black pepper",
+     "alreadyOut": false
+    }
+   },
+   {
+    "name": "Norwegian preset name, also an English singular (tier 1)",
+    "said": "egg",
+    "shopping": [],
+    "language": "en",
+    "out": {
+     "kind": "found",
+     "id": "s-eggs",
+     "shown": "Eggs",
+     "alreadyOut": false
+    }
+   },
+   {
+    "name": "plural of a staple (tier 2)",
+    "said": "black peppers",
+    "shopping": [],
+    "language": "en",
+    "out": {
+     "kind": "found",
+     "id": "s-pepper",
+     "shown": "Black pepper",
+     "alreadyOut": false
+    }
+   },
+   {
+    "name": "accent left out (tier 2)",
+    "said": "mjolk",
+    "shopping": [],
+    "language": "sv",
+    "out": {
+     "kind": "found",
+     "id": "s-milk",
+     "shown": "Mjölk",
+     "alreadyOut": false
+    }
+   },
+   {
+    "name": "own staple",
+    "said": "chilli flakes",
+    "shopping": [],
+    "language": "en",
+    "out": {
+     "kind": "found",
+     "id": "s-own",
+     "shown": "Chilli flakes",
+     "alreadyOut": false
+    }
+   },
+   {
+    "name": "already out",
+    "said": "salt",
+    "shopping": [
+     "Bread",
+     "salt"
+    ],
+    "language": "en",
+    "out": {
+     "kind": "found",
+     "id": "s-salt",
+     "shown": "Salt",
+     "alreadyOut": true
+    }
+   },
+   {
+    "name": "already out under another language's name",
+    "said": "Salt",
+    "shopping": [
+     "соль"
+    ],
+    "language": "en",
+    "out": {
+     "kind": "found",
+     "id": "s-salt",
+     "shown": "Salt",
+     "alreadyOut": true
+    }
+   },
+   {
+    "name": "part of a name is not a staple",
+    "said": "pepper",
+    "shopping": [],
+    "language": "en",
+    "out": {
+     "kind": "none"
+    }
+   },
+   {
+    "name": "not a staple",
+    "said": "Bread",
+    "shopping": [],
+    "language": "en",
+    "out": {
+     "kind": "none"
+    }
+   },
+   {
+    "name": "a preset not ticked is not a staple",
+    "said": "sugar",
+    "shopping": [],
+    "language": "en",
+    "out": {
+     "kind": "none"
+    }
+   },
+   {
+    "name": "two staples answer equally",
+    "said": "egg",
+    "shopping": [],
+    "language": "en",
+    "staples": [
+     {
+      "id": "s-eggs",
+      "name": "Eggs",
+      "presetId": "eggs",
+      "addedAtEpochMillis": 1
+     },
+     {
+      "id": "s-egg",
+      "name": "Egg",
+      "addedAtEpochMillis": 2
+     }
+    ],
+    "out": {
+     "kind": "several",
+     "count": 2
+    }
+   },
+   {
+    "name": "no staples",
+    "said": "salt",
+    "shopping": [],
+    "language": "en",
+    "staples": [],
+    "out": {
+     "kind": "none"
+    }
+   }
+  ]
+ },
+ "items": {
+  "items": [
+   {
+    "id": "whole",
+    "name": "Whole milk",
+    "expiry": "2026-12-10",
+    "added": "2026-12-01"
+   },
+   {
+    "id": "oat",
+    "name": "Oat milk",
+    "expiry": "2026-12-09",
+    "added": "2026-12-01"
+   },
+   {
+    "id": "eggs",
+    "name": "Eggs",
+    "expiry": "2026-12-20",
+    "added": "2026-12-01"
+   },
+   {
+    "id": "bread",
+    "name": "Sourdough bread",
+    "expiry": "2026-12-09",
+    "added": "2026-12-05"
+   }
+  ],
+  "cases": [
+   {
+    "name": "several names in tier 3 refused with a count",
+    "said": "milk",
+    "out": {
+     "kind": "several",
+     "names": 2
+    }
+   },
+   {
+    "name": "tier 3 finds the one",
+    "said": "bread",
+    "out": {
+     "kind": "found",
+     "id": "bread"
+    }
+   },
+   {
+    "name": "tier 2: singular finds the plural",
+    "said": "egg",
+    "out": {
+     "kind": "found",
+     "id": "eggs"
+    }
+   },
+   {
+    "name": "tier 1 decides before tier 3",
+    "said": "whole milk",
+    "out": {
+     "kind": "found",
+     "id": "whole"
+    }
+   },
+   {
+    "name": "not found",
+    "said": "cheese",
+    "out": {
+     "kind": "none"
+    }
+   },
+   {
+    "name": "nothing to match",
+    "said": "!!!",
+    "out": {
+     "kind": "none"
+    }
+   },
+   {
+    "name": "the soonest of the same name",
+    "said": "milk",
+    "items": [
+     {
+      "id": "m1",
+      "name": "Milk",
+      "expiry": "2026-12-12",
+      "added": "2026-12-01"
+     },
+     {
+      "id": "m2",
+      "name": "milk",
+      "expiry": "2026-12-10",
+      "added": "2026-12-03"
+     },
+     {
+      "id": "w",
+      "name": "Whole milk",
+      "expiry": "2026-12-09",
+      "added": "2026-12-01"
+     }
+    ],
+    "out": {
+     "kind": "found",
+     "id": "m2"
+    }
+   },
+   {
+    "name": "past its date is the soonest",
+    "said": "Milk",
+    "items": [
+     {
+      "id": "m1",
+      "name": "Milk",
+      "expiry": "2026-12-12",
+      "added": "2026-12-01"
+     },
+     {
+      "id": "m2",
+      "name": "Milk",
+      "expiry": "2026-12-07",
+      "added": "2026-12-01"
+     }
+    ],
+    "out": {
+     "kind": "found",
+     "id": "m2"
+    }
+   },
+   {
+    "name": "same date: added earlier",
+    "said": "milk",
+    "items": [
+     {
+      "id": "a",
+      "name": "Milk",
+      "expiry": "2026-12-12",
+      "added": "2026-12-04"
+     },
+     {
+      "id": "b",
+      "name": "Milk",
+      "expiry": "2026-12-12",
+      "added": "2026-12-02"
+     }
+    ],
+    "out": {
+     "kind": "found",
+     "id": "b"
+    }
+   },
+   {
+    "name": "same dates: smaller id",
+    "said": "milk",
+    "items": [
+     {
+      "id": "item_2",
+      "name": "Milk",
+      "expiry": "2026-12-12",
+      "added": "2026-12-02"
+     },
+     {
+      "id": "item_1",
+      "name": "Milk",
+      "expiry": "2026-12-12",
+      "added": "2026-12-02"
+     }
+    ],
+    "out": {
+     "kind": "found",
+     "id": "item_1"
+    }
+   },
+   {
+    "name": "tier 1 exact plural before tier 2 singular",
+    "said": "eggs",
+    "items": [
+     {
+      "id": "egg",
+      "name": "Egg",
+      "expiry": "2026-12-09",
+      "added": "2026-12-01"
+     },
+     {
+      "id": "eggs",
+      "name": "Eggs",
+      "expiry": "2026-12-20",
+      "added": "2026-12-01"
+     }
+    ],
+    "out": {
+     "kind": "found",
+     "id": "eggs"
+    }
+   },
+   {
+    "name": "singular and plural both tier 2 are two names",
+    "said": "the egg",
+    "items": [
+     {
+      "id": "egg",
+      "name": "Egg",
+      "expiry": "2026-12-09",
+      "added": "2026-12-01"
+     },
+     {
+      "id": "eggs",
+      "name": "Eggs",
+      "expiry": "2026-12-20",
+      "added": "2026-12-01"
+     }
+    ],
+    "out": {
+     "kind": "several",
+     "names": 2
+    }
+   },
+   {
+    "name": "little words ignored",
+    "said": "the milk",
+    "items": [
+     {
+      "id": "m",
+      "name": "Milk",
+      "expiry": "2026-12-12",
+      "added": "2026-12-01"
+     },
+     {
+      "id": "w",
+      "name": "Whole milk",
+      "expiry": "2026-12-09",
+      "added": "2026-12-01"
+     }
+    ],
+    "out": {
+     "kind": "found",
+     "id": "m"
+    }
+   },
+   {
+    "name": "accents and case ignored",
+    "said": "creme fraiche",
+    "items": [
+     {
+      "id": "c",
+      "name": "Crème Fraîche",
+      "expiry": "2026-12-12",
+      "added": "2026-12-01"
+     }
+    ],
+    "out": {
+     "kind": "found",
+     "id": "c"
+    }
+   },
+   {
+    "name": "Russian plural",
+    "said": "яйцо",
+    "items": [
+     {
+      "id": "r",
+      "name": "Яйца",
+      "expiry": "2026-12-12",
+      "added": "2026-12-01"
+     }
+    ],
+    "out": {
+     "kind": "found",
+     "id": "r"
+    }
+   },
+   {
+    "name": "emoji ignored in the match",
+    "said": "milk",
+    "items": [
+     {
+      "id": "e",
+      "name": "🥛 Milk",
+      "expiry": "2026-12-12",
+      "added": "2026-12-01"
+     }
+    ],
+    "out": {
+     "kind": "found",
+     "id": "e"
+    }
+   },
+   {
+    "name": "empty pantry",
+    "said": "milk",
+    "items": [],
+    "out": {
+     "kind": "none"
+    }
+   }
+  ]
+ },
+ "locations": {
+  "locations": [
+   "Fridge",
+   "Freezer",
+   "Pantry",
+   "Garage shelf"
+  ],
+  "shownNames": {
+   "Fridge": "Холодильник",
+   "Freezer": "Морозилка",
+   "Pantry": "Кладовка"
+  },
+  "fallback": "Pantry",
+  "cases": [
+   {
+    "name": "nothing said",
+    "said": null,
+    "out": {
+     "location": "Pantry",
+     "recognised": false
+    }
+   },
+   {
+    "name": "blank",
+    "said": "  ",
+    "out": {
+     "location": "Pantry",
+     "recognised": false
+    }
+   },
+   {
+    "name": "the stored key",
+    "said": "fridge",
+    "out": {
+     "location": "Fridge",
+     "recognised": true
+    }
+   },
+   {
+    "name": "the shown name",
+    "said": "морозилка",
+    "out": {
+     "location": "Freezer",
+     "recognised": true
+    }
+   },
+   {
+    "name": "the person's own location",
+    "said": "GARAGE SHELF",
+    "out": {
+     "location": "Garage shelf",
+     "recognised": true
+    }
+   },
+   {
+    "name": "little words (tier 2)",
+    "said": "the freezer",
+    "out": {
+     "location": "Freezer",
+     "recognised": true
+    }
+   },
+   {
+    "name": "plural (tier 2)",
+    "said": "fridges",
+    "out": {
+     "location": "Fridge",
+     "recognised": true
+    }
+   },
+   {
+    "name": "unknown: the fallback",
+    "said": "Basement",
+    "out": {
+     "location": "Pantry",
+     "recognised": false
+    }
+   },
+   {
+    "name": "unknown: another fallback",
+    "said": "Cellar",
+    "fallback": "Freezer",
+    "out": {
+     "location": "Freezer",
+     "recognised": false
+    }
+   },
+   {
+    "name": "a location the person removed",
+    "said": "Pantry",
+    "locations": [
+     "Fridge",
+     "Freezer"
+    ],
+    "fallback": "Fridge",
+    "out": {
+     "location": "Fridge",
+     "recognised": false
+    }
+   }
+  ]
+ },
+ "newItem": [
+  {
+   "name": "nothing given",
+   "quantity": 0,
+   "expiry": null,
+   "out": {
+    "kind": "ok",
+    "quantity": 1,
+    "expiry": "2026-12-15",
+    "expiryAssumed": true
+   }
+  },
+  {
+   "name": "the assumed date crosses the year",
+   "today": "2026-12-28",
+   "quantity": 0,
+   "expiry": null,
+   "out": {
+    "kind": "ok",
+    "quantity": 1,
+    "expiry": "2027-01-04",
+    "expiryAssumed": true
+   }
+  },
+  {
+   "name": "quantity 1",
+   "quantity": 1,
+   "expiry": "2026-12-20",
+   "out": {
+    "kind": "ok",
+    "quantity": 1,
+    "expiry": "2026-12-20",
+    "expiryAssumed": false
+   }
+  },
+  {
+   "name": "quantity 99",
+   "quantity": 99,
+   "expiry": null,
+   "out": {
+    "kind": "ok",
+    "quantity": 99,
+    "expiry": "2026-12-15",
+    "expiryAssumed": true
+   }
+  },
+  {
+   "name": "quantity 100 refused",
+   "quantity": 100,
+   "expiry": null,
+   "out": {
+    "kind": "quantityOutOfRange"
+   }
+  },
+  {
+   "name": "quantity -1 refused",
+   "quantity": -1,
+   "expiry": null,
+   "out": {
+    "kind": "quantityOutOfRange"
+   }
+  },
+  {
+   "name": "yesterday allowed",
+   "quantity": 2,
+   "expiry": "2026-12-07",
+   "out": {
+    "kind": "ok",
+    "quantity": 2,
+    "expiry": "2026-12-07",
+    "expiryAssumed": false
+   }
+  },
+  {
+   "name": "today",
+   "quantity": 0,
+   "expiry": "2026-12-08",
+   "out": {
+    "kind": "ok",
+    "quantity": 1,
+    "expiry": "2026-12-08",
+    "expiryAssumed": false
+   }
+  },
+  {
+   "name": "ten years on is plausible (by year)",
+   "quantity": 0,
+   "expiry": "2036-12-31",
+   "out": {
+    "kind": "ok",
+    "quantity": 1,
+    "expiry": "2036-12-31",
+    "expiryAssumed": false
+   }
+  },
+  {
+   "name": "eleven years on refused",
+   "quantity": 0,
+   "expiry": "2037-12-08",
+   "out": {
+    "kind": "dateImplausible"
+   }
+  },
+  {
+   "name": "ten years back is plausible (by year)",
+   "quantity": 0,
+   "expiry": "2016-01-01",
+   "out": {
+    "kind": "ok",
+    "quantity": 1,
+    "expiry": "2016-01-01",
+    "expiryAssumed": false
+   }
+  },
+  {
+   "name": "eleven years back refused",
+   "quantity": 0,
+   "expiry": "2015-12-31",
+   "out": {
+    "kind": "dateImplausible"
+   }
+  },
+  {
+   "name": "quantity checked before the date",
+   "quantity": 100,
+   "expiry": "2040-01-01",
+   "out": {
+    "kind": "quantityOutOfRange"
+   }
+  }
+ ]
+}
