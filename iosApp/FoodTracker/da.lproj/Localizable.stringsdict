@@ -1542,5 +1542,69 @@
             <string>Du kan tilføje %d mere.</string>
         </dict>
     </dict>
+    <key>assistant_shopping_added</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>Satte %d vare på indkøbslisten.</string>
+            <key>other</key>
+            <string>Satte %d varer på indkøbslisten.</string>
+        </dict>
+    </dict>
+    <key>assistant_shopping_already</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d stod der allerede.</string>
+            <key>other</key>
+            <string>%d stod der allerede.</string>
+        </dict>
+    </dict>
+    <key>assistant_error_several_staples</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d basisvare passer til det navn.</string>
+            <key>other</key>
+            <string>%d basisvarer passer til det navn. Sig navnet, som det står under Basisvarer.</string>
+        </dict>
+    </dict>
+    <key>assistant_error_several_items</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d vare i dit forråd passer til det navn.</string>
+            <key>other</key>
+            <string>%d forskellige varer i dit forråd passer til det navn. Sig hele navnet.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

@@ -1,0 +1,9 @@
+/* App Shortcuts: the phrases that run the assistant actions (Intents/AssistantIntents.swift, FoodTrackerShortcuts) by voice, in Spotlight and in Shortcuts. Each key is the English phrase as written in the Swift source; ${applicationName} is the app's name (or a synonym) and must stay in every phrase. */
+"Add to my shopping list in ${applicationName}" = "Legg til på handlelisten i ${applicationName}";
+"Add items to my ${applicationName} shopping list" = "Legg varer på handlelisten med ${applicationName}";
+"A staple ran out in ${applicationName}" = "En basisvare har gått tom i ${applicationName}";
+"I ran out of a staple in ${applicationName}" = "Jeg har gått tom for en basisvare i ${applicationName}";
+"Add food to ${applicationName}" = "Legg til mat i ${applicationName}";
+"Add an item to my pantry in ${applicationName}" = "Legg en vare i matskapet med ${applicationName}";
+"Use one in ${applicationName}" = "Bruk én i ${applicationName}";
+"Use one item from my pantry in ${applicationName}" = "Bruk én vare fra matskapet i ${applicationName}";

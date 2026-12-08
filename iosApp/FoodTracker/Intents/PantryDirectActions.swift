@@ -190,13 +190,23 @@ enum PantryDirectActions {
 
     /// The weekly/daily summary is worded from the pantry, so a change to it rewrites the summary,
     /// as every pantry write in the view model does.
-    private static func rescheduleDigest(in context: ModelContext) {
+    static func rescheduleDigest(in context: ModelContext) {
         let items = ((try? context.fetch(FetchDescriptor<PantryItemRecord>())) ?? []).map(\.asPantryItem)
         IOSNotificationManager.shared.scheduleDigestNotification(items: items)
     }
 
+    /// Makes `location` the one the next new item starts in, when the person has "remember the
+    /// last location" on. Behind `NativePantryViewModel.rememberStorageLocation` too.
+    static func rememberStorageLocation(_ location: String) {
+        let store = SettingsStore.shared
+        var settings = store.settings
+        guard settings.rememberLastStorageLocation, settings.lastUsedStorageLocation != location else { return }
+        settings.lastUsedStorageLocation = location
+        store.save(settings)
+    }
+
     /// After every write: the widgets redraw, and a view model in this process re-reads the store.
-    private static func didWrite() {
+    static func didWrite() {
         WidgetCenter.shared.reloadAllTimelines()
         NotificationCenter.default.post(name: .pantryStoreChanged, object: nil)
     }
@@ -208,6 +218,9 @@ struct ConsumeItemIntent: AppIntent {
     /// The button acts in place on the home screen; opening the app would defeat the point of
     /// putting it on the widget.
     static var openAppWhenRun: Bool = false
+    /// A widget button only, by item id: kept out of Shortcuts and Spotlight, where the
+    /// assistant actions (`AssistantIntents.swift`) are offered instead.
+    static var isDiscoverable: Bool = false
 
     @Parameter(title: "Item ID")
     var itemId: String
@@ -229,6 +242,7 @@ struct ConsumeItemIntent: AppIntent {
 struct TickOffShoppingEntryIntent: AppIntent {
     static var title: LocalizedStringResource = "Bought"
     static var openAppWhenRun: Bool = false
+    static var isDiscoverable: Bool = false
 
     @Parameter(title: "Entry ID")
     var entryId: String
@@ -250,6 +264,7 @@ struct TickOffShoppingEntryIntent: AppIntent {
 struct ToggleShoppingSectionIntent: AppIntent {
     static var title: LocalizedStringResource = "Toggle section"
     static var openAppWhenRun: Bool = false
+    static var isDiscoverable: Bool = false
 
     @Parameter(title: "Section ID")
     var sectionId: String

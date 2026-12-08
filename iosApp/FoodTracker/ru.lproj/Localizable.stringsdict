@@ -1926,5 +1926,85 @@
             <string>Можно добавить ещё %d.</string>
         </dict>
     </dict>
+    <key>assistant_shopping_added</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>В список покупок добавлен %d продукт.</string>
+            <key>few</key>
+            <string>В список покупок добавлено %d продукта.</string>
+            <key>many</key>
+            <string>В список покупок добавлено %d продуктов.</string>
+            <key>other</key>
+            <string>В список покупок добавлено %d продукта.</string>
+        </dict>
+    </dict>
+    <key>assistant_shopping_already</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d уже был в списке.</string>
+            <key>few</key>
+            <string>%d уже были в списке.</string>
+            <key>many</key>
+            <string>%d уже были в списке.</string>
+            <key>other</key>
+            <string>%d уже были в списке.</string>
+        </dict>
+    </dict>
+    <key>assistant_error_several_staples</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>Этому названию соответствует %d базовый продукт.</string>
+            <key>few</key>
+            <string>Этому названию соответствуют %d базовых продукта. Назовите его так, как он записан в базовых продуктах.</string>
+            <key>many</key>
+            <string>Этому названию соответствуют %d базовых продуктов. Назовите его так, как он записан в базовых продуктах.</string>
+            <key>other</key>
+            <string>Этому названию соответствуют %d базового продукта. Назовите его так, как он записан в базовых продуктах.</string>
+        </dict>
+    </dict>
+    <key>assistant_error_several_items</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>Этому названию соответствует %d продукт в запасах.</string>
+            <key>few</key>
+            <string>Этому названию соответствуют %d разных продукта в запасах. Назовите полное название.</string>
+            <key>many</key>
+            <string>Этому названию соответствуют %d разных продуктов в запасах. Назовите полное название.</string>
+            <key>other</key>
+            <string>Этому названию соответствуют %d разного продукта в запасах. Назовите полное название.</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

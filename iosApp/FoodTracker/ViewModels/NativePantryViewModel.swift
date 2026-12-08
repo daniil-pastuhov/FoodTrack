@@ -1382,11 +1382,7 @@ public class NativePantryViewModel: ObservableObject {
     /// location says nothing about where the next scan is going. Skipped while the feature is
     /// off so the stored value doesn't silently change underneath a user who disabled it.
     private func rememberStorageLocation(_ location: String) {
-        let store = SettingsStore.shared
-        var settings = store.settings
-        guard settings.rememberLastStorageLocation, settings.lastUsedStorageLocation != location else { return }
-        settings.lastUsedStorageLocation = location
-        store.save(settings)
+        PantryDirectActions.rememberStorageLocation(location)
     }
 
     public func saveItem(_ item: PantryItem) {
