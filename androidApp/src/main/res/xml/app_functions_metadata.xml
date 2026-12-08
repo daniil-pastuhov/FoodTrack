@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the assistant actions are, for an agent choosing among apps (AppFunctions app metadata,
-     read with each function's KDoc). English only: agents read it, people don't. No
-     displayDescription, which would be a user-visible string needing every app language. -->
+<!-- What the assistant actions are (AppFunctions app metadata, androidx.appfunctions 1.0.0;
+     its attrs: instructions, displayDescription). Google Play refuses a bundle whose metadata
+     has no description or no display description.
+     - appfn:instructions: for an agent choosing among apps, read with each function's KDoc.
+       English only: agents read it, people don't.
+     - appfn:description: the same text under the attribute's name before 1.0.0-beta01, kept for
+       readers that still look for it; the library reads instructions first and falls back to it.
+       Keep the two identical.
+     - appfn:displayDescription: shown to people, so a string resource in every app language. -->
 <AppFunctionAppMetadata xmlns:appfn="http://schemas.android.com/apk/androidx.appfunctions"
-    appfn:instructions="BestBefore tracks the food a household has at home, with expiry dates and reminders, and keeps its shopping list. Its functions add items to the shopping list, mark a staple (a basic always kept at home, such as salt or oil) as run out, add a food item to the pantry, and use up one unit of a pantry item. Each returns a short confirmation of what it changed, never the contents of the pantry or the shopping list. A name that matches several different pantry items or staples is refused with how many it matched." />
+    appfn:instructions="BestBefore tracks the food a household has at home, with expiry dates and reminders, and keeps its shopping list. Its functions add items to the shopping list, mark a staple (a basic always kept at home, such as salt or oil) as run out, add a food item to the pantry, and use up one unit of a pantry item. Each returns a short confirmation of what it changed, never the contents of the pantry or the shopping list. A name that matches several different pantry items or staples is refused with how many it matched."
+    appfn:description="BestBefore tracks the food a household has at home, with expiry dates and reminders, and keeps its shopping list. Its functions add items to the shopping list, mark a staple (a basic always kept at home, such as salt or oil) as run out, add a food item to the pantry, and use up one unit of a pantry item. Each returns a short confirmation of what it changed, never the contents of the pantry or the shopping list. A name that matches several different pantry items or staples is refused with how many it matched."
+    appfn:displayDescription="@string/app_functions_display_description" />

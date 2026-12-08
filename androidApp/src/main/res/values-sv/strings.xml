@@ -1640,4 +1640,6 @@
     <string name="recipe_units_query_decilitres">%1$s %2$s i deciliter</string>
     <string name="recipe_units_query_cups">%1$s %2$s i koppar</string>
     <string name="recipe_units_no_browser">Ingen app på den här enheten kan söka på webben.</string>
+    <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
+    <string name="app_functions_display_description">Låter assistenter lägga till i din inköpslista, markera att en basvara är slut, lägga till mat i skafferiet och använda en av en vara.</string>
 </resources>

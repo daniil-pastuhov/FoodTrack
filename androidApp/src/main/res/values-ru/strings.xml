@@ -1832,4 +1832,6 @@
     <string name="recipe_units_query_decilitres">%1$s %2$s в децилитрах</string>
     <string name="recipe_units_query_cups">%1$s %2$s в чашках</string>
     <string name="recipe_units_no_browser">На этом устройстве нет приложения для поиска в интернете.</string>
+    <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
+    <string name="app_functions_display_description">Позволяет ассистентам добавлять в список покупок, отмечать, что базовый продукт закончился, добавлять продукты в запасы и использовать одну штуку.</string>
 </resources>

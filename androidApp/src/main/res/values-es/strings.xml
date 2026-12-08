@@ -1732,4 +1732,6 @@
     <string name="recipe_units_query_decilitres">%1$s %2$s en decilitros</string>
     <string name="recipe_units_query_cups">%1$s %2$s en tazas</string>
     <string name="recipe_units_no_browser">Ninguna app de este dispositivo puede buscar en internet.</string>
+    <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
+    <string name="app_functions_display_description">Permite a los asistentes añadir a tu lista de compras, marcar que se acabó un básico, añadir alimentos a tu despensa y usar una unidad de un producto.</string>
 </resources>
