@@ -1400,6 +1400,23 @@ class PantryStateHolder(
         }
     }
 
+    /**
+     * A new item typed in from outside the app's screens (the assistant actions), saved on the
+     * caller's coroutine: its category resolved as [saveItem] does, the item saved, its location
+     * remembered for the next new item and its name for the shopping list's suggestions. Nothing
+     * else [saveItem] does: no barcode is learnt (pass none), the scan in progress and the
+     * shopping-list entry it fills in are left alone, and no [HomeConfirmation] is shown, since
+     * the person isn't looking at the app. Its reminder is the caller's to schedule.
+     */
+    suspend fun saveNewItemQuietly(item: PantryItem) {
+        val resolvedItem = item.copy(
+            category = resolveCategoryOrigin(item.category, _uiState.value.categoryPreferences)
+        )
+        repository.saveItem(resolvedItem)
+        rememberStorageLocation(resolvedItem.storageLocation)
+        recordProductName(resolvedItem.name)
+    }
+
     /** A plain delete: removes the item outright and never touches the shopping list, even for
      *  an essential item — only [decrementQuantity] running an item down to zero does that.
      *  [onItemRemoved] receives the deleted item's last known state, so callers can either
@@ -1442,17 +1459,33 @@ class PantryStateHolder(
      *  item (e.g. cancelling its scheduled notification) know not to do so for a plain
      *  decrement that leaves the item in place, and can offer an undo (see [restoreItem]). */
     fun decrementQuantity(id: String, onItemRemoved: (PantryItem) -> Unit = {}) {
-        coroutineScope.launch {
-            val item = repository.getItem(id) ?: return@launch
-            if (item.quantity <= 1) {
-                repository.deleteItem(id)
-                onItemRemoved(item)
-                if (item.essential) {
-                    addToShoppingListIfAbsent(item.name, item.barcode, item.category)
-                }
-            } else {
-                repository.saveItem(item.copy(quantity = item.quantity - 1))
-            }
+        coroutineScope.launch { decrementQuantityNow(id, onItemRemoved) }
+    }
+
+    /** What [decrementQuantityNow] did to [item] (its state before): [removed] when that was its
+     *  last unit, [remaining] the units left (0 once removed), [addedToShoppingList] when the
+     *  removal put an essential item on the shopping list (false when it was there already). */
+    data class Decremented(
+        val item: PantryItem,
+        val removed: Boolean,
+        val remaining: Int,
+        val addedToShoppingList: Boolean
+    )
+
+    /** [decrementQuantity] on the caller's coroutine, saying what it did; null when [id] is no
+     *  longer in the pantry. [onItemRemoved] runs at the same point, after the delete and before
+     *  the shopping-list add. Used by the assistant actions, which answer only once it is done. */
+    suspend fun decrementQuantityNow(id: String, onItemRemoved: (PantryItem) -> Unit = {}): Decremented? {
+        val item = repository.getItem(id) ?: return null
+        return if (item.quantity <= 1) {
+            repository.deleteItem(id)
+            onItemRemoved(item)
+            val added = item.essential && addToShoppingListIfAbsent(item.name, item.barcode, item.category)
+            Decremented(item, removed = true, remaining = 0, addedToShoppingList = added)
+        } else {
+            val remaining = item.quantity - 1
+            repository.saveItem(item.copy(quantity = remaining))
+            Decremented(item, removed = false, remaining = remaining, addedToShoppingList = false)
         }
     }
 
@@ -1531,19 +1564,25 @@ class PantryStateHolder(
      * how many were added, on this holder's scope.
      */
     fun addShoppingListEntries(productNames: List<String>, onComplete: (added: Int) -> Unit = {}) {
-        val names = productNames.map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
-        if (names.isEmpty()) return
-        coroutineScope.launch {
-            var added = 0
-            for (name in names) {
-                if (shoppingListRepository.findByName(name) != null) continue
-                addToShoppingListIfAbsent(name, barcode = null, category = null)
-                recordProductName(name)
-                added++
-            }
-            onComplete(added)
-        }
+        if (shoppingNamesToAdd(productNames).isEmpty()) return
+        coroutineScope.launch { onComplete(addShoppingListEntriesNow(productNames)) }
     }
+
+    /** [addShoppingListEntries] on the caller's coroutine, returning how many were added (0 when
+     *  nothing was left to add). Used by the assistant actions, which answer only once it is done. */
+    suspend fun addShoppingListEntriesNow(productNames: List<String>): Int {
+        var added = 0
+        for (name in shoppingNamesToAdd(productNames)) {
+            if (shoppingListRepository.findByName(name) != null) continue
+            addToShoppingListIfAbsent(name, barcode = null, category = null)
+            recordProductName(name)
+            added++
+        }
+        return added
+    }
+
+    private fun shoppingNamesToAdd(productNames: List<String>): List<String> =
+        productNames.map { it.trim() }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }
 
     /** As [addManualShoppingListEntry], but says when the name was on the list already, so the
      *  screen can tell the person why no row appeared. [onDuplicate] gets the name as it is
@@ -1680,19 +1719,20 @@ class PantryStateHolder(
         }
     }
 
+    /** Adds an entry for [name] unless one is on the list already; true when it added one. */
     @OptIn(ExperimentalTime::class)
     private suspend fun addToShoppingListIfAbsent(
         name: String,
         barcode: String?,
         category: String?,
         sectionId: String? = null
-    ) {
+    ): Boolean {
         val existing = if (barcode != null) {
             shoppingListRepository.findByBarcode(barcode)
         } else {
             shoppingListRepository.findByName(name)
         }
-        if (existing != null) return
+        if (existing != null) return false
 
         // Restore this product's last manually-dragged position if it has one, so a re-added
         // item (e.g. an essential pantry item running out again) lands back where the user put
@@ -1716,6 +1756,7 @@ class PantryStateHolder(
                 sectionId = resolvedSection
             )
         )
+        return true
     }
 
     /**

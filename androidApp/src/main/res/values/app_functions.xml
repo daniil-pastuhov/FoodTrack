@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The assistant actions' service (appfunctions/FoodTrackerAppFunctions.kt) extends the
+         platform's AppFunctionService, which exists only from API 36: off below it, so nothing
+         can bind to a class the system doesn't have. values-v36 turns it on. -->
+    <bool name="app_functions_enabled">false</bool>
+</resources>

@@ -247,6 +247,12 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
+    // Assistant actions (AppFunctions, Android 16 / API 36 and up): appfunctions/. The compiler
+    // generates the service and assets/foodtracker_app_functions.xml. Deliberately not
+    // appfunctions-testing, which would pull a Robolectric beta over the one pinned above.
+    implementation(libs.androidx.appfunctions)
+    ksp(libs.androidx.appfunctions.compiler)
+
     implementation(libs.androidx.glance.appwidget)
 
     implementation(platform(libs.koin.bom))
