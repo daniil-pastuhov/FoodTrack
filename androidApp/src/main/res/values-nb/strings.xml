@@ -1634,4 +1634,6 @@
     <string name="recipe_units_query_decilitres">%1$s %2$s i desiliter</string>
     <string name="recipe_units_query_cups">%1$s %2$s i kopper</string>
     <string name="recipe_units_no_browser">Ingen app på denne enheten kan søke på nettet.</string>
+    <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
+    <string name="app_functions_display_description">Lar assistenter legge til på handlelisten, merke at en basisvare er gått tom, legge mat i matskapet og bruke én av en vare.</string>
 </resources>
