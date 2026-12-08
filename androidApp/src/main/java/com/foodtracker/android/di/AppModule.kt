@@ -120,6 +120,16 @@ val appModule = module {
             openFoodFactsApi = get()
         )
     }
+    // The assistant actions (appfunctions/FoodTrackerAppFunctions.kt, API 36+).
+    single {
+        com.foodtracker.android.appfunctions.AssistantActions(
+            context = androidContext(),
+            pantry = get(),
+            pantryRepository = get(),
+            shoppingListRepository = get(),
+            stapleRepository = get()
+        )
+    }
     // The paid route. Release builds that can't pass App Check (forks, sideloads) get the
     // stand-ins, so the tab shows only the free routes and nothing here is ever created. Where
     // it is allowed, the one call before a purchase or a sign-in is getWelcomeOffer (how many free
