@@ -17,7 +17,7 @@ name: CI
 # - Each push to a release/vX.Y.Z branch publishes a signed bundle to the Google Play internal
 #   track and, with the IOS_PUBLISH repository variable set to "true", a build to the internal
 #   TestFlight testers, both with the notes in release-notes/vX.Y.Z/.
-# - Merging that branch's PR promotes the same Play build to closed testing (alpha) and applies
+# - Merging that branch's PR promotes the same Play build to production (full rollout) and applies
 #   the Play store listing from store-listing/google-play/, sets the App Store listing and
 #   screenshots from store-listing/app-store/ on the version and submits the newest TestFlight
 #   build of it for App Store review, and tags vX.Y.Z.
@@ -659,10 +659,10 @@ jobs:
           ASC_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" python scripts/testflight.py notes \
             --version "$VERSION" --build "$BUILD_NUMBER" --notes-dir "release-notes/v$VERSION"
 
-  # --- Merged release PR: move the tested builds on to Play closed testing and the App Store ----
+  # --- Merged release PR: move the tested builds on to Play production and the App Store ----
 
   promote-play:
-    name: Promote to Google Play closed testing
+    name: Promote to Google Play production
     needs: release-plan
     if: >-
       github.event_name == 'pull_request' && github.event.action == 'closed' &&
@@ -688,14 +688,16 @@ jobs:
       - name: Install upload dependencies
         run: pip install --quiet google-api-python-client google-auth-httplib2
       # The newest internal release of this version is the build testers have been trying; it is
-      # promoted as is rather than rebuilt from the merge commit.
-      - name: Promote internal to closed testing
+      # promoted as is rather than rebuilt from the merge commit. "completed" rolls it out to every
+      # production user at once; closed testers get it too, as Play serves them the highest version
+      # code of their track and production.
+      - name: Promote internal to production
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           python scripts/play_upload.py \
             --promote-from internal --version "$RELEASE_VERSION" \
-            --track alpha \
+            --track production \
             --status "$PLAY_RELEASE_STATUS" \
             --release-notes-dir "release-notes/v$RELEASE_VERSION"
 

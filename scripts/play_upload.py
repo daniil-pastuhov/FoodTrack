@@ -10,14 +10,15 @@ runnable by hand:
         --release-notes-dir release-notes/v1.3.0 --release-name "1.3.0 (161)"
 
     # Every push to a release/vX.Y.Z branch uploads to internal as above; merging it moves the
-    # build testers have been trying from internal to closed testing, instead of rebuilding:
+    # build testers have been trying from internal to production, instead of rebuilding:
     PLAY_SERVICE_ACCOUNT_JSON="$(cat key.json)" python3 scripts/play_upload.py \\
-        --promote-from internal --version 1.3.0 --track alpha --release-notes-dir release-notes/v1.3.0
+        --promote-from internal --version 1.3.0 --track production --release-notes-dir release-notes/v1.3.0
 
 Kept in the repo rather than using a third-party GitHub Action so the Play service-account key
 and the signing key are only ever handled by code in this repository.
 
---status defaults to "completed", which rolls the release out to the track's testers. Before the
+--status defaults to "completed", which rolls the release out to all of the track's users (on
+production: 100 % at once, no staged rollout). Before the
 app's first review Play only accepted "draft" ("Only releases with status draft may be created on
 draft app").
 """

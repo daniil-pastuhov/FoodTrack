@@ -108,8 +108,11 @@ Merging to `main` publishes nothing; CI only tests and builds it (a merged pull 
 2. **Internal testing**: CI publishes every push to `release/v*` to the Google Play internal track
    and to the internal TestFlight testers, with those notes. Fixes for the release go on the
    branch; each push becomes a new internal build.
-3. **Play closed testing and the App Store**: merging the PR promotes the newest internal Play
-   build of that version to closed testing (`alpha`), then applies the Play store listing from
+3. **Play production and the App Store**: merging the PR promotes the newest internal Play
+   build of that version to production (status `completed`: every user at once, with the notes;
+   closed testers get it too, as Play gives them the highest version code of their track and
+   production; the repository variable `PLAY_RELEASE_STATUS` set to `draft` leaves the rollout to
+   Play Console instead), then applies the Play store listing from
    `store-listing/google-play/` (texts, phone screenshots, feature graphics, icon; job
    `play-listing`). It also puts the newest TestFlight build of the version on its App Store
    version, with the notes as "What's New", sets the listing from `store-listing/app-store/`
@@ -142,11 +145,11 @@ version). The notes are the same ten files, written for that app from the commit
 last release. The tag is still `vX.Y.Z` (the GitHub release titled "X.Y.Z (iOS only)"); for iOS
 only it is made once the App Store job has run, whatever came of it.
 
-**Google Play production**: the Android app has no production release yet. A new personal
-developer account needs a closed test with at least 12 testers opted in for 14 days in a row
-before it can apply for production access; the steps, dates and declarations are in
-[docs/play-production.md](docs/play-production.md), and the tester invitations in
-[docs/marketing/play-testers/](docs/marketing/play-testers/README.md).
+**Google Play production**: Google approved the app for production in December 2026, after the
+closed test a new personal developer account needs (12 testers opted in for 14 days in a row);
+since then a merged release goes straight to production. The history, the production steps
+that stay in Play Console (countries) and the declarations are in
+[docs/play-production.md](docs/play-production.md).
 `PLAY_SERVICE_ACCOUNT_JSON="$(cat key.json)" python3 scripts/play_status.py` prints, read-only,
 each track's releases, countries and tester groups.
 

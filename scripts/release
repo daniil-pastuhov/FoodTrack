@@ -14,7 +14,7 @@ What it does (see "Releasing" in README.md for the whole flow):
    release-notes/vX.Y.Z/<locale>.txt, pushes it and opens a PR to main.
 
 CI publishes every push to a release/v* branch to internal testing, and promotes the build to
-closed testing (and tags vX.Y.Z) when the PR is merged.
+Google Play production (and tags vX.Y.Z) when the PR is merged.
 
 With --platform android or ios, the release is for that app only: the branch also gets
 release-notes/vX.Y.Z/platform holding the platform, which CI reads on every push and on the merge
@@ -356,7 +356,7 @@ def main():
             f"{notes[first_locale]}\n\n{scope}"
             f"Every push to this branch is published to **internal testing**. Merging this PR "
             + ("submits the newest TestFlight build for **App Review**" if args.platform == "ios"
-               else "promotes the tested build to **closed testing**")
+               else "promotes the tested build to **Google Play production**")
             + f" with these notes and tags `{tag}`.\n\n"
             f"Changes since {since}:\n{commit_list}\n")
     url = run("gh", "pr", "create", "--base", "main", "--head", branch,

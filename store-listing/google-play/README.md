@@ -36,7 +36,7 @@ language, `../app-store/README.md`, "Privacy policy URL per language".)
 ## How it reaches Play
 
 `scripts/play_listing.py` applies this folder; CI runs it with `--images --apply` when a release
-PR merges, right after the build is promoted to closed testing (job `play-listing`), so the
+PR merges, right after the build is promoted to production (job `play-listing`), so the
 listing changes with the release that has what it describes. Nothing needs pasting in the Play
 Console.
 

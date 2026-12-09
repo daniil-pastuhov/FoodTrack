@@ -10,7 +10,7 @@ the edit. Nothing is written without --apply:
     PLAY_SERVICE_ACCOUNT_JSON="$(cat key.json)" python3 scripts/play_listing.py --images --validate-only
     PLAY_SERVICE_ACCOUNT_JSON="$(cat key.json)" python3 scripts/play_listing.py --images --apply
 
-CI runs the last one when a release PR merges, after the build is promoted to closed testing
+CI runs the last one when a release PR merges, after the build is promoted to production
 (.github/workflows/ci.yml, job play-listing), so the listing changes with the release that has
 what it describes. Each commit goes through Play's review like a change made in Play Console.
 
