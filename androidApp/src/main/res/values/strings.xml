@@ -1612,6 +1612,14 @@
         <item quantity="other">And %d more</item>
     </plurals>
     <string name="recipe_cast_hint">Move between steps on your phone.</string>
+    <string name="recipe_cast_choose">Choose a screen</string>
+    <string name="recipe_cast_searching">Looking for screens…</string>
+    <string name="recipe_cast_none_found">No screens found. Check that the TV is on and on the same Wi-Fi as this phone.</string>
+    <string name="recipe_cast_connecting">Connecting to %1$s…</string>
+    <string name="recipe_cast_failed">Couldn\'t connect to %1$s.</string>
+    <string name="recipe_cast_on_device">On %1$s</string>
+    <string name="recipe_cast_local_network_off">The Nearby devices permission is off, so this phone can\'t find TVs or screens. You can turn it on in Settings.</string>
+    <string name="recipe_cast_touch_hint">Tap or swipe to move between steps.</string>
     <string name="help_recipe_cast_title">On a big screen</string>
     <string name="help_recipe_cast_body">When your phone shows its screen on a TV or monitor, through a cable or screen mirroring, a saved recipe offers Show on the big screen: one step at a time, large enough to read across the kitchen. Nothing is sent to us.</string>
 

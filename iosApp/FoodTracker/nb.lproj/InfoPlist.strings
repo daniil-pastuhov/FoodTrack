@@ -1,3 +1,4 @@
 /* Navn på hjemskjermen og tekster for tillatelsesforespørsler. Navnet skal samsvare med app_name i androidApp/src/main/res/values-nb/strings.xml. */
 "CFBundleDisplayName" = "Matvakt";
 "NSCameraUsageDescription" = "Matvakt bruker kameraet til å skanne strekkoder, lese utløpsdatoer på emballasjen, ta bilder av matvarer og ta bilder av oppskrifter du importerer. Bildene av matvarer blir på telefonen din.";
+"NSLocalNetworkUsageDescription" = "Matvakt bruker wifi-nettet ditt til å finne TV-er og skjermer i nærheten, så den kan vise en oppskrift på en av dem når du ber om det.";

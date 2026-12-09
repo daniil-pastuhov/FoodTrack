@@ -25,6 +25,13 @@ languages, and merge it when the release that offers them goes out, not before (
 don't offer them). Checked against `functions/README.md` "Recipe pictures" and "Reports" and
 `functions/CONTRACT.md` `reportRecipe`.
 
+- **Google Cast ("Show on the big screen" on a Chromecast, Google TV or Nest Hub; owner's decision
+  2026-12-09, docs/recipe-setup.md step 14, cast-receiver/PROTOCOL.md).** Written, all eight
+  languages, in [bestbefore-privacy#11](https://github.com/daniil-pastuhov/bestbefore-privacy/pull/11)
+  (branch `google-cast`; open): merge it before the next release from main after PR #120, which
+  turns Google Cast on (`CAST_RECEIVER_APP_ID = 1F7DEAA4`; a release gate in docs/recipe-setup.md step 14), and set its "last updated" date (9 December 2026) to the merge
+  date if it goes out later. The PR's description says what it adds; the App Store answers that go
+  with it are in [app-privacy-apple.md](app-privacy-apple.md), "Google Cast SDK".
 - **Recipe pictures.** If you ask for pictures with a recipe from a pack, our server has an image
   model make them (Google's, on Vertex AI, by default) from a short description of the dish that
   our recipe model writes and our server checks. Our server copies nothing you typed into the

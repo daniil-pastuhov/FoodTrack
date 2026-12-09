@@ -1,0 +1,224 @@
+/* The recipe on a Cast device: the second screen's look (androidApp/.../ui/screens/RecipeCastUi.kt,
+   docs/design/src/pages/cast.html), drawn at 960 x 540 and scaled. Colours: LarderTokens.kt. */
+
+@font-face {
+  font-family: "Vollkorn";
+  src: url("fonts/Vollkorn-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --background: #F8F4E9;
+  --on-background: #1D1B15;
+  --on-surface-variant: #5B5444;
+  --surface-container: #F0EADB;
+  --primary: #2F6246;
+  --primary-container: #DCEBDD;
+  --on-primary-container: #102A1C;
+  --success-container: #DCEBDD;
+  --on-success-container: #102A1C;
+  --info-container: #DCE6EF;
+  --on-info-container: #172C40;
+  --body: Roboto, "Noto Sans", "Google Sans", system-ui, sans-serif;
+  --display: "Vollkorn", Georgia, serif;
+}
+
+:root[data-theme="dark"] {
+  --background: #14120D;
+  --on-background: #F0EADB;
+  --on-surface-variant: #C9BFA7;
+  --surface-container: #26231B;
+  --primary: #9AC5A1;
+  --primary-container: #1F4331;
+  --on-primary-container: #DCEBDD;
+  --success-container: #1F4331;
+  --on-success-container: #DCEBDD;
+  --info-container: #2C4760;
+  --on-info-container: #DCE6EF;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--on-background);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+  cursor: none;
+}
+
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 960px;
+  height: 540px;
+  padding: 28px 40px;
+  transform-origin: center center;
+  transform: translate(-50%, -50%);
+}
+
+.page { width: 100%; height: 100%; display: flex; flex-direction: column; }
+
+/* --- Overview ---------------------------------------------------------------------------- */
+.overview .top { flex: 1; display: flex; gap: 40px; min-height: 0; }
+.overview .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.overview .title {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 40px;
+  line-height: 46px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  /* Room for the display face's descenders, which a clamped box would otherwise clip. */
+  padding-bottom: 6px;
+}
+.overview .facts { margin-top: 2px; font-size: 22px; line-height: 28px; color: var(--on-surface-variant); }
+.overview .section { margin: 20px 0 8px; }
+.overview .title, .overview .facts, .overview .section { flex: none; }
+.overview .main > .ingredients { min-height: 0; overflow: hidden; }
+/* Less room (Previous and Next at the foot of a touch screen): receiver.js (fitOverview) tightens
+   the list, then gives it two columns, until it fits. */
+.overview.tight .title { font-size: 34px; line-height: 40px; -webkit-line-clamp: 2; }
+.overview.tight .section { margin: 14px 0 6px; }
+.overview.tight .ingredients { row-gap: 4px; }
+.overview.tight .ingredient { font-size: 20px; line-height: 25px; }
+.overview.tight .dish, .overview.tight .dish .frame { width: 300px; }
+.overview.tight .dish .frame { height: 300px; }
+.overview.tighter .ingredients { row-gap: 2px; }
+.overview.tighter .ingredient, .overview.tighter .more { font-size: 18px; line-height: 22px; }
+.step .side.tight .ingredients { row-gap: 3px; }
+.step .side.tight .ingredient { font-size: 16px; line-height: 20px; }
+.overview .preview {
+  flex: 1;
+  min-height: 0;
+  margin-top: 28px;
+  overflow: hidden;
+  font-size: 30px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--on-surface-variant);
+  /* The text runs on to the next page: fade it out rather than cut a line in half. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent);
+  mask-image: linear-gradient(to bottom, #000 75%, transparent);
+}
+.dish { width: 340px; flex: none; }
+.dish .frame { width: 340px; height: 340px; }
+.hint { margin-top: 12px; display: flex; align-items: center; gap: 8px; font-size: 18px; line-height: 24px; color: var(--on-surface-variant); }
+
+/* --- Pictures ----------------------------------------------------------------------------- */
+.frame { border-radius: 18px; overflow: hidden; background: var(--surface-container); }
+.frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.caption { margin-top: 8px; font-size: 16px; line-height: 21px; color: var(--on-surface-variant); }
+
+/* --- Section label and ingredients --------------------------------------------------------- */
+.section {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.ingredients { display: grid; grid-template-columns: 1fr; row-gap: 8px; column-gap: 24px; }
+.ingredients.two { grid-template-columns: 1fr 1fr; }
+.ingredients.small { row-gap: 6px; }
+.ingredient { display: flex; gap: 10px; font-size: 22px; line-height: 28px; min-width: 0; overflow-wrap: anywhere; }
+.ingredients.small .ingredient { font-size: 18px; line-height: 23px; }
+.ingredient .amount { width: 92px; flex: none; font-weight: 700; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ingredients.small .amount { width: 72px; }
+.ingredient .name { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ingredient .home {
+  flex: none;
+  margin-top: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--success-container);
+  color: var(--on-success-container);
+}
+.ingredients.small .home { width: 20px; height: 20px; }
+.more { grid-column: 1 / -1; font-size: 20px; color: var(--on-surface-variant); }
+.ingredients.small .more { font-size: 18px; }
+
+/* --- A step ------------------------------------------------------------------------------- */
+.step .head { display: flex; align-items: center; gap: 24px; }
+.step .recipe {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 28px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The body face: the title face's old-style figures read "1" as "I" from across a room. */
+.step .position { font-size: 22px; line-height: 28px; font-weight: 700; color: var(--primary); white-space: nowrap; }
+.step .body { flex: 1; display: flex; gap: 40px; padding-top: 20px; min-height: 0; }
+.step .side { width: 290px; flex: none; background: var(--surface-container); border-radius: 18px; padding: 20px; overflow: hidden; }
+.step .side .section { margin-bottom: 10px; }
+.step .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.step .number {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.step .text { flex: 1; min-height: 0; overflow: hidden; font-size: 44px; line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; }
+.step-picture { display: flex; align-items: flex-end; gap: 16px; flex: none; }
+.step-picture .frame { width: 200px; height: 150px; flex: none; }
+.step-picture .caption { flex: 1; margin: 0; }
+.tip { display: flex; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--info-container); color: var(--on-info-container); flex: none; }
+.tip svg { flex: none; margin-top: 1px; }
+.tip-title { font-size: 14px; line-height: 20px; font-weight: 600; }
+.tip-text { font-size: 14px; line-height: 20px; }
+
+/* --- Previous and Next on a screen that can be touched ------------------------------------- */
+/* Always there while there is somewhere to go (nothing to discover by touching first), at the foot
+   of the page where they cover nothing, and large enough for a wet or floury finger: 96 px of the
+   stage is about 100 px on a Nest Hub. Next is the filled one, the way on through the recipe. */
+.nav { flex: none; display: flex; align-items: center; gap: 24px; margin-top: 16px; height: 96px; }
+.nav-button {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-container);
+  color: var(--on-background);
+}
+.nav-button.next { background: var(--primary-container); color: var(--on-primary-container); }
+/* At the first or last page: not there, its place kept so the other stays put. */
+.nav-button.absent { visibility: hidden; }
+.nav-space { flex: 1; }
+.nav-hint { flex: 1; min-width: 0; text-align: center; font-size: 20px; line-height: 26px; color: var(--on-surface-variant); }
+/* Swipes are read by the page (receiver.js, attachInput): no browser panning or zooming. */
+html, body { touch-action: none; }
+
+/* --- Waiting, ended, a version this page can't read ----------------------------------------- */
+.still { align-items: center; justify-content: center; }
+.still-icon { color: var(--on-surface-variant); opacity: 0.6; }

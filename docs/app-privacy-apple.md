@@ -127,12 +127,11 @@ URL changes are released "with your next app version", and only while a version 
 
 | Tempting type | Answer | Why |
 |---|---|---|
-| Location (Precise, Coarse) | not collected | The app requests no location permission and reads no position. Our server does not use the IP address for location (see judgement calls). |
+| Location (Precise, Coarse) | Precise: not collected. Coarse: collected by the Google Cast SDK from the next release from main after PR #120, which turns Google Cast on (see "Google Cast SDK"); not by releases before it | The app requests no location permission and reads no position. Our server does not use the IP address for location (see judgement calls). |
 | Photos or Videos | not collected | Product photos and scans stay on the phone; text recognition (Apple Vision) runs on the device. Open Food Facts product images are downloaded, never uploaded. A recipe's pictures (when shipped) are made by our server's model and sent to the phone, not taken from the person, so they are not their photos; they are declared with the recipe under Other User Content. Reports carry no picture from the person either. |
 | Name from Apple | not asked | Sign in with Apple requests `.email` only. (Name is still ticked, for Google sign-ins.) |
 | Payment Info | not collected | Apple takes the payment; the app and server see only the signed transaction. |
 | Product Interaction, Other Usage Data, Advertising Data | not collected | No analytics or ads SDK; Crashlytics breadcrumbs need Google Analytics, which the app doesn't link. |
-| Performance Data | not collected | No Firebase Performance Monitoring; Crashlytics reports crashes, not launch time or hangs. |
 | Customer Support | not collected | Support is by GitHub issues or email, outside the app. |
 | Sensitive Info, Other Data | not collected | Allergens are declared as Health (Apple's Sensitive Info lists other categories). |
 | Barcode lookups | not collected by us | The barcode number goes to Open Food Facts with no user or device ID, and we receive nothing back about the person; the privacy policy says so. |
@@ -142,7 +141,11 @@ URL changes are released "with your next app version", and only while a version 
 
 | Data Used to Track You | Data Linked to You | Data Not Linked to You |
 |---|---|---|
-| none | Purchases (Purchase History); Contact Info (Name, Email Address); Health & Fitness (Health); User Content (Other User Content); Identifiers (User ID) | Identifiers (Device ID); Diagnostics (Crash Data, Other Diagnostic Data) |
+| none | Purchases (Purchase History); Contact Info (Name, Email Address); Health & Fitness (Health); User Content (Other User Content); Identifiers (User ID) | Location (Coarse Location); Identifiers (Device ID); Diagnostics (Crash Data, Performance Data, Other Diagnostic Data) |
+
+Coarse Location and Performance Data come with the Google Cast SDK, which is on from the next
+release from main after PR #120 (the receiver id is set there): publish them for that release (see
+"Google Cast SDK").
 
 ## Judgement calls for the owner
 
@@ -182,3 +185,94 @@ Apple says the app's manifest "doesn't need to cover data collected by third-par
 - [x] Analytics on Other Diagnostic Data: from the Firebase manifests (judgement call 2).
 
 No disagreement that makes the manifest wrong was found, so it is unchanged.
+
+## Google Cast SDK (from the next release after PR #120, which turns Google Cast on)
+
+The iOS app links the Swift package `GoogleCastDynamic` (google-cast-ios-sdk 4.8.6,
+`Package.resolved`) into every install. Google Cast is on from PR #120 (`CAST_RECEIVER_APP_ID = 1F7DEAA4` in
+`GoogleCast.xcconfig`). The answers are for the app as a whole, so publish these for the next
+release from main after that PR (a release gate in docs/recipe-setup.md step 14), not long before (see "Before you start": publishing early
+over-declares, which is the safe direction).
+
+### What the SDK declares
+
+`NutritionLabel/NutritionLabel.txt`, inside the package's artifact (read 2026-12-09):
+
+- "The Cast SDK collects the following data for all Cast apps: Diagnostic data."
+- Only when certain features are on: "Device ID on every log upload. This is collected only if
+  Analytics Logging has been enabled in the SDK", and "Usage data if the Cast SDK UI is used,
+  including cast device selection and controlling media."
+- "the above data corresponds to collecting the following types of data: Coarse location, Device
+  Id, Performance Data, and optionally, Product Interaction. This data is used for Analytics and App
+  Functionality."
+- It says nothing about linking or tracking.
+
+`GoogleCast.framework/PrivacyInfo.xcprivacy` declares DeviceID, OtherDiagnosticData and
+ProductInteraction. Each is not linked, not tracking, with purposes Analytics and App
+Functionality. It has no location and no Performance Data (it uses Other Diagnostic Data instead).
+It also declares required-reason APIs (file timestamp C617.1, UserDefaults C56D.1 / CA92.1), which
+don't concern this form.
+
+How the app uses it (`Recipe/GoogleCastLink.swift`):
+
+- `options.disableAnalyticsLogging = true`.
+- No `GCKUICastButton` and no Cast UI: the app has its own chooser.
+- Discovery autostart is off, and the SDK is started on the first tap of "Show on the big screen".
+- The CoreLocation framework is not linked (`otool -L`). The binary's device info includes a
+  country code (`currentCountryCode` in its strings), which is where "Coarse location" most likely
+  comes from: the device's region setting and/or the IP address, not a position.
+
+### Changes to the answers
+
+App Store Connect > Apps > BestBefore > App Privacy > **Edit** next to Data Types. Tick the two new
+types, **Save**, then answer each one (click it under Data Types):
+
+| Data type (category) | Change | Purposes | Linked to the user's identity? | Used for tracking? | Why |
+|---|---|---|---|---|---|
+| **Coarse Location** (Location) | **add** | App Functionality, Analytics | No | No | The label maps the SDK's always-on diagnostic data to "Coarse location", used "for Analytics and App Functionality". It's not linked: no user ID is attached and the label lists no linked type. The app reads no position and asks for no location permission; this is the country-level data Google's SDK reports. |
+| **Performance Data** (Diagnostics) | **add** | App Functionality, Analytics | No | No | The label maps the always-on "Diagnostic data" to Performance Data (its manifest calls it Other Diagnostic Data, which is already declared). |
+| Other Diagnostic Data (Diagnostics) | unchanged (already App Functionality + Analytics, not linked) | | | | Also in the Cast manifest, with the same purposes and the same "not linked". |
+| Device ID (Identifiers) | unchanged (already ticked for Crashlytics, not linked) | Recommended: add **Analytics** to App Functionality (judgement call 7 below) | | | The label collects it only with Analytics Logging on, and the app turns that off. The Cast manifest lists it anyway with Analytics. |
+| Product Interaction (Usage Data) | **don't add** (judgement call 6 below) | | | | The label collects it only "if the Cast SDK UI is used", and the app uses none of it. The manifest lists it. |
+
+Then **Product Page Preview**, then **Publish**. Nothing else on that page changes. The Privacy
+Policy URL stays the same; the page behind it gains the Google Cast section when
+[bestbefore-privacy#11](https://github.com/daniil-pastuhov/bestbefore-privacy/pull/11) is merged.
+
+"Not collected, and why" and "What the label will show" above already include these changes
+(Coarse Location and Performance Data collected, by the Cast SDK, not linked).
+
+### Judgement calls for the owner (continued)
+
+6. **Product Interaction.** The privacy manifest lists it, so the Organizer's privacy report will
+   show it. The label says it is collected only when the Cast UI is used, and the app uses none of
+   it. Recommended: leave it unticked. Apple lets the label differ from the report for data that
+   isn't actually collected, and under this file's own rule (the label decides when it is specific)
+   it isn't collected. If you prefer the label to match the report exactly, tick it: Analytics +
+   App Functionality, not linked, no tracking. That over-declares, which is the safe direction.
+7. **Analytics on Device ID.** It's already declared for Crashlytics with App Functionality only.
+   The Cast manifest says Analytics + App Functionality, but the label makes the Cast SDK's Device
+   ID conditional on Analytics Logging, which is off. Recommended: add Analytics so the label
+   doesn't contradict the privacy report. It changes nothing on the product page, where purposes
+   don't show.
+8. **Coarse Location.** Declaring it puts "Location" on the product page while the app has no
+   location permission. It's still recommended, because Google's label for this SDK version says so
+   and Apple counts collection by third-party SDKs. The privacy policy explains the difference.
+   Re-read `NutritionLabel.txt` whenever the SDK version changes. The 4.8.6 tag ships a framework
+   whose Info.plist says 4.8.3, and the label is the one in that artifact.
+
+### Anything else in App Store Connect
+
+- **Local Network permission:** nothing to fill in. The purpose string
+  (`NSLocalNetworkUsageDescription`, all app languages) and `NSBonjourServices` live in the build.
+  App Review sees a new system prompt on the first tap of "Show on the big screen", asked in context
+  with no explanation screen first, as CLAUDE.md "Permission requests" allows.
+- **App Review notes:** not added yet: `store-listing/app-store/review-notes.txt` is at 3,994 of
+  its 4,000 characters (`scripts/check_store_listing.py` refuses more). To add one, shorten
+  something else first; suggested line for section 3: "Show on the big screen (a recipe's page):
+  can use Google Cast on a Chromecast or Google TV on the same Wi-Fi. The Local Network prompt
+  appears only on that tap and is used only to find Cast devices." A reviewer with a real Cast
+  device needs the receiver published (docs/recipe-setup.md step 14).
+- **Export compliance, age rating, capabilities:** unchanged. Cast needs no entitlement.
+- **Play** (for completeness): Data safety updated by the owner (2026-12-09); the
+  `ACCESS_LOCAL_NETWORK` declaration only from June 2027 (docs/recipe-setup.md step 14).

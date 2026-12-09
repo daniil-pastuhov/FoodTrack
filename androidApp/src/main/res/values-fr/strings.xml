@@ -1684,6 +1684,14 @@
         <item quantity="other">Et %d de plus</item>
     </plurals>
     <string name="recipe_cast_hint">Passez d\'une étape à l\'autre sur votre téléphone.</string>
+    <string name="recipe_cast_choose">Choisissez un écran</string>
+    <string name="recipe_cast_searching">Recherche d\'écrans…</string>
+    <string name="recipe_cast_none_found">Aucun écran trouvé. Vérifiez que la télévision est allumée et sur le même Wi-Fi que ce téléphone.</string>
+    <string name="recipe_cast_connecting">Connexion à %1$s…</string>
+    <string name="recipe_cast_failed">Impossible de se connecter à %1$s.</string>
+    <string name="recipe_cast_on_device">Sur %1$s</string>
+    <string name="recipe_cast_local_network_off">L\'autorisation « Appareils à proximité » est désactivée : le téléphone ne peut donc pas trouver de télévisions ni d\'écrans. Vous pouvez l\'activer dans les réglages.</string>
+    <string name="recipe_cast_touch_hint">Touchez ou balayez l\'écran pour passer d\'une étape à l\'autre.</string>
     <string name="help_recipe_cast_title">Sur un grand écran</string>
     <string name="help_recipe_cast_body">Quand votre téléphone affiche son écran sur une télévision ou un moniteur, par câble ou par recopie de l\'écran, une recette enregistrée propose Afficher sur le grand écran : une étape à la fois, en assez grand pour être lue de l\'autre bout de la cuisine. Rien ne nous est envoyé.</string>
 

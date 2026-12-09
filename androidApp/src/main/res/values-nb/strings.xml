@@ -1585,6 +1585,14 @@
         <item quantity="other">Og %d til</item>
     </plurals>
     <string name="recipe_cast_hint">Bla mellom trinnene på telefonen.</string>
+    <string name="recipe_cast_choose">Velg en skjerm</string>
+    <string name="recipe_cast_searching">Leter etter skjermer…</string>
+    <string name="recipe_cast_none_found">Fant ingen skjermer. Sjekk at TV-en er på og koblet til samme wifi som denne telefonen.</string>
+    <string name="recipe_cast_connecting">Kobler til %1$s…</string>
+    <string name="recipe_cast_failed">Kunne ikke koble til %1$s.</string>
+    <string name="recipe_cast_on_device">På %1$s</string>
+    <string name="recipe_cast_local_network_off">Tillatelsen «Enheter i nærheten» er slått av, så telefonen finner ikke TV-er og skjermer. Du kan slå den på i innstillingene.</string>
+    <string name="recipe_cast_touch_hint">Trykk eller sveip for å gå mellom stegene.</string>
     <string name="help_recipe_cast_title">På storskjerm</string>
     <string name="help_recipe_cast_body">Når telefonen viser skjermen sin på en TV eller skjerm, med kabel eller skjermspeiling, kan en lagret oppskrift vises med Vis på storskjermen: ett trinn om gangen, stort nok til å lese fra andre siden av kjøkkenet. Ingenting sendes til oss.</string>
 

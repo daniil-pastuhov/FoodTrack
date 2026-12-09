@@ -5,6 +5,12 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.foodtracker.android.ui.design.LarderSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +42,32 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalConfiguration
+import com.foodtracker.android.recipe.cast.CastDevice
+import com.foodtracker.android.recipe.cast.CastDiscovery
+import com.foodtracker.android.recipe.cast.CastLink
+import com.foodtracker.android.recipe.cast.CastShow
+import com.foodtracker.android.recipe.cast.DemoGoogleCast
+import com.foodtracker.android.recipe.cast.GoogleCast
+import com.foodtracker.android.recipe.cast.GoogleCastDemoState
+import com.foodtracker.android.recipe.cast.GoogleCastSender
+import com.foodtracker.android.recipe.cast.GoogleCastState
+import com.foodtracker.android.recipe.cast.ACCESS_LOCAL_NETWORK
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.foodtracker.android.recipe.cast.castPictureJpeg
+import com.foodtracker.recipe.CAST_DISH_PICTURE_ID
+import com.foodtracker.recipe.CastWirePictures
+import com.foodtracker.recipe.CastWireTexts
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -112,7 +144,8 @@ internal data class CastFrame(
 )
 
 /** The phone side of showing a recipe: whether a screen is there, the page shown (null while not
- *  showing) and the actions. */
+ *  showing) and the actions. [deviceName] names the Cast device it shows on (null on a connected
+ *  display). */
 @Stable
 internal class RecipeCastController(
     val available: Boolean,
@@ -121,7 +154,8 @@ internal class RecipeCastController(
     val start: () -> Unit,
     val stop: () -> Unit,
     val next: () -> Unit,
-    val previous: () -> Unit
+    val previous: () -> Unit,
+    val deviceName: String? = null
 )
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -130,32 +164,248 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+/** Where the recipe is shown: a display the phone drives (a Presentation), or a Cast device. */
+private enum class CastTarget { DISPLAY, GOOGLE }
+
+/** How long the chooser looks before it says no screen was found (it keeps looking). */
+private const val CAST_SEARCH_MILLIS = 10_000L
+
+private val noCastDevices = MutableStateFlow<List<CastDevice>>(emptyList())
+private val noCastLink = MutableStateFlow<CastLink>(CastLink.Idle)
+
 /**
- * Shows [deck] on the connected screen while asked to, and ends it cleanly: when the screen goes,
- * the app goes to the background, the recipe changes to one with nothing to show, or this leaves
- * the composition (the recipe left or deleted). Keeps the phone awake while showing.
+ * Google Cast for this page (recipe/cast/GoogleCastGate.kt): [state] as it is now (asked again on
+ * resume and after the permission request), [backend] only while it is ON; a debug demo's stand-in
+ * in place of both.
+ */
+@Stable
+private class GoogleCastAccess(val demo: GoogleCastDemoState?, initial: GoogleCastState) {
+    var state by mutableStateOf(initial)
+}
+
+@Composable
+private fun rememberGoogleCastAccess(): GoogleCastAccess {
+    val context = LocalContext.current
+    return remember {
+        val demo = GoogleCastDemoState.of(RecipeCastDemo.takeGoogle())
+        GoogleCastAccess(
+            demo,
+            when (demo) {
+                null -> GoogleCast.state(context)
+                GoogleCastDemoState.REFUSED -> GoogleCastState.NEEDS_PERMISSION
+                else -> GoogleCastState.ON
+            }
+        )
+    }
+}
+
+/**
+ * Shows [deck] on a big screen while asked to, and ends it cleanly: when the screen goes, the app
+ * goes to the background, the recipe changes to one with nothing to show, or this leaves the
+ * composition (the recipe left or deleted). Keeps the phone awake while showing.
+ *
+ * Two ways, one button: a display the phone already drives (a cable, screen mirroring) wins and
+ * starts at once, as before Google Cast; otherwise, where Google Cast is on
+ * (recipe/cast/GoogleCastGate.kt) and a device for our receiver has been found, the button opens
+ * the chooser, which this also draws ([CastChooserSheet]). Showing on a Cast device sends the
+ * deck through [GoogleCastSender] (cast-receiver/PROTOCOL.md); Stop sends "stop" and ends the
+ * session, stopping our receiver on the TV.
  */
 @Composable
 internal fun rememberRecipeCast(deck: CastDeck?, pictures: CastPictures, facts: List<String>): RecipeCastController {
     val display = rememberCastDisplay()
-    val activity = LocalContext.current.findActivity() as? ComponentActivity
-    var page by remember { mutableStateOf<Int?>(null) }
-    val available = display != null && deck != null && activity != null
-    LaunchedEffect(available) {
-        if (!available) {
-            page = null
-        } else if (deck != null) {
-            RecipeCastDemo.take()?.let { page = castPageIn(it, deck) }
+    val access = rememberGoogleCastAccess()
+    val context = LocalContext.current
+    val google = remember(access.state) {
+        when {
+            access.demo == GoogleCastDemoState.REFUSED -> null
+            access.demo != null -> DemoGoogleCast(access.demo)
+            access.state == GoogleCastState.ON -> GoogleCast.backend(context)
+            else -> null
         }
     }
-    val shown = if (available && deck != null) page?.let { castPageIn(it, deck) } else null
+    val activity = context.findActivity() as? ComponentActivity
+    var target by remember { mutableStateOf<CastTarget?>(null) }
+    var page by remember { mutableStateOf<Int?>(null) }
+    var chooser by remember { mutableStateOf(false) }
+    // Android 17+: ACCESS_LOCAL_NETWORK refused (or "don't ask again"); the chooser says so.
+    var localNetworkOff by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<CastDevice?>(null) }
+    var failed by remember { mutableStateOf<CastDevice?>(null) }
+    var shownOn by remember { mutableStateOf<CastDevice?>(null) }
+    val displayReady = display != null && activity != null
+    val devices by (google?.devices ?: noCastDevices).collectAsState()
+    val link by (google?.link ?: noCastLink).collectAsState()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val lifecycleState by lifecycle.currentStateFlow.collectAsState()
+    val onScreen = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
+
+    // What goes to a Cast device: the app's texts and language, the phone's theme.
+    val resources = context.resources
+    val language = LocalConfiguration.current.locales[0].toLanguageTag()
+    val texts = remember(resources, language) { castWireTexts(resources) }
+    val dark = LocalIsDarkTheme.current
+    val currentPictures by rememberUpdatedState(pictures)
+    val scope = rememberCoroutineScope()
+    val sender = remember(google) {
+        google?.let { backend ->
+            GoogleCastSender(
+                scope = scope,
+                send = backend::send,
+                loadPicture = { id -> castPictureFileOf(currentPictures, id)?.let { withContext(Dispatchers.Default) { castPictureJpeg(it) } } },
+                // A receiver that can't read our messages: said as a failed connection.
+                onIncompatible = {
+                    val device = shownOn ?: pending
+                    backend.end()
+                    if (device != null) failed = device
+                },
+                // The Cast screen moved by itself (touch, a remote): the bar and the framed step follow.
+                onPage = { screenPage -> if (target == CastTarget.GOOGLE) page = screenPage }
+            )
+        }
+    }
+
+    fun endGoogle() {
+        sender?.stop()
+        google?.end()
+        pending = null
+        shownOn = null
+        if (target == CastTarget.GOOGLE) {
+            target = null
+            page = null
+        }
+    }
+
+    fun stopAll() {
+        if (target == CastTarget.GOOGLE || pending != null) endGoogle()
+        target = null
+        page = null
+    }
+
+    DisposableEffect(google, sender) {
+        google?.setReceiver(sender?.let { it::onReceiverMessage })
+        onDispose { google?.setReceiver(null) }
+    }
+
+    // Discovery only while this page is on screen, harder while the chooser is open.
+    val discovery = when {
+        google == null || deck == null || !onScreen || target == CastTarget.GOOGLE -> CastDiscovery.OFF
+        chooser -> CastDiscovery.CHOOSER
+        else -> CastDiscovery.PAGE
+    }
+    val discoveryOwner = remember { Any() }
+    DisposableEffect(google, discovery) {
+        google?.discover(discoveryOwner, discovery)
+        onDispose { google?.discover(discoveryOwner, CastDiscovery.OFF) }
+    }
+
+    // Debug demos: a connected display starts at demoCastStep; a demoCast state opens itself.
+    LaunchedEffect(displayReady, deck != null) {
+        if (displayReady && deck != null && google !is DemoGoogleCast) {
+            RecipeCastDemo.take()?.let { target = CastTarget.DISPLAY; page = castPageIn(it, deck) }
+        }
+    }
+    LaunchedEffect(access.demo, deck != null) {
+        if (access.demo == GoogleCastDemoState.REFUSED && deck != null) {
+            localNetworkOff = true
+            chooser = true
+        }
+    }
+    LaunchedEffect(google, deck != null) {
+        val demo = google as? DemoGoogleCast ?: return@LaunchedEffect
+        if (deck == null) return@LaunchedEffect
+        when (demo.state) {
+            GoogleCastDemoState.SHOWING -> {
+                shownOn = demo.device
+                target = CastTarget.GOOGLE
+                page = castPageIn(RecipeCastDemo.take() ?: 0, deck)
+            }
+            GoogleCastDemoState.CONNECTING -> { chooser = true; pending = demo.device }
+            GoogleCastDemoState.FAILED -> { chooser = true; failed = demo.device }
+            else -> chooser = true
+        }
+    }
+
+    // The session as it goes.
+    LaunchedEffect(link) {
+        when (val current = link) {
+            is CastLink.Connected -> if (pending != null || target == CastTarget.GOOGLE) {
+                shownOn = current.device
+                pending = null
+                failed = null
+                chooser = false
+                if (target != CastTarget.GOOGLE) {
+                    target = CastTarget.GOOGLE
+                    page = 0
+                }
+                // A start or a resume: the receiver may have nothing, so everything again.
+                sender?.connected()
+            }
+            is CastLink.Connecting -> if (target == CastTarget.GOOGLE) sender?.disconnected()
+            is CastLink.Failed -> {
+                if (pending != null) {
+                    failed = current.device
+                    pending = null
+                }
+                if (target == CastTarget.GOOGLE) endGoogle()
+            }
+            CastLink.Idle -> if (target == CastTarget.GOOGLE) {
+                sender?.disconnected()
+                shownOn = null
+                target = null
+                page = null
+            }
+        }
+    }
+
+    // The display went, or the recipe has nothing to show any more.
+    LaunchedEffect(displayReady, deck == null) {
+        if (target == CastTarget.DISPLAY && (!displayReady || deck == null)) {
+            target = null
+            page = null
+        }
+        if (deck == null && (target == CastTarget.GOOGLE || chooser)) {
+            chooser = false
+            localNetworkOff = false
+            endGoogle()
+        }
+    }
+
+    val shown = if (target != null && deck != null) page?.let { castPageIn(it, deck) } else null
+
+    // What the Cast device shows follows the page, the theme and the language.
+    val wirePictures = remember(pictures) { castWirePicturesOf(pictures) }
+    val show = if (target == CastTarget.GOOGLE && shown != null && deck != null) {
+        CastShow(deck, shown, dark, language, facts, texts, wirePictures, pictureKey = pictures)
+    } else {
+        null
+    }
+    LaunchedEffect(sender, show) { show?.let { sender?.update(it) } }
 
     // Backgrounded: the big screen would show a recipe nobody is moving through.
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val stopAllNow by rememberUpdatedState(::stopAll)
+    // Back from Settings (or anywhere): the permission may have changed; a grant turns the
+    // refused chooser into a searching one.
+    val recheck by rememberUpdatedState {
+        if (access.demo == null) {
+            access.state = GoogleCast.state(context)
+            if (access.state == GoogleCastState.ON) localNetworkOff = false
+        }
+    }
     DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) page = null }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> stopAllNow()
+                Lifecycle.Event.ON_RESUME -> recheck()
+                else -> Unit
+            }
+        }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
+    }
+    // Left (the recipe closed or deleted): a Cast device leaves our receiver too.
+    DisposableEffect(google, sender) {
+        onDispose { stopAllNow() }
     }
 
     val view = LocalView.current
@@ -166,36 +416,138 @@ internal fun rememberRecipeCast(deck: CastDeck?, pictures: CastPictures, facts: 
     }
 
     // The frame is snapshot state, so the big screen's own composition follows each change.
-    val dark = LocalIsDarkTheme.current
     val frame = remember { mutableStateOf<CastFrame?>(null) }
     SideEffect {
-        frame.value = if (shown != null && deck != null) CastFrame(deck, shown, pictures, facts, dark) else null
+        frame.value = if (target == CastTarget.DISPLAY && shown != null && deck != null) CastFrame(deck, shown, pictures, facts, dark) else null
     }
-    DisposableEffect(showing, display?.displayId, activity) {
-        if (!showing || display == null || activity == null) return@DisposableEffect onDispose { }
+    val onDisplay = target == CastTarget.DISPLAY && showing
+    DisposableEffect(onDisplay, display?.displayId, activity) {
+        if (!onDisplay || display == null || activity == null) return@DisposableEffect onDispose { }
         var closing = false
         val presentation = RecipeCastPresentation(activity, display) {
             frame.value?.let { RecipeCastFrameContent(it) }
         }
         // The system closes it when the display goes; that ends showing.
-        presentation.setOnDismissListener { if (!closing) page = null }
+        presentation.setOnDismissListener {
+            if (!closing) {
+                target = null
+                page = null
+            }
+        }
         val shownOk = runCatching { presentation.show() }.isSuccess
-        if (!shownOk) page = null
+        if (!shownOk) {
+            target = null
+            page = null
+        }
         onDispose {
             closing = true
             if (shownOk) runCatching { presentation.dismiss() }
         }
     }
 
+    // The chooser: Cast devices by name, searching, none found, connecting, failed.
+    var searchGaveUp by remember { mutableStateOf(false) }
+    val noDevices = devices.isEmpty()
+    // Keyed on the backend too: a grant of Nearby devices starts the search afresh.
+    LaunchedEffect(chooser, noDevices, google) {
+        searchGaveUp = (google as? DemoGoogleCast)?.searchGaveUp == true
+        if (chooser && noDevices && !searchGaveUp) {
+            delay(CAST_SEARCH_MILLIS)
+            searchGaveUp = true
+        }
+    }
+    if (chooser && (google != null || localNetworkOff)) {
+        val connecting = pending?.let { (link as? CastLink.Connecting)?.device ?: it }
+        CastChooserSheet(
+            state = CastChooserState(devices, searchGaveUp, connecting, failed, localNetworkOff = localNetworkOff && google == null),
+            onPick = { device ->
+                failed = null
+                google?.clearFailure()
+                pending = device
+                google?.connect(device)
+            },
+            onDismiss = {
+                chooser = false
+                failed = null
+                localNetworkOff = false
+                if (pending != null) endGoogle()
+                google?.clearFailure()
+            },
+            onOpenSettings = { runCatching { context.startActivity(appSettingsIntent(context)) } }
+        )
+    }
+
+    // Android 17+: asked on the tap of "Show on the big screen", never before; the system's own
+    // prompt, nothing of ours in front of it. Granted: Cast starts and the chooser opens searching.
+    val registryOwner = LocalActivityResultRegistryOwner.current
+    val askLocalNetwork = if (registryOwner != null) {
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+            access.state = GoogleCast.state(context)
+            localNetworkOff = access.state != GoogleCastState.ON
+            failed = null
+            chooser = true
+        }
+    } else {
+        null
+    }
+
+    val needsPermission = access.state == GoogleCastState.NEEDS_PERMISSION
+    val available = deck != null && (displayReady || (google != null && devices.isNotEmpty()) || needsPermission)
     return RecipeCastController(
         available = available,
         page = shown,
         lastPage = deck?.lastPage ?: 0,
-        start = { if (available) page = 0 },
-        stop = { page = null },
+        start = {
+            when {
+                displayReady && deck != null -> {
+                    target = CastTarget.DISPLAY
+                    page = 0
+                }
+                google != null && deck != null -> {
+                    failed = null
+                    chooser = true
+                }
+                needsPermission && deck != null -> {
+                    if (askLocalNetwork != null && access.demo == null) {
+                        askLocalNetwork.launch(ACCESS_LOCAL_NETWORK)
+                    } else {
+                        localNetworkOff = true
+                        chooser = true
+                    }
+                }
+            }
+        },
+        stop = ::stopAll,
         next = { deck?.let { d -> page = castNextPage(shown ?: 0, d) } },
-        previous = { deck?.let { d -> page = castPreviousPage(shown ?: 0, d) } }
+        previous = { deck?.let { d -> page = castPreviousPage(shown ?: 0, d) } },
+        deviceName = if (target == CastTarget.GOOGLE && shown != null) shownOn?.name else null
     )
+}
+
+/** The texts a Cast device shows that are not the recipe's own, from the app's strings. */
+internal fun castWireTexts(resources: android.content.res.Resources): CastWireTexts = CastWireTexts(
+    ingredients = resources.getString(R.string.recipe_ingredients),
+    tip = resources.getString(R.string.recipe_tip),
+    hint = resources.getString(R.string.recipe_cast_hint),
+    dishCaption = resources.getString(R.string.recipe_image_caption),
+    stepCaption = resources.getString(R.string.recipe_image_steps_caption),
+    stepLabel = { step, of -> resources.getString(R.string.recipe_cast_step, step, of) },
+    more = { count -> resources.getQuantityString(R.plurals.recipe_cast_more, count, count) },
+    touchHint = resources.getString(R.string.recipe_cast_touch_hint)
+)
+
+/** Which of [pictures] can go to a Cast device: files only (previews' painters never do). */
+internal fun castWirePicturesOf(pictures: CastPictures): CastWirePictures = CastWirePictures(
+    dish = pictures.dish is File,
+    dishMadeByAi = pictures.dishMadeByAi,
+    steps = pictures.steps.filterValues { it is File }.keys
+)
+
+/** The file behind picture [id] ("dish", "step-<index>") of [pictures], or null. */
+internal fun castPictureFileOf(pictures: CastPictures, id: String): File? = when {
+    id == CAST_DISH_PICTURE_ID -> pictures.dish as? File
+    id.startsWith("step-") -> id.removePrefix("step-").toIntOrNull()?.let { pictures.steps[it] as? File }
+    else -> null
 }
 
 @Composable
@@ -230,9 +582,11 @@ internal fun CastControlBar(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onStop: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The Cast device shown on ("On Living room TV"); null on a connected display. */
+    deviceName: String? = null
 ) {
-    val title = stringResource(R.string.recipe_cast_showing)
+    val title = deviceName?.let { stringResource(R.string.recipe_cast_on_device, it) } ?: stringResource(R.string.recipe_cast_showing)
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxWidth().semantics { paneTitle = title }) {
         Column {
             LarderDivider()
@@ -278,6 +632,136 @@ internal fun CastControlBar(
 /** The button for [cast], while a screen is there and nothing is shown yet. */
 internal fun castActionOf(cast: RecipeCastController): (@Composable () -> Unit)? =
     if (cast.available && cast.page == null) ({ CastShowButton(cast.start) }) else null
+
+
+// --- Choosing a Cast device ----------------------------------------------------------------------
+
+/** What the chooser shows: the devices found, whether the search has given up so far, the device
+ *  being connected to and the one that just failed. */
+internal data class CastChooserState(
+    val devices: List<CastDevice>,
+    val searchGaveUp: Boolean = false,
+    val connecting: CastDevice? = null,
+    val failed: CastDevice? = null,
+    /** Android 17+, ACCESS_LOCAL_NETWORK refused: one plain line and Open settings instead of devices. */
+    val localNetworkOff: Boolean = false
+)
+
+/** "Choose a screen": the Cast devices that can show the recipe, by name. Never connects by
+ *  itself, even to the only one. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+internal fun CastChooserSheet(
+    state: CastChooserState,
+    onPick: (CastDevice) -> Unit,
+    onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit = {}
+) {
+    LarderSheet(onDismissRequest = onDismiss, title = stringResource(R.string.recipe_cast_choose)) {
+        CastChooserContent(state, onPick, onDismiss, onOpenSettings)
+    }
+}
+
+@Composable
+internal fun CastChooserContent(
+    state: CastChooserState,
+    onPick: (CastDevice) -> Unit,
+    onCancel: () -> Unit,
+    onOpenSettings: () -> Unit = {}
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(LarderSpace.s3)) {
+        if (state.localNetworkOff) {
+            Text(
+                text = stringResource(R.string.recipe_cast_local_network_off),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant
+            )
+            Row(modifier = Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2)) {
+                LarderButton(text = stringResource(R.string.recipe_cancel), onClick = onCancel, style = LarderButtonStyle.Text)
+                LarderButton(text = stringResource(R.string.camera_off_open_settings), onClick = onOpenSettings)
+            }
+            return@Column
+        }
+        state.failed?.let {
+            LarderCallout(
+                kind = LarderCalloutKind.Error,
+                message = stringResource(R.string.recipe_cast_failed, it.name),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
+        if (state.devices.isEmpty()) {
+            if (state.searchGaveUp) {
+                Text(
+                    text = stringResource(R.string.recipe_cast_none_found),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(LarderSpace.s3)
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = colors.primary, strokeWidth = 2.dp)
+                    Text(stringResource(R.string.recipe_cast_searching), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                }
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(LarderRadius.lg)).background(colors.surfaceContainer)) {
+                state.devices.forEachIndexed { index, device ->
+                    if (index > 0) LarderDivider()
+                    CastDeviceRow(
+                        device = device,
+                        connecting = state.connecting == device,
+                        enabled = state.connecting == null,
+                        onClick = { onPick(device) }
+                    )
+                }
+            }
+        }
+        LarderButton(
+            text = stringResource(R.string.recipe_cancel),
+            onClick = onCancel,
+            modifier = Modifier.align(Alignment.End),
+            style = LarderButtonStyle.Text
+        )
+    }
+}
+
+@Composable
+private fun CastDeviceRow(device: CastDevice, connecting: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = LarderSpace.s4, vertical = LarderSpace.s3),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(LarderSpace.s3)
+    ) {
+        LarderIcon(LarderIcons.Cast, contentDescription = null, tint = if (enabled || connecting) colors.primary else colors.onSurfaceVariant)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = device.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (enabled || connecting) colors.onSurface else colors.onSurfaceVariant
+            )
+            if (connecting) {
+                Text(
+                    text = stringResource(R.string.recipe_cast_connecting, device.name),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
+            }
+        }
+        if (connecting) CircularProgressIndicator(modifier = Modifier.size(20.dp), color = colors.primary, strokeWidth = 2.dp)
+    }
+}
 
 /** The overview's facts: time and servings where the recipe gives them. */
 internal fun castFacts(resources: android.content.res.Resources, recipe: com.foodtracker.recipe.Recipe): List<String> = listOfNotNull(
@@ -653,5 +1137,53 @@ internal fun CastControlBarLargeRussianPreview() = LarderTheme {
             CastShowButton(onClick = {}, modifier = Modifier.padding(horizontal = LarderSpace.s4, vertical = LarderSpace.s2))
             CastControlBar(page = 2, lastPage = 5, onPrevious = {}, onNext = {}, onStop = {})
         }
+    }
+}
+
+
+// Google Cast's chooser and bar (fixed sample devices; a demo launch shows them on a phone).
+private val previewDevices = listOf(CastDevice("kitchen", "Kitchen display"), CastDevice("living-room", "Living room TV"))
+
+@Composable
+private fun PreviewChooserSheet(state: CastChooserState) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(modifier = Modifier.padding(LarderSpace.s4)) {
+            Text(stringResource(R.string.recipe_cast_choose), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = LarderSpace.s3))
+            CastChooserContent(state, onPick = {}, onCancel = {})
+        }
+    }
+}
+
+@Preview(widthDp = 360)
+@Composable
+internal fun CastChooserDevicesPreview() = LarderTheme {
+    Column(verticalArrangement = Arrangement.spacedBy(LarderSpace.s4)) {
+        PreviewChooserSheet(CastChooserState(previewDevices))
+        PreviewChooserSheet(CastChooserState(previewDevices, connecting = previewDevices[1]))
+    }
+}
+
+@Preview(widthDp = 360)
+@Composable
+internal fun CastChooserProblemsPreview() = LarderTheme {
+    Column(verticalArrangement = Arrangement.spacedBy(LarderSpace.s4)) {
+        PreviewChooserSheet(CastChooserState(emptyList()))
+        PreviewChooserSheet(CastChooserState(emptyList(), searchGaveUp = true))
+        PreviewChooserSheet(CastChooserState(previewDevices, failed = previewDevices[1]))
+    }
+}
+
+/** Android 17+, Nearby devices refused: the line and Open settings in place of devices. */
+@Preview(widthDp = 360)
+@Composable
+internal fun CastChooserRefusedPreview() = LarderTheme {
+    PreviewChooserSheet(CastChooserState(emptyList(), localNetworkOff = true))
+}
+
+@Preview(widthDp = 360)
+@Composable
+internal fun CastControlBarDevicePreview() = LarderTheme {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        CastControlBar(page = 2, lastPage = 5, onPrevious = {}, onNext = {}, onStop = {}, deviceName = "Living room TV")
     }
 }

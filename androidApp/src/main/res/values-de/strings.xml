@@ -1591,6 +1591,14 @@
         <item quantity="other">Und %d weitere</item>
     </plurals>
     <string name="recipe_cast_hint">Zwischen den Schritten wechselst du am Handy.</string>
+    <string name="recipe_cast_choose">Bildschirm auswählen</string>
+    <string name="recipe_cast_searching">Suche nach Bildschirmen…</string>
+    <string name="recipe_cast_none_found">Keine Bildschirme gefunden. Prüfe, ob der Fernseher an ist und im selben WLAN wie dieses Handy.</string>
+    <string name="recipe_cast_connecting">Verbinde mit %1$s…</string>
+    <string name="recipe_cast_failed">Keine Verbindung mit %1$s möglich.</string>
+    <string name="recipe_cast_on_device">Auf %1$s</string>
+    <string name="recipe_cast_local_network_off">Die Berechtigung „Geräte in der Nähe“ ist aus, deshalb findet das Handy keine Fernseher oder Bildschirme. Du kannst sie in den Einstellungen einschalten.</string>
+    <string name="recipe_cast_touch_hint">Tippe oder wische, um zwischen den Schritten zu wechseln.</string>
     <string name="help_recipe_cast_title">Auf einem großen Bildschirm</string>
     <string name="help_recipe_cast_body">Wenn dein Handy seinen Bildschirm auf einem Fernseher oder Monitor zeigt, per Kabel oder Bildschirmspiegelung, bietet ein gespeichertes Rezept „Auf dem großen Bildschirm zeigen“: ein Schritt nach dem anderen, groß genug, um ihn quer durch die Küche zu lesen. An uns wird nichts gesendet.</string>
 
