@@ -25,16 +25,13 @@ languages, and merge it when the release that offers them goes out, not before (
 don't offer them). Checked against `functions/README.md` "Recipe pictures" and "Reports" and
 `functions/CONTRACT.md` `reportRecipe`.
 
-- **Google Cast ("Show on the big screen" on a Chromecast or Google TV; owner's decision 2026-12-09,
-  docs/recipe-setup.md step 14, cast-receiver/PROTOCOL.md).** The recipe you show (title,
-  ingredients, steps, tip and its pictures) goes from your phone to the Cast device on your
-  network over Google Cast; nothing goes to our server. The Cast device loads our display page
-  from Google's Firebase Hosting: an ordinary page request that carries nothing about you or the
-  recipe (like any web page, it reaches Google's servers with the device's network address). The
-  Google Cast library in the app sends Google its own anonymous diagnostics (discovery and session
-  events, device and app information; https://developers.google.com/cast/docs/android_sender/data_disclosure,
-  and on iOS the SDK's NutritionLabel.txt). iOS asks for Local Network access the first time Cast is
-  used. Publish with the first release whose Google Cast is on (an id in GoogleCast.xcconfig).
+- **Google Cast ("Show on the big screen" on a Chromecast, Google TV or Nest Hub; owner's decision
+  2026-12-09, docs/recipe-setup.md step 14, cast-receiver/PROTOCOL.md).** Written, all eight
+  languages, in [bestbefore-privacy#11](https://github.com/daniil-pastuhov/bestbefore-privacy/pull/11)
+  (branch `google-cast`; open): merge it with the release that turns Google Cast on (an id in
+  GoogleCast.xcconfig), not before, and set its "last updated" date (9 December 2026) to the merge
+  date if it goes out later. The PR's description says what it adds; the App Store answers that go
+  with it are in [app-privacy-apple.md](app-privacy-apple.md), "Google Cast SDK".
 - **Recipe pictures.** If you ask for pictures with a recipe from a pack, our server has an image
   model make them (Google's, on Vertex AI, by default) from a short description of the dish that
   our recipe model writes and our server checks. Our server copies nothing you typed into the

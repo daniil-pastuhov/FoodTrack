@@ -831,8 +831,12 @@ below are done. Nothing here touches the recipe backend or Firestore.
   setting through `Version.xcconfig`); an id that isn't eight upper-case hexadecimal digits fails
   the Android build. Not a secret.
 - [ ] **Try it on a registered device** with a debug build of each app (a debug build with the id
-  set locally; a first run on a Nest Hub from Android connected and showed the recipe, 2026-12-09;
-  the smart-display fix after it and iOS on a real phone are still to be confirmed in a full pass): the overview, Next and
+  set locally). Seen on the owner's Nest Hub, 2026-12-09: from Android, connected and showed the
+  recipe; from an iPhone, connected and showed it, "looks ok" after the smart-display fix. Still
+  to confirm, with the new builds of both apps: control from the screen itself (the round Previous
+  / Next and a swipe on a touch screen, the phone's bar and framed step following, a tap on the
+  phone crossing a touch on the screen), the touch hint on the overview, and a remote's keys on a
+  TV (not documented; may not reach the page). Then the full pass: the overview, Next and
   Previous, a recipe with pictures (they arrive after the text), Stop (the TV leaves the app), the
   app to the background, the phone's Wi-Fi off (the TV shows the end screen and closes the app
   about 15 s later), light and dark. **Check** that the TV doesn't go to its screensaver or
@@ -840,49 +844,21 @@ below are done. Nothing here touches the recipe backend or Firestore.
   receivers, but a report says a Chromecast with Google TV went back to ambient mode after 10
   minutes anyway. If the device's console shows a CSP violation, widen only that directive in
   `firebase.json` and note why in PROTOCOL.md.
-- [ ] **Privacy policy and store forms, before the release that offers Google Cast** (the policy
-  pull request in `bestbefore-privacy`, docs/privacy-policy-changes.md "Pending"):
-  - Policy: "Show on the big screen" can use Google Cast: the recipe you show (title, ingredients,
-    steps, tip, its pictures) goes from your phone to the Cast device on your network, and the
-    Cast device loads our display page from our website host (Google's Firebase Hosting), an
-    ordinary page request that carries nothing about you or your recipe (the device's address and
-    browser details reach Google's servers, as with any web page). Nothing goes to our server.
-    The Google Cast library in the app sends Google its own anonymous diagnostics (below).
-  - Play Data safety: Google's page for the Cast Android SDK
-    (https://developers.google.com/cast/docs/android_sender/data_disclosure) says it collects
-    "generic discovery events, session management events" and device and app information, for
-    SDK usage and performance, defect detection and "non-user-specific analysis", "anonymously,
-    with no identifiers traceable to a specific user", retained "only for a short period", encrypted
-    in transit, not shared with third parties, with no opt-out. Re-read the page when the SDK is
-    added and decide whether it adds "App activity" / "App info and performance" to the form (it
-    leaves the device, so Google treats it as collected unless an exemption applies). The Android
-    app adds `play-services-cast-framework` 23.0.0 (2026-12-09): the page as read that day names
-    the data type "App Activity" for it. Its diagnostics flow only where Google Cast runs (an app
-    id set, and on Android 17 the "Nearby devices" permission granted), but the SDK is in every
-    install, so answer the form for the app as a whole.
-  - The iOS app adds the Swift package `GoogleCastDynamic` from
-    https://github.com/googlecast/google-cast-ios-sdk, 4.8.6 (2026-12-09; CocoaPods is deprecated
-    for it). It lowers gtm-session-fetcher from 5.x to 3.5.0 (the package asks for 3.x; Firebase
-    and GoogleSignIn accept it). Its `NutritionLabel.txt` for 4.8.6 says: Diagnostic data
-    (Performance Data) always, for App Functionality and Analytics; Device ID only when Analytics
-    Logging is on; Product Interaction only when the Cast UI is used; Coarse Location; none linked
-    to the user or used for tracking. Its `PrivacyInfo.xcprivacy` lists DeviceID, OtherDiagnosticData
-    and ProductInteraction, not linked, no tracking. The app turns Analytics Logging off
-    (`disableAnalyticsLogging`) and doesn't use the SDK's own Cast UI, but the SDK is in every
-    install, so answer for the app as a whole from that file.
-  - App Store App Privacy (docs/app-privacy-apple.md): Google puts the Cast iOS SDK's answers in
-    the SDK itself, `NutritionLabel/NutritionLabel.txt` in the framework, version by version
-    (https://developers.google.com/cast/docs/ios_sender/app_privacy); the iOS change must read
-    the file of the version it adds and the answers follow it. The SDK's privacy manifest must
-    reach the app bundle (check the Organizer's privacy report).
-  - iOS also gains the Local Network permission (`NSLocalNetworkUsageDescription`, in every app
-    language) and Bonjour services; App Review sees a new prompt. Android adds one
-    permission, `ACCESS_LOCAL_NETWORK` (owner's decision 2026-12-09, "yes, ask permission"; Android 17
-    and later only, in the "Nearby devices" group, not a location permission; asked on the tap of
-    "Show on the big screen", never at launch). The Cast SDK's merged FOREGROUND_SERVICE and
-    ACCESS_NETWORK_STATE were already in the app (WorkManager, Firebase Auth), and its reconnection
-    service and media receiver are removed from the manifest. Data safety: as above, the
-    permission adds no data type of its own (nothing leaves the phone for it).
+- [ ] **Privacy policy and store forms, before the release that offers Google Cast**:
+  - Policy: [bestbefore-privacy#11](https://github.com/daniil-pastuhov/bestbefore-privacy/pull/11)
+    (open; all eight languages), merged with the release that turns Google Cast on, not before
+    (docs/privacy-policy-changes.md "Pending").
+  - App Store App Privacy: [app-privacy-apple.md](app-privacy-apple.md), "Google Cast SDK" (what
+    the SDK's `NutritionLabel.txt` and privacy manifest declare, the types to add, click by click,
+    and the judgement calls), published with that release.
+  - Play Data safety: updated by the owner (2026-12-09).
+  - The Swift package is `GoogleCastDynamic` from https://github.com/googlecast/google-cast-ios-sdk,
+    4.8.6 (CocoaPods is deprecated for it); it lowers gtm-session-fetcher to 3.5.0 (the package asks
+    for 3.x; Firebase and GoogleSignIn accept it). Android adds `play-services-cast-framework`
+    23.0.0 and one permission, `ACCESS_LOCAL_NETWORK` (Android 17+, "Nearby devices", asked on the
+    tap of "Show on the big screen"; no location permission); iOS the Local Network prompt
+    (`NSLocalNetworkUsageDescription`, every app language) and Bonjour services. Re-read the SDK's
+    label whenever its version changes.
 - [ ] **Play Console declaration for `ACCESS_LOCAL_NETWORK`**, when Play Console asks for it.
   Google Play's policy (https://support.google.com/googleplay/android-developer/answer/16935362,
   read 2026-12-09; announced 2026-10-29,
