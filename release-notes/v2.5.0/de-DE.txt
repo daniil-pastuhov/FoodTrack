@@ -1,0 +1,2 @@
+• Zeig ein Rezept auf einem Fernseher oder Smart Display in deinem WLAN, ohne den Bildschirm deines Handys zu spiegeln. Wechsle die Schritte am Handy oder durch Tippen auf einen Touchscreen.
+• Füge jedem gespeicherten Rezept eine Notiz hinzu. Auf Geräten mit eigenem KI-Modell schlägt eine Schaltfläche das Rezept nach deiner Notiz angepasst vor, und du prüfst jede Änderung, bevor du sie übernimmst.

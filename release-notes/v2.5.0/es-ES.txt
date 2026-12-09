@@ -1,0 +1,2 @@
+• Muestra una receta en un televisor o una pantalla inteligente de tu red wifi, sin duplicar la pantalla del móvil. Pasa de un paso a otro desde el móvil o tocando una pantalla táctil.
+• Añade una nota a cualquier receta guardada. En dispositivos con su propio modelo de IA, un botón propone la receta ajustada a tu nota, y revisas cada cambio antes de aplicarlo.

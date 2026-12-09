@@ -2,7 +2,7 @@
 // androidApp/build.gradle.kts) and iOS's MARKETING_VERSION (this file is the Xcode project's base
 // configuration, so the app and the widget extension both inherit it). scripts/release bumps it;
 // don't set MARKETING_VERSION anywhere else.
-MARKETING_VERSION = 2.4.2
+MARKETING_VERSION = 2.5.0
 
 // Google Cast's receiver app id (CAST_RECEIVER_APP_ID), kept in its own file: see there.
 #include "GoogleCast.xcconfig"
