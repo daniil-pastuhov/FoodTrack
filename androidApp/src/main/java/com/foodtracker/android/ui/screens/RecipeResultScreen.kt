@@ -244,7 +244,7 @@ fun RecipeResultScreen(
         facts = recipe?.let { castFacts(context.resources, it) } ?: emptyList()
     )
     Scaffold(
-        bottomBar = { cast.page?.let { CastControlBar(it, cast.lastPage, cast.previous, cast.next, cast.stop) } },
+        bottomBar = { cast.page?.let { CastControlBar(it, cast.lastPage, cast.previous, cast.next, cast.stop, deviceName = cast.deviceName) } },
         topBar = {
             LarderTopBar(
                 title = stringResource(if (menu != null) R.string.recipe_menu_bar_title else R.string.recipe_result_title),
@@ -346,7 +346,7 @@ fun MenuDishScreen(
     val castDeck = remember(dish) { dish?.recipe?.let(::castDeckOf) }
     val cast = rememberRecipeCast(castDeck, CastPictures(), dish?.recipe?.let { castFacts(resources, it) } ?: emptyList())
     Scaffold(
-        bottomBar = { cast.page?.let { CastControlBar(it, cast.lastPage, cast.previous, cast.next, cast.stop) } },
+        bottomBar = { cast.page?.let { CastControlBar(it, cast.lastPage, cast.previous, cast.next, cast.stop, deviceName = cast.deviceName) } },
         topBar = {
             LarderTopBar(
                 title = if (menuDay != null && dish != null) {

@@ -81,17 +81,24 @@ jobs:
               - 'gradlew'
               - 'macrobenchmark/**'
               - 'Version.xcconfig'
+              - 'GoogleCast.xcconfig'
               - '.github/workflows/ci.yml'
             ios:
               - 'iosApp/**'
               - 'Version.xcconfig'
+              - 'GoogleCast.xcconfig'
               - '.github/workflows/ci.yml'
             functions:
               - 'functions/**'
               - 'firebase.json'
               - 'firebase.local.json'
+              - '.firebaserc'
               # test/providerSwitches.test.ts checks the owner console's page, SDK copy and headers.
               - 'owner-console/**'
+              # The same test checks the Cast receiver's headers; the job runs the receiver's own tests,
+              # which read the senders' table (shared/.../fixtures/recipe_cast_wire.json).
+              - 'cast-receiver/**'
+              - 'shared/src/androidHostTest/fixtures/recipe_cast_wire.json'
               - 'firestore.rules'
               - 'firestore.indexes.json'
               - '.github/workflows/ci.yml'
@@ -405,6 +412,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+      # The Cast receiver page's rules (cast-receiver/receiver-core.js), node's own test runner.
+      - run: node --test '../cast-receiver/test/*.test.mjs'
 
   # The store texts' limits, and the unit tests of the store-listing sync (scripts/tests/, a fake
   # App Store Connect and Play; no network, no secrets, standard library only).

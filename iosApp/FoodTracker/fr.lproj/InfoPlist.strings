@@ -1,3 +1,4 @@
 /* Home-screen name and permission prompts. Keep the name in sync with app_name in androidApp/src/main/res/values-fr/strings.xml. */
 "CFBundleDisplayName" = "BestBefore";
 "NSCameraUsageDescription" = "BestBefore utilise l'appareil photo pour scanner les codes-barres, lire les dates de péremption imprimées sur les emballages, photographier les aliments et photographier les recettes que vous importez. Les photos des aliments restent sur votre téléphone.";
+"NSLocalNetworkUsageDescription" = "BestBefore utilise votre Wi-Fi pour trouver les télévisions et écrans à proximité, afin d'y afficher une recette quand vous le demandez.";

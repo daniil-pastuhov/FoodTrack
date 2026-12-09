@@ -50,6 +50,7 @@ the caller. The client wire contract is in [CONTRACT.md](CONTRACT.md).
 | `src/index.ts` | Triggers, params, secrets, per-function limits |
 | `certs/AppleRootCA-G3.cer` | Apple's public root CA (SHA-256 `63:34:3A:BF:…:91:79`, checked by a test) |
 | `../owner-console/` | The owner console: a static dashboard page on Firebase Hosting: what is in force now, the four provider switches and the runtime settings in cards; everything it shows or changes goes through `getProviderSwitches` / `setProviderSwitch` and `getOwnerSettings` / `setOwnerSettings` (see "The owner console") |
+| `../cast-receiver/` | Not the backend: the Google Cast receiver page ("Show on the big screen" on a Cast device), a second static Hosting site that the apps' recipes reach over Google Cast, never through our server; protocol and setup in `cast-receiver/PROTOCOL.md`. `test/providerSwitches.test.ts` checks its Hosting headers |
 | `../firestore.rules` | Denies every client read and write; only the Admin SDK touches Firestore |
 | `../firestore.indexes.json` | Sweeper indexes and the TTL policies on `generations.expiresAt`, `recipeImages.expiresAt`, the reports' and `judgeAnswers.expiresAt` |
 
@@ -3247,7 +3248,7 @@ random `*-apidata.googleusercontent.com` origin, and a script there gets no cred
 can check. That origin cannot be an authorized domain of Firebase Auth either (it changes and is
 shared), so no sign-in can happen there. The console is therefore a separate, harmless static page
 on **Firebase Hosting**, the project's default site, `https://bestbefore-f9ee1.firebaseapp.com/`
-(`firebase.json` `hosting`, files in `owner-console/`). That host is an authorized domain by default
+(`firebase.json`'s `hosting` entry with the target `owner-console`, which `.firebaserc` maps to the default site; files in `owner-console/`). That host is an authorized domain by default
 and is also the project's `authDomain`, so the Google sign-in runs on the page's own origin (none
 of the third-party-storage trouble of the `web.app` host, which also works). The page holds no
 data, no option, no model id, no setting and no address; it loads its Firebase configuration from Hosting's
@@ -3257,7 +3258,7 @@ SHA-256 in `SOURCE.txt` there, checked by `test/providerSwitches.test.ts`; no bu
 writes every text with `textContent`. Its headers: a CSP that allows only itself, Google's sign-in
 (`apis.google.com`, which the SDK loads for the pop-up) and the two callables' host (no inline
 script), `frame-ancestors 'none'`, `no-store`, `noindex`, no referrer. They are set on the
-console's own files only (`firebase.json` `hosting.headers[0].regex`: `/`, `index.html`,
+console's own files only (that entry's `headers[0].regex`: `/`, `index.html`,
 `console.js`, `console.css`, the vendored SDK), never on Hosting's reserved `/__/` paths:
 `frame-ancestors 'none'` on `/__/auth/iframe` or the COOP on `/__/auth/handler` would break the
 sign-in, and the handler is also the apps' Sign in with Apple return URL.
@@ -3319,10 +3320,13 @@ local Hosting emulator in the Functions emulator (where firebase-tools allows ev
 provider and authorized domains, set `config/owner`, check what the default Hosting site serves,
 deploy the two functions, try Hosting on a preview channel, deploy it, apply the new alert).
 Always deploy with `--only`: since `firebase.json` has a `hosting` block, a bare
-`firebase deploy` would deploy Hosting too. To test locally: the "Running the functions for the
+`firebase deploy` would deploy Hosting too. Since 2026-12-09 it has two Hosting sites (multi-site
+targets): the console, deployed with `--only hosting:owner-console`, and the Google Cast receiver
+page (`cast-receiver/`, target `cast-receiver`, its own site, `cast-receiver/PROTOCOL.md`), deployed
+with `--only hosting:cast-receiver`; name the target, because `--only hosting` deploys both. To test locally: the "Running the functions for the
 apps" emulators (`npm run serve`), plus, from `functions/`,
 `npx firebase emulators:start --only hosting --project demo-foodtracker --config ../firebase.local.json`
-and `http://127.0.0.1:5050/`. `firebase.local.json` is `firebase.json`'s `hosting` with the Auth
+and `http://127.0.0.1:5050/`. `firebase.local.json` is `firebase.json`'s owner-console `hosting` entry (without its target) with the Auth
 and Functions emulators (`127.0.0.1:9099`, `:5001`) added to the CSP, which the live CSP does not
 allow, and port 5050 (5000 is AirPlay's on macOS); the test keeps the two in step. Never deploy
 with it. The page then uses the emulators, the emulator serves `/__/firebase/init.json` for the

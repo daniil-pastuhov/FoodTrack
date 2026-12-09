@@ -2005,6 +2005,423 @@ if let data = FileManager.default.contents(atPath: notesPath),
     failures += 1
 }
 
+// Google Cast's wire (RecipeCastWire.swift) against the shared table
+// shared/src/androidHostTest/fixtures/recipe_cast_wire.json (RECIPE_CAST_WIRE_FIXTURE=<path>), as
+// Android's RecipeCastWireFixtureTest; then the session around it (RecipeCastDevices.swift) with a
+// fake link, and the picture downsizing (RecipeCastPictureSizer.swift).
+func castJSONEqual(_ a: Any?, _ b: Any?) -> Bool {
+    switch (a, b) {
+    case (nil, nil): return true
+    case (is NSNull, is NSNull): return true
+    case let (x as String, y as String): return x == y
+    case let (x as NSNumber, y as NSNumber):
+        let xb = CFGetTypeID(x) == CFBooleanGetTypeID(), yb = CFGetTypeID(y) == CFBooleanGetTypeID()
+        return xb == yb && x == y
+    case let (x as [Any], y as [Any]): return x.count == y.count && zip(x, y).allSatisfy { castJSONEqual($0, $1) }
+    case let (x as [String: Any], y as [String: Any]):
+        return Set(x.keys) == Set(y.keys) && x.keys.allSatisfy { castJSONEqual(x[$0], y[$0]) }
+    default: return false
+    }
+}
+func castParse(_ text: String) -> Any? { try? JSONSerialization.jsonObject(with: Data(text.utf8), options: [.fragmentsAllowed]) }
+func castBytes(_ count: Int) -> Data { Data((0..<count).map { UInt8(($0 * 7 + 3) % 256) }) }
+let wirePath = ProcessInfo.processInfo.environment["RECIPE_CAST_WIRE_FIXTURE"] ?? "shared/src/androidHostTest/fixtures/recipe_cast_wire.json"
+var wireTexts: [String: RecipeCastWire.Texts] = [:]
+if let data = FileManager.default.contents(atPath: wirePath),
+   let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+    func int(_ any: Any?) -> Int? { (any as? NSNumber).flatMap { CFGetTypeID($0) == CFBooleanGetTypeID() ? nil : $0.intValue } }
+    let c = root["constants"] as! [String: Any]
+    expect(RecipeCastWire.protocolVersion, int(c["protocolVersion"])!, "wire: version")
+    expect(RecipeCastWire.namespace, c["namespace"] as! String, "wire: namespace")
+    expect(RecipeCastWire.transportLimitBytes, int(c["transportLimitBytes"])!, "wire: transport limit")
+    expect(RecipeCastWire.messageMaxBytes, int(c["messageMaxBytes"])!, "wire: message limit")
+    expect(RecipeCastWire.picturePartChars, int(c["picturePartChars"])!, "wire: part chars")
+    expect(RecipeCastWire.pictureMaxBytes, int(c["pictureMaxBytes"])!, "wire: picture max")
+    expect(RecipeCastWire.picturesMax, int(c["picturesMax"])!, "wire: pictures max")
+    expect(RecipeCastWire.picturesMaxTotalBytes, int(c["picturesMaxTotalBytes"])!, "wire: pictures total")
+    expect(RecipeCastWire.stepMaxChars, int(c["stepMaxChars"])!, "wire: step max")
+    expect(RecipeCastWire.titleMaxChars, int(c["titleMaxChars"])!, "wire: title max")
+    expect(RecipeCastWire.labelMaxChars, int(c["labelMaxChars"])!, "wire: label max")
+    expect(RecipeCastWire.amountMaxChars, int(c["amountMaxChars"])!, "wire: amount max")
+    expect(RecipeCastWire.nameMaxChars, int(c["nameMaxChars"])!, "wire: name max")
+    expect(RecipeCastWire.factsMax, int(c["factsMax"])!, "wire: facts max")
+    expect(RecipeCastWire.pictureType, c["pictureType"] as! String, "wire: picture type")
+    expect(RecipeCastWire.dishPictureId, c["dishPictureId"] as! String, "wire: dish id")
+    expect(RecipeCastWire.stepPictureId(3), (c["stepPictureId"] as! String).replacingOccurrences(of: "{index}", with: "3"), "wire: step id")
+    expect(RecipeCastWire.pictureSizes, (c["pictureSizes"] as! [[String: Any]]).map { RecipeCastWire.PictureSize(longEdge: int($0["longEdge"])!, quality: int($0["quality"])!) }, "wire: sizes")
+    expect(RecipeCastWire.jsonBytes(RecipeCastWire.pictureMessages(deckId: String(repeating: "x", count: 64), pictureId: "step-99", jpeg: Data(count: 30_000))[0]) < RecipeCastWire.messageMaxBytes, true, "wire: a part under the limit")
+
+    for (name, t) in root["texts"] as! [String: [String: String]] {
+        wireTexts[name] = RecipeCastWire.Texts(
+            ingredients: t["ingredients"]!, tip: t["tip"]!, hint: t["hint"]!, dishCaption: t["dishCaption"]!, stepCaption: t["stepCaption"]!,
+            stepLabel: { t["stepLabel"]!.replacingOccurrences(of: "{step}", with: "\($0)").replacingOccurrences(of: "{of}", with: "\($1)") },
+            more: { t["more"]!.replacingOccurrences(of: "{count}", with: "\($0)") },
+            touchHint: t["touchHint"]
+        )
+    }
+    func wirePictures(_ any: Any?) -> RecipeCastWire.Pictures {
+        guard let p = any as? [String: Any] else { return RecipeCastWire.Pictures() }
+        return RecipeCastWire.Pictures(dish: p["dish"] as! Bool, dishMadeByAi: p["dishMadeByAi"] as! Bool, steps: Set((p["steps"] as! [Any]).map { int($0)! }))
+    }
+    for case_ in root["decks"] as! [[String: Any]] {
+        let name = "wire deck: " + (case_["name"] as! String)
+        let r = case_["recipe"] as! [String: Any]
+        var steps = (r["steps"] as? [String]) ?? []
+        if let rep = r["stepsRepeat"] as? [String: Any] {
+            steps = (0..<int(rep["count"])!).map {
+                (rep["prefix"] as! String).replacingOccurrences(of: "{n}", with: "\($0 + 1)") + String(repeating: rep["unit"] as! String, count: int(rep["times"])!)
+            }
+        }
+        let ownText = r["ownText"] as? String
+        var recipe = Recipe(title: r["title"] as! String, summary: "", minutes: 0, servings: 0, difficulty: .easy,
+                            ingredients: (r["ingredients"] as! [[String: Any]]).map { RecipeIngredient(amount: $0["amount"] as! String, name: $0["name"] as! String, fromPantry: $0["fromPantry"] as! Bool) },
+                            steps: steps, tip: r["tip"] as? String, source: ownText == nil ? .server : .own)
+        if let ownText { recipe.own = OwnRecipeText(text: ownText, tidied: r["tidied"] as? Bool ?? false) }
+        guard let deck = RecipeCast.deck(of: recipe) else { expect(false, true, name + ": no deck"); continue }
+        let messages = RecipeCastWire.deckMessages(
+            deckId: case_["deckId"] as! String, deck: deck, page: int(case_["page"])!, dark: case_["dark"] as! Bool,
+            language: case_["lang"] as! String, facts: case_["facts"] as! [String], texts: wireTexts[case_["texts"] as! String]!,
+            pictures: wirePictures(case_["pictures"])
+        )
+        expect(messages.allSatisfy { RecipeCastWire.jsonBytes($0) <= RecipeCastWire.messageMaxBytes }, true, name + ": under the limit")
+        if let want = case_["expect"] as? [Any] {
+            let got = messages.map(castParse)
+            if !castJSONEqual(got as [Any], want) {
+                failures += 1
+                print("FAIL \(name):\n got  \(messages)\n want \(want)")
+            }
+        }
+        if let shape = case_["expectShape"] as? [[String: Any]] {
+            let got = messages.compactMap { castParse($0) as? [String: Any] }.map { m -> [String] in
+                m["t"] as! String == "deck" ? ["deck", "\(int(m["stepCount"])!)", "\((m["steps"] as! [Any]).count)"] : ["steps", "\(int(m["from"])!)", "\((m["steps"] as! [Any]).count)"]
+            }
+            let want = shape.map { s -> [String] in
+                s["t"] as! String == "deck" ? ["deck", "\(int(s["stepCount"])!)", "\(int(s["steps"])!)"] : ["steps", "\(int(s["from"])!)", "\(int(s["steps"])!)"]
+            }
+            expect(got, want, name + ": shape")
+        }
+    }
+    for case_ in root["pictures"] as! [[String: Any]] {
+        let name = "wire picture: " + (case_["name"] as! String)
+        let bytes = castBytes(int(case_["bytes"])!)
+        let messages = RecipeCastWire.pictureMessages(deckId: case_["deckId"] as! String, pictureId: case_["id"] as! String, jpeg: bytes)
+        expect(messages.allSatisfy { RecipeCastWire.jsonBytes($0) <= RecipeCastWire.messageMaxBytes }, true, name + ": under the limit")
+        let parsed = messages.compactMap { castParse($0) as? [String: Any] }
+        if let want = case_["expect"] as? [Any] { expect(castJSONEqual(parsed as [Any], want), true, name) }
+        if let shape = case_["expectShape"] as? [[String: Any]] {
+            let got = parsed.map { m -> [String: String] in
+                var o = m.filter { $0.key != "data" }.mapValues { "\($0)" }
+                o["dataLength"] = "\((m["data"] as! String).count)"
+                return o
+            }
+            expect(got, shape.map { $0.mapValues { "\($0)" } }, name + ": shape")
+            expect(parsed.map { $0["data"] as! String }.joined(), bytes.base64EncodedString(), name + ": data")
+        }
+    }
+    for case_ in root["messages"] as! [[String: Any]] {
+        let got: String
+        switch case_["call"] as! String {
+        case "page": got = RecipeCastWire.pageMessage(deckId: case_["deckId"] as! String, page: int(case_["page"])!)
+        case "stop": got = RecipeCastWire.stopMessage()
+        default: got = RecipeCastWire.noPictureMessage(deckId: case_["deckId"] as! String, pictureId: case_["id"] as! String)
+        }
+        expect(castJSONEqual(castParse(got), case_["expect"]), true, "wire message: " + (case_["name"] as! String))
+    }
+    for case_ in root["pictureOrder"] as! [[String: Any]] {
+        let deck = RecipeCast.Deck(title: "T", ingredients: [], steps: (0..<int(case_["steps"])!).map { "S\($0)" }, tip: nil, numbered: case_["numbered"] as! Bool)
+        expect(RecipeCastWire.pictureOrder(deck, wirePictures(case_["pictures"])), case_["expect"] as! [String], "wire order: " + (case_["name"] as! String))
+    }
+    for case_ in root["picturePlan"] as! [[String: Any]] {
+        let sizes = (case_["sizes"] as! [[Any]]).map { ($0[0] as! String, int($0[1])) }
+        expect(RecipeCastWire.picturePlan(sizes), case_["expect"] as! [String], "wire plan: " + (case_["name"] as! String))
+    }
+    for case_ in root["receiverMessages"] as! [[String: Any]] {
+        let text = case_["text"] as! String
+        let want: RecipeCastWire.ReceiverMessage? = (case_["expect"] as? [String: Any]).map { e in
+            switch e["type"] as! String {
+            case "ready": return .ready(versions: (e["versions"] as! [Any]).map { int($0)! })
+            case "page": return .page(deckId: e["deck"] as! String, page: int(e["page"])!)
+            default: return .need(deckId: e["deck"] as? String)
+            }
+        }
+        expect(RecipeCastWire.receiverMessage(text), want, "wire receiver: " + text)
+    }
+    for case_ in root["jsonStrings"] as! [[String: Any]] {
+        expect(RecipeCastWire.jsonString(case_["input"] as! String), case_["expect"] as! String, "wire json: " + (case_["expect"] as! String))
+    }
+    for case_ in root["capped"] as! [[String: Any]] {
+        expect(RecipeCastWire.cut(case_["input"] as! String, int(case_["max"])!), case_["expect"] as! String, "wire cut: " + (case_["input"] as! String))
+    }
+} else {
+    failures += 1
+    print("FAIL recipe_cast_wire.json not found at \(wirePath)")
+}
+
+// The session on a Cast device (RecipeCastDevices.swift), with a fake link.
+final class FakeCastLink: RecipeCastLink {
+    var onEvent: ((RecipeCastLinkEvent) -> Void)?
+    var log: [String] = []
+    var sent: [String] = []
+    func startDiscovery() { log.append("discover") }
+    func stopDiscovery() { log.append("stopDiscovery") }
+    func connect(to device: RecipeCastDevice) { log.append("connect \(device.name)") }
+    func send(_ message: String) -> Bool { sent.append(message); return true }
+    func end() { log.append("end") }
+    /// The type and deck of what was sent since the last call.
+    func take() -> [String] {
+        defer { sent = [] }
+        return sent.map { text in
+            let m = castParse(text) as! [String: Any]
+            return [m["t"] as? String, m["deck"] as? String, (m["page"] as? NSNumber).map { "p\($0)" }, m["id"] as? String].compactMap { $0 }.joined(separator: " ")
+        }
+    }
+}
+if let texts = wireTexts["en"] {
+    let tv = RecipeCastDevice(id: "tv", name: "Living room TV")
+    let kitchen = RecipeCastDevice(id: "k", name: "Kitchen")
+    let deck = RecipeCast.Deck(title: "Eggs", ingredients: [.init(amount: "2", name: "Eggs", atHome: true)], steps: ["Boil.", "Peel.", "Eat."], tip: "Fresh.")
+    let frame = RecipeCastSender.Frame(deck: deck, page: 0, facts: ["10 min"], dark: false, language: "en", dish: Data([1]), dishMadeByAi: true, stepPictures: [1: Data([2])])
+    let link = FakeCastLink()
+    let session = RecipeCastDeviceSession(link: link, texts: texts)
+    var jobs: [RecipeCastSender.PictureJob] = []
+    var awaits = 0
+    session.onPictureJob = { jobs.append($0) }
+    session.onAwaitReady = { awaits += 1 }
+
+    // The chooser: searching, then nothing found, refused, devices.
+    session.open(owner: "r1", frame: frame)
+    expect(link.log, ["discover"], "cast session: discovery starts only on open")
+    expect(session.chooser?.status, .searching, "cast session: searching")
+    session.searchTimedOut()
+    expect(session.chooser?.status, .noneFound, "cast session: none found")
+    link.onEvent?(.localNetworkDenied(true))
+    expect(session.chooser?.status, .refused, "cast session: refused")
+    link.onEvent?(.devices([tv, kitchen]))
+    expect(session.chooser?.status, .devices, "cast session: devices win")
+    expect(session.device, nil, "cast session: nothing connects by itself")
+
+    // Connecting: the channel, then ready; text first, then the pictures.
+    session.choose(tv)
+    expect(link.log.last, "connect Living room TV", "cast session: connect on a pick")
+    expect(session.chooser?.connecting, tv, "cast session: connecting")
+    link.onEvent?(.channelConnected(tv))
+    expect(link.take(), [], "cast session: nothing before ready")
+    expect(awaits, 1, "cast session: waits for ready")
+    expect(jobs.count, 1, "cast session: the pictures to downsize")
+    let deckId = jobs[0].deckId
+    expect(jobs[0].items.map(\.id), ["dish", "step-1"], "cast session: picture order")
+    link.onEvent?(.message(#"{"v":1,"t":"ready","versions":[1]}"#))
+    expect(link.take(), ["deck \(deckId) p0"], "cast session: the deck on ready")
+    expect(session.device, tv, "cast session: showing on the device")
+    expect(session.chooser, nil, "cast session: the chooser closes")
+    session.picturesPrepared(deckId: deckId, [.init(id: "dish", jpeg: Data(repeating: 7, count: 10)), .init(id: "step-1", jpeg: nil)])
+    expect(link.take(), ["picture \(deckId) dish", "noPicture \(deckId) step-1"], "cast session: pictures after the text")
+    session.picturesPrepared(deckId: deckId, [.init(id: "dish", jpeg: Data([1]))])
+    expect(link.take(), [], "cast session: pictures once")
+
+    // Moving, restyling, need, a new recipe.
+    var f2 = frame
+    f2.page = 2
+    session.update(f2)
+    expect(link.take(), ["page \(deckId) p2"], "cast session: Next is a page")
+    f2.dark = true
+    session.update(f2)
+    expect(link.take(), ["deck \(deckId) p2"], "cast session: the theme resends the deck, same id")
+    link.onEvent?(.message(#"{"v":1,"t":"need","deck":"old"}"#))
+    expect(link.take(), [], "cast session: need for another deck")
+    link.onEvent?(.message("{\"v\":1,\"t\":\"need\",\"deck\":\"\(deckId)\"}"))
+    expect(link.take(), ["deck \(deckId) p2", "picture \(deckId) dish", "noPicture \(deckId) step-1"], "cast session: need resends deck and pictures")
+    var f3 = f2
+    f3.stepPictures = [:]
+    session.update(f3)
+    let newId = jobs.count == 1 ? "" : jobs.last!.deckId
+    expect(jobs.count, 2, "cast session: new pictures, a new job")
+    expect(newId != deckId, true, "cast session: new pictures, a new deck id")
+    expect(link.take(), ["deck \(newId) p2"], "cast session: the new deck at once")
+
+    // A reconnect: everything again after ready.
+    link.onEvent?(.channelConnected(tv))
+    expect(link.take(), [], "cast session: reconnect waits for ready")
+    session.picturesPrepared(deckId: newId, [.init(id: "dish", jpeg: Data([9]))])
+    expect(link.take(), [], "cast session: no pictures before ready")
+    session.readyTimedOut()
+    expect(link.take(), ["deck \(newId) p2", "picture \(newId) dish"], "cast session: no ready answered: sent anyway")
+
+    // Stop: "stop" last, then the session ends.
+    link.log = []
+    session.stop()
+    expect(link.take(), ["stop"], "cast session: stop sent")
+    expect(link.log.contains("end"), true, "cast session: the session ends")
+    expect(session.device, nil, "cast session: stopped")
+
+    // Failures: an old receiver, a failed start, the device gone, Cancel while connecting.
+    session.open(owner: "r1", frame: frame)
+    link.onEvent?(.devices([tv]))
+    session.choose(tv)
+    link.onEvent?(.channelConnected(tv))
+    link.onEvent?(.message(#"{"v":2,"t":"ready","versions":[2]}"#))
+    expect(session.chooser?.failed, tv, "cast session: a receiver without our version fails")
+    expect(session.device, nil, "cast session: not shown there")
+    expect(link.take(), [], "cast session: nothing sent to it")
+    session.choose(kitchen)
+    link.onEvent?(.failedToConnect)
+    expect(session.chooser?.failed, kitchen, "cast session: couldn't connect")
+    expect(session.chooser?.connecting, nil, "cast session: not connecting any more")
+    session.choose(tv)
+    link.log = []
+    session.closeChooser()
+    expect(link.log, ["stopDiscovery", "end"], "cast session: Cancel while connecting ends it")
+    expect(session.owner, nil, "cast session: closed")
+    session.open(owner: "r2", frame: frame)
+    link.onEvent?(.devices([tv]))
+    session.choose(tv)
+    link.onEvent?(.channelConnected(tv))
+    link.onEvent?(.message(#"{"v":1,"t":"ready","versions":[1]}"#))
+    _ = link.take()
+    link.onEvent?(.ended)
+    expect(session.device, nil, "cast session: the device going ends it")
+    expect(session.owner, nil, "cast session: nobody showing")
+    session.update(frame)
+    expect(link.take(), [], "cast session: nothing sent after the end")
+}
+
+// The screen moves too (PROTOCOL.md "Moving between pages"): the pending rule, on a fake link.
+if let texts = wireTexts["en"] {
+    let tv = RecipeCastDevice(id: "tv", name: "Living room TV")
+    let deck = RecipeCast.Deck(title: "Eggs", ingredients: [.init(amount: "2", name: "Eggs", atHome: true)], steps: ["Boil.", "Peel.", "Eat."], tip: nil)
+    var frame = RecipeCastSender.Frame(deck: deck, page: 0, facts: [], dark: false, language: "en", dish: nil)
+    let link = FakeCastLink()
+    let session = RecipeCastDeviceSession(link: link, texts: texts)
+    var screen: [Int] = []
+    session.onScreenPage = { page in
+        screen.append(page)
+        frame.page = page
+        session.update(frame)  // what the controller's bar change brings back: must send nothing
+    }
+    func receiverPage(_ deckId: String, _ page: Int) {
+        link.onEvent?(.message("{\"v\":1,\"t\":\"page\",\"deck\":\"\(deckId)\",\"page\":\(page)}"))
+    }
+    func tap(_ page: Int) { frame.page = page; session.update(frame) }
+    session.open(owner: "p", frame: frame)
+    link.onEvent?(.devices([tv]))
+    session.choose(tv)
+    link.onEvent?(.channelConnected(tv))
+    link.onEvent?(.message(#"{"v":1,"t":"ready","versions":[1]}"#))
+    let sentDeck = link.take()
+    expect(sentDeck.count, 1, "cast pages: the deck on ready")
+    let id = String(sentDeck[0].split(separator: " ")[1])
+
+    // A phone tap, answered: nothing moves, nothing more is sent.
+    tap(1)
+    expect(link.take(), ["page \(id) p1"], "cast pages: Next sends a page")
+    receiverPage(id, 1)
+    expect(screen, [], "cast pages: the answer to our tap changes nothing")
+    expect(link.take(), [], "cast pages: an answer is never answered")
+
+    // Quick taps: the answers to all but the last are waited out (no flicker).
+    tap(2); tap(3)
+    expect(link.take(), ["page \(id) p2", "page \(id) p3"], "cast pages: two quick taps")
+    receiverPage(id, 2)
+    expect(screen, [], "cast pages: the first answer is waited out")
+    receiverPage(id, 3)
+    expect(screen, [], "cast pages: the last answer is where we are")
+
+    // A move made on the screen: taken as ours, nothing sent, not even by the bar's update.
+    receiverPage(id, 1)
+    expect(screen, [1], "cast pages: a touch on the screen moves the phone")
+    expect(link.take(), [], "cast pages: nothing sent back for a screen move")
+    receiverPage(id, 1)
+    expect(screen, [1], "cast pages: the same page again changes nothing")
+    receiverPage(id, 9)
+    expect(screen, [1, 3], "cast pages: a page past the end is clamped")
+    expect(link.take(), [], "cast pages: still nothing sent")
+
+    // Another deck's page is ignored, and doesn't count as an answer.
+    tap(2)
+    _ = link.take()
+    receiverPage("other-1", 0)
+    expect(screen, [1, 3], "cast pages: another deck is ignored")
+    receiverPage(id, 2)
+    expect(screen, [1, 3], "cast pages: our answer still awaited after another deck's")
+    receiverPage(id, 0)
+    expect(screen, [1, 3, 0], "cast pages: then a screen move is taken")
+    _ = link.take()
+
+    // A tap crossing a touch: the screen's page for a moment, then the answer puts both on ours.
+    tap(2)
+    _ = link.take()
+    receiverPage(id, 1)  // the screen moved before it read our request
+    expect(screen, [1, 3, 0, 1], "cast pages: crossing, the screen's page for a moment")
+    receiverPage(id, 2)  // the answer to our request
+    expect(screen, [1, 3, 0, 1, 2], "cast pages: crossing settles on the phone's page")
+    expect(link.take(), [], "cast pages: crossing sends nothing more")
+
+    // Reset on a reconnect: requests made before it may never be answered.
+    tap(3)
+    expect(link.take(), ["page \(id) p3"], "cast pages: a tap before the reconnect")
+    link.onEvent?(.channelConnected(tv))
+    link.onEvent?(.message(#"{"v":1,"t":"ready","versions":[1]}"#))
+    expect(link.take(), ["deck \(id) p3"], "cast pages: the deck again after the reconnect")
+    receiverPage(id, 1)
+    expect(screen.last, 1, "cast pages: pending reset on reconnect, the screen's move is taken")
+
+    // Reset on a new deck.
+    tap(2)
+    _ = link.take()
+    var other = frame
+    other.deck = RecipeCast.Deck(title: "Toast", ingredients: [], steps: ["Toast.", "Butter."], tip: nil)
+    other.page = 0
+    frame = other
+    session.update(frame)
+    let newDeck = link.take()
+    expect(newDeck.count, 1, "cast pages: the new deck sent")
+    let id2 = String(newDeck[0].split(separator: " ")[1])
+    expect(id2 != id, true, "cast pages: a new deck id")
+    receiverPage(id, 2)
+    expect(screen.last, 1, "cast pages: the old deck's answer is ignored")
+    receiverPage(id2, 2)
+    expect(screen.last, 2, "cast pages: pending reset on a new deck, the screen's move is taken")
+    expect(link.take(), [], "cast pages: nothing sent for it")
+    session.stop()
+}
+
+// Pictures for Cast (RecipeCastPictureSizer.swift): downsized to the budget, never enlarged.
+import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
+func castTestImage(width: Int, height: Int, noise: Bool) -> Data {
+    let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    let pixels = context.data!.assumingMemoryBound(to: UInt8.self)
+    var seed: UInt32 = 1
+    for i in 0..<(context.bytesPerRow * height) {
+        seed = seed &* 1_664_525 &+ 1_013_904_223
+        pixels[i] = noise ? UInt8(truncatingIfNeeded: seed >> 24) : UInt8((i / 4 / width + i % 7) % 256)
+    }
+    let out = NSMutableData()
+    let destination = CGImageDestinationCreateWithData(out, UTType.png.identifier as CFString, 1, nil)!
+    CGImageDestinationAddImage(destination, context.makeImage()!, nil)
+    CGImageDestinationFinalize(destination)
+    return out as Data
+}
+func castPixelSize(_ data: Data) -> [Int] {
+    let p = CGImageSourceCopyPropertiesAtIndex(CGImageSourceCreateWithData(data as CFData, nil)!, 0, nil) as! [CFString: Any]
+    return [(p[kCGImagePropertyPixelWidth] as! NSNumber).intValue, (p[kCGImagePropertyPixelHeight] as! NSNumber).intValue]
+}
+if let big = RecipeCastPictureSizer.jpeg(from: castTestImage(width: 3000, height: 2000, noise: false)) {
+    expect(big.count <= RecipeCastWire.pictureMaxBytes, true, "cast picture: within the budget")
+    expect(castPixelSize(big), [960, 640], "cast picture: 960 px long edge")
+    expect(Array(big.prefix(2)), [0xFF, 0xD8], "cast picture: a JPEG")
+} else {
+    failures += 1
+    print("FAIL cast picture: a smooth picture not sent")
+}
+if let small = RecipeCastPictureSizer.jpeg(from: castTestImage(width: 120, height: 80, noise: false)) {
+    expect(castPixelSize(small), [120, 80], "cast picture: never enlarged")
+}
+let noisy = RecipeCastPictureSizer.jpeg(from: castTestImage(width: 2000, height: 2000, noise: true))
+expect(noisy.map { $0.count <= RecipeCastWire.pictureMaxBytes } ?? true, true, "cast picture: noise within the budget or not sent")
+expect(RecipeCastPictureSizer.jpeg(from: Data("not a picture".utf8)), nil, "cast picture: unreadable")
+
 if failures > 0 {
     print("\(failures) failed")
     exit(1)

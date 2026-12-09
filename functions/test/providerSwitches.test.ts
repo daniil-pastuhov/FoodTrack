@@ -883,8 +883,15 @@ describe("the board and the console page", () => {
 
   test("Hosting's headers cover the console's own files only, never Hosting's reserved /__/ paths", () => {
     const root = join(__dirname, "../..");
-    const hosting = JSON.parse(readFileSync(join(root, "firebase.json"), "utf8")).hosting;
+    // Two Hosting sites (multi-site targets): the owner console here, the Cast receiver below.
+    const sites = JSON.parse(readFileSync(join(root, "firebase.json"), "utf8")).hosting;
+    expect(sites.map((s: { target: string }) => s.target)).toEqual(["owner-console", "cast-receiver"]);
+    // Without its target, so it compares with firebase.local.json's single site (JSON.stringify drops undefined).
+    const hosting = { ...sites[0], target: undefined };
     expect(hosting.public).toBe("owner-console");
+    // The console keeps the project's default site, where its sign-in and the apps' Apple return URL live.
+    const rc = JSON.parse(readFileSync(join(root, ".firebaserc"), "utf8"));
+    expect(rc.targets["bestbefore-f9ee1"].hosting["owner-console"]).toEqual(["bestbefore-f9ee1"]);
     expect(hosting.headers).toHaveLength(1);
     const rule = hosting.headers[0];
     expect(rule.source).toBeUndefined();
@@ -914,5 +921,41 @@ describe("the board and the console page", () => {
     expect(withoutCsp(local.hosting)).toBe(withoutCsp(hosting));
     expect(local.emulators.hosting.port).toBe(5050);
     expect(ownerConsoleOrigins("demo-foodtracker", true)).toContain(`http://127.0.0.1:${local.emulators.hosting.port}`);
+  });
+
+  test("the Cast receiver is its own site, with its own strict headers, and ships none of its demo or tests", () => {
+    const root = join(__dirname, "../..");
+    const sites = JSON.parse(readFileSync(join(root, "firebase.json"), "utf8")).hosting;
+    const receiver = sites.find((s: { target: string }) => s.target === "cast-receiver");
+    expect(receiver.public).toBe("cast-receiver");
+    for (const f of ["demo.html", "demo.js", "test/**", "**/*.md"]) expect(receiver.ignore).toContain(f);
+    expect(receiver.headers).toHaveLength(1);
+    const headers = Object.fromEntries(receiver.headers[0].headers.map((h: { key: string; value: string }) => [h.key, h.value]));
+    const csp = headers["Content-Security-Policy"] as string;
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    // Only the page itself and Google's receiver framework run; the framework talks to the device over ws://localhost.
+    expect(csp).toMatch(/script-src 'self' https:\/\/www\.gstatic\.com;/);
+    expect(csp).toMatch(/connect-src ws:\/\/localhost:\*;/);
+    // Inline styles only: the framework's smart-display controls inject <style> elements and style
+    // attributes, and import Google Sans (cast-receiver/PROTOCOL.md, "Content Security Policy").
+    // Scripts stay strict.
+    expect(csp).toMatch(/style-src 'self' 'unsafe-inline' https:\/\/fonts\.googleapis\.com;/);
+    expect(csp).toMatch(/font-src 'self' https:\/\/fonts\.gstatic\.com;/);
+    expect(csp.match(/unsafe-inline/g)).toHaveLength(1);
+    expect(csp).not.toContain("unsafe-eval");
+    expect(headers["X-Robots-Tag"]).toBe("noindex, nofollow");
+    expect(headers["Referrer-Policy"]).toBe("no-referrer");
+    const rc = JSON.parse(readFileSync(join(root, ".firebaserc"), "utf8"));
+    expect(rc.targets["bestbefore-f9ee1"].hosting["cast-receiver"]).toHaveLength(1);
+    expect(rc.targets["bestbefore-f9ee1"].hosting["cast-receiver"][0]).not.toBe("bestbefore-f9ee1");
+    // The page holds no inline script, no storage and no network call of its own.
+    const dir = join(root, "cast-receiver");
+    const html = readFileSync(join(dir, "index.html"), "utf8");
+    expect(html).not.toMatch(/<script(?![^>]*src=)/);
+    for (const f of ["receiver.js", "receiver-core.js", "main.js"]) {
+      const js = readFileSync(join(dir, f), "utf8");
+      expect(js, f).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval\(|new Function|localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(|XMLHttpRequest|WebSocket|sendBeacon/);
+    }
   });
 });

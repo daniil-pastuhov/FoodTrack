@@ -90,5 +90,10 @@ class RecipeCastPresentation(
 object RecipeCastDemo {
     @Volatile var startPage: Int? = null
 
+    /** Google Cast's demo state (`--es demoCast <state>`, recipe/cast/DemoGoogleCast.kt). */
+    @Volatile var google: String? = null
+
     fun take(): Int? = startPage.also { startPage = null }
+
+    fun takeGoogle(): String? = google.also { google = null }
 }

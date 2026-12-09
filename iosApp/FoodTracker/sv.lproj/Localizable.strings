@@ -1168,6 +1168,14 @@
 "recipe_cast_next" = "Nästa";
 "recipe_cast_stop" = "Stoppa";
 "recipe_cast_hint" = "Byt steg på telefonen.";
+"recipe_cast_touch_hint" = "Tryck eller svep för att gå mellan stegen.";
+"recipe_cast_choose" = "Välj en skärm";
+"recipe_cast_searching" = "Letar efter skärmar…";
+"recipe_cast_none_found" = "Inga skärmar hittades. Kontrollera att tv:n är på och på samma wifi som den här telefonen.";
+"recipe_cast_connecting" = "Ansluter till %@…";
+"recipe_cast_failed" = "Det gick inte att ansluta till %@.";
+"recipe_cast_on_device" = "På %@";
+"recipe_cast_local_network_off" = "Åtkomst till lokalt nätverk är avstängd, så telefonen hittar inga tv-apparater eller skärmar. Du kan slå på den i Inställningar.";
 "help_recipe_cast_title" = "På en stor skärm";
 "help_recipe_cast_body" = "När telefonen visar sin skärm på en tv eller bildskärm, via kabel eller skärmspegling, kan ett sparat recept visas med Visa på storskärmen: ett steg i taget, stort nog att läsa från andra sidan köket. Inget skickas till oss.";
 /* Your photos on a saved recipe */

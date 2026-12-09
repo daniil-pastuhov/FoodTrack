@@ -1,0 +1,12 @@
+// Google Cast's receiver app id ("Show on the big screen" on a Chromecast or Google TV; protocol in
+// cast-receiver/PROTOCOL.md), registered by the owner in the Google Cast SDK Developer Console
+// (docs/recipe-setup.md, step 14 "Google Cast receiver", which records the registered id and what
+// is still to do before it goes here). Not a secret: it is in every app and in the Bonjour service
+// name iOS advertises. Eight hexadecimal digits in upper case, or empty.
+//
+// Empty turns Google Cast off in both apps: no discovery, no Cast button, no Local Network prompt,
+// no change to "Show on the big screen" (the second-screen way stays). One home for both apps:
+// androidApp/build.gradle.kts reads it into BuildConfig.CAST_RECEIVER_APP_ID, and
+// Version.xcconfig (the Xcode project's base configuration) includes it, so iOS reads the
+// CAST_RECEIVER_APP_ID build setting. Nothing else may set CAST_RECEIVER_APP_ID.
+CAST_RECEIVER_APP_ID = 1F7DEAA4

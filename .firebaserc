@@ -1,5 +1,17 @@
 {
   "projects": {
     "default": "bestbefore-f9ee1"
+  },
+  "targets": {
+    "bestbefore-f9ee1": {
+      "hosting": {
+        "owner-console": [
+          "bestbefore-f9ee1"
+        ],
+        "cast-receiver": [
+          "bestbefore-f9ee1-cast"
+        ]
+      }
+    }
   }
 }
