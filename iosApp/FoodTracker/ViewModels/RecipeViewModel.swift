@@ -2043,7 +2043,9 @@ final class RecipeViewModel: ObservableObject {
     /// saved with that note and opened, the phone's model shown as ready; `-demoNoteState
     /// editing|adjusting|check|failed|nothing|adjusted|noModel`. Nothing is asked of the model.
     func showNoteDemo(note: String, state: String?, given: Recipe?) {
+        #if DEBUG
         demoOnDevice = state != "noModel"
+        #endif
         var recipe = given ?? Self.demoNoteRecipe
         recipe.note = RecipeNotes.clean(note)
         if state == "adjusted", let kept = recipe.note,
