@@ -28,8 +28,8 @@ don't offer them). Checked against `functions/README.md` "Recipe pictures" and "
 - **Google Cast ("Show on the big screen" on a Chromecast, Google TV or Nest Hub; owner's decision
   2026-12-09, docs/recipe-setup.md step 14, cast-receiver/PROTOCOL.md).** Written, all eight
   languages, in [bestbefore-privacy#11](https://github.com/daniil-pastuhov/bestbefore-privacy/pull/11)
-  (branch `google-cast`; open): merge it with the release that turns Google Cast on (an id in
-  GoogleCast.xcconfig), not before, and set its "last updated" date (9 December 2026) to the merge
+  (branch `google-cast`; open): merge it before the next release from main after PR #120, which
+  turns Google Cast on (`CAST_RECEIVER_APP_ID = 1F7DEAA4`; a release gate in docs/recipe-setup.md step 14), and set its "last updated" date (9 December 2026) to the merge
   date if it goes out later. The PR's description says what it adds; the App Store answers that go
   with it are in [app-privacy-apple.md](app-privacy-apple.md), "Google Cast SDK".
 - **Recipe pictures.** If you ask for pictures with a recipe from a pack, our server has an image

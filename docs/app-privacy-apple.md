@@ -127,7 +127,7 @@ URL changes are released "with your next app version", and only while a version 
 
 | Tempting type | Answer | Why |
 |---|---|---|
-| Location (Precise, Coarse) | Precise: not collected. Coarse: collected by the Google Cast SDK from the release that turns Google Cast on (see "Google Cast SDK"); until then not collected | The app requests no location permission and reads no position. Our server does not use the IP address for location (see judgement calls). |
+| Location (Precise, Coarse) | Precise: not collected. Coarse: collected by the Google Cast SDK from the next release from main after PR #120, which turns Google Cast on (see "Google Cast SDK"); not by releases before it | The app requests no location permission and reads no position. Our server does not use the IP address for location (see judgement calls). |
 | Photos or Videos | not collected | Product photos and scans stay on the phone; text recognition (Apple Vision) runs on the device. Open Food Facts product images are downloaded, never uploaded. A recipe's pictures (when shipped) are made by our server's model and sent to the phone, not taken from the person, so they are not their photos; they are declared with the recipe under Other User Content. Reports carry no picture from the person either. |
 | Name from Apple | not asked | Sign in with Apple requests `.email` only. (Name is still ticked, for Google sign-ins.) |
 | Payment Info | not collected | Apple takes the payment; the app and server see only the signed transaction. |
@@ -143,8 +143,8 @@ URL changes are released "with your next app version", and only while a version 
 |---|---|---|
 | none | Purchases (Purchase History); Contact Info (Name, Email Address); Health & Fitness (Health); User Content (Other User Content); Identifiers (User ID) | Location (Coarse Location); Identifiers (Device ID); Diagnostics (Crash Data, Performance Data, Other Diagnostic Data) |
 
-Coarse Location and Performance Data come with the Google Cast SDK and belong on the label only from
-the release whose build has the receiver id set (Google Cast is built but off until then; see
+Coarse Location and Performance Data come with the Google Cast SDK, which is on from the next
+release from main after PR #120 (the receiver id is set there): publish them for that release (see
 "Google Cast SDK").
 
 ## Judgement calls for the owner
@@ -186,12 +186,12 @@ Apple says the app's manifest "doesn't need to cover data collected by third-par
 
 No disagreement that makes the manifest wrong was found, so it is unchanged.
 
-## Google Cast SDK (from the release that turns Google Cast on)
+## Google Cast SDK (from the next release after PR #120, which turns Google Cast on)
 
 The iOS app links the Swift package `GoogleCastDynamic` (google-cast-ios-sdk 4.8.6,
-`Package.resolved`) into every install. Google Cast is off until `CAST_RECEIVER_APP_ID` is set in
-`GoogleCast.xcconfig`. The answers are for the app as a whole, so publish these together with the
-release whose build has the id set, and not before (see "Before you start": publishing early
+`Package.resolved`) into every install. Google Cast is on from PR #120 (`CAST_RECEIVER_APP_ID = 1F7DEAA4` in
+`GoogleCast.xcconfig`). The answers are for the app as a whole, so publish these for the next
+release from main after that PR (a release gate in docs/recipe-setup.md step 14), not long before (see "Before you start": publishing early
 over-declares, which is the safe direction).
 
 ### What the SDK declares

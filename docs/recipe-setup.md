@@ -787,14 +787,25 @@ secret too (the repository is public): never put it in a file, a commit or a com
 ### 14. Google Cast receiver ("Show on the big screen" on a Cast device) **(owner)**
 
 Owner's decision 2026-12-09 ("Chromecast should be inbuild"; docs/design/brief.md). The protocol,
-the page and its limits are in [cast-receiver/PROTOCOL.md](../cast-receiver/PROTOCOL.md). The
-registered id, `1F7DEAA4`, is not in `GoogleCast.xcconfig` yet: the file's id is empty, so both apps
-behave exactly as before (Google Cast off, no button for it, no prompt) and merging the Cast code
-changes nothing for users. Setting the id ("Put the id in its place" below) turns Google Cast on in
-every build after it: on Android 17 the button and the "Nearby devices" prompt (on its tap) then
-appear on every recipe page whatever is on the network, elsewhere the button shows once a Cast
-device for the id is found. So set it only once the receiver is published and the privacy forms
-below are done. Nothing here touches the recipe backend or Firestore.
+the page and its limits are in [cast-receiver/PROTOCOL.md](../cast-receiver/PROTOCOL.md). **Google Cast is ON from this pull request** (owner's decision 2026-12-09: PR #120 ships with
+`CAST_RECEIVER_APP_ID = 1F7DEAA4` in `GoogleCast.xcconfig`). Every build from main after it offers
+Google Cast: on Android 17 the button and the "Nearby devices" prompt (on its tap) appear on every
+recipe page whatever is on the network; elsewhere the button shows once a Cast device for the id
+is found; on iOS the button shows on every recipe page and the Local Network prompt comes on its
+first tap.
+
+> **Release gate: before the next release from main goes out, all three must be done.**
+> - [ ] **Publish the receiver** in the Cast console (below). Until then the receiver runs only on
+>   registered test devices, so everyone else would see Cast devices fail to show the recipe.
+> - [ ] **Merge [bestbefore-privacy#11](https://github.com/daniil-pastuhov/bestbefore-privacy/pull/11)**,
+>   the privacy policy's Google Cast section (docs/privacy-policy-changes.md).
+> - [ ] **Publish the App Store App Privacy answers** of [app-privacy-apple.md](app-privacy-apple.md),
+>   "Google Cast SDK" (Coarse Location and Performance Data, not linked, no tracking).
+>
+> Play Data safety is done (the owner, 2026-12-09). If the gate can't be met in time, release with
+> `CAST_RECEIVER_APP_ID =` (empty) instead: that turns Google Cast off in both apps.
+
+Nothing here touches the recipe backend or Firestore.
 
 - [x] **Google Cast SDK Developer Console account** (done by the owner, 2026-12-09): sign in at
   https://cast.google.com/publish with the Google account that should own the receiver, accept
@@ -825,9 +836,8 @@ below are done. Nothing here touches the recipe backend or Firestore.
   minutes for "Ready for Testing", then restart the device (registration page above). Remote
   debugging of the page: `chrome://inspect` on a computer on the same network, with the device
   registered (https://developers.google.com/cast/docs/debugging/remote_debugger).
-- [ ] **Put the id in its place**: `GoogleCast.xcconfig`, `CAST_RECEIVER_APP_ID = 1F7DEAA4` (upper
-  case), in a small pull request of its own, once the receiver is published and the privacy forms
-  are done. Both apps read it from there (Android `BuildConfig`, iOS the build
+- [x] **Put the id in its place** (done 2026-12-09, in PR #120, owner's decision to ship it on):
+  `GoogleCast.xcconfig`, `CAST_RECEIVER_APP_ID = 1F7DEAA4` (upper case). Both apps read it from there (Android `BuildConfig`, iOS the build
   setting through `Version.xcconfig`); an id that isn't eight upper-case hexadecimal digits fails
   the Android build. Not a secret.
 - [ ] **Try it on a registered device** with a debug build of each app (a debug build with the id
@@ -846,7 +856,7 @@ below are done. Nothing here touches the recipe backend or Firestore.
   `firebase.json` and note why in PROTOCOL.md.
 - [ ] **Privacy policy and store forms, before the release that offers Google Cast**:
   - Policy: [bestbefore-privacy#11](https://github.com/daniil-pastuhov/bestbefore-privacy/pull/11)
-    (open; all eight languages), merged with the release that turns Google Cast on, not before
+    (open; all eight languages), merged before the next release from main after PR #120 (the release gate above)
     (docs/privacy-policy-changes.md "Pending").
   - App Store App Privacy: [app-privacy-apple.md](app-privacy-apple.md), "Google Cast SDK" (what
     the SDK's `NutritionLabel.txt` and privacy manifest declare, the types to add, click by click,

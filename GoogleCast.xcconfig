@@ -9,4 +9,4 @@
 // androidApp/build.gradle.kts reads it into BuildConfig.CAST_RECEIVER_APP_ID, and
 // Version.xcconfig (the Xcode project's base configuration) includes it, so iOS reads the
 // CAST_RECEIVER_APP_ID build setting. Nothing else may set CAST_RECEIVER_APP_ID.
-CAST_RECEIVER_APP_ID =
+CAST_RECEIVER_APP_ID = 1F7DEAA4
