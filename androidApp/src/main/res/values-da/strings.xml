@@ -1651,4 +1651,34 @@
     <string name="recipe_units_no_browser">Ingen app på denne enhed kan søge på nettet.</string>
     <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
     <string name="app_functions_display_description">Lader assistenter føje til din indkøbsliste, markere at en basisvare er løbet tør, tilføje mad til dit forråd og bruge én af en vare.</string>
+    <!-- Recipe notes (RecipeNotes.kt): a note on a saved recipe, and "Adjust the recipe with this note" on the phone's own model. -->
+    <string name="recipe_note_header">Din note</string>
+    <string name="recipe_note_empty">Skriv ned, hvad du ændrede, eller hvad du vil prøve næste gang.</string>
+    <string name="recipe_note_add">Tilføj en note</string>
+    <string name="recipe_note_hint">For eksempel: mindre salt, og jeg brugte havremælk</string>
+    <string name="recipe_note_save">Gem noten</string>
+    <string name="recipe_note_edit">Rediger noten</string>
+    <string name="recipe_note_remove">Fjern noten</string>
+    <string name="recipe_note_removed">Noten er fjernet</string>
+    <string name="recipe_note_kept">Gemmes på denne enhed: sendes aldrig, er ikke i din sikkerhedskopifil og vises ikke, når du deler opskriften.</string>
+    <string name="recipe_note_adjust">Tilpas opskriften efter noten</string>
+    <string name="recipe_note_adjust_body">Foreslås på denne enhed. Du tjekker hver ændring først.</string>
+    <string name="recipe_note_adjusting">Tilpasser på denne enhed …</string>
+    <string name="recipe_note_failed">Opskriften kunne ikke tilpasses efter denne note. Noten bevares.</string>
+    <string name="recipe_note_nothing">Intet i opskriften skal ændres for denne note. Noten bevares.</string>
+    <string name="recipe_note_check_note">Ændret på denne enhed efter din note. Tjek hver ændring, før du bruger den.</string>
+    <string name="recipe_note_apply">Brug ændringerne</string>
+    <string name="recipe_note_keep">Behold som note</string>
+    <string name="recipe_note_applied">Opskriften er tilpasset. Noten blev brugt.</string>
+    <string name="recipe_note_line_added">Tilføjet</string>
+    <string name="recipe_note_line_removed">Fjernet</string>
+    <string name="recipe_note_line_changed">Ændret</string>
+    <string name="recipe_note_was">Før: %1$s</string>
+    <string name="recipe_note_servings">Portioner: %1$d → %2$d</string>
+    <string name="recipe_note_time">Tid: %1$s → %2$s</string>
+    <string name="recipe_note_adjusted_fact">Tilpasset på denne enhed</string>
+    <plurals name="recipe_note_changes">
+        <item quantity="one">%d ændring</item>
+        <item quantity="other">%d ændringer</item>
+    </plurals>
 </resources>

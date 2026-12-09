@@ -1778,5 +1778,21 @@
             <string>%d productos distintos de tu despensa coinciden con ese nombre. Di el nombre completo.</string>
         </dict>
     </dict>
+    <key>recipe_note_changes</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d cambio</string>
+            <key>other</key>
+            <string>%d cambios</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

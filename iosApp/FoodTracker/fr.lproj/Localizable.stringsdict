@@ -1778,5 +1778,21 @@
             <string>%d produits différents de votre garde-manger correspondent à ce nom. Dites le nom complet.</string>
         </dict>
     </dict>
+    <key>recipe_note_changes</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d changement</string>
+            <key>other</key>
+            <string>%d changements</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

@@ -1256,3 +1256,30 @@
 "assistant_error_date" = "Esa fecha está a más de %d años.";
 "assistant_error_not_staple" = "%@ no es uno de tus básicos.";
 "assistant_error_not_found" = "No hay %@ en tu despensa.";
+
+/* Recipe notes (Recipe/RecipeNotes.swift): a note on a saved recipe, and "Adjust the recipe with this note" on the device's own model. */
+"recipe_note_header" = "Tu nota";
+"recipe_note_empty" = "Apunta qué cambiaste o qué probar la próxima vez.";
+"recipe_note_add" = "Añadir una nota";
+"recipe_note_hint" = "Por ejemplo: menos sal, y usé leche de avena";
+"recipe_note_save" = "Guardar nota";
+"recipe_note_edit" = "Editar nota";
+"recipe_note_remove" = "Quitar nota";
+"recipe_note_removed" = "Nota quitada";
+"recipe_note_kept" = "Se guarda en este dispositivo: nunca se envía, no va en tu archivo de copia de seguridad ni se muestra cuando compartes la receta.";
+"recipe_note_adjust" = "Ajustar la receta con esta nota";
+"recipe_note_adjust_body" = "Lo propone este {device}. Revisas cada cambio antes.";
+"recipe_note_adjusting" = "Ajustando en este {device}…";
+"recipe_note_failed" = "No se pudo ajustar la receta con esta nota. Tu nota se mantiene.";
+"recipe_note_nothing" = "Nada en la receta tiene que cambiar por esta nota. Tu nota se mantiene.";
+"recipe_note_check_note" = "Cambiado en este {device} según tu nota. Revisa cada cambio antes de aplicarlo.";
+"recipe_note_apply" = "Aplicar cambios";
+"recipe_note_keep" = "Dejar como nota";
+"recipe_note_applied" = "Receta ajustada. Tu nota se aplicó.";
+"recipe_note_line_added" = "Añadido";
+"recipe_note_line_removed" = "Quitado";
+"recipe_note_line_changed" = "Cambiado";
+"recipe_note_was" = "Antes: %1$@";
+"recipe_note_servings" = "Raciones: %1$d → %2$d";
+"recipe_note_time" = "Tiempo: %1$@ → %2$@";
+"recipe_note_adjusted_fact" = "Ajustada en este {device}";

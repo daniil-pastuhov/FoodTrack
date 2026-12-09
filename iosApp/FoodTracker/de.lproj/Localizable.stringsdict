@@ -1606,5 +1606,21 @@
             <string>%d verschiedene Artikel in deinem Vorrat passen zu diesem Namen. Sag den vollen Namen.</string>
         </dict>
     </dict>
+    <key>recipe_note_changes</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d Änderung</string>
+            <key>other</key>
+            <string>%d Änderungen</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

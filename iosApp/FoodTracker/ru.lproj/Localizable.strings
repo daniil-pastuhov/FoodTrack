@@ -1256,3 +1256,30 @@
 "assistant_error_date" = "Эта дата дальше чем на %d лет.";
 "assistant_error_not_staple" = "%@ нет среди ваших базовых продуктов.";
 "assistant_error_not_found" = "%@ нет в ваших запасах.";
+
+/* Recipe notes (Recipe/RecipeNotes.swift): a note on a saved recipe, and "Adjust the recipe with this note" on the device's own model. */
+"recipe_note_header" = "Ваша заметка";
+"recipe_note_empty" = "Запишите, что вы изменили или что попробовать в следующий раз.";
+"recipe_note_add" = "Добавить заметку";
+"recipe_note_hint" = "Например: меньше соли, молоко — овсяное";
+"recipe_note_save" = "Сохранить заметку";
+"recipe_note_edit" = "Изменить заметку";
+"recipe_note_remove" = "Удалить заметку";
+"recipe_note_removed" = "Заметка удалена";
+"recipe_note_kept" = "Хранится на этом устройстве: никуда не отправляется, не попадает в файл резервной копии и не показывается, когда вы делитесь рецептом.";
+"recipe_note_adjust" = "Изменить рецепт по заметке";
+"recipe_note_adjust_body" = "Предлагается на этом {device}. Сначала вы проверите каждое изменение.";
+"recipe_note_adjusting" = "Меняем на этом {device}…";
+"recipe_note_failed" = "Не удалось изменить рецепт по этой заметке. Заметка сохранена.";
+"recipe_note_nothing" = "По этой заметке в рецепте нечего менять. Заметка сохранена.";
+"recipe_note_check_note" = "Изменено на этом {device} по вашей заметке. Проверьте каждое изменение, прежде чем применить.";
+"recipe_note_apply" = "Применить изменения";
+"recipe_note_keep" = "Оставить заметкой";
+"recipe_note_applied" = "Рецепт изменён. Заметка применена.";
+"recipe_note_line_added" = "Добавлено";
+"recipe_note_line_removed" = "Удалено";
+"recipe_note_line_changed" = "Изменено";
+"recipe_note_was" = "Было: %1$@";
+"recipe_note_servings" = "Порции: %1$d → %2$d";
+"recipe_note_time" = "Время: %1$@ → %2$@";
+"recipe_note_adjusted_fact" = "Изменено на этом {device}";

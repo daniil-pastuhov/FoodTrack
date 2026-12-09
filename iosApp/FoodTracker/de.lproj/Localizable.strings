@@ -1256,3 +1256,30 @@
 "assistant_error_date" = "Dieses Datum liegt mehr als %d Jahre entfernt.";
 "assistant_error_not_staple" = "%@ ist keine deiner Grundzutaten.";
 "assistant_error_not_found" = "%@ ist nicht in deinem Vorrat.";
+
+/* Recipe notes (Recipe/RecipeNotes.swift): a note on a saved recipe, and "Adjust the recipe with this note" on the device's own model. */
+"recipe_note_header" = "Deine Notiz";
+"recipe_note_empty" = "Notier dir, was du geändert hast oder beim nächsten Mal ausprobieren willst.";
+"recipe_note_add" = "Notiz hinzufügen";
+"recipe_note_hint" = "Zum Beispiel: weniger Salz, und ich habe Hafermilch genommen";
+"recipe_note_save" = "Notiz speichern";
+"recipe_note_edit" = "Notiz bearbeiten";
+"recipe_note_remove" = "Notiz entfernen";
+"recipe_note_removed" = "Notiz entfernt";
+"recipe_note_kept" = "Bleibt auf diesem Gerät: wird nie gesendet, ist nicht in deiner Sicherungsdatei und nicht dabei, wenn du das Rezept teilst.";
+"recipe_note_adjust" = "Rezept nach dieser Notiz anpassen";
+"recipe_note_adjust_body" = "Wird auf diesem {device} vorgeschlagen. Du prüfst jede Änderung zuerst.";
+"recipe_note_adjusting" = "Wird auf diesem {device} angepasst …";
+"recipe_note_failed" = "Das Rezept konnte nicht nach dieser Notiz angepasst werden. Deine Notiz bleibt.";
+"recipe_note_nothing" = "Für diese Notiz muss am Rezept nichts geändert werden. Deine Notiz bleibt.";
+"recipe_note_check_note" = "Auf diesem {device} nach deiner Notiz geändert. Prüf jede Änderung, bevor du sie übernimmst.";
+"recipe_note_apply" = "Änderungen übernehmen";
+"recipe_note_keep" = "Als Notiz behalten";
+"recipe_note_applied" = "Rezept angepasst. Deine Notiz wurde übernommen.";
+"recipe_note_line_added" = "Hinzugefügt";
+"recipe_note_line_removed" = "Entfernt";
+"recipe_note_line_changed" = "Geändert";
+"recipe_note_was" = "Vorher: %1$@";
+"recipe_note_servings" = "Portionen: %1$d → %2$d";
+"recipe_note_time" = "Zeit: %1$@ → %2$@";
+"recipe_note_adjusted_fact" = "Auf diesem {device} angepasst";

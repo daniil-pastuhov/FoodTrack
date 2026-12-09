@@ -1644,4 +1644,34 @@
     <string name="recipe_units_no_browser">Ingen app på denne enheten kan søke på nettet.</string>
     <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
     <string name="app_functions_display_description">Lar assistenter legge til på handlelisten, merke at en basisvare er gått tom, legge mat i matskapet og bruke én av en vare.</string>
+    <!-- Recipe notes (RecipeNotes.kt): a note on a saved recipe, and "Adjust the recipe with this note" on the phone's own model. -->
+    <string name="recipe_note_header">Notatet ditt</string>
+    <string name="recipe_note_empty">Skriv ned hva du endret, eller hva du vil prøve neste gang.</string>
+    <string name="recipe_note_add">Legg til et notat</string>
+    <string name="recipe_note_hint">For eksempel: mindre salt, og jeg brukte havremelk</string>
+    <string name="recipe_note_save">Lagre notatet</string>
+    <string name="recipe_note_edit">Rediger notatet</string>
+    <string name="recipe_note_remove">Fjern notatet</string>
+    <string name="recipe_note_removed">Notatet er fjernet</string>
+    <string name="recipe_note_kept">Lagres på denne enheten: sendes aldri, er ikke i sikkerhetskopifilen din og vises ikke når du deler oppskriften.</string>
+    <string name="recipe_note_adjust">Juster oppskriften etter notatet</string>
+    <string name="recipe_note_adjust_body">Foreslås på denne enheten. Du sjekker hver endring først.</string>
+    <string name="recipe_note_adjusting">Justerer på denne enheten …</string>
+    <string name="recipe_note_failed">Kunne ikke justere oppskriften etter dette notatet. Notatet beholdes.</string>
+    <string name="recipe_note_nothing">Ingenting i oppskriften må endres for dette notatet. Notatet beholdes.</string>
+    <string name="recipe_note_check_note">Endret på denne enheten etter notatet ditt. Sjekk hver endring før du bruker den.</string>
+    <string name="recipe_note_apply">Bruk endringene</string>
+    <string name="recipe_note_keep">Behold som notat</string>
+    <string name="recipe_note_applied">Oppskriften er justert. Notatet ble brukt.</string>
+    <string name="recipe_note_line_added">Lagt til</string>
+    <string name="recipe_note_line_removed">Fjernet</string>
+    <string name="recipe_note_line_changed">Endret</string>
+    <string name="recipe_note_was">Var: %1$s</string>
+    <string name="recipe_note_servings">Porsjoner: %1$d → %2$d</string>
+    <string name="recipe_note_time">Tid: %1$s → %2$s</string>
+    <string name="recipe_note_adjusted_fact">Justert på denne enheten</string>
+    <plurals name="recipe_note_changes">
+        <item quantity="one">%d endring</item>
+        <item quantity="other">%d endringer</item>
+    </plurals>
 </resources>

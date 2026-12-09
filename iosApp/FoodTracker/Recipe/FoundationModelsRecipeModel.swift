@@ -78,6 +78,19 @@ struct FoundationModelsRecipeModel: OnDeviceRecipeModel {
         return generated.reply
     }
 
+    func adjust(prompt: String) async throws -> String {
+        guard #available(iOS 26.0, *) else { throw OnDeviceRecipeError.unavailable }
+        let session = LanguageModelSession()
+        let reply: String
+        do {
+            reply = try await session.respond(to: prompt).content
+        } catch {
+            throw Self.mapped(error)
+        }
+        try Task.checkCancellation()
+        return reply
+    }
+
     @available(iOS 26.0, *)
     private static func mapped(_ error: Error) -> Error {
         if error is CancellationError { return error }

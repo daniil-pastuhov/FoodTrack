@@ -1650,4 +1650,34 @@
     <string name="recipe_units_no_browser">Keine App auf diesem Gerät kann im Web suchen.</string>
     <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
     <string name="app_functions_display_description">Lässt Assistenten etwas auf deine Einkaufsliste setzen, eine Grundzutat als aufgebraucht markieren, Lebensmittel zu deinem Vorrat hinzufügen und eins von einem Artikel verbrauchen.</string>
+    <!-- Recipe notes (RecipeNotes.kt): a note on a saved recipe, and "Adjust the recipe with this note" on the phone's own model. -->
+    <string name="recipe_note_header">Deine Notiz</string>
+    <string name="recipe_note_empty">Notier dir, was du geändert hast oder beim nächsten Mal ausprobieren willst.</string>
+    <string name="recipe_note_add">Notiz hinzufügen</string>
+    <string name="recipe_note_hint">Zum Beispiel: weniger Salz, und ich habe Hafermilch genommen</string>
+    <string name="recipe_note_save">Notiz speichern</string>
+    <string name="recipe_note_edit">Notiz bearbeiten</string>
+    <string name="recipe_note_remove">Notiz entfernen</string>
+    <string name="recipe_note_removed">Notiz entfernt</string>
+    <string name="recipe_note_kept">Bleibt auf diesem Gerät: wird nie gesendet, ist nicht in deiner Sicherungsdatei und nicht dabei, wenn du das Rezept teilst.</string>
+    <string name="recipe_note_adjust">Rezept nach dieser Notiz anpassen</string>
+    <string name="recipe_note_adjust_body">Wird auf diesem Gerät vorgeschlagen. Du prüfst jede Änderung zuerst.</string>
+    <string name="recipe_note_adjusting">Wird auf diesem Gerät angepasst …</string>
+    <string name="recipe_note_failed">Das Rezept konnte nicht nach dieser Notiz angepasst werden. Deine Notiz bleibt.</string>
+    <string name="recipe_note_nothing">Für diese Notiz muss am Rezept nichts geändert werden. Deine Notiz bleibt.</string>
+    <string name="recipe_note_check_note">Auf diesem Gerät nach deiner Notiz geändert. Prüf jede Änderung, bevor du sie übernimmst.</string>
+    <string name="recipe_note_apply">Änderungen übernehmen</string>
+    <string name="recipe_note_keep">Als Notiz behalten</string>
+    <string name="recipe_note_applied">Rezept angepasst. Deine Notiz wurde übernommen.</string>
+    <string name="recipe_note_line_added">Hinzugefügt</string>
+    <string name="recipe_note_line_removed">Entfernt</string>
+    <string name="recipe_note_line_changed">Geändert</string>
+    <string name="recipe_note_was">Vorher: %1$s</string>
+    <string name="recipe_note_servings">Portionen: %1$d → %2$d</string>
+    <string name="recipe_note_time">Zeit: %1$s → %2$s</string>
+    <string name="recipe_note_adjusted_fact">Auf diesem Gerät angepasst</string>
+    <plurals name="recipe_note_changes">
+        <item quantity="one">%d Änderung</item>
+        <item quantity="other">%d Änderungen</item>
+    </plurals>
 </resources>

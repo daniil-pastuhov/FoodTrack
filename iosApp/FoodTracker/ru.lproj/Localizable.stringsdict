@@ -2006,5 +2006,25 @@
             <string>Этому названию соответствуют %d разного продукта в запасах. Назовите полное название.</string>
         </dict>
     </dict>
+    <key>recipe_note_changes</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d изменение</string>
+            <key>few</key>
+            <string>%d изменения</string>
+            <key>many</key>
+            <string>%d изменений</string>
+            <key>other</key>
+            <string>%d изменения</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

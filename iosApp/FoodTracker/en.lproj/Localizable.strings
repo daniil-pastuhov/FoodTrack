@@ -1256,3 +1256,30 @@
 "assistant_error_date" = "That date is more than %d years away.";
 "assistant_error_not_staple" = "%@ isn't one of your staples.";
 "assistant_error_not_found" = "There's no %@ in your pantry.";
+
+/* Recipe notes (Recipe/RecipeNotes.swift): a note on a saved recipe, and "Adjust the recipe with this note" on the device's own model. */
+"recipe_note_header" = "Your note";
+"recipe_note_empty" = "Jot down what you changed, or what to try next time.";
+"recipe_note_add" = "Add a note";
+"recipe_note_hint" = "For example: less salt, and I used oat milk";
+"recipe_note_save" = "Save note";
+"recipe_note_edit" = "Edit note";
+"recipe_note_remove" = "Remove note";
+"recipe_note_removed" = "Note removed";
+"recipe_note_kept" = "Kept on this device: never sent, not in your backup file, and not shown when you share the recipe.";
+"recipe_note_adjust" = "Adjust the recipe with this note";
+"recipe_note_adjust_body" = "Suggested on this {device}. You check every change first.";
+"recipe_note_adjusting" = "Adjusting on this {device}…";
+"recipe_note_failed" = "Couldn't adjust the recipe with this note. Your note is kept.";
+"recipe_note_nothing" = "Nothing in the recipe needs to change for this note. Your note is kept.";
+"recipe_note_check_note" = "Changed on this {device} to match your note. Check every change before you apply it.";
+"recipe_note_apply" = "Apply changes";
+"recipe_note_keep" = "Keep as a note";
+"recipe_note_applied" = "Recipe adjusted. Your note was applied.";
+"recipe_note_line_added" = "Added";
+"recipe_note_line_removed" = "Removed";
+"recipe_note_line_changed" = "Changed";
+"recipe_note_was" = "Was: %1$@";
+"recipe_note_servings" = "Servings: %1$d → %2$d";
+"recipe_note_time" = "Time: %1$@ → %2$@";
+"recipe_note_adjusted_fact" = "Adjusted on this {device}";

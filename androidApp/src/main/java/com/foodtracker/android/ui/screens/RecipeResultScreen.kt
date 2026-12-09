@@ -306,6 +306,12 @@ fun RecipeResultScreen(
                             { RecipePhotosHost(stateHolder, savedId, photosOf) }
                         } else {
                             null
+                        },
+                        // Every saved single recipe takes a note (RecipeNotes.kt).
+                        note = if (photosOf != null) {
+                            { RecipeNoteHost(stateHolder, state, savedId, photosOf) }
+                        } else {
+                            null
                         }
                     )
                 }
@@ -485,7 +491,9 @@ internal fun RecipeDocument(
     castPage: Int? = null,
     /** A saved single recipe: the person's own photos ("Your photos", RecipePhotosUi.kt), at the
      *  end of the recipe, before the source line and Report. */
-    ownPhotos: (@Composable ColumnScope.() -> Unit)? = null
+    ownPhotos: (@Composable ColumnScope.() -> Unit)? = null,
+    /** A saved single recipe: the person's note ("Your note", RecipeNotesUi.kt), before their photos. */
+    note: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val resources = LocalContext.current.resources
     val own = recipe.source.isPersons
@@ -552,6 +560,8 @@ internal fun RecipeDocument(
                 if (recipe.source == RecipeSource.DEVICE && !partOfMenu) {
                     RecipeFact(LarderIcons.Smartphone, stringResource(R.string.recipe_saved_from_phone))
                 }
+                // Changed by the phone's model with the person's note (RecipeNotes.kt).
+                if (recipe.adjustedOnDevice) RecipeFact(LarderIcons.NotebookPen, stringResource(R.string.recipe_note_adjusted_fact))
             }
             castAction?.let { Box(Modifier.padding(top = LarderSpace.s4)) { it() } }
             if (notice?.dishFailed == true) {
@@ -566,6 +576,7 @@ internal fun RecipeDocument(
             if (recipe.isOwnText && ownText != null) {
                 SectionHeader(stringResource(R.string.own_recipe_text_header))
                 OwnTextBlock(ownText)
+                note?.invoke(this)
                 ownPhotos?.invoke(this)
                 endContent?.invoke(this)
                 return@Column
@@ -649,7 +660,8 @@ internal fun RecipeDocument(
                 if (showText) OwnTextBlock(ownText)
             }
 
-            // The person's own photos: theirs, never captioned "made by AI".
+            // The person's note, then their own photos: theirs, never captioned "made by AI".
+            note?.invoke(this)
             ownPhotos?.invoke(this)
 
             // A dish says which menu it is part of; a recipe from the phone's model, under its chip,

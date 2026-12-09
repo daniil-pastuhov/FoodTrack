@@ -388,6 +388,7 @@ struct OwnRecipeResult: View {
                 FlowLayout(spacing: LarderSpace.s2, rowSpacing: LarderSpace.s2) {
                     fact(.pencil, L10n.ownRecipeLabel)
                     if let meal = recipe.meal { fact(.utensils, L10n.recipeMealName(meal)) }
+                    if recipe.adjustedOnDevice { fact(.sparkles, L10n.recipeNoteAdjustedFact) }
                 }
                 RecipeCastButton().padding(.top, LarderSpace.s1)
                 // As on every recipe page: the items it uses that are past their date now.
@@ -454,6 +455,7 @@ struct OwnRecipeResult: View {
     @ViewBuilder
     private var photos: some View {
         if let model, RecipePhotos.offered(entry) {
+            RecipeNoteSection(model: model, id: entry.id)
             RecipePhotosSection(model: model, id: entry.id)
         }
     }

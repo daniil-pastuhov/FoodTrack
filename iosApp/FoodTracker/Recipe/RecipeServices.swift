@@ -31,6 +31,9 @@ protocol OnDeviceRecipeModel: Sendable {
     /// copied field by field, in the text's language (`ImportRules.readInstructions`). The caller
     /// checks it (`ImportRules.checkedRead`). Throws as `write`.
     func readImport(text: String) async throws -> ImportRules.ReadReply
+    /// "Adjust the recipe with this note": the model's plain reply to `prompt`
+    /// (`RecipeNotes.prompt`), which the caller checks (`RecipeNotes.checkReply`). Throws as `write`.
+    func adjust(prompt: String) async throws -> String
 }
 
 // MARK: Paid route

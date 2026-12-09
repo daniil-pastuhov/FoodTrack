@@ -372,6 +372,12 @@ public struct Recipe: Codable, Equatable, Sendable {
     /// on this device or not, the language and the photos that couldn't be read. Never read from a
     /// reply (`withoutLocalFields`). Android: `Recipe.imported`.
     public var imported: ImportedFrom? = nil
+    /// Local only: the person's note on this saved recipe ("Your note", `RecipeNotes`), kept on
+    /// this device and never sent, shared or backed up. Android: `Recipe.note`.
+    public var note: String? = nil
+    /// Local only: changed with the note by this device's model and applied by the person; such a
+    /// recipe is no longer what our server wrote, so it offers no report. Android: `Recipe.adjustedOnDevice`.
+    public var adjustedOnDevice: Bool = false
 
     public init(
         title: String,
@@ -397,7 +403,7 @@ public struct Recipe: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case title, summary, minutes, servings, difficulty, ingredients, steps, tip, source, pastDate
-        case requestId, picture, stepPictures, meal, own, imported
+        case requestId, picture, stepPictures, meal, own, imported, note, adjustedOnDevice
     }
 
     public init(from decoder: Decoder) throws {
@@ -419,6 +425,8 @@ public struct Recipe: Codable, Equatable, Sendable {
         meal = RecipeMeal.parsed((try? c.decodeIfPresent(String.self, forKey: .meal)).flatMap { $0 })
         own = (try? c.decodeIfPresent(OwnRecipeText.self, forKey: .own)).flatMap { $0 }
         imported = (try? c.decodeIfPresent(ImportedFrom.self, forKey: .imported)).flatMap { $0 }
+        note = (try? c.decodeIfPresent(String.self, forKey: .note)).flatMap { $0 }
+        adjustedOnDevice = (try? c.decodeIfPresent(Bool.self, forKey: .adjustedOnDevice)).flatMap { $0 } ?? false
     }
 
     /// The same recipe with nothing local a reply or a model's text could have carried: no request
@@ -431,6 +439,8 @@ public struct Recipe: Codable, Equatable, Sendable {
         recipe.stepPictures = []
         recipe.own = nil
         recipe.imported = nil
+        recipe.note = nil
+        recipe.adjustedOnDevice = false
         if recipe.source == .own || recipe.source == .imported { recipe.source = .server }
         return recipe
     }

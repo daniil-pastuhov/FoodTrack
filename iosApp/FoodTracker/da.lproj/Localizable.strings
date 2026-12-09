@@ -1256,3 +1256,30 @@
 "assistant_error_date" = "Den dato ligger mere end %d år væk.";
 "assistant_error_not_staple" = "%@ er ikke en af dine basisvarer.";
 "assistant_error_not_found" = "%@ er ikke i dit forråd.";
+
+/* Recipe notes (Recipe/RecipeNotes.swift): a note on a saved recipe, and "Adjust the recipe with this note" on the device's own model. */
+"recipe_note_header" = "Din note";
+"recipe_note_empty" = "Skriv ned, hvad du ændrede, eller hvad du vil prøve næste gang.";
+"recipe_note_add" = "Tilføj en note";
+"recipe_note_hint" = "For eksempel: mindre salt, og jeg brugte havremælk";
+"recipe_note_save" = "Gem noten";
+"recipe_note_edit" = "Rediger noten";
+"recipe_note_remove" = "Fjern noten";
+"recipe_note_removed" = "Noten er fjernet";
+"recipe_note_kept" = "Gemmes på denne enhed: sendes aldrig, er ikke i din sikkerhedskopifil og vises ikke, når du deler opskriften.";
+"recipe_note_adjust" = "Tilpas opskriften efter noten";
+"recipe_note_adjust_body" = "Foreslås på denne {device}. Du tjekker hver ændring først.";
+"recipe_note_adjusting" = "Tilpasser på denne {device}…";
+"recipe_note_failed" = "Opskriften kunne ikke tilpasses efter denne note. Noten bevares.";
+"recipe_note_nothing" = "Intet i opskriften skal ændres for denne note. Noten bevares.";
+"recipe_note_check_note" = "Ændret på denne {device} efter din note. Tjek hver ændring, før du bruger den.";
+"recipe_note_apply" = "Brug ændringerne";
+"recipe_note_keep" = "Behold som note";
+"recipe_note_applied" = "Opskriften er tilpasset. Noten blev brugt.";
+"recipe_note_line_added" = "Tilføjet";
+"recipe_note_line_removed" = "Fjernet";
+"recipe_note_line_changed" = "Ændret";
+"recipe_note_was" = "Før: %1$@";
+"recipe_note_servings" = "Portioner: %1$d → %2$d";
+"recipe_note_time" = "Tid: %1$@ → %2$@";
+"recipe_note_adjusted_fact" = "Tilpasset på denne {device}";

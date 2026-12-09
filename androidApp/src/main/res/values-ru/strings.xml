@@ -1842,4 +1842,36 @@
     <string name="recipe_units_no_browser">На этом устройстве нет приложения для поиска в интернете.</string>
     <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
     <string name="app_functions_display_description">Позволяет ассистентам добавлять в список покупок, отмечать, что базовый продукт закончился, добавлять продукты в запасы и использовать одну штуку.</string>
+    <!-- Recipe notes (RecipeNotes.kt): a note on a saved recipe, and "Adjust the recipe with this note" on the phone's own model. -->
+    <string name="recipe_note_header">Ваша заметка</string>
+    <string name="recipe_note_empty">Запишите, что вы изменили или что попробовать в следующий раз.</string>
+    <string name="recipe_note_add">Добавить заметку</string>
+    <string name="recipe_note_hint">Например: меньше соли, молоко — овсяное</string>
+    <string name="recipe_note_save">Сохранить заметку</string>
+    <string name="recipe_note_edit">Изменить заметку</string>
+    <string name="recipe_note_remove">Удалить заметку</string>
+    <string name="recipe_note_removed">Заметка удалена</string>
+    <string name="recipe_note_kept">Хранится на этом устройстве: никуда не отправляется, не попадает в файл резервной копии и не показывается, когда вы делитесь рецептом.</string>
+    <string name="recipe_note_adjust">Изменить рецепт по заметке</string>
+    <string name="recipe_note_adjust_body">Предлагается на этом устройстве. Сначала вы проверите каждое изменение.</string>
+    <string name="recipe_note_adjusting">Меняем на этом устройстве…</string>
+    <string name="recipe_note_failed">Не удалось изменить рецепт по этой заметке. Заметка сохранена.</string>
+    <string name="recipe_note_nothing">По этой заметке в рецепте нечего менять. Заметка сохранена.</string>
+    <string name="recipe_note_check_note">Изменено на этом устройстве по вашей заметке. Проверьте каждое изменение, прежде чем применить.</string>
+    <string name="recipe_note_apply">Применить изменения</string>
+    <string name="recipe_note_keep">Оставить заметкой</string>
+    <string name="recipe_note_applied">Рецепт изменён. Заметка применена.</string>
+    <string name="recipe_note_line_added">Добавлено</string>
+    <string name="recipe_note_line_removed">Удалено</string>
+    <string name="recipe_note_line_changed">Изменено</string>
+    <string name="recipe_note_was">Было: %1$s</string>
+    <string name="recipe_note_servings">Порции: %1$d → %2$d</string>
+    <string name="recipe_note_time">Время: %1$s → %2$s</string>
+    <string name="recipe_note_adjusted_fact">Изменено на этом устройстве</string>
+    <plurals name="recipe_note_changes">
+        <item quantity="one">%d изменение</item>
+        <item quantity="few">%d изменения</item>
+        <item quantity="many">%d изменений</item>
+        <item quantity="other">%d изменения</item>
+    </plurals>
 </resources>

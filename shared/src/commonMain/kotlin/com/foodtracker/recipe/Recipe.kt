@@ -118,13 +118,21 @@ data class Recipe(
     /** Local only: the person's own photos of this saved recipe, in the order added, at most
      *  [MAX_RECIPE_PHOTOS] ([RecipePhotos.kt]): files kept beside the saved row, never sent, never
      *  in shared text or the backup file. Never read from a reply ([withoutLocalFields]). */
-    val photos: List<RecipePicture> = emptyList()
+    val photos: List<RecipePicture> = emptyList(),
+    /** Local only: the person's note on this saved recipe ([RecipeNotes.kt]): free text, at most
+     *  [RECIPE_NOTE_MAX] code points, kept only on this device; never sent, never in shared text, on
+     *  the big screen or in the backup file. Never read from a reply ([withoutLocalFields]). */
+    val note: String? = null,
+    /** Local only: the phone's model changed this recipe with the person's note and they applied it
+     *  ([noteAdjustApplied]): said among its facts, and no report (our server no longer wrote what
+     *  is shown). Never read from a reply ([withoutLocalFields]). */
+    val adjustedOnDevice: Boolean = false
 ) {
     /** The same recipe with nothing local a reply or a model's text could have carried: no request
      *  id, no pictures, no own text. Applied to everything that arrives before the app sets its own. */
     fun withoutLocalFields(): Recipe =
-        if (requestId == null && picture == null && stepPictures.isEmpty() && own == null && imported == null && photos.isEmpty()) this
-        else copy(requestId = null, picture = null, stepPictures = emptyList(), own = null, imported = null, photos = emptyList())
+        if (requestId == null && picture == null && stepPictures.isEmpty() && own == null && imported == null && photos.isEmpty() && note == null && !adjustedOnDevice) this
+        else copy(requestId = null, picture = null, stepPictures = emptyList(), own = null, imported = null, photos = emptyList(), note = null, adjustedOnDevice = false)
 
     /** The person's own recipe, not (or no longer) tidied: shown as their text. */
     val isOwnText: Boolean get() = own != null && !own.tidied
