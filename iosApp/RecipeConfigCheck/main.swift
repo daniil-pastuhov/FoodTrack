@@ -1839,6 +1839,172 @@ if let data = FileManager.default.contents(atPath: gatePath),
     }
 }
 
+// Recipe notes (RecipeNotes.swift): the shared table
+// shared/src/androidHostTest/fixtures/recipe_notes.json (RECIPE_NOTES_FIXTURE=<path>), the same
+// cases as Android's RecipeNotesFixtureTest.
+let notesPath = ProcessInfo.processInfo.environment["RECIPE_NOTES_FIXTURE"] ?? "shared/src/androidHostTest/fixtures/recipe_notes.json"
+func nExpand(_ text: String) -> String {
+    let regex = try! NSRegularExpression(pattern: "\\{\\{(.+?)\\*(\\d+)\\}\\}")
+    var out = text
+    for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+        let piece = String(text[Range(match.range(at: 1), in: text)!])
+        let count = Int(text[Range(match.range(at: 2), in: text)!])!
+        out.replaceSubrange(Range(match.range, in: out)!, with: String(repeating: piece, count: count))
+    }
+    return out
+}
+func nExpandAny(_ value: Any) -> Any {
+    if let s = value as? String { return nExpand(s) }
+    if let a = value as? [Any] { return a.map(nExpandAny) }
+    if let d = value as? [String: Any] { return d.mapValues(nExpandAny) }
+    return value
+}
+if let data = FileManager.default.contents(atPath: notesPath),
+   let table = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+    let recipes = table["recipes"] as? [String: Any] ?? [:]
+    func cases(_ key: String) -> [[String: Any]] {
+        let list = table[key] as? [[String: Any]] ?? []
+        expect(list.isEmpty, false, "notes: \(key) has cases")
+        return list
+    }
+    func str(_ value: Any?) -> String? { (value as? String).map(nExpand) }
+    func recipeOf(_ c: [String: Any]) -> Recipe {
+        var base = (c["recipe"] as? String).flatMap { recipes[$0] as? [String: Any] } ?? (c["recipe"] as? [String: Any] ?? [:])
+        for (k, v) in c["with"] as? [String: Any] ?? [:] { base[k] = v }
+        base = base.filter { !($0.value is NSNull) }
+        let json = try! JSONSerialization.data(withJSONObject: nExpandAny(base))
+        var recipe = try! JSONDecoder().decode(Recipe.self, from: json)
+        recipe.stepPictures = (c["stepPictures"] as? [Int] ?? []).map { RecipeStepPictureSize(step: $0, width: 96, height: 96) }
+        return recipe
+    }
+    func ingredientOf(_ o: [String: Any]) -> RecipeIngredient {
+        RecipeIngredient(
+            amount: str(o["amount"]) ?? "", name: str(o["name"]) ?? "",
+            fromPantry: o["fromPantry"] as? Bool ?? false, pantryIndex: o["pantryIndex"] as? Int,
+            optionalIndex: o["optionalIndex"] as? Int, staple: o["staple"] as? Bool ?? false,
+            stapleIndex: o["stapleIndex"] as? Int, stapleName: o["stapleName"] as? String
+        )
+    }
+    for c in cases("noteInput") {
+        let raw = str(c["raw"])!
+        let what = String(raw.prefix(30))
+        expect(RecipeNotes.input(raw).unicodeScalars.count, c["inputPoints"] as! Int, "notes input: \(what)")
+        expect(RecipeNotes.clean(raw), str(c["clean"]), "notes clean: \(what)")
+        expect(RecipeNotes.counter(raw), c["counter"] as? String, "notes counter: \(what)")
+    }
+    let plain = Recipe(title: "R", summary: "", minutes: 0, servings: 0, difficulty: .easy, ingredients: [], steps: [], source: .server)
+    for c in cases("offered") {
+        let saved: SavedRecipe?
+        switch c["kind"] as? String {
+        case "recipe": saved = SavedRecipe(content: .recipe(plain))
+        case "menu": saved = sMenu("b", 0)
+        default: saved = nil
+        }
+        expect(RecipeNotes.offered(saved), c["expected"] as! Bool, "notes offered: \(c["kind"] ?? "none")")
+    }
+    for c in cases("adjustOffered") {
+        expect(RecipeNotes.adjustOffered(recipeOf(c), modelReady: c["ready"] as! Bool), c["expected"] as! Bool, "notes adjustOffered: \(c["name"]!)")
+    }
+    for c in cases("servingsNote") {
+        let note = c["note"] as! String
+        expect(RecipeNotes.aboutServings(note), c["expected"] as! Bool, "notes servingsNote: \(note)")
+    }
+    for c in cases("prompt") {
+        let recipe = recipeOf(c)
+        expect(RecipeNotes.recipeJSON(recipe), c["expectedJson"] as! String, "notes recipe JSON: \(c["name"]!)")
+        expect(RecipeNotes.prompt(recipe, note: recipe.note ?? ""), c["expected"] as! String, "notes prompt: \(c["name"]!)")
+    }
+    for c in cases("replies") {
+        let name = c["name"] as! String
+        let original = recipeOf(c)
+        let result = RecipeNotes.checkReply(str(c["reply"])!, original: original, note: original.note ?? "")
+        switch c["outcome"] as! String {
+        case "refused": expect(result, .refused, "notes reply: \(name)")
+        case "unchanged": expect(result, .unchanged, "notes reply: \(name)")
+        default:
+            guard case .changed(let proposal, let moves) = result else { expect("\(result)", "changed", "notes reply: \(name)"); continue }
+            let e = c["expected"] as! [String: Any]
+            expect(proposal.title, str(e["title"]) ?? original.title, "notes \(name): title")
+            expect(proposal.servings, e["servings"] as! Int, "notes \(name): servings")
+            expect(proposal.minutes, e["minutes"] as! Int, "notes \(name): minutes")
+            expect(proposal.ingredients, (e["ingredients"] as! [[String: Any]]).map(ingredientOf), "notes \(name): ingredients")
+            expect(proposal.steps, (e["steps"] as! [String]).map(nExpand), "notes \(name): steps")
+            expect(proposal.tip, e["tip"] as? String, "notes \(name): tip")
+            let pairs = (e["stepPictures"] as! [[Int]]).map { "\($0[0])>\($0[1])" }
+            expect(moves.sorted { $0.key < $1.key }.map { "\($0.key)>\($0.value)" }, pairs, "notes \(name): stepPictures")
+            expect(proposal.stepPictures.map(\.step), (e["stepPictures"] as! [[Int]]).map { $0[1] }, "notes \(name): stepPicture sizes")
+            var rest = original
+            rest.ingredients = proposal.ingredients
+            rest.steps = proposal.steps
+            rest.tip = proposal.tip
+            rest.servings = proposal.servings
+            rest.minutes = proposal.minutes
+            rest.stepPictures = proposal.stepPictures
+            expect(proposal, rest, "notes \(name): the rest kept")
+        }
+    }
+    func nLine(_ i: RecipeIngredient?) -> String { [i?.amount ?? "", i?.name ?? ""].filter { !$0.isEmpty }.joined(separator: " ") }
+    func kindName(_ k: NoteDiffKind) -> String { "\(k)" }
+    for c in cases("diff") {
+        let name = c["name"] as! String
+        let original = recipeOf(c)
+        guard case .changed(let proposal, _) = RecipeNotes.checkReply(str(c["reply"])!, original: original, note: original.note ?? "") else {
+            expect("not changed", "changed", "notes diff: \(name)"); continue
+        }
+        let diff = RecipeNotes.diff(original, proposal)
+        expect(diff.ingredients.map { line -> String in
+            switch line.kind {
+            case .changed: return "changed: \(nLine(line.before)) -> \(nLine(line.after))"
+            case .removed: return "removed: \(nLine(line.before))"
+            default: return "\(kindName(line.kind)): \(nLine(line.after))"
+            }
+        }, (c["ingredients"] as! [String]).map(nExpand), "notes diff \(name): ingredients")
+        expect(diff.steps.map { line -> String in
+            switch line.kind {
+            case .changed: return "changed: \(line.before ?? "") -> \(line.after ?? "")"
+            case .removed: return "removed: \(line.before ?? "")"
+            default: return "\(kindName(line.kind)): \(line.after ?? "")"
+            }
+        }, (c["steps"] as! [String]).map(nExpand), "notes diff \(name): steps")
+        func ints(_ key: String) -> String { (c[key] as? [Int]).map { "\($0[0])>\($0[1])" } ?? "none" }
+        expect(diff.servings.map { "\($0.before)>\($0.after)" } ?? "none", ints("servings"), "notes diff \(name): servings")
+        expect(diff.minutes.map { "\($0.before)>\($0.after)" } ?? "none", ints("minutes"), "notes diff \(name): minutes")
+        let tip = (c["tip"] as? [Any]).map { "\($0[0] as? String ?? "nil")>\($0[1] as? String ?? "nil")" } ?? "none"
+        expect(diff.tip.map { "\($0.before ?? "nil")>\($0.after ?? "nil")" } ?? "none", tip, "notes diff \(name): tip")
+        expect(diff.changeCount, c["changes"] as! Int, "notes diff \(name): changes")
+    }
+    for c in cases("apply") {
+        let name = c["name"] as! String
+        let original = recipeOf(c)
+        let saved = SavedRecipe(content: .recipe(original), isFavorite: true)
+        expect(saved.reportableRequestId, (c["before"] as? [String: Any])?["reportableRequestId"] as? String, "notes \(name): before")
+        guard case .changed(let proposal, _) = RecipeNotes.checkReply(str(c["reply"])!, original: original, note: original.note ?? "") else {
+            expect("not changed", "changed", "notes apply: \(name)"); continue
+        }
+        let applied = RecipeNotes.applied(proposal)
+        let after = SavedRecipe(content: .recipe(applied), isFavorite: true)
+        let e = c["applied"] as! [String: Any]
+        expect(applied.title, e["title"] as! String, "notes \(name): title")
+        expect(applied.note, e["note"] as? String, "notes \(name): note")
+        expect(applied.adjustedOnDevice, e["adjustedOnDevice"] as! Bool, "notes \(name): adjusted")
+        expect(applied.requestId, e["requestId"] as? String, "notes \(name): requestId")
+        expect(after.reportableRequestId, e["reportableRequestId"] as? String, "notes \(name): reportable")
+        expect(applied.meal?.rawValue, e["meal"] as? String, "notes \(name): meal")
+        expect(applied.source.rawValue, e["source"] as! String, "notes \(name): source")
+        expect(applied.picture != nil, e["picture"] as! Bool, "notes \(name): picture")
+        expect(RecipeNotes.undone(original), original, "notes \(name): undo")
+        var noted = applied
+        noted.note = "x"
+        expect(noted.withoutLocalFields().note, nil, "notes \(name): note stripped")
+        expect(applied.withoutLocalFields().adjustedOnDevice, false, "notes \(name): adjusted stripped")
+    }
+    // Step pictures kept beside the row follow their steps; a changed step's is left out.
+    expect(RecipeNotes.movedStepPictures([0: Data([1]), 2: Data([2])], moves: [2: 1]), [1: Data([2])], "notes: step pictures moved")
+} else {
+    print("FAIL notes: \(notesPath) not found")
+    failures += 1
+}
+
 if failures > 0 {
     print("\(failures) failed")
     exit(1)

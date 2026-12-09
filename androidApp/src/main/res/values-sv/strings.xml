@@ -1642,4 +1642,34 @@
     <string name="recipe_units_no_browser">Ingen app på den här enheten kan söka på webben.</string>
     <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
     <string name="app_functions_display_description">Låter assistenter lägga till i din inköpslista, markera att en basvara är slut, lägga till mat i skafferiet och använda en av en vara.</string>
+    <!-- Recipe notes (RecipeNotes.kt): a note on a saved recipe, and "Adjust the recipe with this note" on the phone's own model. -->
+    <string name="recipe_note_header">Din anteckning</string>
+    <string name="recipe_note_empty">Skriv ner vad du ändrade, eller vad du vill prova nästa gång.</string>
+    <string name="recipe_note_add">Lägg till en anteckning</string>
+    <string name="recipe_note_hint">Till exempel: mindre salt, och jag tog havredryck</string>
+    <string name="recipe_note_save">Spara anteckningen</string>
+    <string name="recipe_note_edit">Redigera anteckningen</string>
+    <string name="recipe_note_remove">Ta bort anteckningen</string>
+    <string name="recipe_note_removed">Anteckningen togs bort</string>
+    <string name="recipe_note_kept">Sparas på den här enheten: skickas aldrig, finns inte i din säkerhetskopiefil och syns inte när du delar receptet.</string>
+    <string name="recipe_note_adjust">Justera receptet efter anteckningen</string>
+    <string name="recipe_note_adjust_body">Föreslås på den här enheten. Du kontrollerar varje ändring först.</string>
+    <string name="recipe_note_adjusting">Justerar på den här enheten …</string>
+    <string name="recipe_note_failed">Det gick inte att justera receptet efter anteckningen. Anteckningen finns kvar.</string>
+    <string name="recipe_note_nothing">Inget i receptet behöver ändras för den här anteckningen. Anteckningen finns kvar.</string>
+    <string name="recipe_note_check_note">Ändrat på den här enheten efter din anteckning. Kontrollera varje ändring innan du använder den.</string>
+    <string name="recipe_note_apply">Använd ändringarna</string>
+    <string name="recipe_note_keep">Behåll som anteckning</string>
+    <string name="recipe_note_applied">Receptet har justerats. Anteckningen användes.</string>
+    <string name="recipe_note_line_added">Tillagd</string>
+    <string name="recipe_note_line_removed">Borttagen</string>
+    <string name="recipe_note_line_changed">Ändrad</string>
+    <string name="recipe_note_was">Förut: %1$s</string>
+    <string name="recipe_note_servings">Portioner: %1$d → %2$d</string>
+    <string name="recipe_note_time">Tid: %1$s → %2$s</string>
+    <string name="recipe_note_adjusted_fact">Justerat på den här enheten</string>
+    <plurals name="recipe_note_changes">
+        <item quantity="one">%d ändring</item>
+        <item quantity="other">%d ändringar</item>
+    </plurals>
 </resources>

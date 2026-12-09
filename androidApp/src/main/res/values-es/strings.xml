@@ -1734,4 +1734,34 @@
     <string name="recipe_units_no_browser">Ninguna app de este dispositivo puede buscar en internet.</string>
     <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
     <string name="app_functions_display_description">Permite a los asistentes añadir a tu lista de compras, marcar que se acabó un básico, añadir alimentos a tu despensa y usar una unidad de un producto.</string>
+    <!-- Recipe notes (RecipeNotes.kt): a note on a saved recipe, and "Adjust the recipe with this note" on the phone's own model. -->
+    <string name="recipe_note_header">Tu nota</string>
+    <string name="recipe_note_empty">Apunta qué cambiaste o qué probar la próxima vez.</string>
+    <string name="recipe_note_add">Añadir una nota</string>
+    <string name="recipe_note_hint">Por ejemplo: menos sal, y usé leche de avena</string>
+    <string name="recipe_note_save">Guardar nota</string>
+    <string name="recipe_note_edit">Editar nota</string>
+    <string name="recipe_note_remove">Quitar nota</string>
+    <string name="recipe_note_removed">Nota quitada</string>
+    <string name="recipe_note_kept">Se guarda en este dispositivo: nunca se envía, no va en tu archivo de copia de seguridad ni se muestra cuando compartes la receta.</string>
+    <string name="recipe_note_adjust">Ajustar la receta con esta nota</string>
+    <string name="recipe_note_adjust_body">Lo propone este dispositivo. Revisas cada cambio antes.</string>
+    <string name="recipe_note_adjusting">Ajustando en este dispositivo…</string>
+    <string name="recipe_note_failed">No se pudo ajustar la receta con esta nota. Tu nota se mantiene.</string>
+    <string name="recipe_note_nothing">Nada en la receta tiene que cambiar por esta nota. Tu nota se mantiene.</string>
+    <string name="recipe_note_check_note">Cambiado en este dispositivo según tu nota. Revisa cada cambio antes de aplicarlo.</string>
+    <string name="recipe_note_apply">Aplicar cambios</string>
+    <string name="recipe_note_keep">Dejar como nota</string>
+    <string name="recipe_note_applied">Receta ajustada. Tu nota se aplicó.</string>
+    <string name="recipe_note_line_added">Añadido</string>
+    <string name="recipe_note_line_removed">Quitado</string>
+    <string name="recipe_note_line_changed">Cambiado</string>
+    <string name="recipe_note_was">Antes: %1$s</string>
+    <string name="recipe_note_servings">Raciones: %1$d → %2$d</string>
+    <string name="recipe_note_time">Tiempo: %1$s → %2$s</string>
+    <string name="recipe_note_adjusted_fact">Ajustada en este dispositivo</string>
+    <plurals name="recipe_note_changes">
+        <item quantity="one">%d cambio</item>
+        <item quantity="other">%d cambios</item>
+    </plurals>
 </resources>

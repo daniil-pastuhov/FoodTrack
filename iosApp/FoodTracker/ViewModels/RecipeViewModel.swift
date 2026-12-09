@@ -234,6 +234,8 @@ final class RecipeViewModel: ObservableObject {
             // A result that just arrived shows the warning it was written with until it is left;
             // opened again later, its warning is worked out live from the pantry.
             if let id = justArrivedId, !path.contains(.result(id: id)) { justArrivedId = nil }
+            // A note's proposal lives only while its recipe's page is open.
+            if let adjusting = noteAdjust, !path.contains(.result(id: adjusting.id)) { clearNoteAdjust() }
             // The tidied layout lives only while the editor is open.
             if ownStructure != nil, !path.contains(where: { if case .ownRecipe = $0 { return true }; return false }) { ownStructure = nil }
             // What an import handed the editor lives only while the editor is open.
@@ -279,6 +281,12 @@ final class RecipeViewModel: ObservableObject {
     /// The own recipe the phone's model laid out, with the text it was laid out from: kept while
     /// the editor is open, saved with the recipe only while the text is still that one.
     @Published var ownStructure: OwnRecipeStructure?
+    /// "Adjust the recipe with this note" in progress or waiting for the person (`RecipeNotes`).
+    /// Android: `RecipeUiState.noteAdjust`.
+    @Published private(set) var noteAdjust: NoteAdjustState?
+    private var noteTask: Task<Void, Never>?
+    /// `-demoNoteState editing`: the note's editor opens by itself on the demo's page.
+    var demoNoteEditing = false
     @Published var failure: RecipeFailure? {
         // A failed or refused generation rules the rating prompt out for the session.
         didSet { if failure?.blocksReviewPrompt == true { ReviewPrompter.shared.problemShown() } }
@@ -1910,6 +1918,156 @@ final class RecipeViewModel: ObservableObject {
         RecipeLibrary.suggestions(saved, pantry: items, name: \.name, daysLeft: \.daysRemaining, staples: staples)
     }
 
+    // MARK: Recipe notes
+
+    /// "Adjust the recipe with this note" is offered: the phone's model writes the recipe language
+    /// now (the on-device route's own rule; hidden otherwise). Android: `noteAdjustAvailable`.
+    var canAdjustWithNote: Bool { routes.onDevice }
+
+    /// Sets (or with nil or blank text removes) the note of saved recipe `id` (`RecipeNotes.clean`);
+    /// returns the note it had, for Undo. Nothing for a menu or a row not saved. A proposal for the
+    /// row is dropped. Android: `RecipeStateHolder.setRecipeNote`.
+    @discardableResult
+    func setRecipeNote(id: String, _ text: String?) -> String? {
+        guard var entry = savedRecipe(id: id), RecipeNotes.offered(entry), var recipe = entry.recipe else { return nil }
+        let previous = recipe.note
+        if noteAdjust?.id == id { clearNoteAdjust() }
+        let note = RecipeNotes.clean(text)
+        guard note != previous else { return previous }
+        recipe.note = note
+        entry.content = .recipe(recipe)
+        entry.pictures = nil
+        entry.photos = nil
+        savedStore.save(entry)
+        saved = savedStore.all()
+        return previous
+    }
+
+    /// Asks the phone's model to change saved recipe `id` as its note says; a refused reply is
+    /// asked once more. Ends ready to check, with nothing to change, or failed. Nothing is saved.
+    /// Android: `RecipeStateHolder.adjustWithNote`.
+    func adjustWithNote(id: String) {
+        guard let recipe = savedRecipe(id: id)?.recipe, let note = recipe.note,
+              RecipeNotes.adjustOffered(recipe, modelReady: canAdjustWithNote) else { return }
+        if case .writing = noteAdjust { return }
+        noteTask?.cancel()
+        noteAdjust = .writing(id: id, note: note)
+        let model = onDeviceModel
+        noteTask = Task { [weak self] in
+            let prompt = RecipeNotes.prompt(recipe, note: note)
+            func once() async -> NoteAdjustReply? {
+                do {
+                    return RecipeNotes.checkReply(try await model.adjust(prompt: prompt), original: recipe, note: note)
+                } catch is CancellationError {
+                    return nil
+                } catch {
+                    return .refused
+                }
+            }
+            guard var reply = await once() else { return }
+            if reply == .refused { guard let again = await once() else { return }; reply = again }
+            guard !Task.isCancelled, let self, self.noteAdjust == .writing(id: id, note: note) else { return }
+            switch reply {
+            case .changed(let proposal, let moves):
+                self.noteAdjust = .ready(id: id, note: note, original: recipe, proposal: proposal, stepMoves: moves, diff: RecipeNotes.diff(recipe, proposal))
+            case .unchanged:
+                self.noteAdjust = .nothingToChange(id: id, note: note)
+            case .refused:
+                self.noteAdjust = .failed(id: id, note: note)
+            }
+        }
+    }
+
+    /// "Keep as a note", a failure or "nothing to change" dismissed, or the page left.
+    func clearNoteAdjust() {
+        noteTask?.cancel()
+        noteTask = nil
+        if noteAdjust != nil { noteAdjust = nil }
+    }
+
+    /// Apply: the proposal becomes the saved recipe (`RecipeNotes.applied`), its id, date,
+    /// favourite and photos kept, the step pictures following their steps. Returns the row as it
+    /// was, pictures included, for Undo (`restoreSaved(_:)`); nil, with nothing changed, when the
+    /// recipe changed since. Android: `RecipeStateHolder.applyNoteAdjust`.
+    func applyNoteAdjust() -> SavedRecipe? {
+        guard case .ready(let id, _, let original, let proposal, let moves, _) = noteAdjust else { return nil }
+        clearNoteAdjust()
+        guard var entry = savedRecipe(id: id), entry.recipe == original else { return nil }
+        var previous = entry
+        previous.pictures = pictureCache[id] ?? savedStore.pictures(id: id)
+        entry.content = .recipe(RecipeNotes.applied(proposal))
+        entry.photos = nil
+        if let pictures = previous.pictures {
+            entry.pictures = SavedRecipePictures(dish: pictures.dish, steps: RecipeNotes.movedStepPictures(pictures.steps, moves: moves))
+            cachePictures(entry)
+        }
+        savedStore.save(entry)
+        saved = savedStore.all()
+        return previous
+    }
+
+    /// Undo of Apply: the recipe, its note and its pictures as they were.
+    func undoNoteAdjust(_ previous: SavedRecipe) {
+        if previous.pictures != nil { cachePictures(previous) }
+        restoreSaved(previous)
+    }
+
+    /// Debug demo launches only: `state` shown without the model.
+    func showNoteAdjustDemo(_ state: NoteAdjustState?) {
+        noteTask?.cancel()
+        noteAdjust = state
+    }
+
+    /// The recipe of `-demoNote` launches without `-demoRecipe`. Android: `previewNoteRecipe`.
+    static var demoNoteRecipe: Recipe {
+        var recipe = Recipe(
+            title: "Pancakes", summary: "", minutes: 20, servings: 2, difficulty: .easy,
+            ingredients: [
+                RecipeIngredient(amount: "200 g", name: "Flour", fromPantry: true),
+                RecipeIngredient(amount: "300 ml", name: "Milk", fromPantry: true),
+                RecipeIngredient(amount: "2", name: "Eggs", fromPantry: true),
+                RecipeIngredient(amount: "1 pinch", name: "Salt", fromPantry: false)
+            ],
+            steps: ["Whisk the flour, milk and eggs.", "Rest the batter for 10 minutes.", "Fry thin pancakes in butter."],
+            tip: "Serve with lemon.",
+            source: .server
+        )
+        recipe.meal = .breakfast
+        return recipe
+    }
+
+    /// The model's reply the demo checks, as a phone's model might write it. Android: `PREVIEW_NOTE_REPLY`.
+    static let demoNoteReply = #"{"servings":2,"minutes":20,"ingredients":[{"amount":"200 g","name":"Flour"},{"amount":"300 ml","name":"Oat milk"},{"amount":"2","name":"Eggs"},{"amount":"1 small pinch","name":"Salt"}],"steps":["Whisk the flour, oat milk and eggs.","Rest the batter for 10 minutes.","Fry thin pancakes in butter."],"tip":"Serve with lemon."}"#
+
+    /// `-demoNote <text>` on `-demoRoute recipeResult`: the recipe (`-demoRecipe`, or the pancakes)
+    /// saved with that note and opened, the phone's model shown as ready; `-demoNoteState
+    /// editing|adjusting|check|failed|nothing|adjusted|noModel`. Nothing is asked of the model.
+    func showNoteDemo(note: String, state: String?, given: Recipe?) {
+        demoOnDevice = state != "noModel"
+        var recipe = given ?? Self.demoNoteRecipe
+        recipe.note = RecipeNotes.clean(note)
+        if state == "adjusted", let kept = recipe.note,
+           case .changed(let proposal, _) = RecipeNotes.checkReply(Self.demoNoteReply, original: recipe, note: kept) {
+            recipe = RecipeNotes.applied(proposal)
+        }
+        let entry = SavedRecipe(content: .recipe(recipe))
+        savedStore.save(entry)
+        saved = savedStore.all()
+        path = [.result(id: entry.id)]
+        demoNoteEditing = state == "editing"
+        guard let kept = recipe.note else { return }
+        switch state {
+        case "adjusting": noteAdjust = .writing(id: entry.id, note: kept)
+        case "failed": noteAdjust = .failed(id: entry.id, note: kept)
+        case "nothing": noteAdjust = .nothingToChange(id: entry.id, note: kept)
+        case "check":
+            if case .changed(let proposal, let moves) = RecipeNotes.checkReply(Self.demoNoteReply, original: recipe, note: kept) {
+                noteAdjust = .ready(id: entry.id, note: kept, original: recipe, proposal: proposal, stepMoves: moves, diff: RecipeNotes.diff(recipe, proposal))
+            }
+        default: break
+        }
+    }
+
     // MARK: Own recipes
 
     /// "Tidy into ingredients and steps" is offered: the phone's model writes the recipe language
@@ -1941,6 +2099,9 @@ final class RecipeViewModel: ObservableObject {
         let tidied = ownStructure.flatMap { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) == text.trimmingCharacters(in: .whitespacesAndNewlines) ? $0.recipe : nil }
         var recipe = OwnRecipeText.recipe(name: name, meal: meal, text: text, edits: edits, tidied: tidied)
         let existing = id.flatMap(savedRecipe(id:))
+        // The person's note stays with their edited recipe (`RecipeNotes`).
+        recipe.note = existing?.recipe?.note
+        recipe.adjustedOnDevice = tidied?.adjustedOnDevice == true
         // From an import (edited, or written down from what was read): the person's own now,
         // keeping the photo as its thumbnail. Android: `saveOwnRecipe` with `ImportedFrom(thumbnail)`.
         let draft = existing == nil ? ownImportDraft : nil
@@ -1989,7 +2150,7 @@ final class RecipeViewModel: ObservableObject {
     func reportFoot(for entry: SavedRecipe) -> RecipeReportFoot {
         RecipeReporting.foot(
             source: entry.source,
-            requestId: entry.requestId,
+            requestId: entry.reportableRequestId,
             available: credits.isPaidRouteAvailable,
             hasAccount: credits.account.uid != nil,
             serverTakesReports: credits.serverTakesReports,
@@ -2000,7 +2161,7 @@ final class RecipeViewModel: ObservableObject {
     /// "Report this recipe / menu": the sheet, sending nothing yet. `isMenu`: the menu as a whole
     /// (a dish opened from it reports as a recipe, with the menu's request id).
     func openReport(for entry: SavedRecipe, isMenu: Bool) {
-        guard reportFoot(for: entry) == .available, let requestId = entry.requestId else { return }
+        guard reportFoot(for: entry) == .available, let requestId = entry.reportableRequestId else { return }
         reportSheet = RecipeReportSheet(
             requestId: requestId,
             isMenu: isMenu,

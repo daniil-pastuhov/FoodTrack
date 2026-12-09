@@ -1735,4 +1735,34 @@
     <string name="recipe_units_no_browser">Aucune app de cet appareil ne peut faire de recherche sur le web.</string>
     <!-- AppFunctions app metadata's display description (xml/app_functions_metadata.xml): what system assistants can do in the app. -->
     <string name="app_functions_display_description">Permet aux assistants d\'ajouter à votre liste de courses, de signaler qu\'un produit de base est épuisé, d\'ajouter des produits à votre garde-manger et d\'utiliser une unité d\'un produit.</string>
+    <!-- Recipe notes (RecipeNotes.kt): a note on a saved recipe, and "Adjust the recipe with this note" on the phone's own model. -->
+    <string name="recipe_note_header">Votre note</string>
+    <string name="recipe_note_empty">Notez ce que vous avez changé, ou ce que vous voulez essayer la prochaine fois.</string>
+    <string name="recipe_note_add">Ajouter une note</string>
+    <string name="recipe_note_hint">Par exemple : moins de sel, et j\'ai pris du lait d\'avoine</string>
+    <string name="recipe_note_save">Enregistrer la note</string>
+    <string name="recipe_note_edit">Modifier la note</string>
+    <string name="recipe_note_remove">Supprimer la note</string>
+    <string name="recipe_note_removed">Note supprimée</string>
+    <string name="recipe_note_kept">Conservée sur cet appareil : jamais envoyée, ni dans votre fichier de sauvegarde, ni affichée quand vous partagez la recette.</string>
+    <string name="recipe_note_adjust">Adapter la recette à cette note</string>
+    <string name="recipe_note_adjust_body">Proposé sur cet appareil. Vous vérifiez chaque changement d\'abord.</string>
+    <string name="recipe_note_adjusting">Adaptation sur cet appareil…</string>
+    <string name="recipe_note_failed">Impossible d\'adapter la recette à cette note. Votre note est conservée.</string>
+    <string name="recipe_note_nothing">Rien dans la recette ne doit changer pour cette note. Votre note est conservée.</string>
+    <string name="recipe_note_check_note">Modifiée sur cet appareil selon votre note. Vérifiez chaque changement avant de l\'appliquer.</string>
+    <string name="recipe_note_apply">Appliquer les changements</string>
+    <string name="recipe_note_keep">Garder comme note</string>
+    <string name="recipe_note_applied">Recette adaptée. Votre note a été appliquée.</string>
+    <string name="recipe_note_line_added">Ajouté</string>
+    <string name="recipe_note_line_removed">Retiré</string>
+    <string name="recipe_note_line_changed">Modifié</string>
+    <string name="recipe_note_was">Avant : %1$s</string>
+    <string name="recipe_note_servings">Portions : %1$d → %2$d</string>
+    <string name="recipe_note_time">Durée : %1$s → %2$s</string>
+    <string name="recipe_note_adjusted_fact">Adaptée sur cet appareil</string>
+    <plurals name="recipe_note_changes">
+        <item quantity="one">%d changement</item>
+        <item quantity="other">%d changements</item>
+    </plurals>
 </resources>

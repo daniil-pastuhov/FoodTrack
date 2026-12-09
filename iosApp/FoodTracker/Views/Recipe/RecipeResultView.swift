@@ -112,7 +112,11 @@ struct RecipeResultView: View {
     /// "Your photos" on a saved single recipe (`RecipePhotos.offered`); none in previews.
     private var photosSection: AnyView? {
         guard let model, let entry, RecipePhotos.offered(entry) else { return nil }
-        return AnyView(RecipePhotosSection(model: model, id: entry.id))
+        // "Your note" (RecipeNoteViews.swift) first, then the photos: both the person's, on the device.
+        return AnyView(VStack(alignment: .leading, spacing: 0) {
+            RecipeNoteSection(model: model, id: entry.id)
+            RecipePhotosSection(model: model, id: entry.id)
+        })
     }
 
     /// "Report this recipe / menu" at the very end, where it applies (`RecipeViewModel.reportFoot`).
@@ -318,6 +322,8 @@ struct RecipeDocument: View {
             if recipe.source == .device, footer == nil { fact(.smartphone, L10n.recipeSavedFromPhone) }
             if recipe.isImported, recipe.imported?.onDevice == true { fact(.smartphone, L10n.recipeSavedFromPhone) }
             if recipe.isImported, let language = recipe.imported?.translatedFrom { fact(.languages, L10n.importFactTranslated(L10n.importLanguageName(language))) }
+            // Changed with the person's note by the device's model (`RecipeNotes`).
+            if recipe.adjustedOnDevice { fact(.sparkles, L10n.recipeNoteAdjustedFact) }
         }
     }
 

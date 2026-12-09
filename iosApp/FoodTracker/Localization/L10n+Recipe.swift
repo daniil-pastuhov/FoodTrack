@@ -936,3 +936,37 @@ extension L10n {
     static var recipePhotoShutter: String { photo("recipe_photo_shutter") }
 }
 
+
+
+// MARK: Recipe notes (RecipeNotes.swift, Views/Recipe/RecipeNoteViews.swift)
+
+extension L10n {
+    private static func note(_ key: String) -> String { withDevice(NSLocalizedString(key, comment: "")) }
+
+    static var recipeNoteHeader: String { note("recipe_note_header") }
+    static var recipeNoteEmpty: String { note("recipe_note_empty") }
+    static var recipeNoteAdd: String { note("recipe_note_add") }
+    static var recipeNoteHint: String { note("recipe_note_hint") }
+    static var recipeNoteSave: String { note("recipe_note_save") }
+    static var recipeNoteEdit: String { note("recipe_note_edit") }
+    static var recipeNoteRemove: String { note("recipe_note_remove") }
+    static var recipeNoteRemoved: String { note("recipe_note_removed") }
+    static var recipeNoteKept: String { note("recipe_note_kept") }
+    static var recipeNoteAdjust: String { note("recipe_note_adjust") }
+    static var recipeNoteAdjustBody: String { note("recipe_note_adjust_body") }
+    static var recipeNoteAdjusting: String { note("recipe_note_adjusting") }
+    static var recipeNoteFailed: String { note("recipe_note_failed") }
+    static var recipeNoteNothing: String { note("recipe_note_nothing") }
+    static var recipeNoteCheckNote: String { note("recipe_note_check_note") }
+    static var recipeNoteApply: String { note("recipe_note_apply") }
+    static var recipeNoteKeep: String { note("recipe_note_keep") }
+    static var recipeNoteApplied: String { note("recipe_note_applied") }
+    static var recipeNoteLineAdded: String { note("recipe_note_line_added") }
+    static var recipeNoteLineRemoved: String { note("recipe_note_line_removed") }
+    static var recipeNoteLineChanged: String { note("recipe_note_line_changed") }
+    static var recipeNoteAdjustedFact: String { note("recipe_note_adjusted_fact") }
+    static func recipeNoteWas(_ before: String) -> String { String(format: note("recipe_note_was"), isolated(before)) }
+    static func recipeNoteServings(_ before: Int, _ after: Int) -> String { String(format: note("recipe_note_servings"), before, after) }
+    static func recipeNoteTime(_ before: Int, _ after: Int) -> String { String(format: note("recipe_note_time"), recipeMinutes(before), recipeMinutes(after)) }
+    static func recipeNoteChanges(_ count: Int) -> String { String.localizedStringWithFormat(NSLocalizedString("recipe_note_changes", comment: ""), count) }
+}

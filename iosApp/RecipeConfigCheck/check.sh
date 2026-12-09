@@ -29,7 +29,10 @@
 # and its names, what a tap offers), which runs shared/src/androidHostTest/fixtures/kitchen_units.json
 # (KITCHEN_UNITS_FIXTURE=<path>), and the paid route's App Check gate (AttestationGate.swift: refusals in a
 # row, hiding on the third, the quiet re-check's ten minutes, what an error says), which runs
-# shared/src/androidHostTest/fixtures/attestation_gate.json (ATTESTATION_GATE_FIXTURE=<path>):
+# shared/src/androidHostTest/fixtures/attestation_gate.json (ATTESTATION_GATE_FIXTURE=<path>), and recipe
+# notes (RecipeNotes.swift: the note's input rule, where Adjust is offered, the prompt, the reply
+# guard, the changes shown, apply and undo), which runs
+# shared/src/androidHostTest/fixtures/recipe_notes.json (RECIPE_NOTES_FIXTURE=<path>):
 #   iosApp/RecipeConfigCheck/check.sh
 # Compiles RecipeModels.swift, RecipeWire.swift, TasteProfile.swift, WelcomeRecipes.swift and Staple.swift (with a stub of the pantry item)
 # outside the Xcode project and runs main.swift, the same cases as Android's
@@ -48,6 +51,7 @@ swiftc -swift-version 5 -o "$work/check" \
   "$root/iosApp/FoodTracker/Recipe/RecipeImport.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipeCast.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipePhotos.swift" \
+  "$root/iosApp/FoodTracker/Recipe/RecipeNotes.swift" \
   "$root/iosApp/FoodTracker/Recipe/KitchenUnits.swift" \
   "$root/iosApp/FoodTracker/Recipe/KitchenDensities.swift" \
   "$root/iosApp/FoodTracker/Recipe/TasteProfile.swift" \
@@ -58,6 +62,8 @@ swiftc -swift-version 5 -o "$work/check" \
 ATTESTATION_GATE_FIXTURE="${ATTESTATION_GATE_FIXTURE:-$root/shared/src/androidHostTest/fixtures/attestation_gate.json}" \
 RECIPES_HOME_FIXTURE="${RECIPES_HOME_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipes_home.json}" \
 RECIPE_IMPORT_FIXTURE="${RECIPE_IMPORT_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipe_import.json}" \
+RECIPE_NOTES_FIXTURE="${RECIPE_NOTES_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipe_notes.json}" \
 RECIPE_CAST_FIXTURE="${RECIPE_CAST_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipe_cast.json}" "$work/check"
 ATTESTATION_GATE_FIXTURE="${ATTESTATION_GATE_FIXTURE:-$root/shared/src/androidHostTest/fixtures/attestation_gate.json}" \
+RECIPE_NOTES_FIXTURE="${RECIPE_NOTES_FIXTURE:-$root/shared/src/androidHostTest/fixtures/recipe_notes.json}" \
 KITCHEN_UNITS_FIXTURE="${KITCHEN_UNITS_FIXTURE:-$root/shared/src/androidHostTest/fixtures/kitchen_units.json}" "$work/check"

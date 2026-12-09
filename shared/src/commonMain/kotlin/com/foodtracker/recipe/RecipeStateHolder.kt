@@ -285,6 +285,8 @@ data class RecipeUiState(
     val newRecipeSheet: Boolean = false,
     /** "Tidy into ingredients and steps" on the own-recipe editor; null when not asked. */
     val ownTidy: OwnTidy? = null,
+    /** "Adjust the recipe with this note" on a saved recipe ([RecipeNotes.kt]); null when not asked. */
+    val noteAdjust: NoteAdjust? = null,
     /** "Import from photos": the tray, the language choice, the phone's read and the last problem. */
     val importTray: ImportTray = ImportTray()
 ) {
@@ -480,6 +482,11 @@ data class RecipeUiState(
      *  the recipe language (the on-device route's own rule, [onDeviceRoute]). */
     val ownTidyAvailable: Boolean get() = onDeviceRoute == OnDeviceRoute.READY
 
+    /** "Adjust the recipe with this note" can be asked: the phone's own model is ready for the recipe
+     *  language (the on-device route's own rule, as [ownTidyAvailable]); [noteAdjustOffered] adds
+     *  what the recipe and its note need. */
+    val noteAdjustAvailable: Boolean get() = onDeviceRoute == OnDeviceRoute.READY
+
     /** The phone can read photos here: its model is ready for the recipe language. */
     val importDeviceReady: Boolean get() = onDeviceRoute == OnDeviceRoute.READY
 
@@ -498,7 +505,7 @@ data class RecipeUiState(
 
     /** What [saved]'s foot shows for reporting ([reportFoot]). */
     fun reportFoot(saved: SavedRecipe): ReportFoot =
-        reportFoot(saved.source, saved.requestId, paid.available, paid.account.kind != AccountKind.NONE, paid.takesReports, options.reportedRequests.toSet())
+        reportFoot(saved.source, saved.reportableRequestId, paid.available, paid.account.kind != AccountKind.NONE, paid.takesReports, options.reportedRequests.toSet())
 
     /** The form's actions in this state; see [RecipeActions]. */
     val actions: RecipeActions
@@ -1243,6 +1250,10 @@ class RecipeStateHolder(
         }.let { own ->
             // The person's photos stay with the recipe whatever is edited (RecipePhotos.kt).
             existing?.recipe?.photos?.takeIf { it.isNotEmpty() }?.let { own.copy(photos = it) } ?: own
+        }.let { own ->
+            // So does the person's note (RecipeNotes.kt); "adjusted on this device" stays only with the
+            // structure it was said of (the tidied one kept as it was).
+            own.copy(note = existing?.recipe?.note, adjustedOnDevice = tidied?.adjustedOnDevice == true)
         }
         val saved = if (existing != null) {
             existing.copy(title = recipe.title, source = RecipeSource.OWN, recipe = recipe)
@@ -1565,6 +1576,108 @@ class RecipeStateHolder(
         val recipe = saved.recipe ?: return
         val updated = recipe.withPhotoRestored(removed)
         if (updated != recipe) replaceSavedRecipe(saved.copy(recipe = updated))
+    }
+
+    // --- Recipe notes (RecipeNotes.kt) ------------------------------------------------------------
+
+    private var noteJob: Job? = null
+
+    /**
+     * Sets saved recipe [savedId]'s note to [text] as kept ([cleanRecipeNote]; empty or null removes
+     * it) and returns the note it had, for Undo (set it back with this same call). Only on rows that
+     * take a note ([recipeNotesOffered]); nothing is sent anywhere. A proposal made for the note it
+     * had no longer stands.
+     */
+    fun setRecipeNote(savedId: String, text: String?): String? {
+        val saved = savedRecipe(savedId)
+        val recipe = saved?.recipe
+        if (!recipeNotesOffered(saved) || saved == null || recipe == null) return null
+        val note = cleanRecipeNote(text)
+        if (note == recipe.note) return recipe.note
+        if (_uiState.value.noteAdjust?.savedId == savedId) clearNoteAdjust()
+        replaceSavedRecipe(saved.copy(recipe = recipe.copy(note = note)))
+        return recipe.note
+    }
+
+    /**
+     * "Adjust the recipe with this note": the phone's own model proposes saved recipe [savedId]
+     * changed as its note says ([buildNoteAdjustPrompt], checked by [checkNoteAdjustReply]; one more
+     * try when the reply is refused). Nothing changes until [applyNoteAdjust]; nothing leaves the
+     * device. Only where [noteAdjustOffered].
+     */
+    fun adjustWithNote(savedId: String) {
+        val state = _uiState.value
+        val recipe = savedRecipe(savedId)?.recipe ?: return
+        val note = recipe.note ?: return
+        if (!noteAdjustOffered(recipe, state.noteAdjustAvailable) || state.noteAdjust is NoteAdjust.Writing) return
+        _uiState.update { it.copy(noteAdjust = NoteAdjust.Writing(savedId, note)) }
+        noteJob?.cancel()
+        noteJob = coroutineScope.launch {
+            val prompt = buildNoteAdjustPrompt(recipe, note)
+            suspend fun once(): NoteAdjustReply = try {
+                checkNoteAdjustReply(onDeviceModel.generate(prompt), recipe, note)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                NoteAdjustReply.Refused
+            }
+            val reply = once().let { if (it is NoteAdjustReply.Refused) once() else it }
+            val next = when (reply) {
+                is NoteAdjustReply.Changed -> NoteAdjust.Ready(savedId, note, recipe, reply.recipe, noteAdjustDiff(recipe, reply.recipe))
+                NoteAdjustReply.Unchanged -> NoteAdjust.NothingToChange(savedId, note)
+                NoteAdjustReply.Refused -> NoteAdjust.Failed(savedId, note)
+            }
+            _uiState.update { s ->
+                val writing = s.noteAdjust as? NoteAdjust.Writing
+                if (writing?.savedId == savedId && writing.note == note) s.copy(noteAdjust = next) else s
+            }
+        }
+    }
+
+    /** "Keep as a note", a failure or "nothing to change" dismissed, or the page left: the note stays
+     *  as it is and a proposal still being written is stopped. */
+    fun clearNoteAdjust() {
+        noteJob?.cancel()
+        noteJob = null
+        if (_uiState.value.noteAdjust != null) _uiState.update { it.copy(noteAdjust = null) }
+    }
+
+    /**
+     * Apply: the proposal becomes the saved recipe ([noteAdjustApplied]: the note goes, "Adjusted on
+     * this device"), its id, date, favourite and photos kept. Returns the row as it was, for Undo
+     * ([undoNoteAdjust]); null, with nothing changed, when the recipe or its note changed since the
+     * proposal was made.
+     */
+    fun applyNoteAdjust(): SavedRecipe? {
+        val ready = _uiState.value.noteAdjust as? NoteAdjust.Ready ?: return null
+        clearNoteAdjust()
+        val saved = savedRecipe(ready.savedId) ?: return null
+        val recipe = saved.recipe ?: return null
+        if (recipe.copy(photos = ready.original.photos) != ready.original) return null
+        replaceSavedRecipe(saved.copy(recipe = noteAdjustApplied(ready.proposal).copy(photos = recipe.photos)))
+        return saved
+    }
+
+    /** Undo of [applyNoteAdjust]: the recipe and its note as they were ([noteAdjustUndone]). */
+    fun undoNoteAdjust(previous: SavedRecipe) {
+        val now = savedRecipe(previous.id) ?: return
+        val recipe = now.recipe ?: return
+        val before = previous.recipe ?: return
+        replaceSavedRecipe(now.copy(recipe = noteAdjustUndone(recipe, before)))
+    }
+
+    /** Debug demo launches only: the phone's model shown as ready for the recipe language (or not
+     *  there), without asking it; the real model stops changing that for this run. */
+    fun showOnDeviceDemo(ready: Boolean) {
+        demoShown = true
+        _uiState.update {
+            it.copy(onDeviceAvailability = if (ready) OnDeviceAvailability.AVAILABLE else OnDeviceAvailability.UNSUPPORTED, onDeviceSupportsLanguage = ready)
+        }
+    }
+
+    /** Debug demo launches only: [adjust] shown without the model. */
+    fun showNoteAdjustDemo(adjust: NoteAdjust?) {
+        _uiState.update { it.copy(noteAdjust = adjust) }
     }
 
     /** [saved] in place of its row: in the state at once (its place in the list kept), then stored. */

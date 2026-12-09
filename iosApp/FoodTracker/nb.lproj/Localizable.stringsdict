@@ -1606,5 +1606,21 @@
             <string>%d ulike varer i matskapet passer til det navnet. Si hele navnet.</string>
         </dict>
     </dict>
+    <key>recipe_note_changes</key>
+    <dict>
+        <key>NSStringLocalizedFormatKey</key>
+        <string>%#@count@</string>
+        <key>count</key>
+        <dict>
+            <key>NSStringFormatSpecTypeKey</key>
+            <string>NSStringPluralRuleType</string>
+            <key>NSStringFormatValueTypeKey</key>
+            <string>d</string>
+            <key>one</key>
+            <string>%d endring</string>
+            <key>other</key>
+            <string>%d endringer</string>
+        </dict>
+    </dict>
 </dict>
 </plist>

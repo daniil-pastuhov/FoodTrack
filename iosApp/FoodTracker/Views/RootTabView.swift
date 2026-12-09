@@ -688,6 +688,11 @@ extension RootTabView {
         // "Your photos" on it: `-demoRecipePhotos <0-4>` sample photos drawn on the device (kept on
         // that saved recipe), `-demoPhotoViewer <index>` the viewer open at one, `-demoPhotoSheet YES`
         // the Add sheet open, `-demoPhotoAdding YES` the add tile busy. Nothing is read or sent.
+        case "recipeResult" where arguments.string(forKey: "demoNote") != nil:
+            // "Your note": `-demoNote <text>` ("" for none) with `-demoNoteState
+            // editing|adjusting|check|failed|nothing|adjusted|noModel`; nothing is asked of the model.
+            selectedTab = .recipe
+            recipeViewModel.showNoteDemo(note: arguments.string(forKey: "demoNote") ?? "", state: arguments.string(forKey: "demoNoteState"), given: demoFile(Recipe.self))
         case "recipeResult":
             selectedTab = .recipe
             let id: String

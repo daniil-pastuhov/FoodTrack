@@ -212,6 +212,8 @@ class MainActivity : ComponentActivity() {
                 val raw = intent.getStringExtra(EXTRA_DEMO_RECIPE)?.let { runCatching { java.io.File(it).readText() }.getOrNull() }
                     ?: if (route == "recipeResult" && (pictures != null || report != null || ownPhotos >= 0)) {
                         RecipeJson.encodeToString(Recipe.serializer(), com.foodtracker.android.recipe.RecipePictureDemo.sampleRecipe)
+                    } else if (route == "recipeResult" && intent.hasExtra(EXTRA_DEMO_NOTE)) {
+                        RecipeJson.encodeToString(Recipe.serializer(), com.foodtracker.android.ui.screens.previewNoteRecipe)
                     } else if (route == "recipeResult" && intent.hasExtra(EXTRA_DEMO_UNITS)) {
                         RecipeJson.encodeToString(Recipe.serializer(), com.foodtracker.android.ui.screens.UnitsDemo.sampleRecipe)
                     } else {
@@ -233,6 +235,11 @@ class MainActivity : ComponentActivity() {
                 }
                 if (pictures != null && saved.recipe != null) {
                     showPictureDemo(saved, pictures, report, ownPhotos)
+                    return
+                }
+                val demoNote = intent.getStringExtra(EXTRA_DEMO_NOTE)
+                if (route == "recipeResult" && demoNote != null && saved.recipe != null) {
+                    showNoteDemo(saved, demoNote, intent.getStringExtra(EXTRA_DEMO_NOTE_STATE))
                     return
                 }
                 if (ownPhotos > 0 && saved.recipe != null) {
@@ -384,6 +391,42 @@ class MainActivity : ComponentActivity() {
         }
         // A repeated launch replaces the photos of the last one.
         return saved.copy(recipe = recipe.copy(photos = emptyList()).withPhotosAdded(kept))
+    }
+
+    /**
+     * Recipe notes (debug builds only, nothing asked of the model): `--es demoRoute recipeResult
+     * --es demoNote <text>` opens a recipe (the `demoRecipe` file, or the pancakes sample) with that
+     * note ("" for none), the phone's model shown as ready; `--es demoNoteState` `editing` (the
+     * editor open), `adjusting`, `check` ("Check the result", the sample's proposal), `failed`,
+     * `nothing` (nothing to change), `adjusted` (the sample applied: no note, "Adjusted on this
+     * device") or `noModel` (no Adjust). iOS: `-demoNote`, `-demoNoteState`.
+     */
+    private fun showNoteDemo(saved: SavedRecipe, note: String, state: String?) {
+        val recipe = requireNotNull(saved.recipe).copy(note = note.trim().takeIf { it.isNotEmpty() })
+        val shown = if (state == "adjusted") {
+            com.foodtracker.android.ui.screens.previewNoteAdjust(saved.id, recipe)?.proposal?.let { com.foodtracker.recipe.noteAdjustApplied(it) } ?: recipe
+        } else {
+            recipe
+        }
+        recipeStateHolder.showOnDeviceDemo(ready = state != "noModel")
+        com.foodtracker.android.ui.screens.RecipeNotesDemo.editing = state == "editing"
+        lifecycleScope.launch {
+            recipeStateHolder.restoreSaved(saved.copy(recipe = shown))
+            recipeStateHolder.uiState.first { s -> s.saved.any { it.id == saved.id && it.recipe == shown } }
+            currentScreenState.value = LarderRoute.RecipeResult(saved.id)
+            val kept = shown.note ?: return@launch
+            // After the page is on screen, so its own clean-up on leaving the last one doesn't clear it.
+            kotlinx.coroutines.delay(300)
+            recipeStateHolder.showNoteAdjustDemo(
+                when (state) {
+                    "adjusting" -> com.foodtracker.recipe.NoteAdjust.Writing(saved.id, kept)
+                    "check" -> com.foodtracker.android.ui.screens.previewNoteAdjust(saved.id, shown)
+                    "failed" -> com.foodtracker.recipe.NoteAdjust.Failed(saved.id, kept)
+                    "nothing" -> com.foodtracker.recipe.NoteAdjust.NothingToChange(saved.id, kept)
+                    else -> null
+                }
+            )
+        }
     }
 
     /** The report foot or sheet in [state] on [saved] (see [showPictureDemo]). */
@@ -745,6 +788,8 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_DEMO_RECIPE_PICTURE_SHEET = "demoRecipePictureSheet"
         private const val EXTRA_DEMO_REPORT = "demoReport"
         private const val EXTRA_DEMO_UNITS = "demoUnits"
+        private const val EXTRA_DEMO_NOTE = "demoNote"
+        private const val EXTRA_DEMO_NOTE_STATE = "demoNoteState"
         private const val EXTRA_DEMO_WISH = "demoWish"
         private const val EXTRA_DEMO_WISH_IDEA = "demoWishIdea"
         private const val EXTRA_DEMO_IMPORT_PHOTOS = "demoImportPhotos"

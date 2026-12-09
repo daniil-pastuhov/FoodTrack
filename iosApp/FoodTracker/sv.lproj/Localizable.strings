@@ -1248,3 +1248,30 @@
 "assistant_error_date" = "Det datumet ligger mer än %d år bort.";
 "assistant_error_not_staple" = "%@ är inte en av dina basvaror.";
 "assistant_error_not_found" = "%@ finns inte i skafferiet.";
+
+/* Recipe notes (Recipe/RecipeNotes.swift): a note on a saved recipe, and "Adjust the recipe with this note" on the device's own model. */
+"recipe_note_header" = "Din anteckning";
+"recipe_note_empty" = "Skriv ner vad du ändrade, eller vad du vill prova nästa gång.";
+"recipe_note_add" = "Lägg till en anteckning";
+"recipe_note_hint" = "Till exempel: mindre salt, och jag tog havredryck";
+"recipe_note_save" = "Spara anteckningen";
+"recipe_note_edit" = "Redigera anteckningen";
+"recipe_note_remove" = "Ta bort anteckningen";
+"recipe_note_removed" = "Anteckningen togs bort";
+"recipe_note_kept" = "Sparas på den här enheten: skickas aldrig, finns inte i din säkerhetskopiefil och syns inte när du delar receptet.";
+"recipe_note_adjust" = "Justera receptet efter anteckningen";
+"recipe_note_adjust_body" = "Föreslås på din {device}. Du kontrollerar varje ändring först.";
+"recipe_note_adjusting" = "Justerar på din {device}…";
+"recipe_note_failed" = "Det gick inte att justera receptet efter anteckningen. Anteckningen finns kvar.";
+"recipe_note_nothing" = "Inget i receptet behöver ändras för den här anteckningen. Anteckningen finns kvar.";
+"recipe_note_check_note" = "Ändrat på din {device} efter din anteckning. Kontrollera varje ändring innan du använder den.";
+"recipe_note_apply" = "Använd ändringarna";
+"recipe_note_keep" = "Behåll som anteckning";
+"recipe_note_applied" = "Receptet har justerats. Anteckningen användes.";
+"recipe_note_line_added" = "Tillagd";
+"recipe_note_line_removed" = "Borttagen";
+"recipe_note_line_changed" = "Ändrad";
+"recipe_note_was" = "Förut: %1$@";
+"recipe_note_servings" = "Portioner: %1$d → %2$d";
+"recipe_note_time" = "Tid: %1$@ → %2$@";
+"recipe_note_adjusted_fact" = "Justerat på din {device}";

@@ -193,6 +193,118 @@ class RecipeStateHolderTest {
         assertTrue(edited.favorite)
     }
 
+    private val notedRecipe = Recipe(
+        title = "Pancakes",
+        minutes = 20,
+        servings = 2,
+        ingredients = listOf(
+            RecipeIngredient("200 g", "Flour", fromPantry = true, pantryIndex = 0),
+            RecipeIngredient("300 ml", "Milk", fromPantry = true, pantryIndex = 1),
+            RecipeIngredient("2", "Eggs")
+        ),
+        steps = listOf("Whisk the flour, milk and eggs.", "Fry thin pancakes."),
+        source = RecipeSource.SERVER,
+        requestId = "req-1",
+        meal = RecipeMealType.BREAKFAST
+    )
+
+    private val oatReply =
+        """{"servings":2,"minutes":20,"ingredients":[{"amount":"200 g","name":"Flour"},{"amount":"300 ml","name":"Oat milk"},{"amount":"2","name":"Eggs"}],"steps":["Whisk the flour, oat milk and eggs.","Fry thin pancakes."]}"""
+
+    @Test
+    fun aNoteIsSetRemovedWithUndoAndNeverOnAMenu() = runUnconfined {
+        saved.rows.value = listOf(
+            SavedRecipe.of("p", notedRecipe, 5L).copy(favorite = true),
+            SavedRecipe.of("m", "Menu", Menu(days = emptyList()), 6L)
+        )
+        val holder = holder()
+
+        assertNull(holder.setRecipeNote("p", "  Less salt\r\nnext time  "))
+        assertEquals("Less salt\nnext time", saved.rows.value.single { it.id == "p" }.recipe!!.note)
+        assertTrue(saved.rows.value.single { it.id == "p" }.favorite, "the favourite stays")
+        val previous = holder.setRecipeNote("p", null)
+        assertEquals("Less salt\nnext time", previous)
+        assertNull(saved.rows.value.single { it.id == "p" }.recipe!!.note)
+        holder.setRecipeNote("p", previous)
+        assertEquals("Less salt\nnext time", holder.savedRecipe("p")!!.recipe!!.note, "Undo brings it back")
+        assertNull(holder.setRecipeNote("m", "x"), "a menu takes no note")
+        assertNull(saved.rows.value.single { it.id == "m" }.menu!!.requestId)
+    }
+
+    @Test
+    fun adjustingWithTheNoteProposesAppliesAndUndoes() = runUnconfined {
+        saved.rows.value = listOf(SavedRecipe.of("p", notedRecipe.copy(note = "I used oat milk"), 5L).copy(favorite = true))
+        val holder = holder()
+        assertTrue(holder.uiState.value.noteAdjustAvailable)
+
+        // A refused reply is tried once more; then a proposal to check, nothing changed yet.
+        model.replies.addLast { "Sure! Here it is." }
+        model.replies.addLast { oatReply }
+        holder.adjustWithNote("p")
+        val ready = assertIs<NoteAdjust.Ready>(holder.uiState.value.noteAdjust)
+        assertEquals(2, model.prompts.size)
+        assertTrue(model.prompts.first().contains("I used oat milk"))
+        assertEquals("I used oat milk", saved.rows.value.single().recipe!!.note, "nothing changes before Apply")
+        assertEquals(3, ready.diff.changeCount)
+
+        val before = holder.applyNoteAdjust()!!
+        assertNull(holder.uiState.value.noteAdjust)
+        val after = saved.rows.value.single()
+        assertNull(after.recipe!!.note, "the note was applied")
+        assertTrue(after.recipe!!.adjustedOnDevice)
+        assertEquals("Oat milk", after.recipe!!.ingredients[1].name)
+        assertNull(after.recipe!!.ingredients[1].pantryIndex, "a renamed ingredient is no longer the pantry item")
+        assertEquals(0, after.recipe!!.ingredients[0].pantryIndex)
+        assertEquals("req-1", after.recipe!!.requestId)
+        assertNull(after.reportableRequestId, "no report of a text our server didn't write")
+        assertTrue(after.favorite)
+        assertEquals(5L, after.createdAtEpochMillis)
+
+        holder.undoNoteAdjust(before)
+        assertEquals(notedRecipe.copy(note = "I used oat milk"), saved.rows.value.single().recipe)
+    }
+
+    @Test
+    fun adjustingFindsNothingFailsOrIsNotOffered() = runUnconfined {
+        saved.rows.value = listOf(SavedRecipe.of("p", notedRecipe.copy(note = "Lovely"), 5L))
+        val holder = holder()
+        model.replies.addLast { """{"servings":2,"minutes":20,"ingredients":[{"amount":"200 g","name":"Flour"},{"amount":"300 ml","name":"Milk"},{"amount":"2","name":"Eggs"}],"steps":["Whisk the flour, milk and eggs.","Fry thin pancakes."]}""" }
+        holder.adjustWithNote("p")
+        assertIs<NoteAdjust.NothingToChange>(holder.uiState.value.noteAdjust)
+        holder.clearNoteAdjust()
+
+        model.replies.addLast { error("the model failed") }
+        model.replies.addLast { "{}" }
+        holder.adjustWithNote("p")
+        assertIs<NoteAdjust.Failed>(holder.uiState.value.noteAdjust)
+        assertNull(holder.applyNoteAdjust(), "nothing to apply")
+        assertEquals("Lovely", saved.rows.value.single().recipe!!.note)
+
+        // A changed note makes the proposal stale.
+        model.replies.addLast { oatReply }
+        holder.adjustWithNote("p")
+        assertIs<NoteAdjust.Ready>(holder.uiState.value.noteAdjust)
+        holder.setRecipeNote("p", "Something else")
+        assertNull(holder.uiState.value.noteAdjust)
+
+        // No model, nothing asked.
+        model.availability = OnDeviceAvailability.UNSUPPORTED
+        holder.refresh()
+        val asked = model.prompts.size
+        holder.adjustWithNote("p")
+        assertEquals(asked, model.prompts.size)
+        assertNull(holder.uiState.value.noteAdjust)
+    }
+
+    @Test
+    fun anOwnRecipesEditKeepsItsNote() = runUnconfined {
+        saved.rows.value = listOf(SavedRecipe.of("own", ownRecipeOf("Soup", null, "Leeks, stock. Simmer.", OwnIngredientEdits()).copy(note = "More pepper"), 5L))
+        val holder = holder()
+        holder.saveOwnRecipe("own", "Leek soup", null, "Leeks, stock. Simmer 20 min.", OwnIngredientEdits(), null)
+        assertEquals("More pepper", saved.rows.value.single().recipe!!.note)
+        assertFalse(saved.rows.value.single().recipe!!.adjustedOnDevice)
+    }
+
     @Test
     fun ticksTheThreeSoonestAndListsFiveUntilTheSelectionIsChanged() = runUnconfined {
         val state = holder().uiState.value
