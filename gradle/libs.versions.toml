@@ -13,6 +13,10 @@ mlkit-barcode = "18.3.1"
 mlkit-text = "19.0.2"
 mlkit-image-labeling = "16.0.8"
 play-services-base = "18.11.1"
+# Google Cast sender ("Show on the big screen" on a Cast device; androidApp/.../recipe/cast/).
+# 23.0.0 asks for mediarouter 1.9.0-beta01; the stable 1.9.0 is pinned instead.
+play-services-cast-framework = "23.0.0"
+mediarouter = "1.9.0"
 mlkit-genai-prompt = "1.0.0-beta5"
 coil = "2.7.0"
 desugar-jdk = "2.1.5"
@@ -93,6 +97,8 @@ mlkit-text-recognition = { module = "com.google.android.gms:play-services-mlkit-
 mlkit-image-labeling = { module = "com.google.android.gms:play-services-mlkit-image-labeling", version.ref = "mlkit-image-labeling" }
 # ModuleInstallClient: whether those models are on the device yet, and asking for them.
 play-services-base = { module = "com.google.android.gms:play-services-base", version.ref = "play-services-base" }
+play-services-cast-framework = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "play-services-cast-framework" }
+androidx-mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "mediarouter" }
 mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkit-genai-prompt" }
 
 # Crash reporting (Firebase Crashlytics, configured by androidApp/google-services.json)

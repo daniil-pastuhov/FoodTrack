@@ -12,6 +12,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Google Cast on Android 17+ (owner's decision 2026-12-09, "yes, ask permission"): the
+         local network is blocked for apps targeting 37 without it. Asked only on the tap of "Show
+         on the big screen" (RecipeCastUi.kt). Group Nearby devices; not a location permission. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <uses-feature
         android:name="android.hardware.camera"
@@ -39,6 +43,23 @@
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="barcode,ocr,ica" />
+
+        <!-- Google Cast ("Show on the big screen" on a Cast device). The framework reads this
+             only when CastContext is first asked for, which recipe/cast/GoogleCast.backend does
+             only when GoogleCastGate says ON (an app id, Play services, and on Android 17+
+             ACCESS_LOCAL_NETWORK granted).
+             No media session, notification or background reconnection (CastOptionsProvider), so
+             the framework's reconnection service and media button receiver are removed; its
+             FOREGROUND_SERVICE permission is WorkManager's anyway. -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.foodtracker.android.recipe.cast.CastOptionsProvider" />
+        <service
+            android:name="com.google.android.gms.cast.framework.ReconnectionService"
+            tools:node="remove" />
+        <receiver
+            android:name="com.google.android.gms.cast.framework.media.MediaIntentReceiver"
+            tools:node="remove" />
 
         <!-- singleTop: widget taps, notifications and shortcuts all start this activity, and
              with the default "standard" mode each one pushed a second copy on top of the

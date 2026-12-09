@@ -1781,6 +1781,13 @@
         <item quantity="other">И ещё %d</item>
     </plurals>
     <string name="recipe_cast_hint">Шаги переключаются на телефоне.</string>
+    <string name="recipe_cast_choose">Выберите экран</string>
+    <string name="recipe_cast_searching">Ищем экраны…</string>
+    <string name="recipe_cast_none_found">Экраны не найдены. Проверьте, что телевизор включён и подключён к той же сети Wi-Fi, что и этот телефон.</string>
+    <string name="recipe_cast_connecting">Подключаемся к %1$s…</string>
+    <string name="recipe_cast_failed">Не удалось подключиться к %1$s.</string>
+    <string name="recipe_cast_on_device">На %1$s</string>
+    <string name="recipe_cast_local_network_off">Разрешение «Устройства поблизости» выключено, поэтому телефон не может найти телевизоры и экраны. Его можно включить в настройках.</string>
     <string name="help_recipe_cast_title">На большом экране</string>
     <string name="help_recipe_cast_body">Когда телефон выводит изображение на телевизор или монитор, по кабелю или через повтор экрана, у сохранённого рецепта появляется кнопка «Показать на большом экране»: по одному шагу, достаточно крупно, чтобы читать через всю кухню. Нам ничего не отправляется.</string>
 

@@ -142,7 +142,11 @@ class MainActivity : ComponentActivity() {
      * Recipe on a big screen: `--ei demoCastStep <n>` (with `demoRoute recipeResult`) starts
      * showing the recipe at page n (0 the overview) once a screen is connected, as if Show on the
      * big screen and Next had been tapped; `adb shell settings put global overlay_display_devices
-     * 1920x1080/320` gives the emulator one (iOS `-demoCastStep`).
+     * 1920x1080/320` gives the emulator one (iOS `-demoCastStep`). Google Cast without a device:
+     * `--es demoCast chooser|searching|none|connecting|failed|showing|refused` (with `demoRoute
+     * recipeResult`; `showing` takes `demoCastStep` for its page; `refused` is the chooser after
+     * Nearby devices was refused on Android 17+): recipe/cast/DemoGoogleCast.kt. Nothing is
+     * discovered, asked or sent, whatever the app id and the Android version.
      * Other measures: `--es demoRoute recipeResult --es demoUnits <name>` opens the sheet of the
      * first ingredient whose name contains it (the `demoRecipe` file, or a sample, UnitsDemo).
      */
@@ -150,6 +154,7 @@ class MainActivity : ComponentActivity() {
         if (intent.hasExtra(EXTRA_DEMO_CAST_STEP)) {
             com.foodtracker.android.recipe.RecipeCastDemo.startPage = intent.getIntExtra(EXTRA_DEMO_CAST_STEP, 0)
         }
+        intent.getStringExtra(EXTRA_DEMO_CAST)?.let { com.foodtracker.android.recipe.RecipeCastDemo.google = it }
         // A rating prompt, or the Recipe introduction, must never appear in a store screenshot.
         if (intent.hasExtra(EXTRA_DEMO_BACKUP) || intent.hasExtra(EXTRA_DEMO_TAB) || intent.hasExtra(EXTRA_DEMO_ROUTE) ||
             intent.hasExtra(EXTRA_DEMO_RECIPE_INTRO)
@@ -720,6 +725,7 @@ class MainActivity : ComponentActivity() {
         private const val EXTRA_DEMO_RECIPE_INTRO = "demoRecipeIntro"
         private const val EXTRA_DEMO_ROUTE = "demoRoute"
         private const val EXTRA_DEMO_CAST_STEP = "demoCastStep"
+        private const val EXTRA_DEMO_CAST = "demoCast"
         private const val EXTRA_DEMO_UNREAD = "demoUnread"
         private const val EXTRA_DEMO_RECIPE_CREDITS = "demoRecipeCredits"
         private const val EXTRA_DEMO_WELCOME = "demoWelcome"

@@ -29,6 +29,15 @@ val appVersion: String = providers.fileContents(rootProject.layout.projectDirect
     .let { Regex("""(?m)^MARKETING_VERSION\s*=\s*(\S+)""").find(it)?.groupValues?.get(1) }
     ?: error("No MARKETING_VERSION in Version.xcconfig")
 
+// Google Cast's receiver app id, the one home both apps read (GoogleCast.xcconfig; iOS through
+// Version.xcconfig's #include). Empty turns Google Cast off; anything else must be the console's
+// eight upper-case hexadecimal digits.
+val castReceiverAppId: String = providers.fileContents(rootProject.layout.projectDirectory.file("GoogleCast.xcconfig"))
+    .asText.get()
+    .let { Regex("""(?m)^CAST_RECEIVER_APP_ID[ \t]*=[ \t]*(\S*)[ \t]*$""").find(it)?.groupValues?.get(1) }
+    ?.also { require(it.isEmpty() || Regex("[0-9A-F]{8}").matches(it)) { "CAST_RECEIVER_APP_ID in GoogleCast.xcconfig is not eight upper-case hexadecimal digits: ${it}" } }
+    ?: error("No CAST_RECEIVER_APP_ID in GoogleCast.xcconfig")
+
 android {
     namespace = "com.foodtracker.android"
     compileSdk = 37
@@ -53,6 +62,10 @@ android {
         // Firebase emulator suite instead (functions/README.md), with a fake store. Never set
         // for a release build.
         buildConfigField("String", "RECIPE_EMULATOR_HOST", "\"\"")
+
+        // Google Cast ("Show on the big screen" on a Cast device): empty means off, with no
+        // discovery and no Cast button (GoogleCast.xcconfig, cast-receiver/PROTOCOL.md).
+        buildConfigField("String", "CAST_RECEIVER_APP_ID", "\"${castReceiverAppId}\"")
     }
 
     signingConfigs {
@@ -235,6 +248,10 @@ dependencies {
     implementation(libs.play.billing.ktx)
     // The OS rating prompt (In-App Review). Release builds installed from Play only; see ReviewPrompter.
     implementation(libs.play.review)
+    // Google Cast sender: off unless recipe/cast/GoogleCastGate.kt allows it (an app id, Play
+    // services, Android 16 or older).
+    implementation(libs.play.services.cast.framework)
+    implementation(libs.androidx.mediarouter)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
