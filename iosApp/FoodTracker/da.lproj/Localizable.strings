@@ -1168,6 +1168,7 @@
 "recipe_cast_next" = "Næste";
 "recipe_cast_stop" = "Stop";
 "recipe_cast_hint" = "Skift trin på telefonen.";
+"recipe_cast_touch_hint" = "Tryk eller swipe for at skifte mellem trinene.";
 "recipe_cast_choose" = "Vælg en skærm";
 "recipe_cast_searching" = "Leder efter skærme…";
 "recipe_cast_none_found" = "Ingen skærme fundet. Tjek, at tv'et er tændt og på samme wifi som denne telefon.";

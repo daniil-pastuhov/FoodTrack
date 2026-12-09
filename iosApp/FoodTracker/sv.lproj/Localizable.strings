@@ -1168,6 +1168,7 @@
 "recipe_cast_next" = "Nästa";
 "recipe_cast_stop" = "Stoppa";
 "recipe_cast_hint" = "Byt steg på telefonen.";
+"recipe_cast_touch_hint" = "Tryck eller svep för att gå mellan stegen.";
 "recipe_cast_choose" = "Välj en skärm";
 "recipe_cast_searching" = "Letar efter skärmar…";
 "recipe_cast_none_found" = "Inga skärmar hittades. Kontrollera att tv:n är på och på samma wifi som den här telefonen.";

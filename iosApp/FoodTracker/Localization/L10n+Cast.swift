@@ -14,6 +14,7 @@ extension L10n {
         String.localizedStringWithFormat(NSLocalizedString("recipe_cast_more", comment: ""), count)
     }
     static var recipeCastHint: String { NSLocalizedString("recipe_cast_hint", comment: "") }
+    static var recipeCastTouchHint: String { NSLocalizedString("recipe_cast_touch_hint", comment: "") }
     // Google Cast (2026-12-09): the chooser and the bar on a Cast device. The names are the
     // devices' own, as their owners named them.
     static var recipeCastChoose: String { NSLocalizedString("recipe_cast_choose", comment: "") }

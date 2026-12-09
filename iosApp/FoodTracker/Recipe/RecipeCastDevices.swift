@@ -89,6 +89,9 @@ struct RecipeCastSender {
     struct Output: Equatable {
         var messages: [String] = []
         var job: PictureJob? = nil
+        /// The screen moved to this page (clamped to the deck): show it as Previous / Next would,
+        /// sending nothing.
+        var page: Int? = nil
     }
 
     let texts: RecipeCastWire.Texts
@@ -100,6 +103,10 @@ struct RecipeCastSender {
     private(set) var ready = false
     /// The receiver doesn't read our version: don't cast to it.
     private(set) var unsupported = false
+    /// Our `page` messages the receiver hasn't answered yet (PROTOCOL.md, "Moving between pages"):
+    /// a receiver `page` is taken only once they all are, so quick taps don't flicker. Back to 0
+    /// on (re)connecting and whenever the deck is sent in full.
+    private(set) var pending = 0
     /// The current deck's pictures once downsized, in order; nil while they are being made.
     private var prepared: [Prepared]?
 
@@ -119,6 +126,8 @@ struct RecipeCastSender {
             var page = new
             page.page = old.page
             if page == old {
+                guard RecipeCast.pageIn(new.page, new.deck) != RecipeCast.pageIn(old.page, old.deck) else { return Output() }
+                pending += 1
                 return Output(messages: [RecipeCastWire.pageMessage(deckId: deckId!, page: RecipeCast.pageIn(new.page, new.deck))])
             }
             return Output(messages: deckMessages())
@@ -132,6 +141,7 @@ struct RecipeCastSender {
             return data.map { PictureJob.Item(id: pictureId, data: $0) }
         }
         prepared = items.isEmpty ? [] : nil
+        pending = 0
         return Output(messages: ready ? deckMessages() : [], job: items.isEmpty ? nil : PictureJob(deckId: id, items: items))
     }
 
@@ -139,6 +149,7 @@ struct RecipeCastSender {
     mutating func connected() {
         ready = false
         unsupported = false
+        pending = 0
     }
 
     /// A message from the receiver.
@@ -155,6 +166,16 @@ struct RecipeCastSender {
         case .need(let id):
             guard ready, id == nil || id == deckId else { return Output() }
             return Output(messages: everything())
+        case .page(let id, let shown):
+            guard ready, id == deckId, var current = frame else { return Output() }
+            pending = max(0, pending - 1)
+            guard pending == 0 else { return Output() }
+            let page = RecipeCast.pageIn(shown, current.deck)
+            guard page != RecipeCast.pageIn(current.page, current.deck) else { return Output() }
+            // Kept as ours first, so the update it brings back sends nothing.
+            current.page = page
+            frame = current
+            return Output(page: page)
         case nil:
             return Output()
         }
@@ -198,7 +219,10 @@ struct RecipeCastSender {
     }
 
     /// The deck, then the pictures that are ready (the rest follow when they are).
-    private func everything() -> [String] { deckMessages() + pictureMessages() }
+    private mutating func everything() -> [String] {
+        pending = 0
+        return deckMessages() + pictureMessages()
+    }
 }
 
 /// The chooser and the session on a Cast device: what the app's sheet shows (`chooser`), the
@@ -246,6 +270,9 @@ final class RecipeCastDeviceSession {
     var onPictureJob: ((RecipeCastSender.PictureJob) -> Void)?
     /// The channel connected: call `readyTimedOut` after `readySeconds`.
     var onAwaitReady: (() -> Void)?
+    /// The screen moved to this page by itself (touch, a remote's key) or another phone moved it:
+    /// show it as Previous / Next would; nothing is sent back.
+    var onScreenPage: ((Int) -> Void)?
 
     init(link: RecipeCastLink, texts: RecipeCastWire.Texts) {
         self.link = link
@@ -364,6 +391,10 @@ final class RecipeCastDeviceSession {
             }
             perform(output)
             becameReady()
+            if let page = output.page, device != nil {
+                frame?.page = page
+                onScreenPage?(page)
+            }
         case .failedToConnect:
             fail()
         case .ended:

@@ -1168,6 +1168,7 @@
 "recipe_cast_next" = "Neste";
 "recipe_cast_stop" = "Stopp";
 "recipe_cast_hint" = "Bla mellom trinnene på telefonen.";
+"recipe_cast_touch_hint" = "Trykk eller sveip for å gå mellom stegene.";
 "recipe_cast_choose" = "Velg en skjerm";
 "recipe_cast_searching" = "Leter etter skjermer…";
 "recipe_cast_none_found" = "Fant ingen skjermer. Sjekk at TV-en er på og koblet til samme wifi som denne telefonen.";

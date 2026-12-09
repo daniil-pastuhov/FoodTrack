@@ -133,6 +133,12 @@ final class RecipeCastController: ObservableObject {
                 self?.session?.readyTimedOut()
             }
         }
+        session.onScreenPage = { [weak self] page in
+            // The screen moved (touch, a remote's key): the bar and the framed step follow, nothing is sent.
+            guard let self, var current = self.showing, current.device != nil else { return }
+            current.page = page
+            self.showing = current
+        }
         self.session = session
         return session
     }
@@ -162,7 +168,8 @@ final class RecipeCastController: ObservableObject {
             dishCaption: L10n.recipeImageCaption,
             stepCaption: L10n.recipeImageStepsCaption,
             stepLabel: { L10n.recipeCastStep($0, of: $1) },
-            more: { L10n.recipeCastMore($0) }
+            more: { L10n.recipeCastMore($0) },
+            touchHint: L10n.recipeCastTouchHint
         )
     }
 

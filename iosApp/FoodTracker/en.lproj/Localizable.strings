@@ -1168,6 +1168,7 @@
 "recipe_cast_next" = "Next";
 "recipe_cast_stop" = "Stop";
 "recipe_cast_hint" = "Move between steps on your phone.";
+"recipe_cast_touch_hint" = "Tap or swipe to move between steps.";
 "recipe_cast_choose" = "Choose a screen";
 "recipe_cast_searching" = "Looking for screens…";
 "recipe_cast_none_found" = "No screens found. Check that the TV is on and on the same Wi-Fi as this phone.";

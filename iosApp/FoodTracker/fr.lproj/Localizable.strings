@@ -1168,6 +1168,7 @@
 "recipe_cast_next" = "Suivante";
 "recipe_cast_stop" = "Arrêter";
 "recipe_cast_hint" = "Passez d'une étape à l'autre sur votre téléphone.";
+"recipe_cast_touch_hint" = "Touchez ou balayez l'écran pour passer d'une étape à l'autre.";
 "recipe_cast_choose" = "Choisissez un écran";
 "recipe_cast_searching" = "Recherche d'écrans…";
 "recipe_cast_none_found" = "Aucun écran trouvé. Vérifiez que la télévision est allumée et sur le même Wi-Fi que ce téléphone.";

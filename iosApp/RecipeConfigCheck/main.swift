@@ -1889,7 +1889,8 @@ if let data = FileManager.default.contents(atPath: wirePath),
         wireTexts[name] = RecipeCastWire.Texts(
             ingredients: t["ingredients"]!, tip: t["tip"]!, hint: t["hint"]!, dishCaption: t["dishCaption"]!, stepCaption: t["stepCaption"]!,
             stepLabel: { t["stepLabel"]!.replacingOccurrences(of: "{step}", with: "\($0)").replacingOccurrences(of: "{of}", with: "\($1)") },
-            more: { t["more"]!.replacingOccurrences(of: "{count}", with: "\($0)") }
+            more: { t["more"]!.replacingOccurrences(of: "{count}", with: "\($0)") },
+            touchHint: t["touchHint"]
         )
     }
     func wirePictures(_ any: Any?) -> RecipeCastWire.Pictures {
@@ -1971,7 +1972,11 @@ if let data = FileManager.default.contents(atPath: wirePath),
     for case_ in root["receiverMessages"] as! [[String: Any]] {
         let text = case_["text"] as! String
         let want: RecipeCastWire.ReceiverMessage? = (case_["expect"] as? [String: Any]).map { e in
-            e["type"] as! String == "ready" ? .ready(versions: (e["versions"] as! [Any]).map { int($0)! }) : .need(deckId: e["deck"] as? String)
+            switch e["type"] as! String {
+            case "ready": return .ready(versions: (e["versions"] as! [Any]).map { int($0)! })
+            case "page": return .page(deckId: e["deck"] as! String, page: int(e["page"])!)
+            default: return .need(deckId: e["deck"] as? String)
+            }
         }
         expect(RecipeCastWire.receiverMessage(text), want, "wire receiver: " + text)
     }
@@ -2112,6 +2117,106 @@ if let texts = wireTexts["en"] {
     expect(session.owner, nil, "cast session: nobody showing")
     session.update(frame)
     expect(link.take(), [], "cast session: nothing sent after the end")
+}
+
+// The screen moves too (PROTOCOL.md "Moving between pages"): the pending rule, on a fake link.
+if let texts = wireTexts["en"] {
+    let tv = RecipeCastDevice(id: "tv", name: "Living room TV")
+    let deck = RecipeCast.Deck(title: "Eggs", ingredients: [.init(amount: "2", name: "Eggs", atHome: true)], steps: ["Boil.", "Peel.", "Eat."], tip: nil)
+    var frame = RecipeCastSender.Frame(deck: deck, page: 0, facts: [], dark: false, language: "en", dish: nil)
+    let link = FakeCastLink()
+    let session = RecipeCastDeviceSession(link: link, texts: texts)
+    var screen: [Int] = []
+    session.onScreenPage = { page in
+        screen.append(page)
+        frame.page = page
+        session.update(frame)  // what the controller's bar change brings back: must send nothing
+    }
+    func receiverPage(_ deckId: String, _ page: Int) {
+        link.onEvent?(.message("{\"v\":1,\"t\":\"page\",\"deck\":\"\(deckId)\",\"page\":\(page)}"))
+    }
+    func tap(_ page: Int) { frame.page = page; session.update(frame) }
+    session.open(owner: "p", frame: frame)
+    link.onEvent?(.devices([tv]))
+    session.choose(tv)
+    link.onEvent?(.channelConnected(tv))
+    link.onEvent?(.message(#"{"v":1,"t":"ready","versions":[1]}"#))
+    let sentDeck = link.take()
+    expect(sentDeck.count, 1, "cast pages: the deck on ready")
+    let id = String(sentDeck[0].split(separator: " ")[1])
+
+    // A phone tap, answered: nothing moves, nothing more is sent.
+    tap(1)
+    expect(link.take(), ["page \(id) p1"], "cast pages: Next sends a page")
+    receiverPage(id, 1)
+    expect(screen, [], "cast pages: the answer to our tap changes nothing")
+    expect(link.take(), [], "cast pages: an answer is never answered")
+
+    // Quick taps: the answers to all but the last are waited out (no flicker).
+    tap(2); tap(3)
+    expect(link.take(), ["page \(id) p2", "page \(id) p3"], "cast pages: two quick taps")
+    receiverPage(id, 2)
+    expect(screen, [], "cast pages: the first answer is waited out")
+    receiverPage(id, 3)
+    expect(screen, [], "cast pages: the last answer is where we are")
+
+    // A move made on the screen: taken as ours, nothing sent, not even by the bar's update.
+    receiverPage(id, 1)
+    expect(screen, [1], "cast pages: a touch on the screen moves the phone")
+    expect(link.take(), [], "cast pages: nothing sent back for a screen move")
+    receiverPage(id, 1)
+    expect(screen, [1], "cast pages: the same page again changes nothing")
+    receiverPage(id, 9)
+    expect(screen, [1, 3], "cast pages: a page past the end is clamped")
+    expect(link.take(), [], "cast pages: still nothing sent")
+
+    // Another deck's page is ignored, and doesn't count as an answer.
+    tap(2)
+    _ = link.take()
+    receiverPage("other-1", 0)
+    expect(screen, [1, 3], "cast pages: another deck is ignored")
+    receiverPage(id, 2)
+    expect(screen, [1, 3], "cast pages: our answer still awaited after another deck's")
+    receiverPage(id, 0)
+    expect(screen, [1, 3, 0], "cast pages: then a screen move is taken")
+    _ = link.take()
+
+    // A tap crossing a touch: the screen's page for a moment, then the answer puts both on ours.
+    tap(2)
+    _ = link.take()
+    receiverPage(id, 1)  // the screen moved before it read our request
+    expect(screen, [1, 3, 0, 1], "cast pages: crossing, the screen's page for a moment")
+    receiverPage(id, 2)  // the answer to our request
+    expect(screen, [1, 3, 0, 1, 2], "cast pages: crossing settles on the phone's page")
+    expect(link.take(), [], "cast pages: crossing sends nothing more")
+
+    // Reset on a reconnect: requests made before it may never be answered.
+    tap(3)
+    expect(link.take(), ["page \(id) p3"], "cast pages: a tap before the reconnect")
+    link.onEvent?(.channelConnected(tv))
+    link.onEvent?(.message(#"{"v":1,"t":"ready","versions":[1]}"#))
+    expect(link.take(), ["deck \(id) p3"], "cast pages: the deck again after the reconnect")
+    receiverPage(id, 1)
+    expect(screen.last, 1, "cast pages: pending reset on reconnect, the screen's move is taken")
+
+    // Reset on a new deck.
+    tap(2)
+    _ = link.take()
+    var other = frame
+    other.deck = RecipeCast.Deck(title: "Toast", ingredients: [], steps: ["Toast.", "Butter."], tip: nil)
+    other.page = 0
+    frame = other
+    session.update(frame)
+    let newDeck = link.take()
+    expect(newDeck.count, 1, "cast pages: the new deck sent")
+    let id2 = String(newDeck[0].split(separator: " ")[1])
+    expect(id2 != id, true, "cast pages: a new deck id")
+    receiverPage(id, 2)
+    expect(screen.last, 1, "cast pages: the old deck's answer is ignored")
+    receiverPage(id2, 2)
+    expect(screen.last, 2, "cast pages: pending reset on a new deck, the screen's move is taken")
+    expect(link.take(), [], "cast pages: nothing sent for it")
+    session.stop()
 }
 
 // Pictures for Cast (RecipeCastPictureSizer.swift): downsized to the budget, never enlarged.

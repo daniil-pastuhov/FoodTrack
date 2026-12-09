@@ -1168,6 +1168,7 @@
 "recipe_cast_next" = "Siguiente";
 "recipe_cast_stop" = "Detener";
 "recipe_cast_hint" = "Pasa de un paso a otro desde el teléfono.";
+"recipe_cast_touch_hint" = "Toca o desliza para pasar de un paso a otro.";
 "recipe_cast_choose" = "Elige una pantalla";
 "recipe_cast_searching" = "Buscando pantallas…";
 "recipe_cast_none_found" = "No se han encontrado pantallas. Comprueba que la tele esté encendida y en la misma wifi que este teléfono.";

@@ -64,6 +64,9 @@ enum RecipeCastWire {
         var stepCaption: String
         var stepLabel: (_ step: Int, _ of: Int) -> String
         var more: (_ count: Int) -> String
+        /// The overview's hint on a screen that can be touched ("Tap or swipe to move between
+        /// steps."); nil sends none and the receiver shows `hint` there too.
+        var touchHint: String? = nil
     }
 
     /// The pictures the phone has: the overview's (`dishMadeByAi` false for the person's or an
@@ -212,7 +215,8 @@ enum RecipeCastWire {
             ("labels", object(
                 ("ingredients", .string(cut(texts.ingredients, labelMaxChars))),
                 ("tip", .string(cut(texts.tip, labelMaxChars))),
-                ("hint", deck.steps.isEmpty ? .null : .string(cut(texts.hint, labelMaxChars)))
+                ("hint", deck.steps.isEmpty ? .null : .string(cut(texts.hint, labelMaxChars))),
+                ("touchHint", deck.steps.isEmpty ? .null : texts.touchHint.map { .string(cut($0, labelMaxChars)) } ?? .null)
             )),
             ("ingredients", .raw(ingredients)),
             ("overview", object(("count", .int(overview.shown.count)), ("more", moreOf(overview.more)))),
@@ -319,6 +323,10 @@ enum RecipeCastWire {
         case ready(versions: [Int])
         /// It has no deck `deckId`: send the deck again, then its pictures.
         case need(deckId: String?)
+        /// The screen shows `page` of deck `deckId`: it moved by itself (touch, a remote's key),
+        /// another phone moved it, or it answers one of our own `page` messages (PROTOCOL.md,
+        /// "Moving between pages"). Never answered.
+        case page(deckId: String, page: Int)
     }
 
     /// `text` from the receiver, or nil when it is not one we read: ignore it.
@@ -334,6 +342,10 @@ enum RecipeCastWire {
             return .ready(versions: versions)
         case "need":
             return .need(deckId: root["deck"] as? String)
+        case "page":
+            guard let deck = root["deck"] as? String, let number = root["page"] as? NSNumber,
+                  CFGetTypeID(number) != CFBooleanGetTypeID(), !CFNumberIsFloatType(number), number.intValue >= 0 else { return nil }
+            return .page(deckId: deck, page: number.intValue)
         default:
             return nil
         }

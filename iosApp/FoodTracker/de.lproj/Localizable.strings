@@ -1168,6 +1168,7 @@
 "recipe_cast_next" = "Weiter";
 "recipe_cast_stop" = "Beenden";
 "recipe_cast_hint" = "Zwischen den Schritten wechselst du am Handy.";
+"recipe_cast_touch_hint" = "Tippe oder wische, um zwischen den Schritten zu wechseln.";
 "recipe_cast_choose" = "Bildschirm auswählen";
 "recipe_cast_searching" = "Suche nach Bildschirmen…";
 "recipe_cast_none_found" = "Keine Bildschirme gefunden. Prüfe, ob der Fernseher an ist und im selben WLAN wie dieses Handy.";
