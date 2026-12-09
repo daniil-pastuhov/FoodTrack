@@ -3,3 +3,6 @@
 // configuration, so the app and the widget extension both inherit it). scripts/release bumps it;
 // don't set MARKETING_VERSION anywhere else.
 MARKETING_VERSION = 2.4.2
+
+// Google Cast's receiver app id (CAST_RECEIVER_APP_ID), kept in its own file: see there.
+#include "GoogleCast.xcconfig"

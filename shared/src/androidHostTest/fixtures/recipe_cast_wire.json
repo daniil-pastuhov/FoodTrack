@@ -1,0 +1,1611 @@
+{
+  "_comment": "One table for both platforms' Google Cast sender (cast-receiver/PROTOCOL.md): Android shared/src/androidHostTest/kotlin/com/foodtracker/recipe/RecipeCastWireFixtureTest.kt over shared/.../recipe/RecipeCastWire.kt, and the iOS port of the same encoder. Messages are compared as parsed JSON (key order and escaping are free when comparing), except jsonStrings, which pins the one JSON writer's exact characters, because the size of a message (and so where a long recipe is split) is counted on them. A case's recipe is recipe_cast.json's shape (title, ingredients [{amount, name, fromPantry}], steps, tip; ownText makes it the person's own recipe kept as written, tidied: true tidied); stepsRepeat {count, prefix, unit, times} makes count steps, step n being prefix with {n} replaced by n, then unit repeated times. texts names an entry of texts: stepLabel and more are templates with {step} {of} and {count}. Pictures: bytes N is N bytes, byte i being (i * 7 + 3) mod 256; expectShape lists every field but data, with data's length, and the parts' data joined must be the standard base64 (padding, no line breaks) of those bytes. A null in a receiverMessages expect means the sender ignores it.",
+  "constants": {
+    "protocolVersion": 1,
+    "namespace": "urn:x-cast:com.foodtracker.recipe",
+    "transportLimitBytes": 65536,
+    "messageMaxBytes": 60000,
+    "picturePartChars": 40000,
+    "pictureMaxBytes": 100000,
+    "picturesMax": 4,
+    "picturesMaxTotalBytes": 300000,
+    "stepMaxChars": 2000,
+    "titleMaxChars": 200,
+    "labelMaxChars": 100,
+    "amountMaxChars": 60,
+    "nameMaxChars": 120,
+    "factsMax": 4,
+    "pictureType": "image/jpeg",
+    "dishPictureId": "dish",
+    "stepPictureId": "step-{index}",
+    "pictureSizes": [
+      {
+        "longEdge": 960,
+        "quality": 75
+      },
+      {
+        "longEdge": 800,
+        "quality": 70
+      },
+      {
+        "longEdge": 720,
+        "quality": 60
+      },
+      {
+        "longEdge": 560,
+        "quality": 55
+      }
+    ]
+  },
+  "texts": {
+    "en": {
+      "ingredients": "Ingredients",
+      "tip": "Tip",
+      "hint": "Move between steps on your phone.",
+      "dishCaption": "Picture made by AI",
+      "stepCaption": "Picture of this step made by AI",
+      "stepLabel": "Step {step} of {of}",
+      "more": "And {count} more"
+    },
+    "ru": {
+      "ingredients": "Ингредиенты",
+      "tip": "Совет",
+      "hint": "Листайте шаги на телефоне.",
+      "dishCaption": "Изображение создано ИИ",
+      "stepCaption": "Изображение шага создано ИИ",
+      "stepLabel": "Шаг {step} из {of}",
+      "more": "И ещё {count}"
+    }
+  },
+  "decks": [
+    {
+      "name": "overview with the AI dish picture and a step picture",
+      "deckId": "r1",
+      "recipe": {
+        "title": "Spinach and yoghurt eggs on sourdough toast",
+        "ingredients": [
+          {
+            "amount": "4 slices",
+            "name": "Sourdough bread",
+            "fromPantry": true
+          },
+          {
+            "amount": "100 g",
+            "name": "Baby spinach",
+            "fromPantry": true
+          },
+          {
+            "amount": "150 g",
+            "name": "Greek yoghurt",
+            "fromPantry": true
+          },
+          {
+            "amount": "4",
+            "name": "Free-range eggs",
+            "fromPantry": true
+          },
+          {
+            "amount": "1 clove",
+            "name": "Garlic",
+            "fromPantry": false
+          },
+          {
+            "amount": "1 tbsp",
+            "name": "Olive oil",
+            "fromPantry": false
+          },
+          {
+            "amount": "1 pinch",
+            "name": "Chilli flakes",
+            "fromPantry": false
+          },
+          {
+            "amount": "",
+            "name": "Salt and pepper",
+            "fromPantry": false
+          }
+        ],
+        "steps": [
+          "Stir the grated garlic and a pinch of salt into the yoghurt and leave it at room temperature.",
+          "Toast the bread. Day-old sourdough toasts better than fresh.",
+          "Warm the oil in a pan, add the spinach and turn it for a minute until it wilts. Season.",
+          "Fry or poach the eggs to your liking.",
+          "Spread the yoghurt on the toast, pile on the spinach, top with the eggs and finish with chilli flakes."
+        ],
+        "tip": "Check the bread before using it: one day past a best-before date is usually fine, but not if there is any mould."
+      },
+      "page": 0,
+      "dark": false,
+      "lang": "en-GB",
+      "facts": [
+        "15 min",
+        "2 servings"
+      ],
+      "texts": "en",
+      "pictures": {
+        "dish": true,
+        "dishMadeByAi": true,
+        "steps": [
+          4
+        ]
+      },
+      "expect": [
+        {
+          "v": 1,
+          "t": "deck",
+          "deck": "r1",
+          "page": 0,
+          "theme": "light",
+          "lang": "en-GB",
+          "title": "Spinach and yoghurt eggs on sourdough toast",
+          "facts": [
+            "15 min",
+            "2 servings"
+          ],
+          "labels": {
+            "ingredients": "Ingredients",
+            "tip": "Tip",
+            "hint": "Move between steps on your phone."
+          },
+          "ingredients": [
+            {
+              "amount": "4 slices",
+              "name": "Sourdough bread",
+              "atHome": true
+            },
+            {
+              "amount": "100 g",
+              "name": "Baby spinach",
+              "atHome": true
+            },
+            {
+              "amount": "150 g",
+              "name": "Greek yoghurt",
+              "atHome": true
+            },
+            {
+              "amount": "4",
+              "name": "Free-range eggs",
+              "atHome": true
+            },
+            {
+              "amount": "1 clove",
+              "name": "Garlic",
+              "atHome": false
+            },
+            {
+              "amount": "1 tbsp",
+              "name": "Olive oil",
+              "atHome": false
+            },
+            {
+              "amount": "1 pinch",
+              "name": "Chilli flakes",
+              "atHome": false
+            },
+            {
+              "amount": "",
+              "name": "Salt and pepper",
+              "atHome": false
+            }
+          ],
+          "overview": {
+            "count": 8,
+            "more": null
+          },
+          "side": {
+            "count": 8,
+            "more": null
+          },
+          "picture": {
+            "id": "dish",
+            "caption": "Picture made by AI"
+          },
+          "numbered": true,
+          "stepCount": 5,
+          "steps": [
+            {
+              "label": "Step 1 of 5",
+              "text": "Stir the grated garlic and a pinch of salt into the yoghurt and leave it at room temperature.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 2 of 5",
+              "text": "Toast the bread. Day-old sourdough toasts better than fresh.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 3 of 5",
+              "text": "Warm the oil in a pan, add the spinach and turn it for a minute until it wilts. Season.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 4 of 5",
+              "text": "Fry or poach the eggs to your liking.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 5 of 5",
+              "text": "Spread the yoghurt on the toast, pile on the spinach, top with the eggs and finish with chilli flakes.",
+              "picture": {
+                "id": "step-4",
+                "caption": "Picture of this step made by AI"
+              },
+              "tip": "Check the bread before using it: one day past a best-before date is usually fine, but not if there is any mould."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a step page, dark, the page kept on the deck",
+      "deckId": "r1",
+      "recipe": {
+        "title": "Spinach and yoghurt eggs on sourdough toast",
+        "ingredients": [
+          {
+            "amount": "4 slices",
+            "name": "Sourdough bread",
+            "fromPantry": true
+          },
+          {
+            "amount": "100 g",
+            "name": "Baby spinach",
+            "fromPantry": true
+          },
+          {
+            "amount": "150 g",
+            "name": "Greek yoghurt",
+            "fromPantry": true
+          },
+          {
+            "amount": "4",
+            "name": "Free-range eggs",
+            "fromPantry": true
+          },
+          {
+            "amount": "1 clove",
+            "name": "Garlic",
+            "fromPantry": false
+          },
+          {
+            "amount": "1 tbsp",
+            "name": "Olive oil",
+            "fromPantry": false
+          },
+          {
+            "amount": "1 pinch",
+            "name": "Chilli flakes",
+            "fromPantry": false
+          },
+          {
+            "amount": "",
+            "name": "Salt and pepper",
+            "fromPantry": false
+          }
+        ],
+        "steps": [
+          "Stir the grated garlic and a pinch of salt into the yoghurt and leave it at room temperature.",
+          "Toast the bread. Day-old sourdough toasts better than fresh.",
+          "Warm the oil in a pan, add the spinach and turn it for a minute until it wilts. Season.",
+          "Fry or poach the eggs to your liking.",
+          "Spread the yoghurt on the toast, pile on the spinach, top with the eggs and finish with chilli flakes."
+        ],
+        "tip": "Check the bread before using it: one day past a best-before date is usually fine, but not if there is any mould."
+      },
+      "page": 9,
+      "dark": true,
+      "lang": "en-GB",
+      "facts": [
+        "15 min",
+        "2 servings"
+      ],
+      "texts": "en",
+      "pictures": {
+        "dish": false,
+        "dishMadeByAi": true,
+        "steps": []
+      },
+      "expect": [
+        {
+          "v": 1,
+          "t": "deck",
+          "deck": "r1",
+          "page": 5,
+          "theme": "dark",
+          "lang": "en-GB",
+          "title": "Spinach and yoghurt eggs on sourdough toast",
+          "facts": [
+            "15 min",
+            "2 servings"
+          ],
+          "labels": {
+            "ingredients": "Ingredients",
+            "tip": "Tip",
+            "hint": "Move between steps on your phone."
+          },
+          "ingredients": [
+            {
+              "amount": "4 slices",
+              "name": "Sourdough bread",
+              "atHome": true
+            },
+            {
+              "amount": "100 g",
+              "name": "Baby spinach",
+              "atHome": true
+            },
+            {
+              "amount": "150 g",
+              "name": "Greek yoghurt",
+              "atHome": true
+            },
+            {
+              "amount": "4",
+              "name": "Free-range eggs",
+              "atHome": true
+            },
+            {
+              "amount": "1 clove",
+              "name": "Garlic",
+              "atHome": false
+            },
+            {
+              "amount": "1 tbsp",
+              "name": "Olive oil",
+              "atHome": false
+            },
+            {
+              "amount": "1 pinch",
+              "name": "Chilli flakes",
+              "atHome": false
+            },
+            {
+              "amount": "",
+              "name": "Salt and pepper",
+              "atHome": false
+            }
+          ],
+          "overview": {
+            "count": 8,
+            "more": null
+          },
+          "side": {
+            "count": 8,
+            "more": null
+          },
+          "picture": null,
+          "numbered": true,
+          "stepCount": 5,
+          "steps": [
+            {
+              "label": "Step 1 of 5",
+              "text": "Stir the grated garlic and a pinch of salt into the yoghurt and leave it at room temperature.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 2 of 5",
+              "text": "Toast the bread. Day-old sourdough toasts better than fresh.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 3 of 5",
+              "text": "Warm the oil in a pan, add the spinach and turn it for a minute until it wilts. Season.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 4 of 5",
+              "text": "Fry or poach the eggs to your liking.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 5 of 5",
+              "text": "Spread the yoghurt on the toast, pile on the spinach, top with the eggs and finish with chilli flakes.",
+              "picture": null,
+              "tip": "Check the bread before using it: one day past a best-before date is usually fine, but not if there is any mould."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the person's own text kept as written: no step pictures, an own photo without a caption",
+      "deckId": "own-7",
+      "recipe": {
+        "title": "Gran's scones",
+        "ingredients": [
+          {
+            "amount": "",
+            "name": "Self-raising flour",
+            "fromPantry": false
+          },
+          {
+            "amount": "",
+            "name": "Butter",
+            "fromPantry": true
+          },
+          {
+            "amount": "",
+            "name": "Milk",
+            "fromPantry": true
+          }
+        ],
+        "steps": [],
+        "tip": null,
+        "ownText": "Rub 100 g cold butter into 250 g self-raising flour.\r\nStir in 2 tbsp sugar.\r\n\r\n  Make a well, pour in 150 ml milk and bring it together with a knife.  \n\n\n"
+      },
+      "page": 1,
+      "dark": false,
+      "lang": "en-GB",
+      "facts": [],
+      "texts": "en",
+      "pictures": {
+        "dish": true,
+        "dishMadeByAi": false,
+        "steps": [
+          0
+        ]
+      },
+      "expect": [
+        {
+          "v": 1,
+          "t": "deck",
+          "deck": "own-7",
+          "page": 1,
+          "theme": "light",
+          "lang": "en-GB",
+          "title": "Gran's scones",
+          "facts": [],
+          "labels": {
+            "ingredients": "Ingredients",
+            "tip": "Tip",
+            "hint": "Move between steps on your phone."
+          },
+          "ingredients": [
+            {
+              "amount": "",
+              "name": "Self-raising flour",
+              "atHome": false
+            },
+            {
+              "amount": "",
+              "name": "Butter",
+              "atHome": true
+            },
+            {
+              "amount": "",
+              "name": "Milk",
+              "atHome": true
+            }
+          ],
+          "overview": {
+            "count": 3,
+            "more": null
+          },
+          "side": {
+            "count": 3,
+            "more": null
+          },
+          "picture": {
+            "id": "dish",
+            "caption": null
+          },
+          "numbered": false,
+          "stepCount": 2,
+          "steps": [
+            {
+              "label": "Step 1 of 2",
+              "text": "Rub 100 g cold butter into 250 g self-raising flour.\nStir in 2 tbsp sugar.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 2 of 2",
+              "text": "Make a well, pour in 150 ml milk and bring it together with a knife.",
+              "picture": null,
+              "tip": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "twenty ingredients: sixteen on the overview, ten beside a step, five facts cut to four",
+      "deckId": "m20",
+      "recipe": {
+        "title": "Big stew",
+        "ingredients": [
+          {
+            "amount": "",
+            "name": "Item 1",
+            "fromPantry": true
+          },
+          {
+            "amount": "2 g",
+            "name": "Item 2",
+            "fromPantry": false
+          },
+          {
+            "amount": "3 g",
+            "name": "Item 3",
+            "fromPantry": true
+          },
+          {
+            "amount": "",
+            "name": "Item 4",
+            "fromPantry": false
+          },
+          {
+            "amount": "5 g",
+            "name": "Item 5",
+            "fromPantry": true
+          },
+          {
+            "amount": "6 g",
+            "name": "Item 6",
+            "fromPantry": false
+          },
+          {
+            "amount": "",
+            "name": "Item 7",
+            "fromPantry": true
+          },
+          {
+            "amount": "8 g",
+            "name": "Item 8",
+            "fromPantry": false
+          },
+          {
+            "amount": "9 g",
+            "name": "Item 9",
+            "fromPantry": true
+          },
+          {
+            "amount": "",
+            "name": "Item 10",
+            "fromPantry": false
+          },
+          {
+            "amount": "11 g",
+            "name": "Item 11",
+            "fromPantry": true
+          },
+          {
+            "amount": "12 g",
+            "name": "Item 12",
+            "fromPantry": false
+          },
+          {
+            "amount": "",
+            "name": "Item 13",
+            "fromPantry": true
+          },
+          {
+            "amount": "14 g",
+            "name": "Item 14",
+            "fromPantry": false
+          },
+          {
+            "amount": "15 g",
+            "name": "Item 15",
+            "fromPantry": true
+          },
+          {
+            "amount": "",
+            "name": "Item 16",
+            "fromPantry": false
+          },
+          {
+            "amount": "17 g",
+            "name": "Item 17",
+            "fromPantry": true
+          },
+          {
+            "amount": "18 g",
+            "name": "Item 18",
+            "fromPantry": false
+          },
+          {
+            "amount": "",
+            "name": "Item 19",
+            "fromPantry": true
+          },
+          {
+            "amount": "20 g",
+            "name": "Item 20",
+            "fromPantry": false
+          }
+        ],
+        "steps": [
+          "Cook it all."
+        ],
+        "tip": null
+      },
+      "page": 1,
+      "dark": false,
+      "lang": "en-GB",
+      "facts": [
+        "2 h 30 min",
+        "8 servings",
+        "x",
+        "y",
+        "dropped fifth fact"
+      ],
+      "texts": "en",
+      "pictures": null,
+      "expect": [
+        {
+          "v": 1,
+          "t": "deck",
+          "deck": "m20",
+          "page": 1,
+          "theme": "light",
+          "lang": "en-GB",
+          "title": "Big stew",
+          "facts": [
+            "2 h 30 min",
+            "8 servings",
+            "x",
+            "y"
+          ],
+          "labels": {
+            "ingredients": "Ingredients",
+            "tip": "Tip",
+            "hint": "Move between steps on your phone."
+          },
+          "ingredients": [
+            {
+              "amount": "",
+              "name": "Item 1",
+              "atHome": true
+            },
+            {
+              "amount": "2 g",
+              "name": "Item 2",
+              "atHome": false
+            },
+            {
+              "amount": "3 g",
+              "name": "Item 3",
+              "atHome": true
+            },
+            {
+              "amount": "",
+              "name": "Item 4",
+              "atHome": false
+            },
+            {
+              "amount": "5 g",
+              "name": "Item 5",
+              "atHome": true
+            },
+            {
+              "amount": "6 g",
+              "name": "Item 6",
+              "atHome": false
+            },
+            {
+              "amount": "",
+              "name": "Item 7",
+              "atHome": true
+            },
+            {
+              "amount": "8 g",
+              "name": "Item 8",
+              "atHome": false
+            },
+            {
+              "amount": "9 g",
+              "name": "Item 9",
+              "atHome": true
+            },
+            {
+              "amount": "",
+              "name": "Item 10",
+              "atHome": false
+            },
+            {
+              "amount": "11 g",
+              "name": "Item 11",
+              "atHome": true
+            },
+            {
+              "amount": "12 g",
+              "name": "Item 12",
+              "atHome": false
+            },
+            {
+              "amount": "",
+              "name": "Item 13",
+              "atHome": true
+            },
+            {
+              "amount": "14 g",
+              "name": "Item 14",
+              "atHome": false
+            },
+            {
+              "amount": "15 g",
+              "name": "Item 15",
+              "atHome": true
+            },
+            {
+              "amount": "",
+              "name": "Item 16",
+              "atHome": false
+            }
+          ],
+          "overview": {
+            "count": 16,
+            "more": "And 4 more"
+          },
+          "side": {
+            "count": 10,
+            "more": "And 10 more"
+          },
+          "picture": null,
+          "numbered": true,
+          "stepCount": 1,
+          "steps": [
+            {
+              "label": "Step 1 of 1",
+              "text": "Cook it all.",
+              "picture": null,
+              "tip": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "seventeen ingredients: all on the overview, ten and seven more beside a step",
+      "deckId": "m17",
+      "recipe": {
+        "title": "Seventeen",
+        "ingredients": [
+          {
+            "amount": "",
+            "name": "Item 1",
+            "fromPantry": true
+          },
+          {
+            "amount": "2 g",
+            "name": "Item 2",
+            "fromPantry": false
+          },
+          {
+            "amount": "3 g",
+            "name": "Item 3",
+            "fromPantry": true
+          },
+          {
+            "amount": "",
+            "name": "Item 4",
+            "fromPantry": false
+          },
+          {
+            "amount": "5 g",
+            "name": "Item 5",
+            "fromPantry": true
+          },
+          {
+            "amount": "6 g",
+            "name": "Item 6",
+            "fromPantry": false
+          },
+          {
+            "amount": "",
+            "name": "Item 7",
+            "fromPantry": true
+          },
+          {
+            "amount": "8 g",
+            "name": "Item 8",
+            "fromPantry": false
+          },
+          {
+            "amount": "9 g",
+            "name": "Item 9",
+            "fromPantry": true
+          },
+          {
+            "amount": "",
+            "name": "Item 10",
+            "fromPantry": false
+          },
+          {
+            "amount": "11 g",
+            "name": "Item 11",
+            "fromPantry": true
+          },
+          {
+            "amount": "12 g",
+            "name": "Item 12",
+            "fromPantry": false
+          },
+          {
+            "amount": "",
+            "name": "Item 13",
+            "fromPantry": true
+          },
+          {
+            "amount": "14 g",
+            "name": "Item 14",
+            "fromPantry": false
+          },
+          {
+            "amount": "15 g",
+            "name": "Item 15",
+            "fromPantry": true
+          },
+          {
+            "amount": "",
+            "name": "Item 16",
+            "fromPantry": false
+          },
+          {
+            "amount": "17 g",
+            "name": "Item 17",
+            "fromPantry": true
+          }
+        ],
+        "steps": [
+          "Mix."
+        ],
+        "tip": " Serve warm. "
+      },
+      "page": 0,
+      "dark": true,
+      "lang": "en-GB",
+      "facts": [
+        "10 min"
+      ],
+      "texts": "en",
+      "pictures": null,
+      "expect": [
+        {
+          "v": 1,
+          "t": "deck",
+          "deck": "m17",
+          "page": 0,
+          "theme": "dark",
+          "lang": "en-GB",
+          "title": "Seventeen",
+          "facts": [
+            "10 min"
+          ],
+          "labels": {
+            "ingredients": "Ingredients",
+            "tip": "Tip",
+            "hint": "Move between steps on your phone."
+          },
+          "ingredients": [
+            {
+              "amount": "",
+              "name": "Item 1",
+              "atHome": true
+            },
+            {
+              "amount": "2 g",
+              "name": "Item 2",
+              "atHome": false
+            },
+            {
+              "amount": "3 g",
+              "name": "Item 3",
+              "atHome": true
+            },
+            {
+              "amount": "",
+              "name": "Item 4",
+              "atHome": false
+            },
+            {
+              "amount": "5 g",
+              "name": "Item 5",
+              "atHome": true
+            },
+            {
+              "amount": "6 g",
+              "name": "Item 6",
+              "atHome": false
+            },
+            {
+              "amount": "",
+              "name": "Item 7",
+              "atHome": true
+            },
+            {
+              "amount": "8 g",
+              "name": "Item 8",
+              "atHome": false
+            },
+            {
+              "amount": "9 g",
+              "name": "Item 9",
+              "atHome": true
+            },
+            {
+              "amount": "",
+              "name": "Item 10",
+              "atHome": false
+            },
+            {
+              "amount": "11 g",
+              "name": "Item 11",
+              "atHome": true
+            },
+            {
+              "amount": "12 g",
+              "name": "Item 12",
+              "atHome": false
+            },
+            {
+              "amount": "",
+              "name": "Item 13",
+              "atHome": true
+            },
+            {
+              "amount": "14 g",
+              "name": "Item 14",
+              "atHome": false
+            },
+            {
+              "amount": "15 g",
+              "name": "Item 15",
+              "atHome": true
+            },
+            {
+              "amount": "",
+              "name": "Item 16",
+              "atHome": false
+            },
+            {
+              "amount": "17 g",
+              "name": "Item 17",
+              "atHome": true
+            }
+          ],
+          "overview": {
+            "count": 17,
+            "more": null
+          },
+          "side": {
+            "count": 10,
+            "more": "And 7 more"
+          },
+          "picture": null,
+          "numbered": true,
+          "stepCount": 1,
+          "steps": [
+            {
+              "label": "Step 1 of 1",
+              "text": "Mix.",
+              "picture": null,
+              "tip": "Serve warm."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ingredients only: no hint, no steps, page 0",
+      "deckId": "bare",
+      "recipe": {
+        "title": "Salad",
+        "ingredients": [
+          {
+            "amount": "1",
+            "name": "Lettuce",
+            "fromPantry": true
+          }
+        ],
+        "steps": [
+          "  "
+        ],
+        "tip": "Lost tip"
+      },
+      "page": 3,
+      "dark": false,
+      "lang": "en-GB",
+      "facts": [],
+      "texts": "en",
+      "pictures": null,
+      "expect": [
+        {
+          "v": 1,
+          "t": "deck",
+          "deck": "bare",
+          "page": 0,
+          "theme": "light",
+          "lang": "en-GB",
+          "title": "Salad",
+          "facts": [],
+          "labels": {
+            "ingredients": "Ingredients",
+            "tip": "Tip",
+            "hint": null
+          },
+          "ingredients": [
+            {
+              "amount": "1",
+              "name": "Lettuce",
+              "atHome": true
+            }
+          ],
+          "overview": {
+            "count": 1,
+            "more": null
+          },
+          "side": {
+            "count": 1,
+            "more": null
+          },
+          "picture": null,
+          "numbered": true,
+          "stepCount": 0,
+          "steps": []
+        }
+      ]
+    },
+    {
+      "name": "Russian, escapes, an astral character and cut texts",
+      "deckId": "ru-1",
+      "recipe": {
+        "title": "🍳 \"Сырники\" \\ щщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщ",
+        "ingredients": [
+          {
+            "amount": "200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г",
+            "name": "Творогоооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооо",
+            "fromPantry": true
+          }
+        ],
+        "steps": [
+          "Смешайте\u0007творог\tс яйцом.\nДобавьте муку\u0000\u001f\f\b.",
+          "жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж"
+        ],
+        "tip": "Подавайте со сметаной."
+      },
+      "page": 2,
+      "dark": true,
+      "lang": "ru",
+      "facts": [
+        "30 мин",
+        "4 порции"
+      ],
+      "texts": "ru",
+      "pictures": {
+        "dish": true,
+        "dishMadeByAi": true,
+        "steps": [
+          0,
+          1,
+          5
+        ]
+      },
+      "expect": [
+        {
+          "v": 1,
+          "t": "deck",
+          "deck": "ru-1",
+          "page": 2,
+          "theme": "dark",
+          "lang": "ru",
+          "title": "🍳 \"Сырники\" \\ щщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщщ",
+          "facts": [
+            "30 мин",
+            "4 порции"
+          ],
+          "labels": {
+            "ingredients": "Ингредиенты",
+            "tip": "Совет",
+            "hint": "Листайте шаги на телефоне."
+          },
+          "ingredients": [
+            {
+              "amount": "200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г200 г",
+              "name": "Творогоооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооооо",
+              "atHome": true
+            }
+          ],
+          "overview": {
+            "count": 1,
+            "more": null
+          },
+          "side": {
+            "count": 1,
+            "more": null
+          },
+          "picture": {
+            "id": "dish",
+            "caption": "Изображение создано ИИ"
+          },
+          "numbered": true,
+          "stepCount": 2,
+          "steps": [
+            {
+              "label": "Шаг 1 из 2",
+              "text": "Смешайте\u0007творог\tс яйцом.\nДобавьте муку\u0000\u001f\f\b.",
+              "picture": {
+                "id": "step-0",
+                "caption": "Изображение шага создано ИИ"
+              },
+              "tip": null
+            },
+            {
+              "label": "Шаг 2 из 2",
+              "text": "жжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжжж",
+              "picture": {
+                "id": "step-1",
+                "caption": "Изображение шага создано ИИ"
+              },
+              "tip": "Подавайте со сметаной."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a recipe too long for one message is split into steps messages",
+      "deckId": "long",
+      "recipe": {
+        "title": "Long",
+        "ingredients": [
+          {
+            "amount": "1",
+            "name": "Water",
+            "fromPantry": true
+          }
+        ],
+        "steps": [],
+        "tip": "End.",
+        "stepsRepeat": {
+          "count": 40,
+          "prefix": "{n}. ",
+          "unit": "щи ",
+          "times": 620
+        }
+      },
+      "page": 0,
+      "dark": false,
+      "lang": "ru",
+      "facts": [],
+      "texts": "ru",
+      "pictures": null,
+      "expectShape": [
+        {
+          "t": "deck",
+          "stepCount": 40,
+          "steps": 18
+        },
+        {
+          "t": "steps",
+          "from": 18,
+          "steps": 18
+        },
+        {
+          "t": "steps",
+          "from": 36,
+          "steps": 4
+        }
+      ]
+    }
+  ],
+  "pictures": [
+    {
+      "name": "a small picture in one part",
+      "deckId": "r1",
+      "id": "dish",
+      "bytes": 300,
+      "expect": [
+        {
+          "v": 1,
+          "t": "picture",
+          "deck": "r1",
+          "id": "dish",
+          "type": "image/jpeg",
+          "bytes": 300,
+          "part": 0,
+          "parts": 1,
+          "data": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dzj6vH4/wYNFBsiKTA3PkVMU1phaG92fYSLkpmgp661vMPK0djf5u30+wIJEBceJSwzOkFIT1ZdZGtyeYCHjpWco6qxuL/GzdTb4unw9/4FDBMaISgvNj1ES1JZYGdudXyDipGYn6attLvCydDX3uXs8/oBCA8WHSQrMjlAR05VXGNqcXh/ho2Um6KpsLe+xczT2uHo7/b9BAsSGSAnLjU8Q0pRWF9mbXR7gomQl56lrLO6wcjP1t3k6/L5AAcOFRwjKjE4P0ZNVFtiaXB3foWMk5qhqK+2vcTL0tng5+71/AMKERgfJi00O0JJUFdeZWxzeoGIj5adpKuyucDHztXc4+rx+P8GDRQbIikw"
+        }
+      ]
+    },
+    {
+      "name": "a 100,000-byte picture in four parts",
+      "deckId": "r1",
+      "id": "step-4",
+      "bytes": 100000,
+      "expectShape": [
+        {
+          "v": 1,
+          "t": "picture",
+          "deck": "r1",
+          "id": "step-4",
+          "type": "image/jpeg",
+          "bytes": 100000,
+          "part": 0,
+          "parts": 4,
+          "dataLength": 40000
+        },
+        {
+          "v": 1,
+          "t": "picture",
+          "deck": "r1",
+          "id": "step-4",
+          "type": "image/jpeg",
+          "bytes": 100000,
+          "part": 1,
+          "parts": 4,
+          "dataLength": 40000
+        },
+        {
+          "v": 1,
+          "t": "picture",
+          "deck": "r1",
+          "id": "step-4",
+          "type": "image/jpeg",
+          "bytes": 100000,
+          "part": 2,
+          "parts": 4,
+          "dataLength": 40000
+        },
+        {
+          "v": 1,
+          "t": "picture",
+          "deck": "r1",
+          "id": "step-4",
+          "type": "image/jpeg",
+          "bytes": 100000,
+          "part": 3,
+          "parts": 4,
+          "dataLength": 13336
+        }
+      ]
+    },
+    {
+      "name": "exactly one part's worth",
+      "deckId": "r1",
+      "id": "step-0",
+      "bytes": 30000,
+      "expectShape": [
+        {
+          "v": 1,
+          "t": "picture",
+          "deck": "r1",
+          "id": "step-0",
+          "type": "image/jpeg",
+          "bytes": 30000,
+          "part": 0,
+          "parts": 1,
+          "dataLength": 40000
+        }
+      ]
+    },
+    {
+      "name": "one byte over one part",
+      "deckId": "r1",
+      "id": "step-1",
+      "bytes": 30001,
+      "expectShape": [
+        {
+          "v": 1,
+          "t": "picture",
+          "deck": "r1",
+          "id": "step-1",
+          "type": "image/jpeg",
+          "bytes": 30001,
+          "part": 0,
+          "parts": 2,
+          "dataLength": 40000
+        },
+        {
+          "v": 1,
+          "t": "picture",
+          "deck": "r1",
+          "id": "step-1",
+          "type": "image/jpeg",
+          "bytes": 30001,
+          "part": 1,
+          "parts": 2,
+          "dataLength": 4
+        }
+      ]
+    }
+  ],
+  "messages": [
+    {
+      "name": "page",
+      "call": "page",
+      "deckId": "r1",
+      "page": 3,
+      "expect": {
+        "v": 1,
+        "t": "page",
+        "deck": "r1",
+        "page": 3
+      }
+    },
+    {
+      "name": "stop",
+      "call": "stop",
+      "expect": {
+        "v": 1,
+        "t": "stop"
+      }
+    },
+    {
+      "name": "no picture",
+      "call": "noPicture",
+      "deckId": "r1",
+      "id": "step-4",
+      "expect": {
+        "v": 1,
+        "t": "noPicture",
+        "deck": "r1",
+        "id": "step-4"
+      }
+    }
+  ],
+  "pictureOrder": [
+    {
+      "name": "dish then steps by index, out-of-range steps left out",
+      "steps": 5,
+      "numbered": true,
+      "pictures": {
+        "dish": true,
+        "dishMadeByAi": true,
+        "steps": [
+          4,
+          1,
+          9
+        ]
+      },
+      "expect": [
+        "dish",
+        "step-1",
+        "step-4"
+      ]
+    },
+    {
+      "name": "own text: no step pictures",
+      "steps": 2,
+      "numbered": false,
+      "pictures": {
+        "dish": true,
+        "dishMadeByAi": false,
+        "steps": [
+          0
+        ]
+      },
+      "expect": [
+        "dish"
+      ]
+    },
+    {
+      "name": "no dish",
+      "steps": 3,
+      "numbered": true,
+      "pictures": {
+        "dish": false,
+        "dishMadeByAi": true,
+        "steps": [
+          2
+        ]
+      },
+      "expect": [
+        "step-2"
+      ]
+    }
+  ],
+  "picturePlan": [
+    {
+      "name": "all fit",
+      "sizes": [
+        [
+          "dish",
+          90000
+        ],
+        [
+          "step-1",
+          80000
+        ],
+        [
+          "step-4",
+          70000
+        ]
+      ],
+      "expect": [
+        "dish",
+        "step-1",
+        "step-4"
+      ]
+    },
+    {
+      "name": "one too large is skipped, the next still taken",
+      "sizes": [
+        [
+          "dish",
+          100001
+        ],
+        [
+          "step-0",
+          100000
+        ],
+        [
+          "step-1",
+          null
+        ],
+        [
+          "step-2",
+          0
+        ]
+      ],
+      "expect": [
+        "step-0"
+      ]
+    },
+    {
+      "name": "the total budget: a later smaller one can still fit",
+      "sizes": [
+        [
+          "dish",
+          100000
+        ],
+        [
+          "step-0",
+          100000
+        ],
+        [
+          "step-1",
+          95000
+        ],
+        [
+          "step-2",
+          5000
+        ],
+        [
+          "step-3",
+          1
+        ]
+      ],
+      "expect": [
+        "dish",
+        "step-0",
+        "step-1",
+        "step-2"
+      ]
+    },
+    {
+      "name": "at most four",
+      "sizes": [
+        [
+          "dish",
+          10
+        ],
+        [
+          "step-0",
+          10
+        ],
+        [
+          "step-1",
+          10
+        ],
+        [
+          "step-2",
+          10
+        ],
+        [
+          "step-3",
+          10
+        ]
+      ],
+      "expect": [
+        "dish",
+        "step-0",
+        "step-1",
+        "step-2"
+      ]
+    }
+  ],
+  "receiverMessages": [
+    {
+      "text": "{\"v\":1,\"t\":\"ready\",\"versions\":[1]}",
+      "expect": {
+        "type": "ready",
+        "versions": [
+          1
+        ]
+      }
+    },
+    {
+      "text": "{\"v\":2,\"t\":\"ready\",\"versions\":[1,2,\"3\"],\"extra\":true}",
+      "expect": {
+        "type": "ready",
+        "versions": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "text": "{\"v\":1,\"t\":\"need\",\"deck\":\"r1\"}",
+      "expect": {
+        "type": "need",
+        "deck": "r1"
+      }
+    },
+    {
+      "text": "{\"v\":1,\"t\":\"need\"}",
+      "expect": {
+        "type": "need",
+        "deck": null
+      }
+    },
+    {
+      "text": "{\"v\":1,\"t\":\"shown\",\"page\":2}",
+      "expect": null
+    },
+    {
+      "text": "not json",
+      "expect": null
+    },
+    {
+      "text": "[1,2]",
+      "expect": null
+    }
+  ],
+  "jsonStrings": [
+    {
+      "input": "plain",
+      "expect": "\"plain\""
+    },
+    {
+      "input": "He said \"hi\" \\ / done",
+      "expect": "\"He said \\\"hi\\\" \\\\ / done\""
+    },
+    {
+      "input": "\u0000\u0007\b\t\n\f\r\u001f ",
+      "expect": "\"\\u0000\\u0007\\b\\t\\n\\f\\r\\u001f \""
+    },
+    {
+      "input": "Щи 🍳  ",
+      "expect": "\"Щи 🍳  \""
+    }
+  ],
+  "capped": [
+    {
+      "input": "abcdef",
+      "max": 3,
+      "expect": "abc"
+    },
+    {
+      "input": "ab",
+      "max": 3,
+      "expect": "ab"
+    },
+    {
+      "input": "a🍳b",
+      "max": 2,
+      "expect": "a🍳"
+    },
+    {
+      "input": "🍳🍳",
+      "max": 1,
+      "expect": "🍳"
+    },
+    {
+      "input": "",
+      "max": 0,
+      "expect": ""
+    }
+  ]
+}
