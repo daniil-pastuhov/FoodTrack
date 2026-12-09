@@ -413,7 +413,7 @@ jobs:
       - run: npm run build
       - run: npm test
       # The Cast receiver page's rules (cast-receiver/receiver-core.js), node's own test runner.
-      - run: node --test ../cast-receiver/test/
+      - run: node --test '../cast-receiver/test/*.test.mjs'
 
   # The store texts' limits, and the unit tests of the store-listing sync (scripts/tests/, a fake
   # App Store Connect and Play; no network, no secrets, standard library only).
