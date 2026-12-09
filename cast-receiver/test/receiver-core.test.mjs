@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { createReceiverCore, PICTURE_PART_CHARS, PICTURE_WAIT_MS, VERSIONS, NAMESPACE } from "../receiver-core.js";
+import { createReceiverCore, gestureOf, keyMove, PICTURE_PART_CHARS, PICTURE_WAIT_MS, VERSIONS, NAMESPACE } from "../receiver-core.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(readFileSync(join(here, "../../shared/src/androidHostTest/fixtures/recipe_cast_wire.json"), "utf8"));
@@ -59,6 +59,9 @@ test("every deck in the table draws its page", () => {
       assert.equal(v.more, deck.overview.more, c.name);
       assert.equal(v.hint, deck.stepCount > 0 ? deck.labels.hint : null, c.name);
       assert.equal(v.facts, deck.facts.join(" · "), c.name);
+      // Not a touch screen: the phone hint, no Previous or Next.
+      assert.equal(v.hint, deck.stepCount > 0 ? deck.labels.hint : null, c.name);
+      assert.equal(v.nav, null, c.name);
     } else {
       assert.equal(v.screen, "step", c.name);
       const step = deck.steps[deck.page - 1];
@@ -177,15 +180,109 @@ test("the same deck again keeps its pictures; a new one lets them go", () => {
   assert.equal(core.view().picture.url, null);
 });
 
-test("pages move, kept on the deck", () => {
+test("pages move, kept on the deck; each phone's page is answered with the page shown", () => {
   const { core } = harness();
   core.handle(deckCase("overview with the AI dish picture").expect[0]);
-  core.handle({ v: 1, t: "page", deck: "r1", page: 3 });
+  assert.deepEqual(core.handle({ v: 1, t: "page", deck: "r1", page: 3 }), [{ v: 1, t: "page", deck: "r1", page: 3 }]);
   assert.equal(core.view().label, "Step 3 of 5");
-  core.handle({ v: 1, t: "page", deck: "r1", page: 99 });
+  // Past the end: the answer says the page really shown.
+  assert.deepEqual(core.handle({ v: 1, t: "page", deck: "r1", page: 99 }), [{ v: 1, t: "page", deck: "r1", page: 5 }]);
   assert.equal(core.view().label, "Step 5 of 5");
-  core.handle({ v: 1, t: "page", deck: "r1", page: 0 });
+  // The same page again is still answered (one answer for each request).
+  assert.deepEqual(core.handle({ v: 1, t: "page", deck: "r1", page: 5 }), [{ v: 1, t: "page", deck: "r1", page: 5 }]);
+  assert.deepEqual(core.handle({ v: 1, t: "page", deck: "r1", page: 0 }), [{ v: 1, t: "page", deck: "r1", page: 0 }]);
   assert.equal(core.view().screen, "overview");
+  // A page for another deck asks for the deck and moves nothing.
+  assert.deepEqual(core.handle({ v: 1, t: "page", deck: "other", page: 2 }), [{ v: 1, t: "need", deck: "other" }]);
+  assert.equal(core.view().screen, "overview");
+});
+
+test("the screen's own moves: one page at a time, within the deck, told to the phones", () => {
+  const { core } = harness();
+  assert.equal(core.move(1), null, "nothing shown yet");
+  core.handle(deckCase("overview with the AI dish picture").expect[0]);
+  assert.equal(core.move(-1), null, "the overview is the first page");
+  assert.deepEqual(core.move(1), { v: 1, t: "page", deck: "r1", page: 1 });
+  assert.equal(core.view().label, "Step 1 of 5");
+  for (let i = 0; i < 10; i++) core.move(1);
+  assert.equal(core.view().label, "Step 5 of 5");
+  assert.equal(core.move(1), null, "the last step is the last page");
+  assert.deepEqual(core.move(-1), { v: 1, t: "page", deck: "r1", page: 4 });
+  assert.equal(core.move(2), null, "only one page at a time");
+  assert.equal(core.move(0), null);
+  // A phone and the screen take turns: whoever acted last wins.
+  core.handle({ v: 1, t: "page", deck: "r1", page: 2 });
+  assert.deepEqual(core.move(1), { v: 1, t: "page", deck: "r1", page: 3 });
+  assert.deepEqual(core.handle({ v: 1, t: "page", deck: "r1", page: 1 }), [{ v: 1, t: "page", deck: "r1", page: 1 }]);
+  assert.equal(core.view().label, "Step 1 of 5");
+  // A new deck from a phone sets the page and answers nothing (it is not a page request).
+  assert.deepEqual(core.handle({ ...deckCase("overview with the AI dish picture").expect[0], page: 2 }), []);
+  assert.equal(core.view().label, "Step 2 of 5");
+  // After stop and after the end there is nothing to move.
+  core.handle({ v: 1, t: "stop" });
+  assert.equal(core.move(1), null);
+  core.handle(deckCase("overview with the AI dish picture").expect[0]);
+  core.end();
+  assert.equal(core.move(1), null);
+});
+
+test("a deck without steps has nowhere to move and no Previous or Next", () => {
+  const { core } = harness();
+  core.setTouch(true);
+  const deck = deckCase("ingredients only").expect[0];
+  core.handle(deck);
+  assert.equal(core.move(1), null);
+  assert.equal(core.move(-1), null);
+  assert.equal(core.view().nav, null);
+  assert.equal(core.view().hint, null);
+});
+
+test("the person's own text: its pages move like steps", () => {
+  const { core } = harness();
+  core.setTouch(true);
+  const own = deckCase("the person's own text").expect[0];
+  core.handle({ ...own, page: 0 });
+  assert.deepEqual(core.move(1), { v: 1, t: "page", deck: own.deck, page: 1 });
+  assert.equal(core.view().numbered, false);
+  assert.equal(core.view().text, own.steps[0].text);
+  assert.deepEqual(core.view().nav, { previous: true, next: own.steps.length > 1 });
+});
+
+test("a touch screen: Previous and Next where there is somewhere to go, and the touch hint", () => {
+  const { core } = harness();
+  const deck = deckCase("overview with the AI dish picture").expect[0];
+  core.handle({ ...deck, page: 0 });
+  // Not touched (a TV): no Previous or Next, the phone hint.
+  assert.equal(core.view().nav, null);
+  assert.equal(core.view().hint, deck.labels.hint);
+  core.setTouch(true);
+  assert.deepEqual(core.view().nav, { previous: false, next: true });
+  assert.equal(core.view().hint, deck.labels.touchHint);
+  core.move(1);
+  assert.deepEqual(core.view().nav, { previous: true, next: true });
+  core.handle({ v: 1, t: "page", deck: "r1", page: 5 });
+  assert.deepEqual(core.view().nav, { previous: true, next: false });
+  // A sender that sends no touch hint: the phone hint on a touch screen too.
+  const { core: older } = harness();
+  older.setTouch(true);
+  older.handle(deckCase("a sender without the touch hint").expect[0]);
+  older.handle({ v: 1, t: "page", deck: "r1", page: 0 });
+  assert.equal(older.view().hint, deck.labels.hint);
+  assert.ok(older.view().nav);
+});
+
+test("keys and gestures", () => {
+  assert.equal(keyMove("ArrowRight"), 1);
+  assert.equal(keyMove("MediaTrackNext"), 1);
+  assert.equal(keyMove("ArrowLeft"), -1);
+  assert.equal(keyMove("MediaTrackPrevious"), -1);
+  for (const key of ["Enter", "ArrowUp", "ArrowDown", "MediaPlayPause", " ", "Backspace"]) assert.equal(keyMove(key), 0, key);
+  assert.equal(gestureOf(-200, 10, 300), "next");
+  assert.equal(gestureOf(200, -10, 300), "previous");
+  assert.equal(gestureOf(-200, 10, 1500), null, "too slow");
+  assert.equal(gestureOf(-80, 70, 300), null, "more down than sideways");
+  assert.equal(gestureOf(-40, 0, 300), null, "too short for a swipe, too long for a tap");
+  assert.equal(gestureOf(5, -8, 120), "tap");
 });
 
 test("a message for a deck it doesn't have asks for the deck, once", () => {

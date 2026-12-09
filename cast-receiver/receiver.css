@@ -82,6 +82,20 @@ html, body {
 }
 .overview .facts { margin-top: 2px; font-size: 22px; line-height: 28px; color: var(--on-surface-variant); }
 .overview .section { margin: 20px 0 8px; }
+.overview .title, .overview .facts, .overview .section { flex: none; }
+.overview .main > .ingredients { min-height: 0; overflow: hidden; }
+/* Less room (Previous and Next at the foot of a touch screen): receiver.js (fitOverview) tightens
+   the list, then gives it two columns, until it fits. */
+.overview.tight .title { font-size: 34px; line-height: 40px; -webkit-line-clamp: 2; }
+.overview.tight .section { margin: 14px 0 6px; }
+.overview.tight .ingredients { row-gap: 4px; }
+.overview.tight .ingredient { font-size: 20px; line-height: 25px; }
+.overview.tight .dish, .overview.tight .dish .frame { width: 300px; }
+.overview.tight .dish .frame { height: 300px; }
+.overview.tighter .ingredients { row-gap: 2px; }
+.overview.tighter .ingredient, .overview.tighter .more { font-size: 18px; line-height: 22px; }
+.step .side.tight .ingredients { row-gap: 3px; }
+.step .side.tight .ingredient { font-size: 16px; line-height: 20px; }
 .overview .preview {
   flex: 1;
   min-height: 0;
@@ -180,6 +194,30 @@ html, body {
 .tip svg { flex: none; margin-top: 1px; }
 .tip-title { font-size: 14px; line-height: 20px; font-weight: 600; }
 .tip-text { font-size: 14px; line-height: 20px; }
+
+/* --- Previous and Next on a screen that can be touched ------------------------------------- */
+/* Always there while there is somewhere to go (nothing to discover by touching first), at the foot
+   of the page where they cover nothing, and large enough for a wet or floury finger: 96 px of the
+   stage is about 100 px on a Nest Hub. Next is the filled one, the way on through the recipe. */
+.nav { flex: none; display: flex; align-items: center; gap: 24px; margin-top: 16px; height: 96px; }
+.nav-button {
+  width: 96px;
+  height: 96px;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-container);
+  color: var(--on-background);
+}
+.nav-button.next { background: var(--primary-container); color: var(--on-primary-container); }
+/* At the first or last page: not there, its place kept so the other stays put. */
+.nav-button.absent { visibility: hidden; }
+.nav-space { flex: 1; }
+.nav-hint { flex: 1; min-width: 0; text-align: center; font-size: 20px; line-height: 26px; color: var(--on-surface-variant); }
+/* Swipes are read by the page (receiver.js, attachInput): no browser panning or zooming. */
+html, body { touch-action: none; }
 
 /* --- Waiting, ended, a version this page can't read ----------------------------------------- */
 .still { align-items: center; justify-content: center; }

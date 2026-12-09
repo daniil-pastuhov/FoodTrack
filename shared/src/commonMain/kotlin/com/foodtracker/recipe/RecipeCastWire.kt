@@ -94,7 +94,9 @@ fun castStepPictureId(index: Int): String = "step-$index"
  * [stepLabel] "Step 2 of 5" (step, of; also on the pages of an own text), [more] "And 4 more"
  * (plural as the language wants), [hint] "Move between steps on your phone.", the two "made by AI"
  * captions, "Ingredients" and "Tip" (the receiver upper-cases the section labels itself, as the
- * second screen does).
+ * second screen does). [touchHint] "Tap or swipe to move between steps." is the overview's hint on
+ * a screen that can be touched (a smart display such as a Nest Hub, where the receiver draws its own
+ * Previous and Next); the receiver falls back to [hint] without it, and on every other screen.
  */
 class CastWireTexts(
     val ingredients: String,
@@ -103,7 +105,8 @@ class CastWireTexts(
     val dishCaption: String,
     val stepCaption: String,
     val stepLabel: (step: Int, of: Int) -> String,
-    val more: (count: Int) -> String
+    val more: (count: Int) -> String,
+    val touchHint: String? = null
 )
 
 /**
@@ -175,7 +178,8 @@ fun castDeckMessages(
         "labels" to CastJson.obj(
             "ingredients" to castCut(texts.ingredients, CAST_LABEL_MAX_CHARS),
             "tip" to castCut(texts.tip, CAST_LABEL_MAX_CHARS),
-            "hint" to if (deck.steps.isNotEmpty()) castCut(texts.hint, CAST_LABEL_MAX_CHARS) else null
+            "hint" to if (deck.steps.isNotEmpty()) castCut(texts.hint, CAST_LABEL_MAX_CHARS) else null,
+            "touchHint" to if (deck.steps.isNotEmpty()) texts.touchHint?.let { castCut(it, CAST_LABEL_MAX_CHARS) } else null
         ),
         "ingredients" to sent.map {
             CastJson.obj(
@@ -284,6 +288,16 @@ sealed interface CastReceiverMessage {
 
     /** The receiver has no deck [deckId] (it was reloaded, or a message came for another deck): send the deck again, then its pictures. */
     data class Need(val deckId: String?) : CastReceiverMessage
+
+    /**
+     * The receiver shows [page] of deck [deckId]: it moved by itself (touch on the screen, a remote's
+     * key), another phone moved it, or it answers one of this sender's own "page" messages (one answer
+     * each, with the page it really shows). The sender takes it as its page (bar, framed step, the
+     * page kept on the deck) and never sends it back; while some of its own "page" messages are still
+     * unanswered it waits for their answers instead (cast-receiver/PROTOCOL.md, "Moving between pages").
+     * A [deckId] other than the sender's deck is ignored.
+     */
+    data class Page(val deckId: String, val page: Int) : CastReceiverMessage
 }
 
 /** [text] from the receiver, or null when it is not one we read (another type, not JSON): ignore it. */
@@ -295,6 +309,11 @@ fun castReceiverMessageOf(text: String): CastReceiverMessage? {
             (root["versions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.intOrNull }
         )
         "need" -> CastReceiverMessage.Need(string("deck"))
+        "page" -> {
+            val deck = string("deck")
+            val page = (root["page"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
+            if (deck != null && page != null && page >= 0) CastReceiverMessage.Page(deck, page) else null
+        }
         else -> null
     }
 }

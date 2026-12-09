@@ -1,7 +1,7 @@
 // The page on the Cast device: draws what receiver-core.js says, and connects it to the Cast
 // framework (index.html) or to the bundled sample (demo.html, demo.js). Writes text with
 // textContent only; no storage, no network of its own. Protocol: cast-receiver/PROTOCOL.md.
-import { NAMESPACE, createReceiverCore } from "./receiver-core.js";
+import { NAMESPACE, createReceiverCore, gestureOf, keyMove } from "./receiver-core.js";
 
 /** The size the big screen is designed at, scaled to the screen as the second screen does. */
 const WIDTH = 960;
@@ -15,6 +15,8 @@ const ICONS = {
   cast: [["path", { d: "M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" }], ["path", { d: "M2 12a9 9 0 0 1 8 8" }], ["path", { d: "M2 16a5 5 0 0 1 4 4" }], ["line", { x1: "2", x2: "2.01", y1: "20", y2: "20" }]],
   smartphone: [["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2" }], ["path", { d: "M12 18h.01" }]],
   check: [["path", { d: "M20 6 9 17l-5-5" }]],
+  chevronLeft: [["path", { d: "m15 18-6-6 6-6" }]],
+  chevronRight: [["path", { d: "m9 18 6-6-6-6" }]],
   lightbulb: [["path", { d: "M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" }], ["path", { d: "M9 18h6" }], ["path", { d: "M10 22h4" }]],
   unlink: [["path", { d: "m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71" }], ["path", { d: "m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71" }], ["line", { x1: "8", x2: "8", y1: "2", y2: "5" }], ["line", { x1: "2", x2: "5", y1: "8", y2: "8" }], ["line", { x1: "16", x2: "16", y1: "19", y2: "22" }], ["line", { x1: "19", x2: "22", y1: "16", y2: "16" }]],
 };
@@ -100,13 +102,36 @@ function overview(v) {
   }
   top.appendChild(main);
   page.appendChild(top);
-  if (v.hint) {
+  if (v.nav) {
+    // A screen that can be touched: the hint between Previous and Next, no phone icon.
+    page.appendChild(navRow(v.nav, v.hint ? el("p", "nav-hint", v.hint) : null));
+  } else if (v.hint) {
     const hint = el("p", "hint");
     hint.appendChild(icon("smartphone", 22));
     hint.appendChild(el("span", null, v.hint));
     page.appendChild(hint);
   }
   return page;
+}
+
+/**
+ * Previous and Next on a screen that can be touched: two large round targets (96 px of the 960 x
+ * 540 stage, about 100 px on a Nest Hub), icons only, at the foot of the page where they cover
+ * nothing; one at the first or last page is left out (its place kept, so the other doesn't move).
+ * They are not buttons the browser presses: touches are read on the window ([attachInput]), as
+ * Google's own touch layer may lie over the page.
+ */
+function navRow(nav, middle) {
+  const row = el("div", "nav");
+  const button = (name, on, iconName) => {
+    const b = el("div", "nav-button " + name + (on ? "" : " absent"));
+    b.appendChild(icon(iconName, 48));
+    return b;
+  };
+  row.appendChild(button("previous", nav.previous, "chevronLeft"));
+  row.appendChild(middle || el("div", "nav-space"));
+  row.appendChild(button("next", nav.next, "chevronRight"));
+  return row;
 }
 
 function step(v) {
@@ -139,6 +164,7 @@ function step(v) {
   }
   body.appendChild(main);
   page.appendChild(body);
+  if (v.nav) page.appendChild(navRow(v.nav, null));
   return page;
 }
 
@@ -174,6 +200,25 @@ export function render(view) {
   }
   stage.replaceChildren(page);
   fitText(stage);
+  fitLists(stage);
+}
+
+/**
+ * The overview's ingredients and a step's ingredient card, when they don't fit (a touch screen's
+ * Previous and Next take the foot of the page): tighter first, then (overview) in two columns.
+ */
+function fitLists(stage) {
+  const overflows = (box) => box.scrollHeight > box.clientHeight + 1;
+  const main = stage.querySelector(".overview .main");
+  if (main) {
+    const page = stage.querySelector(".overview");
+    const list = main.querySelector(".ingredients");
+    if (list && overflows(list)) page.classList.add("tight");
+    if (list && overflows(list) && !list.classList.contains("two")) list.classList.add("two");
+    if (list && overflows(list)) page.classList.add("tighter");
+  }
+  const side = stage.querySelector(".step .side");
+  if (side && overflows(side)) side.classList.add("tight");
 }
 
 /** Keeps the 960 x 540 stage scaled to the window, letterboxed. */
@@ -195,6 +240,60 @@ export function browserCore() {
   });
 }
 
+/**
+ * The screen's own moves: on a touch screen a swipe anywhere, or a tap on Previous or Next; on any
+ * screen the d-pad's left and right and the media keys' previous and next (receiver-core.js,
+ * keyMove). Read on the window, in the capture phase, so they arrive whatever lies over the page
+ * (Google's touch layer on a smart display is its own element over ours). [onMove] gets -1 or 1.
+ */
+export function attachInput(onMove) {
+  let start = null;
+  window.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary) return;
+    start = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+  }, true);
+  window.addEventListener("pointercancel", () => { start = null; }, true);
+  window.addEventListener("pointerup", (event) => {
+    if (!event.isPrimary || !start) return;
+    const gesture = gestureOf(event.clientX - start.x, event.clientY - start.y, event.timeStamp - start.at);
+    const from = start;
+    start = null;
+    if (gesture === "next") onMove(1);
+    else if (gesture === "previous") onMove(-1);
+    else if (gesture === "tap") {
+      if (hits(".nav .previous:not(.absent)", from)) onMove(-1);
+      else if (hits(".nav .next:not(.absent)", from)) onMove(1);
+    }
+  }, true);
+  window.addEventListener("keydown", (event) => {
+    const delta = keyMove(event.key);
+    if (delta !== 0) onMove(delta);
+  }, true);
+}
+
+/** Whether the point lies on [selector]'s element, with a little room around it for a wet finger. */
+function hits(selector, point) {
+  const target = document.querySelector(selector);
+  if (!target) return false;
+  const r = target.getBoundingClientRect();
+  const room = 16;
+  return point.x >= r.left - room && point.x <= r.right + room && point.y >= r.top - room && point.y <= r.bottom + room;
+}
+
+/**
+ * Whether this Cast device can be touched: the framework's device capabilities once the system is
+ * ready ("TOUCH_INPUT_SUPPORTED: Touch input support. Examples ... Google Nest Hub and Google Nest
+ * Hub Max", cast.framework.system.DeviceCapabilities), else, while it says nothing, the browser's own
+ * maxTouchPoints.
+ */
+function canTouch(context, framework) {
+  let caps = null;
+  try { caps = context.getDeviceCapabilities(); } catch { caps = null; }
+  const key = (framework.system.DeviceCapabilities && framework.system.DeviceCapabilities.TOUCH_INPUT_SUPPORTED) || "touch_input_supported";
+  if (caps && Object.keys(caps).length > 0) return caps[key] === true;
+  return (navigator.maxTouchPoints || 0) > 0;
+}
+
 /** On a Cast device: the custom channel, idle and disconnect handling, then start. */
 export function startOnCastDevice() {
   const framework = globalThis.cast && globalThis.cast.framework;
@@ -207,12 +306,32 @@ export function startOnCastDevice() {
   const send = (senderId, message) => {
     try { context.sendCustomMessage(NAMESPACE, senderId, message); } catch { /* the sender has gone */ }
   };
+  // A "page" goes to every sender: each one's bar follows the screen (PROTOCOL.md, "Moving between pages").
+  const sendAll = (message) => {
+    let senders = [];
+    try { senders = context.getSenders(); } catch { senders = []; }
+    for (const sender of senders) send(sender.id, message);
+  };
   context.addCustomMessageListener(NAMESPACE, (event) => {
     let data = event.data;
     if (typeof data === "string") { try { data = JSON.parse(data); } catch { return; } }
-    for (const reply of core.handle(data)) send(event.senderId, reply);
+    for (const reply of core.handle(data)) {
+      if (reply.t === "page") sendAll(reply); else send(event.senderId, reply);
+    }
     render(core.view());
   });
+  attachInput((delta) => {
+    const message = core.move(delta);
+    if (!message) return;
+    render(core.view());
+    sendAll(message);
+  });
+  const decideTouch = () => {
+    core.setTouch(canTouch(context, framework));
+    render(core.view());
+  };
+  decideTouch();
+  context.addEventListener(framework.system.EventType.READY, decideTouch);
   context.addEventListener(framework.system.EventType.SENDER_CONNECTED, (event) => {
     if (closing) { clearTimeout(closing); closing = null; }
     send(event.senderId, core.hello());

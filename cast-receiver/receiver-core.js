@@ -17,6 +17,36 @@ export const PICTURE_WAIT_MS = 30000;
 /** Most steps a deck may announce. */
 export const STEPS_MAX = 500;
 
+/** A swipe: at least this far sideways (CSS pixels of the screen), clearly more sideways than up or down, and quick. */
+export const SWIPE_MIN_PX = 60;
+export const SWIPE_MAX_MS = 1000;
+/** A tap moves less than this. */
+export const TAP_MAX_PX = 24;
+
+/**
+ * The page a key moves by: the d-pad's left and right and the media keys' previous and next track
+ * (KeyboardEvent.key values), 0 for any other key. PROTOCOL.md, "Moving between pages".
+ */
+export function keyMove(key) {
+  switch (key) {
+    case "ArrowLeft": case "MediaTrackPrevious": return -1;
+    case "ArrowRight": case "MediaTrackNext": return 1;
+    default: return 0;
+  }
+}
+
+/**
+ * What a finished touch did: "next" (a swipe to the left: the next page comes in from the right, as
+ * when turning a page), "previous" (a swipe to the right), "tap" or null (anything else).
+ */
+export function gestureOf(dx, dy, ms) {
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  if (ax >= SWIPE_MIN_PX && ax > 1.5 * ay && ms <= SWIPE_MAX_MS) return dx < 0 ? "next" : "previous";
+  if (ax < TAP_MAX_PX && ay < TAP_MAX_PX) return "tap";
+  return null;
+}
+
 const DECK_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const PICTURE_ID = /^(dish|step-[0-9]{1,3})$/;
 
@@ -59,7 +89,12 @@ function deckOf(m) {
     lang: typeof m.lang === "string" && /^[A-Za-z0-9-]{1,35}$/.test(m.lang) ? m.lang : "",
     title: str(m.title, 400),
     facts: (Array.isArray(m.facts) ? m.facts : []).filter((f) => typeof f === "string" && f.length > 0).slice(0, 4).map((f) => str(f, 200)),
-    labels: { ingredients: str(labels.ingredients, 200), tip: str(labels.tip, 200), hint: strOrNull(labels.hint, 200) },
+    labels: {
+      ingredients: str(labels.ingredients, 200),
+      tip: str(labels.tip, 200),
+      hint: strOrNull(labels.hint, 200),
+      touchHint: strOrNull(labels.touchHint, 200),
+    },
     ingredients,
     overview: { count: int(overview.count, 0, ingredients.length, ingredients.length), more: strOrNull(overview.more, 200) },
     side: { count: int(side.count, 0, ingredients.length, ingredients.length), more: strOrNull(side.more, 200) },
@@ -92,8 +127,9 @@ function base64Bytes(text) {
 /**
  * The receiver's state. [makeUrl] turns a picture's bytes and type into a URL the page can show
  * (a blob URL in the browser), [revokeUrl] lets one go, [now] is the clock in milliseconds.
- * [handle] takes one message (already parsed JSON) and returns the messages to send back to its
- * sender; [view] says what to draw.
+ * [handle] takes one message (already parsed JSON) and returns the messages to send back: a
+ * "page" among them goes to every sender, anything else to the one that sent [m]. [move] is the
+ * screen's own Previous or Next. [setTouch] says the screen can be touched. [view] says what to draw.
  */
 export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => Date.now() }) {
   let screen = "waiting";
@@ -103,6 +139,10 @@ export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => 
   /** id -> { state: "arriving" | "ready" | "gone", parts, total, bytes, type, url, at } */
   let pictures = new Map();
   let lastNeed = null;
+  /** The screen can be touched: it draws Previous and Next and the senders' touch hint. */
+  let touch = false;
+
+  const pageMessage = () => ({ v: 1, t: "page", deck: deck.id, page });
 
   function release(ids) {
     for (const id of ids) {
@@ -166,7 +206,21 @@ export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => 
   function onPage(m) {
     if (!deck || m.deck !== deck.id) return need(typeof m.deck === "string" ? m.deck : null);
     page = int(m.page, 0, deck.steps.length, page);
-    return [];
+    // One answer to each "page", with the page really shown, for every sender: the one that asked
+    // counts it as the answer to its request, the others follow. Never a request of its own.
+    return [pageMessage()];
+  }
+
+  /**
+   * The screen's own move ([delta] -1 or 1: touch, a remote's key): the "page" message for every
+   * sender, or null when nothing moved (no deck, or already at the first or last page).
+   */
+  function move(delta) {
+    if (screen !== "deck" || !deck || (delta !== 1 && delta !== -1)) return null;
+    const next = Math.min(Math.max(page + delta, 0), deck.steps.length);
+    if (next === page) return null;
+    page = next;
+    return pageMessage();
   }
 
   function giveUp(id) {
@@ -258,8 +312,16 @@ export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => 
   /** What to draw now. */
   function view() {
     if (screen !== "deck" || !deck) return { screen, theme };
-    const base = { theme: deck.theme, lang: deck.lang, title: deck.title, labels: deck.labels };
     const shown = Math.min(page, deck.steps.length);
+    const steps = deck.steps.length;
+    const base = {
+      theme: deck.theme,
+      lang: deck.lang,
+      title: deck.title,
+      labels: deck.labels,
+      // Previous and Next on a screen that can be touched, while there is somewhere to go.
+      nav: touch && steps > 0 ? { previous: shown > 0, next: shown < steps } : null,
+    };
     if (shown === 0) {
       const picture = pictureView(deck.picture);
       const ingredients = deck.ingredients.slice(0, deck.overview.count);
@@ -274,7 +336,7 @@ export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => 
         // An overview with no ingredients and no picture shows the start of the first page instead.
         preview: !picture && ingredients.length === 0 && first && first.text ? first.text : null,
         columns: picture ? 1 : 2,
-        hint: deck.steps.length > 0 ? deck.labels.hint : null,
+        hint: steps > 0 ? (touch && deck.labels.touchHint) || deck.labels.hint : null,
       };
     }
     const step = deck.steps[shown - 1];
@@ -294,5 +356,9 @@ export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => 
     };
   }
 
-  return { handle, tick, end, hello, view, get deckId() { return deck ? deck.id : null; } };
+  return {
+    handle, tick, end, hello, view, move,
+    setTouch(value) { touch = value === true; },
+    get deckId() { return deck ? deck.id : null; },
+  };
 }

@@ -1,10 +1,10 @@
 // Demo mode (demo.html, never deployed: firebase.json's ignore leaves it out): draws a bundled
 // sample deck without the Cast framework, so the page can be looked at in a browser. Runs only on
-// localhost. Query: deck=sample|own|plain|many|ru, page=<n>, theme=light|dark, pictures=on|none|slow
+// localhost. Query: deck=sample|own|plain|many|ru, input=touch|tv, page=<n>, theme=light|dark, pictures=on|none|slow
 // (slow: the pictures never come), screen=waiting|ended|unsupported. The decks are the messages
 // of shared/src/androidHostTest/fixtures/recipe_cast_wire.json (sample, own, many, ru).
 import { PICTURE_PART_CHARS } from "./receiver-core.js";
-import { browserCore, render, scaleStage } from "./receiver.js";
+import { attachInput, browserCore, render, scaleStage } from "./receiver.js";
 
 const DECKS = {
   "sample": {
@@ -409,6 +409,10 @@ function run() {
   const deck = structuredClone(DECKS[query.get("deck")] || DECKS.sample);
   if (query.has("page")) deck.page = Number(query.get("page"));
   if (query.get("theme")) deck.theme = query.get("theme");
+  // The fixture's decks predate the touch hint; a sender sends its own (PROTOCOL.md).
+  deck.labels = { touchHint: "Tap or swipe to move between steps.", ...deck.labels };
+  // input=touch: a screen that can be touched (Nest Hub); tv (default): a TV, keys only.
+  core.setTouch(query.get("input") === "touch");
   core.handle(deck);
   if (screen === "ended") { core.end(); render(core.view()); return; }
   render(core.view());
@@ -421,6 +425,45 @@ function run() {
   });
   render(core.view());
   setInterval(() => { if (core.tick()) render(core.view()); }, 1000);
+  // What the screen would tell the phones, kept out of sight for --dump-dom.
+  const log = document.createElement("pre");
+  log.id = "demo-log";
+  log.hidden = true;
+  document.body.appendChild(log);
+  attachInput((delta) => {
+    const message = core.move(delta);
+    if (!message) return;
+    render(core.view());
+    log.textContent += JSON.stringify(message) + "\n";
+  });
+  // simulate=a,b,...: synthetic input after load (swipeLeft, swipeRight, tapNext, tapPrevious,
+  // tapMiddle, key:<KeyboardEvent.key>), to try the handlers in headless Chrome.
+  const actions = (query.get("simulate") || "").split(",").filter(Boolean);
+  setTimeout(() => actions.forEach(simulate), 300);
+}
+
+function simulate(action) {
+  const target = document.getElementById("stage");
+  const pointer = (type, x, y) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, isPrimary: true, pointerId: 1, pointerType: "touch", clientX: x, clientY: y }));
+  const centre = (selector) => {
+    const r = document.querySelector(selector).getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (action.startsWith("key:")) {
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: action.slice(4), bubbles: true }));
+    return;
+  }
+  const [x0, y0, x1, y1] = {
+    swipeLeft: [w * 0.7, h / 2, w * 0.3, h / 2 + 10],
+    swipeRight: [w * 0.3, h / 2, w * 0.7, h / 2 - 10],
+    tapNext: [...centre(".nav .next"), ...centre(".nav .next")],
+    tapPrevious: [...centre(".nav .previous"), ...centre(".nav .previous")],
+    tapMiddle: [w / 2, h / 2, w / 2 + 3, h / 2 + 2],
+  }[action] || [0, 0, 0, 0];
+  pointer("pointerdown", x0, y0);
+  pointer("pointerup", x1, y1);
 }
 
 run();

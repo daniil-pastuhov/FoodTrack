@@ -1,5 +1,5 @@
 {
-  "_comment": "One table for both platforms' Google Cast sender (cast-receiver/PROTOCOL.md): Android shared/src/androidHostTest/kotlin/com/foodtracker/recipe/RecipeCastWireFixtureTest.kt over shared/.../recipe/RecipeCastWire.kt, and the iOS port of the same encoder. Messages are compared as parsed JSON (key order and escaping are free when comparing), except jsonStrings, which pins the one JSON writer's exact characters, because the size of a message (and so where a long recipe is split) is counted on them. A case's recipe is recipe_cast.json's shape (title, ingredients [{amount, name, fromPantry}], steps, tip; ownText makes it the person's own recipe kept as written, tidied: true tidied); stepsRepeat {count, prefix, unit, times} makes count steps, step n being prefix with {n} replaced by n, then unit repeated times. texts names an entry of texts: stepLabel and more are templates with {step} {of} and {count}. Pictures: bytes N is N bytes, byte i being (i * 7 + 3) mod 256; expectShape lists every field but data, with data's length, and the parts' data joined must be the standard base64 (padding, no line breaks) of those bytes. A null in a receiverMessages expect means the sender ignores it.",
+  "_comment": "One table for both platforms' Google Cast sender (cast-receiver/PROTOCOL.md): Android shared/src/androidHostTest/kotlin/com/foodtracker/recipe/RecipeCastWireFixtureTest.kt over shared/.../recipe/RecipeCastWire.kt, and the iOS port of the same encoder. Messages are compared as parsed JSON (key order and escaping are free when comparing), except jsonStrings, which pins the one JSON writer's exact characters, because the size of a message (and so where a long recipe is split) is counted on them. A case's recipe is recipe_cast.json's shape (title, ingredients [{amount, name, fromPantry}], steps, tip; ownText makes it the person's own recipe kept as written, tidied: true tidied); stepsRepeat {count, prefix, unit, times} makes count steps, step n being prefix with {n} replaced by n, then unit repeated times. texts names an entry of texts: stepLabel and more are templates with {step} {of} and {count}. Pictures: bytes N is N bytes, byte i being (i * 7 + 3) mod 256; expectShape lists every field but data, with data's length, and the parts' data joined must be the standard base64 (padding, no line breaks) of those bytes. A null in a receiverMessages expect means the sender ignores it. texts.enPhoneOnly has no touchHint (a sender that sends none: labels.touchHint null).",
   "constants": {
     "protocolVersion": 1,
     "namespace": "urn:x-cast:com.foodtracker.recipe",
@@ -45,7 +45,8 @@
       "dishCaption": "Picture made by AI",
       "stepCaption": "Picture of this step made by AI",
       "stepLabel": "Step {step} of {of}",
-      "more": "And {count} more"
+      "more": "And {count} more",
+      "touchHint": "Tap or swipe to move between steps."
     },
     "ru": {
       "ingredients": "Ингредиенты",
@@ -54,7 +55,17 @@
       "dishCaption": "Изображение создано ИИ",
       "stepCaption": "Изображение шага создано ИИ",
       "stepLabel": "Шаг {step} из {of}",
-      "more": "И ещё {count}"
+      "more": "И ещё {count}",
+      "touchHint": "Нажмите или проведите пальцем, чтобы листать шаги."
+    },
+    "enPhoneOnly": {
+      "ingredients": "Ingredients",
+      "tip": "Tip",
+      "hint": "Move between steps on your phone.",
+      "dishCaption": "Picture made by AI",
+      "stepCaption": "Picture of this step made by AI",
+      "stepLabel": "Step {step} of {of}",
+      "more": "And {count} more"
     }
   },
   "decks": [
@@ -145,7 +156,8 @@
           "labels": {
             "ingredients": "Ingredients",
             "tip": "Tip",
-            "hint": "Move between steps on your phone."
+            "hint": "Move between steps on your phone.",
+            "touchHint": "Tap or swipe to move between steps."
           },
           "ingredients": [
             {
@@ -326,7 +338,184 @@
           "labels": {
             "ingredients": "Ingredients",
             "tip": "Tip",
-            "hint": "Move between steps on your phone."
+            "hint": "Move between steps on your phone.",
+            "touchHint": "Tap or swipe to move between steps."
+          },
+          "ingredients": [
+            {
+              "amount": "4 slices",
+              "name": "Sourdough bread",
+              "atHome": true
+            },
+            {
+              "amount": "100 g",
+              "name": "Baby spinach",
+              "atHome": true
+            },
+            {
+              "amount": "150 g",
+              "name": "Greek yoghurt",
+              "atHome": true
+            },
+            {
+              "amount": "4",
+              "name": "Free-range eggs",
+              "atHome": true
+            },
+            {
+              "amount": "1 clove",
+              "name": "Garlic",
+              "atHome": false
+            },
+            {
+              "amount": "1 tbsp",
+              "name": "Olive oil",
+              "atHome": false
+            },
+            {
+              "amount": "1 pinch",
+              "name": "Chilli flakes",
+              "atHome": false
+            },
+            {
+              "amount": "",
+              "name": "Salt and pepper",
+              "atHome": false
+            }
+          ],
+          "overview": {
+            "count": 8,
+            "more": null
+          },
+          "side": {
+            "count": 8,
+            "more": null
+          },
+          "picture": null,
+          "numbered": true,
+          "stepCount": 5,
+          "steps": [
+            {
+              "label": "Step 1 of 5",
+              "text": "Stir the grated garlic and a pinch of salt into the yoghurt and leave it at room temperature.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 2 of 5",
+              "text": "Toast the bread. Day-old sourdough toasts better than fresh.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 3 of 5",
+              "text": "Warm the oil in a pan, add the spinach and turn it for a minute until it wilts. Season.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 4 of 5",
+              "text": "Fry or poach the eggs to your liking.",
+              "picture": null,
+              "tip": null
+            },
+            {
+              "label": "Step 5 of 5",
+              "text": "Spread the yoghurt on the toast, pile on the spinach, top with the eggs and finish with chilli flakes.",
+              "picture": null,
+              "tip": "Check the bread before using it: one day past a best-before date is usually fine, but not if there is any mould."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "a sender without the touch hint: touchHint null, the receiver shows hint everywhere",
+      "deckId": "r1",
+      "recipe": {
+        "title": "Spinach and yoghurt eggs on sourdough toast",
+        "ingredients": [
+          {
+            "amount": "4 slices",
+            "name": "Sourdough bread",
+            "fromPantry": true
+          },
+          {
+            "amount": "100 g",
+            "name": "Baby spinach",
+            "fromPantry": true
+          },
+          {
+            "amount": "150 g",
+            "name": "Greek yoghurt",
+            "fromPantry": true
+          },
+          {
+            "amount": "4",
+            "name": "Free-range eggs",
+            "fromPantry": true
+          },
+          {
+            "amount": "1 clove",
+            "name": "Garlic",
+            "fromPantry": false
+          },
+          {
+            "amount": "1 tbsp",
+            "name": "Olive oil",
+            "fromPantry": false
+          },
+          {
+            "amount": "1 pinch",
+            "name": "Chilli flakes",
+            "fromPantry": false
+          },
+          {
+            "amount": "",
+            "name": "Salt and pepper",
+            "fromPantry": false
+          }
+        ],
+        "steps": [
+          "Stir the grated garlic and a pinch of salt into the yoghurt and leave it at room temperature.",
+          "Toast the bread. Day-old sourdough toasts better than fresh.",
+          "Warm the oil in a pan, add the spinach and turn it for a minute until it wilts. Season.",
+          "Fry or poach the eggs to your liking.",
+          "Spread the yoghurt on the toast, pile on the spinach, top with the eggs and finish with chilli flakes."
+        ],
+        "tip": "Check the bread before using it: one day past a best-before date is usually fine, but not if there is any mould."
+      },
+      "page": 9,
+      "dark": true,
+      "lang": "en-GB",
+      "facts": [
+        "15 min",
+        "2 servings"
+      ],
+      "texts": "enPhoneOnly",
+      "pictures": {
+        "dish": false,
+        "dishMadeByAi": true,
+        "steps": []
+      },
+      "expect": [
+        {
+          "v": 1,
+          "t": "deck",
+          "deck": "r1",
+          "page": 5,
+          "theme": "dark",
+          "lang": "en-GB",
+          "title": "Spinach and yoghurt eggs on sourdough toast",
+          "facts": [
+            "15 min",
+            "2 servings"
+          ],
+          "labels": {
+            "ingredients": "Ingredients",
+            "tip": "Tip",
+            "hint": "Move between steps on your phone.",
+            "touchHint": null
           },
           "ingredients": [
             {
@@ -467,7 +656,8 @@
           "labels": {
             "ingredients": "Ingredients",
             "tip": "Tip",
-            "hint": "Move between steps on your phone."
+            "hint": "Move between steps on your phone.",
+            "touchHint": "Tap or swipe to move between steps."
           },
           "ingredients": [
             {
@@ -659,7 +849,8 @@
           "labels": {
             "ingredients": "Ingredients",
             "tip": "Tip",
-            "hint": "Move between steps on your phone."
+            "hint": "Move between steps on your phone.",
+            "touchHint": "Tap or swipe to move between steps."
           },
           "ingredients": [
             {
@@ -885,7 +1076,8 @@
           "labels": {
             "ingredients": "Ingredients",
             "tip": "Tip",
-            "hint": "Move between steps on your phone."
+            "hint": "Move between steps on your phone.",
+            "touchHint": "Tap or swipe to move between steps."
           },
           "ingredients": [
             {
@@ -1032,7 +1224,8 @@
           "labels": {
             "ingredients": "Ingredients",
             "tip": "Tip",
-            "hint": null
+            "hint": null,
+            "touchHint": null
           },
           "ingredients": [
             {
@@ -1107,7 +1300,8 @@
           "labels": {
             "ingredients": "Ингредиенты",
             "tip": "Совет",
-            "hint": "Листайте шаги на телефоне."
+            "hint": "Листайте шаги на телефоне.",
+            "touchHint": "Нажмите или проведите пальцем, чтобы листать шаги."
           },
           "ingredients": [
             {
@@ -1560,6 +1754,38 @@
     },
     {
       "text": "[1,2]",
+      "expect": null
+    },
+    {
+      "text": "{\"v\":1,\"t\":\"page\",\"deck\":\"r1\",\"page\":3}",
+      "expect": {
+        "type": "page",
+        "deck": "r1",
+        "page": 3
+      }
+    },
+    {
+      "text": "{\"v\":1,\"t\":\"page\",\"deck\":\"r1\",\"page\":0,\"extra\":true}",
+      "expect": {
+        "type": "page",
+        "deck": "r1",
+        "page": 0
+      }
+    },
+    {
+      "text": "{\"v\":1,\"t\":\"page\",\"page\":2}",
+      "expect": null
+    },
+    {
+      "text": "{\"v\":1,\"t\":\"page\",\"deck\":\"r1\",\"page\":-1}",
+      "expect": null
+    },
+    {
+      "text": "{\"v\":1,\"t\":\"page\",\"deck\":\"r1\",\"page\":\"2\"}",
+      "expect": null
+    },
+    {
+      "text": "{\"v\":1,\"t\":\"page\",\"deck\":\"r1\",\"page\":1.5}",
       "expect": null
     }
   ],

@@ -86,11 +86,11 @@ Messages themselves are compared as parsed JSON.
 
 | `t` | Fields (in order) | When |
 |---|---|---|
-| `deck` | `v, t, deck, page, theme, lang, title, facts, labels {ingredients, tip, hint}, ingredients [{amount, name, atHome}], overview {count, more}, side {count, more}, picture {id, caption} \| null, numbered, stepCount, steps [{label, text, picture {id, caption} \| null, tip}]` | First, and again whenever it changes (below) |
+| `deck` | `v, t, deck, page, theme, lang, title, facts, labels {ingredients, tip, hint, touchHint}, ingredients [{amount, name, atHome}], overview {count, more}, side {count, more}, picture {id, caption} \| null, numbered, stepCount, steps [{label, text, picture {id, caption} \| null, tip}]` | First, and again whenever it changes (below) |
 | `steps` | `v, t, deck, from, steps [...]` | Right after a `deck` whose steps didn't all fit, in order |
 | `picture` | `v, t, deck, id, type, bytes, part, parts, data` | After the deck, one picture's parts in order, pictures in `castPictureOrder` |
 | `noPicture` | `v, t, deck, id` | For every picture the deck names that won't be sent |
-| `page` | `v, t, deck, page` | Previous / Next on the phone |
+| `page` | `v, t, deck, page` | Previous / Next on the phone (answered: "Moving between pages") |
 | `stop` | `v, t` | Stop on the phone, before ending the session |
 
 - `deck`: the sender's id for this content and its pictures, 1 to 64 of `[A-Za-z0-9_-]`. Resent
@@ -102,7 +102,9 @@ Messages themselves are compared as parsed JSON.
 - Every text is already in the app's language and cut: `title` 200 code points, `facts` (at most
   4, joined with " · " on the screen) and every label and caption 100, `amount` 60, `name` 120,
   a step's `text` and `tip` 2,000. `labels.hint` ("Move between steps on your phone.") is null
-  when there are no steps. Section labels are sent as written; the receiver upper-cases them as the
+  when there are no steps. `labels.touchHint` ("Tap or swipe to move between steps.") is the
+  overview's hint on a screen that can be touched, null when there are no steps or the sender
+  sends none (`CastWireTexts.touchHint`); the receiver then shows `hint` there too. Section labels are sent as written; the receiver upper-cases them as the
   second screen does.
 - `ingredients`: only those some page lists (the overview's 16 or the side's 10, a 17th instead of
   "And 1 more", as `castOverviewIngredients` / `castSideIngredients`); `overview.count` and
@@ -124,8 +126,34 @@ Messages themselves are compared as parsed JSON.
 |---|---|---|
 | `ready` | `v, t, versions` (`[1]`) | To each sender as it connects |
 | `need` | `v, t, deck` (or null) | A `steps`, `page`, `picture` or `noPicture` came for a deck it doesn't have (it was reloaded, or the deck message was lost): resend the deck, then its pictures. Sent once per unknown id. |
+| `page` | `v, t, deck, page` | To **every** sender: the page the screen now shows, after it moved by itself (touch, a remote's key) and in answer to each phone's `page` (one answer per request, even when nothing changed). Never a request: below. |
 
-`castReceiverMessageOf` reads them (null for anything else: ignore it).
+`castReceiverMessageOf` reads them (`CastReceiverMessage.Ready` / `Need` / `Page`; null for
+anything else, a `page` without a deck id or with a page that isn't a whole number from 0: ignore it).
+
+### Moving between pages
+
+The screen holds the whole deck, so it moves at once and then tells the phones; the phones'
+Previous / Next keep working. Whoever acted last wins, and nothing loops:
+
+- **The receiver** answers each phone `page` with one `page` (the page it really shows, clamped
+  to the deck) sent to every connected sender, the asking one included, and sends one `page` to
+  every sender after each move of its own. It never sends a `page` because of a `page` it sent,
+  and a `deck` message (which carries a page too) is not answered.
+- **A sender** never sends a `page` (or a deck) because it received one. It counts its own
+  `page` messages not yet answered (`pending`): on a receiver `page` for its deck it sets
+  `pending = max(0, pending - 1)`, and when `pending` is then 0 it takes that page as its own
+  (bar, framed step, the page kept on the deck for the next resend); while it is above 0 it waits
+  (a later request of its own is on its way and will be answered). A `page` for another deck id
+  is ignored. `pending` goes back to 0 when the session (re)connects or a new deck is sent.
+- Why it settles: every request gets one answer, so once the messages stop the last one a
+  sender reads is the receiver's current page and is taken. Quick taps on the phone don't flicker
+  (the answers to all but the last are waited out); a tap on the phone crossing a touch on the
+  screen may show the screen's page on the phone for a moment before the answer to its own
+  request puts both on the phone's.
+
+Old senders (built before this) ignore the receiver's `page`: the screen moves, their bar lags
+until their next Previous / Next, which then moves the screen from where the phone thinks it is.
 
 ## Budgets and limits
 
@@ -160,6 +188,45 @@ sans-serif (Roboto on Cast devices), nothing fetched from anyone else.
 - Page n: the title and "Step n of m" across the top, the ingredients on a card at the left, the
   number badge (numbered decks), the text as large as fits (44 down to 22 px; 34 for an own text),
   the step's picture with its caption, and the tip under the last step.
+- **A screen that can be touched** (smart displays: Nest Hub, Nest Hub Max): a row at the foot of
+  every page of a deck with steps, Previous at the left and Next at the right, round, 96 px of the
+  stage (about 100 px on a Nest Hub's 1024 × 600), chevron icons, no words; Next filled with the
+  primary container. A target with nowhere to go (Previous on the overview, Next on the last page)
+  is left out, its place kept. Always shown, never faded: nothing to discover by touching first.
+  On the overview `labels.touchHint` sits between them (no phone icon); the overview's list
+  tightens, then takes two columns, and a step's ingredient card tightens, when the row leaves too
+  little room. A swipe anywhere moves too (left: next; right: previous; at least 60 px, clearly
+  sideways, within a second); a tap moves only on Previous or Next (16 px of room around each).
+  Touches are read on the window in the capture phase and hit-tested by position, never as clicks
+  on our elements, because Google's `<touch-controls>` element lies over the whole page on a smart
+  display (below).
+- **Any other screen** (a TV): no Previous or Next, nothing that looks tappable, and the phone
+  hint. The d-pad's left and right and the media keys' previous and next track move the page if
+  the device hands them to the page (below); there is no third hint, since that is unconfirmed.
+- Which: `CastReceiverContext.getDeviceCapabilities()` once the framework is `READY`, its
+  `TOUCH_INPUT_SUPPORTED` ("Touch input support. Examples of Cast-enabled device that support touch
+  input include Google Nest Hub and Google Nest Hub Max",
+  https://developers.google.com/cast/docs/reference/caf_receiver/cast.framework.system; "Provides
+  device capabilities information once the system is ready, otherwise it will be null. If an empty
+  object is returned, the device does not expose any capabilities information",
+  cast.framework.CastReceiverContext); until then, or when it says nothing, `navigator.maxTouchPoints > 0`.
+
+**Touch and keys on Cast devices: what is documented and what was read in the framework.**
+Google documents no keyboard or touch API for a custom Web Receiver that doesn't play media
+(the smart-display guide, https://developers.google.com/cast/docs/web_receiver/optimize-smart-displays,
+covers only the media controls' slots; `cast.framework.ui.Controls` "Provides interface for
+configuring controls on touch-enabled devices"). Read in the framework script and its modules
+(2026-12-09): on a smart display it puts `<touch-controls>` on `document.body`, fixed over the
+whole page (z-index 1000000); with no media loaded its playback layer is turned off, but the
+element still receives the touches, so ours are read on the window. On a plain Chromecast or
+Google TV (device type "display, no touch, no d-pad UI") it loads `controls_key_handler`, which
+listens for `keydown` on the document and acts (play, pause, seek ±10 s on left and right) only
+while a media session is playing or paused: with none, it logs "Unhandled keydown event" and
+leaves the key to the page. On devices with the framework's d-pad UI it loads `controls_dpad_tv`
+and stops key events on its own element. Whether a given TV's remote sends key events to the page
+at all (and which: `ArrowLeft` / `ArrowRight`, `MediaTrackPrevious` / `MediaTrackNext`) is not
+documented and was not tried on a device: the receiver handles those four if they come, read on
+the window in the capture phase (before any element's own handler).
 - A picture still arriving: its frame, empty, with its caption, so the layout doesn't move when it
   lands. A picture given up (`noPicture`, a part that doesn't add up, a type it doesn't take, over
   the budget, or no part for 30 s, `PICTURE_WAIT_MS`): no frame, laid out as without one. The text
@@ -179,8 +246,12 @@ Code: `receiver-core.js` (the rules, no DOM: node tests it with the fixture's me
 pictures sent through the same parts) without the Cast framework, on localhost only, and are not
 deployed (`firebase.json` `ignore`). From the repository root:
 `python3 -m http.server 8765 --bind 127.0.0.1 --directory cast-receiver`, then
-`http://127.0.0.1:8765/demo.html?deck=sample&page=0&theme=dark` (`deck=sample|own|many|ru`,
-`page=<n>`, `theme=light|dark`, `pictures=on|none|slow`, `screen=waiting|ended|unsupported`).
+`http://127.0.0.1:8765/demo.html?deck=sample&page=0&theme=dark` (`deck=sample|own|plain|many|ru`,
+`page=<n>`, `theme=light|dark`, `pictures=on|none|slow`, `screen=waiting|ended|unsupported`,
+`input=touch|tv`: a touch screen's Previous and Next, or a TV, the default; the demo adds an
+English touch hint to the fixture's decks). `simulate=swipeLeft,tapNext,key:ArrowRight,...`
+(also `swipeRight`, `tapPrevious`, `tapMiddle`) plays synthetic input after load; what the screen
+would send the phones goes into the hidden `#demo-log` (`--dump-dom` in headless Chrome).
 
 ## Lifecycle
 
@@ -190,7 +261,9 @@ deployed (`firebase.json` `ignore`). From the repository root:
    for each picture in `castPictureOrder`: downsize (`CAST_PICTURE_SIZES`), plan
    (`castPicturePlan`), then `castPictureMessages` for each taken one in order and
    `castNoPictureMessage` for the rest. Text first, so the recipe reads at once.
-3. Previous / Next: `castPageMessage` with `castPreviousPage` / `castNextPage`.
+3. Previous / Next on the phone: `castPageMessage` with `castPreviousPage` / `castNextPage`; the
+   receiver answers. On the screen (touch, keys): the receiver moves and sends `page` to every
+   phone ("Moving between pages").
 4. Stop, the recipe left or deleted, the app going to the background (today's stop rules): the
    sender sends `stop`, then ends the session and stops the receiver app.
 5. The phone vanishing without `stop` (Wi-Fi lost, app killed): the receiver shows its end screen
@@ -224,6 +297,20 @@ deployed (`firebase.json` `ignore`). From the repository root:
   change (an edit while showing, `castPageIn` keeping the page).
 - Previous / Next: `castPageMessage`; the phone's bar ("Step 2 of 5", Previous, Next, Stop) is
   today's `CastControlBar` / `RecipeCastBar`, fed by the same page state.
+- **The screen moves too (added 2026-12-09, the owner on a Nest Hub: "I need a way to control
+  steps from the screen")**. Each sender must now:
+  1. Read `CastReceiverMessage.Page(deckId, page)` from `castReceiverMessageOf` (iOS: port the
+     new case and the fixture's new `receiverMessages` rows).
+  2. Keep `pending`, the number of its own `castPageMessage`s not yet answered: +1 on each send,
+     0 on (re)connect and on sending a new deck.
+  3. On `Page` for its current deck id: `pending = max(0, pending - 1)`; if `pending == 0`, set
+     its page to `castPageIn(page, deck)` exactly as its own Previous / Next would (the bar's
+     "Step N of M", Previous / Next enabled, the framed step in the method, the page kept for the
+     next deck resend), **without sending anything**: no `page`, no deck. Another deck id: ignore.
+  4. Send the touch hint: `CastWireTexts(touchHint = ...)` from a new string, en "Tap or swipe
+     to move between steps." (Android `recipe_cast_touch_hint` in every language, iOS its twin);
+     `castDeckMessages` puts it in `labels.touchHint`. The receiver chooses which hint to show.
+  5. Nothing else changes: no new button, Stop stays on the phone only.
 - Stop rules are today's: Stop, leaving or deleting the recipe, the app to the background, the
   device going away end it, with no message. On stop: `castStopMessage`, then end the session
   stopping the receiver (Android `SessionManager.endCurrentSession(true)`, iOS
@@ -231,6 +318,9 @@ deployed (`firebase.json` `ignore`). From the repository root:
 - Pictures are read off the main thread; downsizing uses `CAST_PICTURE_SIZES` (long edge, JPEG
   quality), never enlarging, metadata dropped (a fresh JPEG).
 - Ignore receiver messages you don't know (`castReceiverMessageOf` returns null).
+
+Android's `GoogleCastSender.onReceiverMessage` has a placeholder `is CastReceiverMessage.Page -> Unit`
+(added only so it compiles): replace it with the steps above.
 
 **Kotlin that exists** (`RecipeCastWire.kt`): `castDeckMessages`, `castPageMessage`,
 `castStopMessage`, `castNoPictureMessage`, `castPictureMessages`, `castPictureOrder`,
@@ -267,7 +357,8 @@ shown here):
   "labels": {
     "ingredients": "Ingredients",
     "tip": "Tip",
-    "hint": "Move between steps on your phone."
+    "hint": "Move between steps on your phone.",
+    "touchHint": "Tap or swipe to move between steps."
   },
   "ingredients": [
     {

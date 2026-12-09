@@ -72,7 +72,8 @@ class RecipeCastWireFixtureTest {
             dishCaption = t.str("dishCaption"),
             stepCaption = t.str("stepCaption"),
             stepLabel = { step, of -> t.str("stepLabel").replace("{step}", "$step").replace("{of}", "$of") },
-            more = { count -> t.str("more").replace("{count}", "$count") }
+            more = { count -> t.str("more").replace("{count}", "$count") },
+            touchHint = t.opt("touchHint")?.jsonPrimitive?.content
         )
     }
 
@@ -196,6 +197,7 @@ class RecipeCastWireFixtureTest {
             null -> assertEquals(null, got, text)
             "ready" -> assertEquals(CastReceiverMessage.Ready(expect.getValue("versions").jsonArray.map { it.jsonPrimitive.int }), got, text)
             "need" -> assertEquals(CastReceiverMessage.Need(expect.opt("deck")?.jsonPrimitive?.content), got, text)
+            "page" -> assertEquals(CastReceiverMessage.Page(expect.str("deck"), expect.num("page")), got, text)
             else -> fail("unknown type")
         }
     }
