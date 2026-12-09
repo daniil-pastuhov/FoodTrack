@@ -50,7 +50,7 @@ native read.
 | By Fri 18 Dec | Merge `chore/store-screenshots-2.1` (screenshots and art regenerated for menu sets; the preview videos too, if that branch remakes them) | Agent prepares, owner merges |
 | Mon 4 Jan | Recheck every draft (posts, pitches, Product Hunt) against the launch version; open the press sources again | Agent |
 | Mon 4 Jan | `APP_STORE_RELEASE_TYPE` = `MANUAL` (repository variable); `allowSandbox` = `true`; `testflight.py event --apply --add-to-review` | Owner |
-| Tue 5 Jan (R − 7) | Merge the launch version's release PR (cut with `scripts/release`): CI submits it with the event; Play closed testing gets it | Owner, CI |
+| Tue 5 Jan (R − 7) | Merge the launch version's release PR (cut with `scripts/release`): CI submits it with the event; Play production gets it | Owner, CI |
 | On approval | `allowSandbox` = `false` again; Play production release of the same version, timed to go public on or before R (`docs/play-production.md`, step 9) | Owner |
 | **Tue 12 Jan (R)** | Release the version by hand in App Store Connect; the event goes live; Norwegian and Russian community posts (`community-posts.md` §4, §5) | Owner |
 | Tue 12 – Thu 14 Jan | Norwegian press pitch, one outlet a day, mornings (Matvett, Framtiden i våre hender, Tek.no, Kode24 first) | Owner |

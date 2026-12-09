@@ -6,6 +6,12 @@ release changes. Google's rules were read on 2026-11-15 from the Play Console He
 below; quotes are verbatim. Anything marked **(inferred)** or **(unverified)** is not stated by
 Google and should be checked in Play Console before relying on it.
 
+**Update, December 2026**: Google approved production access. Merging a release PR now promotes
+the internal build to **production** (`promote-play`: `scripts/play_upload.py --promote-from
+internal --track production`, status `completed`, a full rollout with the release notes), not to
+`alpha`. The closed track is no longer updated; its testers get production builds (step 10). What
+follows is kept as the record of how access was obtained.
+
 The tester recruitment kit (invitations in English, Russian and Norwegian, a "how to join" page,
 and how to manage testers) is in [marketing/play-testers/](marketing/play-testers/README.md).
 
@@ -212,7 +218,7 @@ repository.
 6. **Repo: the Recipe release.** `scripts/release` > release branch > CI job
    `publish-play` uploads every push to **internal** (closed testers don't get these builds) >
    merging the release PR runs `promote-play` (`scripts/play_upload.py --promote-from internal
-   --track alpha`), which replaces the `alpha` release with the newest internal build of that
+   --track alpha` at the time; `--track production` since production access), which replaces the `alpha` release with the newest internal build of that
    version, then `play-listing` applies `store-listing/google-play/`. Testers on `alpha` get the
    Recipe build as an ordinary update. The update changes neither the track's testers nor its
    countries (`play_upload.py` writes only the track's `releases`). Before merging, do the
@@ -361,8 +367,8 @@ opted-in count, email-list members, the 14-day status, the application or pre-re
 - After production access: a production step. Either a manual `workflow_dispatch` job that runs
   `play_upload.py --promote-from alpha --version X.Y.Z --track production --status draft`, or an
   option `--user-fraction` in `play_upload.py` (Play's `TrackRelease.userFraction` with status
-  `inProgress`) for staged rollouts. Keep merges promoting to `alpha` only, so closed testers
-  stay a step ahead of production.
+  `inProgress`) for staged rollouts. (Done differently since production access: merges promote
+  straight to production with status `completed`; a staged rollout is still not supported.)
 
 ## What could not be verified
 
