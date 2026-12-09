@@ -47,6 +47,12 @@
 		7A3C0D1E2F4B5A69788800B3 /* RecipePhotoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788800B4 /* RecipePhotoViews.swift */; };
 		7A3C0D1E2F4B5A69788800A1 /* RecipeImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788800A2 /* RecipeImport.swift */; };
 		7A3C0D1E2F4B5A6978880C01 /* RecipeCast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A6978880C02 /* RecipeCast.swift */; };
+		CA57CA57CA57CA57CA57C005 /* RecipeCastWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA57CA57CA57CA57CA57C006 /* RecipeCastWire.swift */; };
+		CA57CA57CA57CA57CA57C007 /* RecipeCastDevices.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA57CA57CA57CA57CA57C008 /* RecipeCastDevices.swift */; };
+		CA57CA57CA57CA57CA57C009 /* RecipeCastPictureSizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA57CA57CA57CA57CA57C00A /* RecipeCastPictureSizer.swift */; };
+		CA57CA57CA57CA57CA57C00B /* GoogleCastLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA57CA57CA57CA57CA57C00C /* GoogleCastLink.swift */; };
+		CA57CA57CA57CA57CA57C00D /* RecipeCastChooserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA57CA57CA57CA57CA57C00E /* RecipeCastChooserView.swift */; };
+		CA57CA57CA57CA57CA57C010 /* GoogleCastDynamic in Frameworks */ = {isa = PBXBuildFile; productRef = CA57CA57CA57CA57CA57C011 /* GoogleCastDynamic */; };
 		7A3C0D1E2F4B5A6978880D01 /* AttestationGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A6978880D02 /* AttestationGate.swift */; };
 		7A3C0D1E2F4B5A69788801A1 /* KitchenUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788801A2 /* KitchenUnits.swift */; };
 		7A3C0D1E2F4B5A69788801A3 /* KitchenDensities.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C0D1E2F4B5A69788801A4 /* KitchenDensities.swift */; };
@@ -257,6 +263,11 @@
 		7A3C0D1E2F4B5A69788800B4 /* RecipePhotoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipePhotoViews.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A69788800A2 /* RecipeImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeImport.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A6978880C02 /* RecipeCast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeCast.swift"; sourceTree = "<group>"; };
+		CA57CA57CA57CA57CA57C006 /* RecipeCastWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeCastWire.swift"; sourceTree = "<group>"; };
+		CA57CA57CA57CA57CA57C008 /* RecipeCastDevices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeCastDevices.swift"; sourceTree = "<group>"; };
+		CA57CA57CA57CA57CA57C00A /* RecipeCastPictureSizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeCastPictureSizer.swift"; sourceTree = "<group>"; };
+		CA57CA57CA57CA57CA57C00C /* GoogleCastLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GoogleCastLink.swift"; sourceTree = "<group>"; };
+		CA57CA57CA57CA57CA57C00E /* RecipeCastChooserView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecipeCastChooserView.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A6978880D02 /* AttestationGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AttestationGate.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A69788801A2 /* KitchenUnits.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KitchenUnits.swift"; sourceTree = "<group>"; };
 		7A3C0D1E2F4B5A69788801A4 /* KitchenDensities.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KitchenDensities.swift"; sourceTree = "<group>"; };
@@ -412,6 +423,7 @@
 				56399532DA679AED6D2C936B /* FirebaseFunctions in Frameworks */,
 				FD515AE03C607E27A726003F /* FirebaseAuth in Frameworks */,
 				F1EBA5E00000000000000003 /* FirebaseCrashlytics in Frameworks */,
+				CA57CA57CA57CA57CA57C010 /* GoogleCastDynamic in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -715,6 +727,10 @@
 				7A3C0D1E2F4B5A69788800B2 /* RecipePhotos.swift */,
 				7A3C0D1E2F4B5A69788800A2 /* RecipeImport.swift */,
 				7A3C0D1E2F4B5A6978880C02 /* RecipeCast.swift */,
+				CA57CA57CA57CA57CA57C006 /* RecipeCastWire.swift */,
+				CA57CA57CA57CA57CA57C008 /* RecipeCastDevices.swift */,
+				CA57CA57CA57CA57CA57C00A /* RecipeCastPictureSizer.swift */,
+				CA57CA57CA57CA57CA57C00C /* GoogleCastLink.swift */,
 				7A3C0D1E2F4B5A6978880D02 /* AttestationGate.swift */,
 				7A3C0D1E2F4B5A69788801A2 /* KitchenUnits.swift */,
 				7A3C0D1E2F4B5A69788801A4 /* KitchenDensities.swift */,
@@ -737,6 +753,7 @@
 				7A3C0D1E2F4B5A6978880004 /* OwnRecipeViews.swift */,
 				7A3C0D1E2F4B5A69788800AA /* RecipeImportViews.swift */,
 				7A3C0D1E2F4B5A6978880C04 /* RecipeCastViews.swift */,
+				CA57CA57CA57CA57CA57C00E /* RecipeCastChooserView.swift */,
 				7A3C0D1E2F4B5A69788800B4 /* RecipePhotoViews.swift */,
 				7A3C0D1E2F4B5A69788801A6 /* IngredientUnitsView.swift */,
 				583BDAC0FA4AC195D4C0DAD7 /* RecipeSettingsView.swift */,
@@ -791,6 +808,7 @@
 				96764280BE35138D366540C0 /* FirebaseAppCheck */,
 				30D7FB7979C01FA48633754A /* FirebaseFunctions */,
 				A672A6F6E1584F63E8AC27FD /* FirebaseAuth */,
+				CA57CA57CA57CA57CA57C011 /* GoogleCastDynamic */,
 			);
 			productName = FoodTracker;
 			productReference = 3887357415BF56C699A811E6 /* FoodTracker.app */;
@@ -833,6 +851,7 @@
 			packageReferences = (
 				F7FC2ADCEE4F131C1EB8CB4E /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				F1EBA5E00000000000000006 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				CA57CA57CA57CA57CA57C012 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */,
 			);
 			productRefGroup = 8B228704103F56A284DBF16D /* Products */;
 			projectDirPath = "";
@@ -980,6 +999,11 @@
 				7A3C0D1E2F4B5A69788800B3 /* RecipePhotoViews.swift in Sources */,
 				7A3C0D1E2F4B5A69788800A1 /* RecipeImport.swift in Sources */,
 				7A3C0D1E2F4B5A6978880C01 /* RecipeCast.swift in Sources */,
+				CA57CA57CA57CA57CA57C005 /* RecipeCastWire.swift in Sources */,
+				CA57CA57CA57CA57CA57C007 /* RecipeCastDevices.swift in Sources */,
+				CA57CA57CA57CA57CA57C009 /* RecipeCastPictureSizer.swift in Sources */,
+				CA57CA57CA57CA57CA57C00B /* GoogleCastLink.swift in Sources */,
+				CA57CA57CA57CA57CA57C00D /* RecipeCastChooserView.swift in Sources */,
 				7A3C0D1E2F4B5A6978880D01 /* AttestationGate.swift in Sources */,
 				7A3C0D1E2F4B5A69788801A1 /* KitchenUnits.swift in Sources */,
 				7A3C0D1E2F4B5A69788801A3 /* KitchenDensities.swift in Sources */,
@@ -1296,6 +1320,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = FoodTracker/Info.plist;
+				CAST_BONJOUR_APP_SERVICE = "$(CAST_BONJOUR_APP_SERVICE_$(CAST_RECEIVER_APP_ID):default=_$(CAST_RECEIVER_APP_ID)._googlecast._tcp)";
+				CAST_BONJOUR_APP_SERVICE_ = _googlecast._tcp;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1345,6 +1371,8 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = FoodTracker/Info.plist;
+				CAST_BONJOUR_APP_SERVICE = "$(CAST_BONJOUR_APP_SERVICE_$(CAST_RECEIVER_APP_ID):default=_$(CAST_RECEIVER_APP_ID)._googlecast._tcp)";
+				CAST_BONJOUR_APP_SERVICE_ = _googlecast._tcp;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1407,6 +1435,14 @@
 				minimumVersion = 12.19.2;
 			};
 		};
+		CA57CA57CA57CA57CA57C012 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googlecast/google-cast-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.8.6;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1439,6 +1475,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = F1EBA5E00000000000000006 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCrashlytics;
+		};
+		CA57CA57CA57CA57CA57C011 /* GoogleCastDynamic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CA57CA57CA57CA57CA57C012 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */;
+			productName = GoogleCastDynamic;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

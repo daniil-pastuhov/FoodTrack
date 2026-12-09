@@ -8,6 +8,12 @@ import UIKit
 // (Recipe/RecipeCast.swift, checked by RecipeConfigCheck); Android: `RecipeCastUi.kt`. Nothing is
 // sent anywhere: the system draws the window on that screen. While nothing is shown, iOS keeps
 // mirroring the phone there.
+//
+// Google Cast (owner's decision 2026-12-09; cast-receiver/PROTOCOL.md) is a second route to the
+// same pages, used when no such screen is connected and the build has a receiver app id
+// (`GoogleCastConfig`): the button opens the app's chooser (RecipeCastChooserView.swift), and the
+// deck goes to our receiver over the session (`RecipeCastDeviceSession`, RecipeCastDevices.swift;
+// the SDK in GoogleCastLink.swift). A connected screen wins when both could show it.
 
 /// The pictures the big screen shows: the dish's (AI, captioned) or an imported recipe's photo
 /// (the person's, no caption), and the step pictures by step index.
@@ -25,6 +31,8 @@ struct RecipeCastShowing: Equatable {
     var pictures: RecipeCastPictures
     var facts: [String]
     var dark: Bool
+    /// The Google Cast device it shows on; nil for the connected screen.
+    var device: RecipeCastDevice? = nil
 }
 
 /// The connected screen and what is on it. The external display's scene reports itself here
@@ -43,12 +51,162 @@ final class RecipeCastController: ObservableObject {
     }
 
     /// Debug demo (`-demoCastStep <n>`): the next recipe page opened while a screen is connected
-    /// starts showing at page n without a tap.
+    /// (or, with `-demoCastDevice showing`, on the demo device) starts showing at page n without a tap.
     var demoStartPage: Int?
+
+    /// Debug demo (`-demoCastDevice searching|devices|none|refused|connecting|failed|showing`): the
+    /// next recipe page opened shows the chooser in that state, or shows on a demo device, through
+    /// `DemoCastLink` (nothing discovered, nothing sent). Turns Google Cast on for the run.
+    var demoDevice: String? {
+        didSet { if demoDevice != nil { demoCast = true } }
+    }
+    private var demoCast = false
+
+    /// The Google Cast chooser while it is open, and the page it opened for.
+    @Published private(set) var chooser: RecipeCastDeviceSession.Chooser?
+    @Published private(set) var chooserOwner: String?
+    private var session: RecipeCastDeviceSession?
+    /// What will show once the chosen device's receiver answers.
+    private var pending: RecipeCastShowing?
+    private var searchTimer: Task<Void, Never>?
+
+    /// Google Cast is on: this build carries a receiver app id (or a demo launch). Off, nothing of
+    /// it runs and the button shows only for a connected screen, as before.
+    var deviceCastEnabled: Bool { GoogleCastConfig.receiverAppID != nil || demoCast }
 
     func setScreenConnected(_ connected: Bool) {
         screenConnected = connected
-        if !connected { showing = nil }
+        if !connected, showing?.device == nil { showing = nil }
+    }
+
+    /// "Show on the big screen": the connected screen when there is one, else the Cast chooser.
+    func offer(_ showing: RecipeCastShowing) {
+        if screenConnected {
+            start(showing)
+        } else if deviceCastEnabled {
+            openChooser(showing)
+        }
+    }
+
+    private func openChooser(_ showing: RecipeCastShowing) {
+        guard let session = deviceSession() else { return }
+        pending = showing
+        session.open(owner: showing.owner, frame: Self.frame(of: showing))
+        searchTimer?.cancel()
+        if !demoCast {
+            searchTimer = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(RecipeCastDeviceSession.searchSeconds))
+                guard !Task.isCancelled else { return }
+                self?.session?.searchTimedOut()
+            }
+        }
+    }
+
+    func choose(_ device: RecipeCastDevice) { session?.choose(device) }
+
+    func closeChooser() {
+        searchTimer?.cancel()
+        session?.closeChooser()
+    }
+
+    private func deviceSession() -> RecipeCastDeviceSession? {
+        if let session { return session }
+        let link: RecipeCastLink
+        if demoCast {
+            link = DemoCastLink()
+        } else if let appID = GoogleCastConfig.receiverAppID {
+            link = GoogleCastLink.make(appID: appID)
+        } else {
+            return nil
+        }
+        let session = RecipeCastDeviceSession(link: link, texts: Self.wireTexts)
+        session.onChange = { [weak self] in self?.sessionChanged() }
+        session.onPictureJob = { [weak self] job in
+            Task.detached(priority: .userInitiated) {
+                let prepared = job.items.map { RecipeCastSender.Prepared(id: $0.id, jpeg: RecipeCastPictureSizer.jpeg(from: $0.data)) }
+                await MainActor.run { self?.session?.picturesPrepared(deckId: job.deckId, prepared) }
+            }
+        }
+        session.onAwaitReady = { [weak self] in
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(RecipeCastDeviceSession.readySeconds))
+                self?.session?.readyTimedOut()
+            }
+        }
+        self.session = session
+        return session
+    }
+
+    private func sessionChanged() {
+        guard let session else { return }
+        chooser = session.chooser
+        chooserOwner = session.chooser == nil ? nil : session.owner
+        if session.chooser == nil { searchTimer?.cancel() }
+        if let device = session.device {
+            if showing?.device != device, var showing = pending ?? showing {
+                showing.device = device
+                self.showing = showing
+            }
+        } else {
+            if showing?.device != nil { showing = nil }
+            if session.chooser == nil { pending = nil }
+        }
+    }
+
+    /// The deck's texts in the app's language, for the receiver (which has no translations).
+    private static var wireTexts: RecipeCastWire.Texts {
+        RecipeCastWire.Texts(
+            ingredients: L10n.recipeIngredientsTitle,
+            tip: L10n.recipeTipTitle,
+            hint: L10n.recipeCastHint,
+            dishCaption: L10n.recipeImageCaption,
+            stepCaption: L10n.recipeImageStepsCaption,
+            stepLabel: { L10n.recipeCastStep($0, of: $1) },
+            more: { L10n.recipeCastMore($0) }
+        )
+    }
+
+    /// The app's language as the page's lang attribute.
+    private static var language: String {
+        (Bundle.main.preferredLocalizations.first ?? "en").replacingOccurrences(of: "_", with: "-")
+    }
+
+    private static func frame(of showing: RecipeCastShowing) -> RecipeCastSender.Frame {
+        RecipeCastSender.Frame(
+            deck: showing.deck,
+            page: showing.page,
+            facts: showing.facts,
+            dark: showing.dark,
+            language: language,
+            dish: showing.pictures.dish,
+            dishMadeByAi: showing.pictures.dishMadeByAi,
+            stepPictures: showing.pictures.steps
+        )
+    }
+
+    /// A change to what shows on a Cast device goes to its receiver.
+    private func sendIfOnDevice() {
+        guard let showing, showing.device != nil else { return }
+        session?.update(Self.frame(of: showing))
+    }
+
+    /// Debug demo: the chooser in `demoDevice`'s state, or showing on a demo device, for `showing`.
+    func runDemo(_ showing: RecipeCastShowing) {
+        guard let state = demoDevice else { return }
+        demoDevice = nil
+        openChooser(showing)
+        guard let session, let link = session.link as? DemoCastLink else { return }
+        let devices = [RecipeCastDevice(id: "demo-1", name: "Living room TV"), RecipeCastDevice(id: "demo-2", name: "Kitchen")]
+        switch state {
+        case "none": session.searchTimedOut()
+        case "refused": link.emit(.localNetworkDenied(true))
+        case "devices": link.emit(.devices(devices))
+        case "connecting", "failed", "showing":
+            link.emit(.devices(devices))
+            link.answer = state == "connecting" ? .hold : state == "failed" ? .fail : .connect
+            session.choose(devices[0])
+        default: break
+        }
     }
 
     func start(_ showing: RecipeCastShowing) {
@@ -65,25 +223,35 @@ final class RecipeCastController: ObservableObject {
         current.pictures = pictures
         current.facts = facts
         current.dark = dark
-        if current != showing { showing = current }
+        if current != showing {
+            showing = current
+            sendIfOnDevice()
+        }
     }
 
     func next() {
         guard var current = showing else { return }
         current.page = RecipeCast.next(current.page, current.deck)
         showing = current
+        sendIfOnDevice()
     }
 
     func previous() {
         guard var current = showing else { return }
         current.page = RecipeCast.previous(current.page, current.deck)
         showing = current
+        sendIfOnDevice()
     }
 
-    /// Ends showing; with an [owner], only when that page is the one showing.
+    /// Ends showing; with an [owner], only when that page is the one showing (or choosing). On a
+    /// Cast device the receiver gets "stop" and the session ends, so the TV leaves our app.
     func stop(owner: String? = nil) {
+        if chooser != nil, owner == nil || chooserOwner == owner { closeChooser() }
         guard let current = showing else { return }
         if let owner, current.owner != owner { return }
+        if current.device != nil {
+            session?.stop()
+        }
         showing = nil
     }
 }
@@ -102,8 +270,9 @@ final class RecipeCastSceneDelegate: NSObject, UIWindowSceneDelegate {
         MainActor.assumeIsolated {
             let controller = RecipeCastController.shared
             controller.setScreenConnected(true)
+            // Only what is shown on this screen: a recipe on a Cast device leaves it mirroring.
             watching = controller.$showing
-                .map { $0.map { $0.dark } }
+                .map { $0.flatMap { $0.device == nil ? $0.dark : nil } }
                 .removeDuplicates()
                 .sink { [weak self] dark in self?.show(dark: dark) }
         }
@@ -141,7 +310,7 @@ private struct RecipeCastScreenHost: View {
     @ObservedObject var controller: RecipeCastController
 
     var body: some View {
-        if let showing = controller.showing {
+        if let showing = controller.showing, showing.device == nil {
             RecipeCastScreen(deck: showing.deck, page: showing.page, pictures: showing.pictures, facts: showing.facts)
                 .environment(\.colorScheme, showing.dark ? .dark : .light)
         } else {
@@ -375,6 +544,8 @@ struct RecipeCastButton: View {
 struct RecipeCastBar: View {
     let page: Int
     let lastPage: Int
+    /// "On Living room TV" while on a Cast device; "On the big screen" otherwise.
+    var title: String = L10n.recipeCastShowing
     let onPrevious: () -> Void
     let onNext: () -> Void
     let onStop: () -> Void
@@ -386,7 +557,7 @@ struct RecipeCastBar: View {
                 HStack(spacing: LarderSpace.s3) {
                     LarderIcon(.cast).foregroundStyle(LarderColor.primary)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(L10n.recipeCastShowing)
+                        Text(title)
                             .larderFont(.label)
                             .foregroundStyle(LarderColor.onSurfaceVariant)
                         Text(Self.position(page, lastPage))
@@ -455,9 +626,17 @@ private struct RecipeCastHost: ViewModifier {
         return facts
     }
 
+    private func showing(at page: Int = 0) -> RecipeCastShowing? {
+        guard let deck else { return nil }
+        return RecipeCastShowing(owner: owner, deck: deck, page: RecipeCast.pageIn(page, deck), pictures: castPictures, facts: facts, dark: colorScheme == .dark)
+    }
+
     private func start(at page: Int = 0) {
-        guard let deck else { return }
-        cast.start(RecipeCastShowing(owner: owner, deck: deck, page: RecipeCast.pageIn(page, deck), pictures: castPictures, facts: facts, dark: colorScheme == .dark))
+        if let showing = showing(at: page) { cast.start(showing) }
+    }
+
+    private func offer() {
+        if let showing = showing() { cast.offer(showing) }
     }
 
     func body(content: Content) -> some View {
@@ -465,12 +644,18 @@ private struct RecipeCastHost: ViewModifier {
         let deck = deck
         return content
             .environment(\.recipeCast, RecipeCastState(
-                show: cast.screenConnected && deck != nil && mine == nil ? { start() } : nil,
+                // A connected screen, or Google Cast (nothing can be found before the tap, so the
+                // button is there whenever it is on; the tap opens the chooser).
+                show: (cast.screenConnected || cast.deviceCastEnabled) && deck != nil && mine == nil ? { offer() } : nil,
                 page: mine?.page
             ))
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if let mine {
-                    RecipeCastBar(page: mine.page, lastPage: mine.deck.lastPage, onPrevious: cast.previous, onNext: cast.next, onStop: { cast.stop(owner: owner) })
+                    RecipeCastBar(
+                        page: mine.page, lastPage: mine.deck.lastPage,
+                        title: mine.device.map { L10n.recipeCastOnDevice($0.name) } ?? L10n.recipeCastShowing,
+                        onPrevious: cast.previous, onNext: cast.next, onStop: { cast.stop(owner: owner) }
+                    )
                         .accessibilityFocused($barFocused)
                 }
             }
@@ -494,6 +679,21 @@ private struct RecipeCastHost: ViewModifier {
                 if cast.screenConnected, deck != nil, let page = cast.demoStartPage {
                     cast.demoStartPage = nil
                     start(at: page)
+                }
+            }
+            .task(id: deck != nil) {
+                // -demoCastDevice: the chooser in a given state, or this page on a demo device.
+                if !cast.screenConnected, cast.demoDevice != nil, let showing = showing(at: cast.demoStartPage ?? 0) {
+                    cast.demoStartPage = nil
+                    cast.runDemo(showing)
+                }
+            }
+            .larderSheet(isPresented: Binding(
+                get: { cast.chooser != nil && cast.chooserOwner == owner },
+                set: { if !$0 { cast.closeChooser() } }
+            ), fitsContent: true) {
+                if let chooser = cast.chooser {
+                    RecipeCastChooserSheet(chooser: chooser, onChoose: cast.choose, onCancel: cast.closeChooser)
                 }
             }
             .onDisappear { cast.stop(owner: owner) }

@@ -1168,6 +1168,13 @@
 "recipe_cast_next" = "Suivante";
 "recipe_cast_stop" = "Arrêter";
 "recipe_cast_hint" = "Passez d'une étape à l'autre sur votre téléphone.";
+"recipe_cast_choose" = "Choisissez un écran";
+"recipe_cast_searching" = "Recherche d'écrans…";
+"recipe_cast_none_found" = "Aucun écran trouvé. Vérifiez que la télévision est allumée et sur le même Wi-Fi que ce téléphone.";
+"recipe_cast_connecting" = "Connexion à %@…";
+"recipe_cast_failed" = "Impossible de se connecter à %@.";
+"recipe_cast_on_device" = "Sur %@";
+"recipe_cast_local_network_off" = "L'accès au réseau local est désactivé : le téléphone ne peut donc pas trouver de télévisions ni d'écrans. Vous pouvez l'activer dans Réglages.";
 "help_recipe_cast_title" = "Sur un grand écran";
 "help_recipe_cast_body" = "Quand votre téléphone affiche son écran sur une télévision ou un moniteur, par câble ou par recopie de l'écran, une recette enregistrée propose Afficher sur le grand écran : une étape à la fois, en assez grand pour être lue de l'autre bout de la cuisine. Rien ne nous est envoyé.";
 /* Your photos on a saved recipe */

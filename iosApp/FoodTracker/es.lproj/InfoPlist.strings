@@ -1,3 +1,4 @@
 /* Nombre en la pantalla de inicio y textos de las solicitudes de permiso. El nombre debe coincidir con app_name en androidApp/src/main/res/values-es/strings.xml. */
 "CFBundleDisplayName" = "BestBefore";
 "NSCameraUsageDescription" = "BestBefore usa la cámara para escanear códigos de barras, leer las fechas de caducidad impresas en los envases, hacer fotos de los alimentos y hacer fotos de las recetas que importas. Las fotos de los alimentos se quedan en tu teléfono.";
+"NSLocalNetworkUsageDescription" = "BestBefore usa tu wifi para encontrar televisores y pantallas cercanos y mostrar una receta en uno de ellos cuando lo pidas.";

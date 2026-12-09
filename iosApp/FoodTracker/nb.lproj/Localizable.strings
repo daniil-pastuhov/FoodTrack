@@ -1168,6 +1168,13 @@
 "recipe_cast_next" = "Neste";
 "recipe_cast_stop" = "Stopp";
 "recipe_cast_hint" = "Bla mellom trinnene på telefonen.";
+"recipe_cast_choose" = "Velg en skjerm";
+"recipe_cast_searching" = "Leter etter skjermer…";
+"recipe_cast_none_found" = "Fant ingen skjermer. Sjekk at TV-en er på og koblet til samme wifi som denne telefonen.";
+"recipe_cast_connecting" = "Kobler til %@…";
+"recipe_cast_failed" = "Kunne ikke koble til %@.";
+"recipe_cast_on_device" = "På %@";
+"recipe_cast_local_network_off" = "Tilgang til lokalnettverket er slått av, så telefonen finner ikke TV-er og skjermer. Du kan slå den på i Innstillinger.";
 "help_recipe_cast_title" = "På storskjerm";
 "help_recipe_cast_body" = "Når telefonen viser skjermen sin på en TV eller skjerm, med kabel eller skjermspeiling, kan en lagret oppskrift vises med Vis på storskjermen: ett trinn om gangen, stort nok til å lese fra andre siden av kjøkkenet. Ingenting sendes til oss.";
 /* Your photos on a saved recipe */
