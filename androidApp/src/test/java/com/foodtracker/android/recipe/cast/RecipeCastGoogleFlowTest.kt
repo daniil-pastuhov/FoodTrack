@@ -262,6 +262,29 @@ class RecipeCastGoogleFlowTest {
     }
 
     @Test
+    fun aMoveOnTheScreenMovesTheBarAndSendsNothing() {
+        val fake = FakeBackend(listOf(tv))
+        page(fake)
+        compose.onNodeWithText("Show on the big screen").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Living room TV").performClick()
+        compose.waitForIdle()
+        fake.link.value = CastLink.Connected(tv, 1)
+        compose.waitForIdle()
+        compose.onNodeWithText("Ingredients").assertExists()
+        val deckId = Regex("\"deck\":\"([^\"]+)\"").find(fake.sent.first())!!.groupValues[1]
+        val before = fake.sent.size
+        compose.runOnUiThread { fake.listener!!.invoke("""{"v":1,"t":"page","deck":"$deckId","page":2}""") }
+        compose.waitForIdle()
+        compose.onNodeWithText("Step 2 of 2").assertExists()
+        assertEquals(before, fake.sent.size)
+        // Previous on the phone goes on from the screen's page.
+        compose.onNodeWithText("Previous").performClick()
+        compose.waitForIdle()
+        assertTrue(fake.sent.last().contains("\"page\":1"))
+    }
+
+    @Test
     fun aReconnectResendsTheDeck() {
         val fake = FakeBackend(listOf(tv))
         page(fake)

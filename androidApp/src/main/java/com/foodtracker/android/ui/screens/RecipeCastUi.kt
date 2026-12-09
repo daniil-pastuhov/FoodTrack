@@ -258,7 +258,9 @@ internal fun rememberRecipeCast(deck: CastDeck?, pictures: CastPictures, facts: 
                     val device = shownOn ?: pending
                     backend.end()
                     if (device != null) failed = device
-                }
+                },
+                // The Cast screen moved by itself (touch, a remote): the bar and the framed step follow.
+                onPage = { screenPage -> if (target == CastTarget.GOOGLE) page = screenPage }
             )
         }
     }
@@ -530,7 +532,8 @@ internal fun castWireTexts(resources: android.content.res.Resources): CastWireTe
     dishCaption = resources.getString(R.string.recipe_image_caption),
     stepCaption = resources.getString(R.string.recipe_image_steps_caption),
     stepLabel = { step, of -> resources.getString(R.string.recipe_cast_step, step, of) },
-    more = { count -> resources.getQuantityString(R.plurals.recipe_cast_more, count, count) }
+    more = { count -> resources.getQuantityString(R.plurals.recipe_cast_more, count, count) },
+    touchHint = resources.getString(R.string.recipe_cast_touch_hint)
 )
 
 /** Which of [pictures] can go to a Cast device: files only (previews' painters never do). */

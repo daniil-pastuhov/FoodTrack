@@ -1598,6 +1598,7 @@
     <string name="recipe_cast_failed">Det gick inte att ansluta till %1$s.</string>
     <string name="recipe_cast_on_device">På %1$s</string>
     <string name="recipe_cast_local_network_off">Behörigheten ”Enheter i närheten” är avstängd, så telefonen hittar inga tv-apparater eller skärmar. Du kan slå på den i inställningarna.</string>
+    <string name="recipe_cast_touch_hint">Tryck eller svep för att gå mellan stegen.</string>
     <string name="help_recipe_cast_title">På en stor skärm</string>
     <string name="help_recipe_cast_body">När telefonen visar sin skärm på en tv eller bildskärm, via kabel eller skärmspegling, kan ett sparat recept visas med Visa på storskärmen: ett steg i taget, stort nog att läsa från andra sidan köket. Inget skickas till oss.</string>
 

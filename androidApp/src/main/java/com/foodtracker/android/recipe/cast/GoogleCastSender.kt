@@ -50,6 +50,12 @@ data class CastShow(
  * - From the receiver: "need" for our deck (or none) resends deck and pictures; "ready" resends
  *   the deck (it may have come before we listened) unless it can't read our version, then
  *   [onIncompatible].
+ * - The screen moves too (touch, a remote's key; PROTOCOL.md "Moving between pages"): a receiver
+ *   "page" for our deck is taken as ours through [onPage], never answered. [pending] counts our own
+ *   "page" messages not yet answered: each receiver "page" lowers it by one, and only once it is 0
+ *   is the page taken, so the answers to quick taps are waited out instead of flickering. It goes
+ *   back to 0 on [connected] and whenever the deck itself is sent again in full (new content, a
+ *   "need"), since requests made before it may never be answered.
  * - [stop]: "stop", then nothing more until the next [connected].
  *
  * Main thread: [send] and [loadPicture]'s results are used on [scope]'s dispatcher.
@@ -59,6 +65,8 @@ class GoogleCastSender(
     private val send: (String) -> Unit,
     private val loadPicture: suspend (pictureId: String) -> ByteArray?,
     private val onIncompatible: () -> Unit = {},
+    /** The screen moved to this page (clamped to the deck): show it as if Previous / Next had. */
+    private val onPage: (page: Int) -> Unit = {},
     /** Deck ids start with it, so two phones or two runs never share one. */
     private val idPrefix: String = "a" + Random.nextInt(0, Int.MAX_VALUE).toString(36)
 ) {
@@ -67,6 +75,10 @@ class GoogleCastSender(
     private var decks = 0
     private var connected = false
     private var pictures: Job? = null
+
+    /** Our "page" messages the receiver hasn't answered yet (PROTOCOL.md, "Moving between pages"). */
+    var pending = 0
+        private set
 
     /** Downsized pictures of the current deck id, so a "need" or a reconnect doesn't redo them. */
     private val cache = mutableMapOf<String, ByteArray?>()
@@ -89,7 +101,10 @@ class GoogleCastSender(
             newContent -> sendAll()
             previous.dark != next.dark || previous.language != next.language || previous.facts != next.facts -> sendDeck()
             castPageIn(previous.page, previous.deck) != castPageIn(next.page, next.deck) ->
-                deckId?.let { send(castPageMessage(it, castPageIn(next.page, next.deck))) }
+                deckId?.let {
+                    send(castPageMessage(it, castPageIn(next.page, next.deck)))
+                    pending++
+                }
         }
     }
 
@@ -111,8 +126,21 @@ class GoogleCastSender(
                 if (CAST_PROTOCOL_VERSION !in message.versions) onIncompatible() else if (connected) sendDeck()
             is CastReceiverMessage.Need ->
                 if (connected && (message.deckId == null || message.deckId == deckId)) sendAll()
+            is CastReceiverMessage.Page -> onScreenPage(message)
             null -> Unit
         }
+    }
+
+    private fun onScreenPage(message: CastReceiverMessage.Page) {
+        val current = show ?: return
+        if (!connected || message.deckId != deckId) return
+        pending = maxOf(0, pending - 1)
+        if (pending > 0) return
+        val page = castPageIn(message.page, current.deck)
+        if (page == castPageIn(current.page, current.deck)) return
+        // Kept as ours first, so the update the page change brings back sends nothing.
+        show = current.copy(page = page)
+        onPage(page)
     }
 
     /** Stop on the phone (or the showing ending): "stop", before the session is ended. */
@@ -134,6 +162,7 @@ class GoogleCastSender(
     private fun sendAll() {
         val current = show ?: return
         val id = deckId ?: return
+        pending = 0
         sendDeck()
         pictures?.cancel()
         val order = castPictureOrder(current.deck, current.pictures)

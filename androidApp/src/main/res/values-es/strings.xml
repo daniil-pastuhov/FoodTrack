@@ -1690,6 +1690,7 @@
     <string name="recipe_cast_failed">No se ha podido conectar con %1$s.</string>
     <string name="recipe_cast_on_device">En %1$s</string>
     <string name="recipe_cast_local_network_off">El permiso «Dispositivos cercanos» está desactivado, así que el teléfono no puede encontrar televisores ni pantallas. Puedes activarlo en los ajustes.</string>
+    <string name="recipe_cast_touch_hint">Toca o desliza para pasar de un paso a otro.</string>
     <string name="help_recipe_cast_title">En una pantalla grande</string>
     <string name="help_recipe_cast_body">Cuando el teléfono muestra su pantalla en un televisor o monitor, con un cable o duplicando la pantalla, una receta guardada ofrece Mostrar en la pantalla grande: un paso cada vez, con letra lo bastante grande para leerla desde el otro lado de la cocina. No se nos envía nada.</string>
 

@@ -42,11 +42,13 @@ class GoogleCastSenderTest {
         val sent = mutableListOf<String>()
         val loads = mutableListOf<String>()
         var incompatible = 0
+        val taken = mutableListOf<Int>()
         val sender = GoogleCastSender(
             scope = scope,
             send = { sent += it },
             loadPicture = { id -> loads += id; sizes[id]?.let { ByteArray(it) { 7 } } },
             onIncompatible = { incompatible++ },
+            onPage = { taken += it },
             idPrefix = "t"
         )
     }
@@ -240,5 +242,138 @@ class GoogleCastSenderTest {
         assertEquals("deck", type(run.sent[0]))
         assertTrue(run.sent.size > 1)
         assertTrue(run.sent.drop(1).all { type(it) == "steps" })
+    }
+
+    // --- The screen moves too (PROTOCOL.md, "Moving between pages") ---------------------------------
+
+    private fun screen(page: Int, deck: String = "t-1") = """{"v":1,"t":"page","deck":"$deck","page":$page}"""
+
+    /** Connected and showing the overview, pictures done; returns how many messages went so far. */
+    private suspend fun TestScope.showing(run: Run): Int {
+        run.sender.connected()
+        run.sender.update(show())
+        advanceUntilIdle()
+        return run.sent.size
+    }
+
+    @Test
+    fun phoneTapsAnsweredInOrderAreNotTakenAgain() = runTest {
+        val run = Run(this)
+        val before = showing(run)
+        run.sender.update(show(page = 1))
+        run.sender.update(show(page = 2))
+        assertEquals(2, run.sender.pending)
+        run.sender.onReceiverMessage(screen(1))
+        assertEquals(1, run.sender.pending)
+        run.sender.onReceiverMessage(screen(2))
+        assertEquals(0, run.sender.pending)
+        assertEquals(emptyList<Int>(), run.taken)
+        assertEquals(listOf("page", "page"), types(run.sent.drop(before)))
+    }
+
+    @Test
+    fun quickTapsDontFlickerBackToAnEarlierAnswer() = runTest {
+        val run = Run(this)
+        showing(run)
+        run.sender.update(show(page = 1))
+        run.sender.update(show(page = 2))
+        run.sender.update(show(page = 3))
+        // The receiver answers the first two with the pages it showed then: waited out.
+        run.sender.onReceiverMessage(screen(1))
+        run.sender.onReceiverMessage(screen(2))
+        assertEquals(emptyList<Int>(), run.taken)
+        run.sender.onReceiverMessage(screen(3))
+        assertEquals(emptyList<Int>(), run.taken)
+        assertEquals(0, run.sender.pending)
+    }
+
+    @Test
+    fun aMoveOnTheScreenIsTakenAndNothingIsSentBack() = runTest {
+        val run = Run(this)
+        val before = showing(run)
+        run.sender.onReceiverMessage(screen(2))
+        assertEquals(listOf(2), run.taken)
+        // The page change the phone's state then brings back sends nothing.
+        run.sender.update(show(page = 2))
+        assertEquals(before, run.sent.size)
+        // The phone's own Next goes on from there.
+        run.sender.update(show(page = 3))
+        assertEquals("page", type(run.sent.last()))
+        assertTrue(run.sent.last().contains("\"page\":3"))
+        assertEquals(1, run.sender.pending)
+        // A later full resend of the deck carries the screen's page.
+        run.sender.onReceiverMessage(screen(3))
+        run.sender.onReceiverMessage("""{"v":1,"t":"need","deck":"t-1"}""")
+        assertTrue(run.sent.last { type(it) == "deck" }.contains("\"page\":3"))
+    }
+
+    @Test
+    fun aTapCrossingATouchEndsOnTheLastAnswer() = runTest {
+        val run = Run(this)
+        showing(run)
+        run.sender.update(show(page = 1))
+        // The screen was swiped to 2 before our request reached it, then it took ours.
+        run.sender.onReceiverMessage(screen(2))
+        run.sender.onReceiverMessage(screen(1))
+        assertEquals(listOf(2, 1), run.taken)
+        assertEquals(0, run.sender.pending)
+    }
+
+    @Test
+    fun aPageForAnotherDeckOrBeforeConnectingIsIgnored() = runTest {
+        val run = Run(this)
+        run.sender.update(show())
+        run.sender.onReceiverMessage(screen(2))
+        assertEquals(emptyList<Int>(), run.taken)
+        showing(run)
+        run.sender.update(show(page = 1))
+        run.sender.onReceiverMessage(screen(3, deck = "other-7"))
+        assertEquals(emptyList<Int>(), run.taken)
+        assertEquals(1, run.sender.pending)
+    }
+
+    @Test
+    fun aPageBeyondTheDeckIsClampedToItsLast() = runTest {
+        val run = Run(this)
+        showing(run)
+        run.sender.onReceiverMessage(screen(99))
+        assertEquals(listOf(3), run.taken)
+    }
+
+    @Test
+    fun pendingStartsAgainOnReconnectAndOnANewDeck() = runTest {
+        val run = Run(this)
+        showing(run)
+        run.sender.update(show(page = 1))
+        run.sender.update(show(page = 2))
+        assertEquals(2, run.sender.pending)
+        run.sender.disconnected()
+        run.sender.connected()
+        assertEquals(0, run.sender.pending)
+        run.sender.onReceiverMessage(screen(3))
+        assertEquals(listOf(3), run.taken)
+
+        run.sender.update(show(page = 1))
+        assertEquals(1, run.sender.pending)
+        val other = deck.copy(title = "Beans on toast")
+        run.sender.update(show(page = 1, deck = other))
+        assertEquals(0, run.sender.pending)
+        // An answer for the old deck is ignored; the new deck's screen moves are taken at once.
+        run.sender.onReceiverMessage(screen(2, deck = "t-1"))
+        run.sender.onReceiverMessage(screen(2, deck = "t-2"))
+        assertEquals(listOf(3, 2), run.taken)
+    }
+
+    @Test
+    fun theDeckCarriesTheTouchHint() = runTest {
+        val run = Run(this)
+        run.sender.connected()
+        run.sender.update(show().copy(texts = CastWireTexts(
+            ingredients = "Ingredients", tip = "Tip", hint = "Move between steps on your phone.",
+            dishCaption = "Picture made by AI", stepCaption = "Picture of this step made by AI",
+            stepLabel = { s, o -> "Step $s of $o" }, more = { "And $it more" },
+            touchHint = "Tap or swipe to move between steps."
+        )))
+        assertTrue(run.sent.first().contains("\"touchHint\":\"Tap or swipe to move between steps.\""))
     }
 }
