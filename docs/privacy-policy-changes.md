@@ -25,6 +25,16 @@ languages, and merge it when the release that offers them goes out, not before (
 don't offer them). Checked against `functions/README.md` "Recipe pictures" and "Reports" and
 `functions/CONTRACT.md` `reportRecipe`.
 
+- **Google Cast ("Show on the big screen" on a Chromecast or Google TV; owner's decision 2026-12-09,
+  docs/recipe-setup.md step 14, cast-receiver/PROTOCOL.md).** The recipe you show (title,
+  ingredients, steps, tip and its pictures) goes from your phone to the Cast device on your
+  network over Google Cast; nothing goes to our server. The Cast device loads our display page
+  from Google's Firebase Hosting: an ordinary page request that carries nothing about you or the
+  recipe (like any web page, it reaches Google's servers with the device's network address). The
+  Google Cast library in the app sends Google its own anonymous diagnostics (discovery and session
+  events, device and app information; https://developers.google.com/cast/docs/android_sender/data_disclosure,
+  and on iOS the SDK's NutritionLabel.txt). iOS asks for Local Network access the first time Cast is
+  used. Publish with the first release whose Google Cast is on (an id in GoogleCast.xcconfig).
 - **Recipe pictures.** If you ask for pictures with a recipe from a pack, our server has an image
   model make them (Google's, on Vertex AI, by default) from a short description of the dish that
   our recipe model writes and our server checks. Our server copies nothing you typed into the

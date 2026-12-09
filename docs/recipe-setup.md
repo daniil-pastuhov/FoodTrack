@@ -784,6 +784,125 @@ secret too (the repository is public): never put it in a file, a commit or a com
   `judge review --send --apply`) with the two variables set as in step 6. Without `--apply` it
   only shows the state; `--to-self <file.html>` writes the email to a file.
 
+### 14. Google Cast receiver ("Show on the big screen" on a Cast device) **(owner)**
+
+Owner's decision 2026-12-09 ("Chromecast should be inbuild"; docs/design/brief.md). The protocol,
+the page and its limits are in [cast-receiver/PROTOCOL.md](../cast-receiver/PROTOCOL.md). The
+registered id, `1F7DEAA4`, is not in `GoogleCast.xcconfig` yet: the file's id is empty, so both apps
+behave exactly as before (Google Cast off, no button for it, no prompt) and merging the Cast code
+changes nothing for users. Setting the id ("Put the id in its place" below) turns Google Cast on in
+every build after it: on Android 17 the button and the "Nearby devices" prompt (on its tap) then
+appear on every recipe page whatever is on the network, elsewhere the button shows once a Cast
+device for the id is found. So set it only once the receiver is published and the privacy forms
+below are done. Nothing here touches the recipe backend or Firestore.
+
+- [x] **Google Cast SDK Developer Console account** (done by the owner, 2026-12-09): sign in at
+  https://cast.google.com/publish with the Google account that should own the receiver, accept
+  the terms and pay the one-time US$5 registration fee ("non-refundable",
+  https://developers.google.com/cast/docs/registration).
+- [x] **Create the second Hosting site** (done 2026-12-09: `bestbefore-f9ee1-cast`; the receiver must not share the owner console's site: its
+  headers differ, and the console's sign-in lives on the default site):
+  `cd functions && npx firebase hosting:sites:create bestbefore-f9ee1-cast --project bestbefore-f9ee1`.
+  If that name is taken, create another and point the target at it instead:
+  `npx firebase target:clear hosting cast-receiver --project bestbefore-f9ee1`, then
+  `npx firebase target:apply hosting cast-receiver <site-id> --project bestbefore-f9ee1` (both
+  rewrite `.firebaserc`, which is committed; a target takes exactly one site), and use
+  `https://<site-id>.web.app/` below.
+- [x] **Deploy the receiver page** (done 2026-12-09, again after the smart-display fix; from `functions/`, which has firebase-tools):
+  `npx firebase deploy --only hosting:cast-receiver --project bestbefore-f9ee1`. Always name the
+  target: `firebase.json` now has two Hosting sites, so `--only hosting` would deploy the owner
+  console too (and fails while a target has no site). The owner console's own deploy is
+  `--only hosting:owner-console` from now on. Check:
+  `curl -sI https://bestbefore-f9ee1-cast.web.app/` shows the `Content-Security-Policy` with
+  `script-src 'self' https://www.gstatic.com` and `X-Robots-Tag: noindex, nofollow`, and
+  `curl -sI https://bestbefore-f9ee1-cast.web.app/demo.html` is a 404 (the demo is not deployed).
+- [x] **Register the receiver** (done by the owner, 2026-12-09; application id `1F7DEAA4`): in the Cast console, Add New Application > **Custom Receiver**,
+  name "BestBefore", Receiver Application URL `https://bestbefore-f9ee1-cast.web.app/` (https; the
+  page is `index.html`), Save. Note the **application id** (eight hexadecimal characters).
+- [x] **Register test devices** (done 2026-12-09: one device, "Kitchen display"; its serial number stays in the Cast console, never in this repository; an unpublished receiver runs only on registered devices): Add New
+  Device, the device's serial number (cast the console page to the device to see it; on Android
+  TV and Google TV the Cast serial number from developer settings), a description; wait fifteen
+  minutes for "Ready for Testing", then restart the device (registration page above). Remote
+  debugging of the page: `chrome://inspect` on a computer on the same network, with the device
+  registered (https://developers.google.com/cast/docs/debugging/remote_debugger).
+- [ ] **Put the id in its place**: `GoogleCast.xcconfig`, `CAST_RECEIVER_APP_ID = 1F7DEAA4` (upper
+  case), in a small pull request of its own, once the receiver is published and the privacy forms
+  are done. Both apps read it from there (Android `BuildConfig`, iOS the build
+  setting through `Version.xcconfig`); an id that isn't eight upper-case hexadecimal digits fails
+  the Android build. Not a secret.
+- [ ] **Try it on a registered device** with a debug build of each app (a debug build with the id
+  set locally; a first run on a Nest Hub from Android connected and showed the recipe, 2026-12-09;
+  the smart-display fix after it and iOS on a real phone are still to be confirmed in a full pass): the overview, Next and
+  Previous, a recipe with pictures (they arrive after the text), Stop (the TV leaves the app), the
+  app to the background, the phone's Wi-Fi off (the TV shows the end screen and closes the app
+  about 15 s later), light and dark. **Check** that the TV doesn't go to its screensaver or
+  ambient mode during a long step: the page sets `disableIdleTimeout` as Google says for non-media
+  receivers, but a report says a Chromecast with Google TV went back to ambient mode after 10
+  minutes anyway. If the device's console shows a CSP violation, widen only that directive in
+  `firebase.json` and note why in PROTOCOL.md.
+- [ ] **Privacy policy and store forms, before the release that offers Google Cast** (the policy
+  pull request in `bestbefore-privacy`, docs/privacy-policy-changes.md "Pending"):
+  - Policy: "Show on the big screen" can use Google Cast: the recipe you show (title, ingredients,
+    steps, tip, its pictures) goes from your phone to the Cast device on your network, and the
+    Cast device loads our display page from our website host (Google's Firebase Hosting), an
+    ordinary page request that carries nothing about you or your recipe (the device's address and
+    browser details reach Google's servers, as with any web page). Nothing goes to our server.
+    The Google Cast library in the app sends Google its own anonymous diagnostics (below).
+  - Play Data safety: Google's page for the Cast Android SDK
+    (https://developers.google.com/cast/docs/android_sender/data_disclosure) says it collects
+    "generic discovery events, session management events" and device and app information, for
+    SDK usage and performance, defect detection and "non-user-specific analysis", "anonymously,
+    with no identifiers traceable to a specific user", retained "only for a short period", encrypted
+    in transit, not shared with third parties, with no opt-out. Re-read the page when the SDK is
+    added and decide whether it adds "App activity" / "App info and performance" to the form (it
+    leaves the device, so Google treats it as collected unless an exemption applies). The Android
+    app adds `play-services-cast-framework` 23.0.0 (2026-12-09): the page as read that day names
+    the data type "App Activity" for it. Its diagnostics flow only where Google Cast runs (an app
+    id set, and on Android 17 the "Nearby devices" permission granted), but the SDK is in every
+    install, so answer the form for the app as a whole.
+  - The iOS app adds the Swift package `GoogleCastDynamic` from
+    https://github.com/googlecast/google-cast-ios-sdk, 4.8.6 (2026-12-09; CocoaPods is deprecated
+    for it). It lowers gtm-session-fetcher from 5.x to 3.5.0 (the package asks for 3.x; Firebase
+    and GoogleSignIn accept it). Its `NutritionLabel.txt` for 4.8.6 says: Diagnostic data
+    (Performance Data) always, for App Functionality and Analytics; Device ID only when Analytics
+    Logging is on; Product Interaction only when the Cast UI is used; Coarse Location; none linked
+    to the user or used for tracking. Its `PrivacyInfo.xcprivacy` lists DeviceID, OtherDiagnosticData
+    and ProductInteraction, not linked, no tracking. The app turns Analytics Logging off
+    (`disableAnalyticsLogging`) and doesn't use the SDK's own Cast UI, but the SDK is in every
+    install, so answer for the app as a whole from that file.
+  - App Store App Privacy (docs/app-privacy-apple.md): Google puts the Cast iOS SDK's answers in
+    the SDK itself, `NutritionLabel/NutritionLabel.txt` in the framework, version by version
+    (https://developers.google.com/cast/docs/ios_sender/app_privacy); the iOS change must read
+    the file of the version it adds and the answers follow it. The SDK's privacy manifest must
+    reach the app bundle (check the Organizer's privacy report).
+  - iOS also gains the Local Network permission (`NSLocalNetworkUsageDescription`, in every app
+    language) and Bonjour services; App Review sees a new prompt. Android adds one
+    permission, `ACCESS_LOCAL_NETWORK` (owner's decision 2026-12-09, "yes, ask permission"; Android 17
+    and later only, in the "Nearby devices" group, not a location permission; asked on the tap of
+    "Show on the big screen", never at launch). The Cast SDK's merged FOREGROUND_SERVICE and
+    ACCESS_NETWORK_STATE were already in the app (WorkManager, Firebase Auth), and its reconnection
+    service and media receiver are removed from the manifest. Data safety: as above, the
+    permission adds no data type of its own (nothing leaves the phone for it).
+- [ ] **Play Console declaration for `ACCESS_LOCAL_NETWORK`**, when Play Console asks for it.
+  Google Play's policy (https://support.google.com/googleplay/android-developer/answer/16935362,
+  read 2026-12-09; announced 2026-10-29,
+  https://support.google.com/googleplay/android-developer/answer/18100766): apps targeting
+  Android 17 (API 37) or higher that request the permission must complete a declaration naming the
+  user-facing feature, from its categories, and explaining why a device picker isn't enough. Ours
+  is **Media casting** ("user-initiated streaming to local devices, such as ... smart TVs"). Dates:
+  Play Console starts asking apps that have the permission in **June 2027**; compliance is
+  mandatory from **25 August 2027** (a 30-day extension can be taken in Play Console), after which
+  an app without an approved declaration is subject to enforcement. Nothing to file before then.
+  The same page names the minimum-scope alternative for Cast: the System Output Switcher (Android
+  13+, optional). Our answer for why it isn't enough: the recipe is a step-by-step page on our own
+  receiver, controlled from the app's own chooser and bar, not media playback, so the Output
+  Switcher's media route picker doesn't fit. Google may still refuse; then the fallback is the
+  Output Switcher or Google Cast without Android 17 (docs/design/brief.md, 9 Dec).
+- [ ] **Publish the receiver** once both apps' Cast support is merged and tried: Cast console >
+  Publish (all the application's details must be filled in first). Publishing "makes the app
+  available to all Cast devices worldwide" (registration page). Publish before the app release
+  that offers Google Cast reaches anyone: an unpublished receiver works only on registered devices.
+
 ### A model is being retired (runbook)
 
 When "Recipe: model retirement near" or "Recipe: model not served" names a model in use (`npm run
