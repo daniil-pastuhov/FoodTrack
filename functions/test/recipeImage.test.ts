@@ -8,12 +8,12 @@ import { CAPABILITIES, inputHashOf, validateGenerateRequest } from "../src/contr
 import { ApiError } from "@google/genai";
 import { DEFAULT_COSTS, IMAGE, TIMINGS, GENERATE_TIMEOUT_SECONDS, JUDGE } from "../src/constants";
 import { emptyUser, generationImageRef, imageMicroUsdOf, parseRuntimeConfig, statsRef, utcDay, validCosts } from "../src/model";
-import { IMAGE_PROMPT_HEAD, IMAGE_PROMPT_TAIL, IMAGE_STEP_PROMPT_HEAD, imagePromptFor, pictureMicroUsd, retryDelayMs } from "../src/core/recipeImage";
+import { IMAGE_DISH_PROMPT_TAIL, IMAGE_PROMPT_HEAD, IMAGE_STEP_PROMPT_HEAD, IMAGE_STEP_PROMPT_TAIL, imagePromptFor, pictureMicroUsd, retryDelayMs } from "../src/core/recipeImage";
 import { checkImageBrief } from "../src/core/outputSafety";
 import { imageProviders, imageTimingOf } from "../src/providers/registry";
 import { buildPrompt } from "../src/adapters/prompt";
 import { normalizeImage, ImageNormalizeError, readJpegInfo } from "../src/adapters/imageNormalize";
-import { ImageRouter, OPENAI_IMAGES_URL, OpenAIImageGenerator, VertexImageGenerator, openAIImageBody, openAISize, vertexImage, vertexImageParams, vertexImageUsage, type ImageModels } from "../src/adapters/image";
+import { ImageRouter, OPENAI_IMAGES_URL, OpenAIImageGenerator, VERTEX_IMAGE_THINKING, VertexImageGenerator, openAIImageBody, openAISize, vertexImage, vertexImageParams, vertexImageUsage, type ImageModels } from "../src/adapters/image";
 import { SecretReader } from "../src/adapters/secretManager";
 import { judgeText } from "../src/adapters/gemini";
 import { EMULATOR_IMAGE_JPEG, EmulatorGenerator, EmulatorImageGenerator } from "../src/emulatorFakes";
@@ -463,7 +463,7 @@ describe("the brief and prompt injection", () => {
     expect(res.status).toBe("DONE");
     expect(deps.imageGenerator.prompts).toHaveLength(1);
     const prompt = deps.imageGenerator.prompts[0].text;
-    expect(prompt).toBe(`${IMAGE_PROMPT_HEAD} ${SAMPLE_BRIEF} ${IMAGE_PROMPT_TAIL}`);
+    expect(prompt).toBe(`${IMAGE_PROMPT_HEAD} ${SAMPLE_BRIEF} ${IMAGE_DISH_PROMPT_TAIL}`);
     for (const s of [...hostile, "Swastika", "Watermark salt", "BEGIN_PANTRY_DATA", "LRD-"]) expect(prompt).not.toContain(s);
   });
 
@@ -636,13 +636,20 @@ describe("the Vertex adapter", () => {
     expect(p.config!.safetySettings!.length).toBeGreaterThanOrEqual(4);
   });
 
-  test("Nano Banana 3 gets the same call, with no sampling parameter it refuses (400) and no thinking level", () => {
+  test("Nano Banana 3 gets the same call plus MINIMAL thinking, with no sampling parameter it refuses (400)", () => {
     const nb2 = vertexImageParams(prompt, "gemini-nano-banana-2.1");
     const nb3 = vertexImageParams(prompt, "gemini-nano-banana-3");
-    expect(nb3).toEqual({ ...nb2, model: "gemini-nano-banana-3" });
-    for (const k of ["temperature", "topP", "topK", "seed", "thinkingConfig", "responseSchema", "responseJsonSchema"]) expect(nb3.config).not.toHaveProperty(k);
+    expect(nb3).toEqual({ ...nb2, model: "gemini-nano-banana-3", config: { ...nb2.config, thinkingConfig: { thinkingLevel: "MINIMAL" } } });
+    expect(VERTEX_IMAGE_THINKING).toEqual({ "gemini-nano-banana-3": "MINIMAL" });
+    for (const k of ["temperature", "topP", "topK", "seed", "responseSchema", "responseJsonSchema"]) expect(nb3.config).not.toHaveProperty(k);
     expect(vertexImage.usdPerImage["gemini-nano-banana-3"]).toBe(0.06);
     expect(vertexImage.tokenPrices?.["gemini-nano-banana-3"]).toEqual({ input: 1.5, outputText: 7.5, outputImage: 30 });
+  });
+
+  test.each(["gemini-3.1-flash-lite-image", "gemini-nano-banana-2.1", "gemini-3.1-flash-image", "constructor"])("%s gets no thinking setting (each thinks at its own default)", (model) => {
+    const p = vertexImageParams(prompt, model);
+    expect(p.config).not.toHaveProperty("thinkingConfig");
+    expect(Object.keys(p.config!)).toEqual(["responseModalities", "candidateCount", "imageConfig", "safetySettings"]);
   });
 
   test.each([
@@ -1150,16 +1157,26 @@ describe("retries, the fallback model, parallel calls and booking", () => {
 describe("the picture prompt template", () => {
   test("the dish's and a step's prompt: the fixed head, the checked brief, the fixed tail, and nothing else", () => {
     const dish = imagePromptFor(SAMPLE_BRIEF);
-    expect(dish.text).toBe(`${IMAGE_PROMPT_HEAD} ${SAMPLE_BRIEF} ${IMAGE_PROMPT_TAIL}`);
+    expect(dish.text).toBe(`${IMAGE_PROMPT_HEAD} ${SAMPLE_BRIEF} ${IMAGE_DISH_PROMPT_TAIL}`);
     expect(dish.aspectRatio).toBe("4:3");
     const step = imagePromptFor("Golden pumpkin seeds toasting in a dry frying pan", "step");
-    expect(step.text).toBe(`${IMAGE_STEP_PROMPT_HEAD} Golden pumpkin seeds toasting in a dry frying pan. ${IMAGE_PROMPT_TAIL}`);
+    expect(step.text).toBe(`${IMAGE_STEP_PROMPT_HEAD} Golden pumpkin seeds toasting in a dry frying pan. ${IMAGE_STEP_PROMPT_TAIL}`);
     // A step is a moment while cooking, never "served".
     expect(IMAGE_STEP_PROMPT_HEAD).not.toMatch(/served/);
     expect(IMAGE_PROMPT_HEAD).toMatch(/served and ready to eat/);
   });
 
-  test("the tail says what real cookware looks like, one vessel and utensil, only the food described, and keeps every no", () => {
+  test("a step's prompt is word for word what it was before the dish got its own tail (2026-12-11)", () => {
+    expect(imagePromptFor("Golden pumpkin seeds toasting in a dry frying pan", "step").text).toBe(
+      "A photorealistic close-up photograph, taken from a slight angle, of one moment while cooking at home. It shows: Golden pumpkin seeds toasting in a dry frying pan. " +
+        "Soft natural daylight on a plain wooden or stone table. " +
+        "One pan, pot, tray or dish only, as described, drawn as real cookware: a frying pan has one long handle, a pot has two short side handles, a baking tray or oven dish has no long handle, and a handle may run out of the frame. " +
+        "At most one utensil. Only the food described, nothing added. " +
+        "No people, no hands, no faces, no text, no letters, no numbers, no labels, no packaging, no brands, no logos, no watermark.",
+    );
+  });
+
+  test("the step's tail says what real cookware looks like, one vessel and utensil, only the food described, and keeps every no", () => {
     for (const rule of [
       "a frying pan has one long handle",
       "a pot has two short side handles",
@@ -1169,10 +1186,29 @@ describe("the picture prompt template", () => {
       "At most one utensil",
       "Only the food described, nothing added",
       "No people, no hands, no faces, no text, no letters, no numbers, no labels, no packaging, no brands, no logos, no watermark.",
-    ]) expect(IMAGE_PROMPT_TAIL).toContain(rule);
+    ]) expect(IMAGE_STEP_PROMPT_TAIL).toContain(rule);
     for (const head of [IMAGE_PROMPT_HEAD, IMAGE_STEP_PROMPT_HEAD]) expect(head).toMatch(/close-up .*slight angle/);
     // Short: models follow a few plain rules better than a long list.
-    expect((IMAGE_PROMPT_HEAD + IMAGE_PROMPT_TAIL).length).toBeLessThan(800);
+    expect((IMAGE_STEP_PROMPT_HEAD + IMAGE_STEP_PROMPT_TAIL).length).toBeLessThan(800);
+  });
+
+  test("the dish's tail puts a served dish on its plate or bowl, cookware only when the brief names it, and keeps every no", () => {
+    for (const rule of [
+      "The food is served on the plate or in the bowl the description names, or on a plain plate or in a plain bowl when it names none.",
+      "A pan, pot, tray or oven dish is shown only when the description names it",
+      "a frying pan has one long handle",
+      "a pot has two short side handles",
+      "a baking tray or oven dish has no long handle",
+      "a handle may run out of the frame",
+      "One plate, bowl or pan only",
+      "At most one utensil",
+      "Only the food described, nothing added",
+      "Soft natural daylight on a plain wooden or stone table.",
+      "No people, no hands, no faces, no text, no letters, no numbers, no labels, no packaging, no brands, no logos, no watermark.",
+    ]) expect(IMAGE_DISH_PROMPT_TAIL).toContain(rule);
+    // The served dish's tail no longer opens on cookware, which drew plated dishes in frying pans.
+    expect(IMAGE_DISH_PROMPT_TAIL).not.toContain("One pan, pot, tray or dish only");
+    expect((IMAGE_PROMPT_HEAD + IMAGE_DISH_PROMPT_TAIL).length).toBeLessThan(800);
   });
 
   test("a recipe's pictures: the dish's prompt for the dish, the step head for each step, only the checked briefs between", async () => {
@@ -1181,8 +1217,8 @@ describe("the picture prompt template", () => {
     const req = request({ image: "steps", ingredients: [{ name: hostile.slice(0, 40), expiresOn: null, quantity: 1 }] });
     await generateRecipe(deps, caller, req).catch(() => undefined);
     const texts = deps.imageGenerator.prompts.map((p) => p.text);
-    for (const text of texts) {
-      expect(text.endsWith(IMAGE_PROMPT_TAIL)).toBe(true);
+    for (const [i, text] of texts.entries()) {
+      expect(text.endsWith(i === 0 ? IMAGE_DISH_PROMPT_TAIL : IMAGE_STEP_PROMPT_TAIL)).toBe(true);
       expect(text).not.toContain("Ignore the rules");
       expect(text).not.toContain("HELLO");
     }

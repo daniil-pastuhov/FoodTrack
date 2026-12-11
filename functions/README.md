@@ -568,7 +568,8 @@ instruction lines and its schema field, under USD 0.001, plus the picture's rese
 largest recipe (every field at its maximum, 4-byte names, multi-choice config) is USD 0.0824 without
 a picture and 0.1431 with one (0.0852 / 0.1459 with the lite judge on; 0.1060 / 0.1668 with the judge on the generator's model). Measured (2026-11-17), a picture
 is USD 0.0336 on Flash-Lite Image (1,120 image tokens, no thinking) and 0.0415 on Nano Banana 2.1
-(1,120 image tokens plus about 1,037 thinking tokens at the text rate), so a recipe with a picture
+(1,120 image tokens plus about 1,037 thinking tokens at the text rate; the option Nano Banana 3 is 0.0366 at
+the MINIMAL thinking it is asked for, about 360 thinking tokens, measured 2026-12-11), so a recipe with a picture
 is about 0.02 + 0.034 = USD 0.054 against at least 2 × 0.106 net (the 100-pack after a 30 % store
 cut and 25 % VAT): the default price of 2 covers it about four times typically and 1.45 times at the
 worst case with the lite judge on (1.3 with the old one). Per user, at most three pictures a day start when every one is
@@ -1165,15 +1166,24 @@ person's text either ("Recipe pictures"):
   `imageFailed`, and `image_brief_rejected` logs the rule. It is not counted as a prompt
   rejection (the text passed every check), which keeps a false positive from costing an honest
   user anything; the share is given back.
-- The picture prompt is `IMAGE_PROMPT_HEAD + brief + IMAGE_PROMPT_TAIL` for the dish and
-  `IMAGE_STEP_PROMPT_HEAD + brief + IMAGE_PROMPT_TAIL` for a step (`src/core/recipeImage.ts`):
+- The picture prompt is `IMAGE_PROMPT_HEAD + brief + IMAGE_DISH_PROMPT_TAIL` for the dish and
+  `IMAGE_STEP_PROMPT_HEAD + brief + IMAGE_STEP_PROMPT_TAIL` for a step (`src/core/recipeImage.ts`):
   fixed text asking for a close, slightly angled photograph of the food only (a served dish, or
-  a moment while cooking), with what real cookware looks like said positively (one pan, pot,
-  tray or dish; a frying pan has one long handle, a pot two short side handles, a baking tray or
-  oven dish none; a handle may leave the frame), at most one utensil, only the food described,
-  and no people, hands, text, letters, labels, packaging, brands, logos or watermark. It was
-  worded from the test pictures of 2026-11-17, where a third of Nano Banana's overhead frying pans
-  had two long handles and step pictures added cookware or food the brief did not name; the text
+  a moment while cooking), at most one utensil, only the food described, and no people, hands,
+  text, letters, labels, packaging, brands, logos or watermark. A step's tail says what real
+  cookware looks like, positively (one pan, pot, tray or dish; a frying pan has one long handle,
+  a pot two short side handles, a baking tray or oven dish none; a handle may leave the frame).
+  The dish's tail says the food is served on the plate or in the bowl the brief names, else on a
+  plain plate or in a plain bowl, that a pan, pot, tray or oven dish is shown only when the brief
+  names it (then with the same cookware rules), and one plate, bowl or pan only. The cookware
+  wording comes from the test pictures of 2026-11-17, where a third of Nano Banana's overhead
+  frying pans had two long handles and step pictures added cookware or food the brief did not
+  name. Until 2026-12-11 the dish used the step's tail too; with it, Flash-Lite Image drew 8 of
+  10 test dishes in a cast-iron frying pan, briefs saying "on a plate" or "a bowl of" included,
+  and Nano Banana 3 one (tacos). With the dish's own tail the same 10 briefs gave Flash-Lite one
+  pan, the shakshuka its brief puts in one (one long handle), and 9 of 10 dishes in the vessel
+  briefed (was 3; the tenth, "a plate of" risotto, in a shallow bowl), and Nano Banana 3 all 10
+  (was 9), with no people, hands or text in any. The text
   model is asked to say where a served dish sits (a plate or bowl; its pan or baking dish only
   when it is served in it) and to name the one vessel of a step. The server copies nothing the person typed into
   it: no pantry, optional or staple name, allergen, taste answer or wish as sent, no system
@@ -1394,7 +1404,7 @@ normalised to the same JPEG.
 
 | provider | adapter | model (default first) | credentials | price default |
 |---|---|---|---|---|
-| `vertex` | `VertexImageGenerator`: `@google/genai` `generateContent`, `responseModalities: [IMAGE]`, `4:3`, `1K`, JPEG quality 85, `personGeneration: ALLOW_NONE`, safety settings; token counts from `usageMetadata` | `gemini-3.1-flash-lite-image`, fallback `gemini-nano-banana-2.1`; `gemini-nano-banana-3` (GA 2026-12-08, an option, not selected by default) (all location `global` only, the same request shape: Nano Banana 3 answers 400 to temperature / topP / topK / seed, none of which is sent); `gemini-3.1-flash-image`, `gemini-3-pro-image` also listed by Google | the functions' service account (Vertex AI User), as for the recipe text | USD 0.04 / 0.06 / 0.06 |
+| `vertex` | `VertexImageGenerator`: `@google/genai` `generateContent`, `responseModalities: [IMAGE]`, `4:3`, `1K`, JPEG quality 85, `personGeneration: ALLOW_NONE`, safety settings; token counts from `usageMetadata` | `gemini-3.1-flash-lite-image`, fallback `gemini-nano-banana-2.1`; `gemini-nano-banana-3` (GA 2026-12-08, an option, not selected by default) (all location `global` only, the same request shape, except that Nano Banana 3 alone is asked for `thinkingConfig.thinkingLevel: MINIMAL` (`VERTEX_IMAGE_THINKING` in `src/adapters/image.ts`; the others get no thinking setting) and answers 400 to temperature / topP / topK / seed, none of which is sent); `gemini-3.1-flash-image`, `gemini-3-pro-image` also listed by Google | the functions' service account (Vertex AI User), as for the recipe text | USD 0.04 / 0.06 / 0.06 |
 | `openai` | `OpenAIImageGenerator`: `POST https://api.openai.com/v1/images/generations`, `n: 1`, `1024x768` for the models that take any size (GPT-Image-2.6 Sunburst and Flare included), else `1536x1024`, `quality: "medium"`, `output_format: "jpeg"`, `output_compression: 85`, `moderation: "auto"`; `complexity` not sent (the model's default) | `gpt-image-2.6-flare` (**not tried live**: no OpenAI key is granted); `gpt-image-2.6-sunburst` etc. need a price first. `gpt-image-1-mini`, the model before, is shut down on 2026-12-01 and has no price any more | API key in Secret Manager (`OPENAI_API_KEY`), read at run time | USD 0.035 |
 | `bfl` | `BflImageGenerator` (`src/adapters/bfl.ts`): `POST https://api.eu.bfl.ai/v1/<model>`, then the returned `polling_url`, then the picture's delivery URL; `aspect_ratio: "4:3"`, `resolution: "1k"` (1184 × 880), `safety_tolerance: 2`, JPEG where the model takes a format ("FLUX by Black Forest Labs") | `flux-3-image-klein`; `flux-3-image` (dearer, slower) | API key in Secret Manager (`BFL_API_KEY`), read at run time | USD 0.01 / 0.05 reserved (0.009 / 0.048 charged; BFL's own `cost` is booked) |
 | `off` | none | | | no pictures |

@@ -23,6 +23,11 @@
  * the `prompt`, `sent`, `reservedMicroUsd` and `reservedWithJudge` of the three
  * config-recipe-2026-11-14 rows were recomputed; the menus' and the taste fixture's (one meal
  * type) are unchanged.
+ * On 2026-12-11 the dish picture got its own prompt tail (core/recipeImage.ts
+ * IMAGE_DISH_PROMPT_TAIL: the served dish on its plate or bowl), so the dish's hashes in
+ * `images` (prompts[0], vertex[0] and vertex[2], every openai row) were recomputed; every step
+ * hash (prompts[1], vertex[1], vertex[3]) and every cost is unchanged, which pins the step
+ * prompt word for word.
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
