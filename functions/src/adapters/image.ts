@@ -36,7 +36,7 @@ export interface ImageModels {
 
 export interface VertexImageOptions {
   project: string;
-  /** Nano Banana 2.1 is offered on the `global` endpoint only (VERTEX_IMAGE_LOCATION). */
+  /** Nano Banana 2.1 and Nano Banana 3 are offered on the `global` endpoint only (VERTEX_IMAGE_LOCATION). */
   location: string;
 }
 
@@ -55,6 +55,9 @@ const IMAGE_SAFETY_FINISH: ReadonlySet<string> = new Set([
  * aspect ratio (4:3: 1200 x 896) at 1K (the smallest size Nano Banana 2.1 accepts; 1K, 2K and 4K
  * only, its model page read 2026-11-17), JPEG, no people (`personGeneration: ALLOW_NONE`), and
  * the same explicit safety settings as the recipe text (adapters/gemini.ts safetySettingsFor).
+ * The same call for every model: Nano Banana 3 (`gemini-nano-banana-3`) also takes 4:3 at 1K and
+ * answers HTTP 400 to temperature, topP, topK or seed, none of which is sent here, and no
+ * thinking level is set (each model thinks at its own default). Its model page read 2026-12-11.
  */
 export function vertexImageParams(prompt: ImagePrompt, model: string): GenerateContentParameters {
   return {
@@ -286,8 +289,12 @@ function openAIImageUsage(body: OpenAIImagesResponse): ImageUsage | undefined {
  *   tokens.
  * - gemini-3.1-flash-lite-image: the same 1,120 image tokens at USD 30 per 1M, no thinking
  *   measured (USD 0.0336); 0.04 leaves room.
- * Token rates (booked instead when the answer reports counts): Nano Banana 2.1 1.50 / 7.50 / 30;
- * Flash-Lite Image 0.25 / 1.50 / 30.
+ * - gemini-nano-banana-3 (GA 2026-12-08; pricing page read 2026-12-11): the same token rates as
+ *   Nano Banana 2.1 and the same 1,120 image tokens a 1K picture (0.0336), plus its thinking
+ *   (default MEDIUM) billed as text output, estimated at about USD 0.042 a picture; not measured
+ *   live. 0.06 as for Nano Banana 2.1.
+ * Token rates (booked instead when the answer reports counts): Nano Banana 2.1 and 3 1.50 / 7.50 /
+ * 30; Flash-Lite Image 0.25 / 1.50 / 30.
  */
 export const vertexImage: ImageProviderDescriptor = {
   kind: "image",
@@ -298,16 +305,18 @@ export const vertexImage: ImageProviderDescriptor = {
   usdPerImage: {
     "gemini-nano-banana-2.1": 0.06,
     "gemini-3.1-flash-lite-image": 0.04,
+    "gemini-nano-banana-3": 0.06,
   },
   tokenPrices: {
     "gemini-nano-banana-2.1": { input: 1.5, outputText: 7.5, outputImage: 30 },
     "gemini-3.1-flash-lite-image": { input: 0.25, outputText: 1.5, outputImage: 30 },
+    "gemini-nano-banana-3": { input: 1.5, outputText: 7.5, outputImage: 30 },
   },
   params: [
     {
       name: "VERTEX_IMAGE_LOCATION",
       default: "global",
-      description: "Vertex AI location of the picture models (gemini-3.1-flash-lite-image and gemini-nano-banana-2.1 are offered on global only).",
+      description: "Vertex AI location of the picture models (gemini-3.1-flash-lite-image, gemini-nano-banana-2.1 and gemini-nano-banana-3 are offered on global only).",
     },
   ],
   create: (ctx) => new VertexImageGenerator({ project: ctx.project, location: ctx.param("VERTEX_IMAGE_LOCATION") }),

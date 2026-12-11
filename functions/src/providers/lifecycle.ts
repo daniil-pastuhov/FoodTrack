@@ -107,6 +107,14 @@ export const MODEL_LIFECYCLE: readonly LifecycleEntry[] = [
     note: "Short-term table: \"No retirement date announced\". Short-term models get a fixed date at least 45 days ahead when one is set: re-read often.",
   },
   {
+    provider: "vertex",
+    model: "gemini-nano-banana-3",
+    retiresOn: null,
+    source: VERTEX_LIFECYCLE,
+    checkedOn: "2026-12-11",
+    note: "GA, released December 8, 2026; listed among the shorter-availability models, \"No retirement date announced\". Such models get a fixed date at least 45 days ahead when one is set: re-read often. A picture option, not selected by default.",
+  },
+  {
     provider: "openai",
     model: "gpt-image-2.6-flare",
     retiresOn: null,

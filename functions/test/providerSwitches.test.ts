@@ -43,7 +43,7 @@ import {
 } from "../src/core/ownerCall";
 import { SLOTS, catalogue, catalogueModels, catalogueProblems, optionOf, readinessOf, type SlotId } from "../src/providers/catalogue";
 import { openaiText } from "../src/adapters/openaiText";
-import { openaiImage } from "../src/adapters/image";
+import { openaiImage, vertexImage } from "../src/adapters/image";
 import { bflImage } from "../src/adapters/bfl";
 import { registerProviderForTests } from "../src/providers/registry";
 import type { ImageProviderDescriptor } from "../src/providers/types";
@@ -56,6 +56,7 @@ const OPENAI_TEXT = "openai/gpt-6.1-terra";
 const LUNA = "openai/gpt-6-luna";
 const FL = "vertex/gemini-3.1-flash-lite-image";
 const NB = "vertex/gemini-nano-banana-2.1";
+const NB3 = "vertex/gemini-nano-banana-3";
 const OPENAI_IMAGE = "openai/gpt-image-2.6-flare";
 const KLEIN = "bfl/flux-3-image-klein";
 const DEFAULT_SETUP: Setup = { text: GEMINI, "text-fallback": "none", image: FL, "image-fallback": NB };
@@ -110,16 +111,18 @@ describe("the catalogue", () => {
     const values = (slot: SlotId) => catalogue(slot).map((o) => o.value);
     expect(values("text")).toEqual([GEMINI, OPENAI_TEXT, LUNA]);
     expect(values("text-fallback")).toEqual([GEMINI, OPENAI_TEXT, LUNA, "none"]);
-    expect(values("image")).toEqual([NB, FL, OPENAI_IMAGE, KLEIN, "bfl/flux-3-image", "off"]);
-    expect(values("image-fallback")).toEqual([NB, FL, OPENAI_IMAGE, KLEIN, "bfl/flux-3-image", "none"]);
+    expect(values("image")).toEqual([NB, FL, NB3, OPENAI_IMAGE, KLEIN, "bfl/flux-3-image", "off"]);
+    expect(values("image-fallback")).toEqual([NB, FL, NB3, OPENAI_IMAGE, KLEIN, "bfl/flux-3-image", "none"]);
     expect(setup({})).toEqual(DEFAULT_SETUP);
     // A picture option carries its adapter's price; a text option its provider's label.
+    expect(optionOf("image", NB3)).toMatchObject({ usdPerImage: 0.06, label: "gemini-nano-banana-3", providerLabel: vertexImage.label, requires: [] });
+    expect(optionOf("image-fallback", NB3)).toBeDefined();
     expect(optionOf("image", OPENAI_IMAGE)).toMatchObject({ usdPerImage: 0.035, label: "gpt-image-2.6-flare", providerLabel: openaiImage.label });
     expect(optionOf("text", OPENAI_TEXT)).toMatchObject({ label: "gpt-6.1-terra", providerLabel: openaiText.label });
     // The text's deploy default is an option when its provider prices it at run time (GEMINI_MODEL set to another Gemini).
     expect(catalogue("text", { provider: "google", model: "gemini-3.9-flash" }).map((o) => o.value)).toContain("google/gemini-3.9-flash");
     // Every model a switch offers is one the lifecycle table must know.
-    expect(catalogueModels().map((m) => `${m.provider}/${m.model}`)).toEqual([GEMINI, OPENAI_TEXT, LUNA, NB, FL, OPENAI_IMAGE, KLEIN, "bfl/flux-3-image"]);
+    expect(catalogueModels().map((m) => `${m.provider}/${m.model}`)).toEqual([GEMINI, OPENAI_TEXT, LUNA, NB, FL, NB3, OPENAI_IMAGE, KLEIN, "bfl/flux-3-image"]);
   });
 
   test("a provider added to the registry is offered with no second list, and a bad price is caught", () => {

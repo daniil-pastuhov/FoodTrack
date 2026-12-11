@@ -13,7 +13,7 @@ import { checkImageBrief } from "../src/core/outputSafety";
 import { imageProviders, imageTimingOf } from "../src/providers/registry";
 import { buildPrompt } from "../src/adapters/prompt";
 import { normalizeImage, ImageNormalizeError, readJpegInfo } from "../src/adapters/imageNormalize";
-import { ImageRouter, OPENAI_IMAGES_URL, OpenAIImageGenerator, VertexImageGenerator, openAIImageBody, openAISize, vertexImageParams, vertexImageUsage, type ImageModels } from "../src/adapters/image";
+import { ImageRouter, OPENAI_IMAGES_URL, OpenAIImageGenerator, VertexImageGenerator, openAIImageBody, openAISize, vertexImage, vertexImageParams, vertexImageUsage, type ImageModels } from "../src/adapters/image";
 import { SecretReader } from "../src/adapters/secretManager";
 import { judgeText } from "../src/adapters/gemini";
 import { EMULATOR_IMAGE_JPEG, EmulatorGenerator, EmulatorImageGenerator } from "../src/emulatorFakes";
@@ -634,6 +634,15 @@ describe("the Vertex adapter", () => {
       imageConfig: { aspectRatio: "4:3", imageSize: "1K", personGeneration: "ALLOW_NONE", imageOutputOptions: { mimeType: "image/jpeg" } },
     });
     expect(p.config!.safetySettings!.length).toBeGreaterThanOrEqual(4);
+  });
+
+  test("Nano Banana 3 gets the same call, with no sampling parameter it refuses (400) and no thinking level", () => {
+    const nb2 = vertexImageParams(prompt, "gemini-nano-banana-2.1");
+    const nb3 = vertexImageParams(prompt, "gemini-nano-banana-3");
+    expect(nb3).toEqual({ ...nb2, model: "gemini-nano-banana-3" });
+    for (const k of ["temperature", "topP", "topK", "seed", "thinkingConfig", "responseSchema", "responseJsonSchema"]) expect(nb3.config).not.toHaveProperty(k);
+    expect(vertexImage.usdPerImage["gemini-nano-banana-3"]).toBe(0.06);
+    expect(vertexImage.tokenPrices?.["gemini-nano-banana-3"]).toEqual({ input: 1.5, outputText: 7.5, outputImage: 30 });
   });
 
   test.each([

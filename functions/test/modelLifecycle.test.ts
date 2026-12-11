@@ -127,6 +127,7 @@ describe("which models are in use", () => {
     expect(off.filter((u) => !u.inUse).map((u) => [`${u.provider}/${u.model}`, u.roles])).toEqual([
       ["openai/gpt-6.1-terra", ["option"]],
       ["openai/gpt-6-luna", ["option"]],
+      ["vertex/gemini-nano-banana-3", ["option"]],
       ["openai/gpt-image-2.6-flare", ["option"]],
       ["bfl/flux-3-image-klein", ["option"]],
       ["bfl/flux-3-image", ["option"]],

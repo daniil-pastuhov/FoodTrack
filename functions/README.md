@@ -415,7 +415,7 @@ Every LLM call is priced before it is made and paid for by a credit:
   it may get (1 for `"dish"`, 1 + `image.maxStepImages` for `"steps"`, 3 by default) and books the
   pictures really asked; the price per picture reserved is the dearer of the selected model and
   its fallback model (`prices.imageUsdPerImage["<provider>/<model>"]`, defaults USD 0.04 for Vertex
-  `gemini-3.1-flash-lite-image`, 0.06 for its fallback `gemini-nano-banana-2.1`, 0.035 for OpenAI
+  `gemini-3.1-flash-lite-image`, 0.06 for its fallback `gemini-nano-banana-2.1`, 0.06 for the option `gemini-nano-banana-3`, 0.035 for OpenAI
   `gpt-image-2.6-flare`), in the same transaction and against the same ceilings. Settle books each
   attempt on the model that made it: a delivered picture at its real cost from the token counts
   the provider reported (the adapter's `tokenPrices`, e.g. `vertexImage` in `src/adapters/image.ts`, code, changed with a deploy),
@@ -1394,7 +1394,7 @@ normalised to the same JPEG.
 
 | provider | adapter | model (default first) | credentials | price default |
 |---|---|---|---|---|
-| `vertex` | `VertexImageGenerator`: `@google/genai` `generateContent`, `responseModalities: [IMAGE]`, `4:3`, `1K`, JPEG quality 85, `personGeneration: ALLOW_NONE`, safety settings; token counts from `usageMetadata` | `gemini-3.1-flash-lite-image`, fallback `gemini-nano-banana-2.1` (both location `global` only, the same request shape); `gemini-3.1-flash-image`, `gemini-3-pro-image` also listed by Google | the functions' service account (Vertex AI User), as for the recipe text | USD 0.04 / 0.06 |
+| `vertex` | `VertexImageGenerator`: `@google/genai` `generateContent`, `responseModalities: [IMAGE]`, `4:3`, `1K`, JPEG quality 85, `personGeneration: ALLOW_NONE`, safety settings; token counts from `usageMetadata` | `gemini-3.1-flash-lite-image`, fallback `gemini-nano-banana-2.1`; `gemini-nano-banana-3` (GA 2026-12-08, an option, not selected by default) (all location `global` only, the same request shape: Nano Banana 3 answers 400 to temperature / topP / topK / seed, none of which is sent); `gemini-3.1-flash-image`, `gemini-3-pro-image` also listed by Google | the functions' service account (Vertex AI User), as for the recipe text | USD 0.04 / 0.06 / 0.06 |
 | `openai` | `OpenAIImageGenerator`: `POST https://api.openai.com/v1/images/generations`, `n: 1`, `1024x768` for the models that take any size (GPT-Image-2.6 Sunburst and Flare included), else `1536x1024`, `quality: "medium"`, `output_format: "jpeg"`, `output_compression: 85`, `moderation: "auto"`; `complexity` not sent (the model's default) | `gpt-image-2.6-flare` (**not tried live**: no OpenAI key is granted); `gpt-image-2.6-sunburst` etc. need a price first. `gpt-image-1-mini`, the model before, is shut down on 2026-12-01 and has no price any more | API key in Secret Manager (`OPENAI_API_KEY`), read at run time | USD 0.035 |
 | `bfl` | `BflImageGenerator` (`src/adapters/bfl.ts`): `POST https://api.eu.bfl.ai/v1/<model>`, then the returned `polling_url`, then the picture's delivery URL; `aspect_ratio: "4:3"`, `resolution: "1k"` (1184 × 880), `safety_tolerance: 2`, JPEG where the model takes a format ("FLUX by Black Forest Labs") | `flux-3-image-klein`; `flux-3-image` (dearer, slower) | API key in Secret Manager (`BFL_API_KEY`), read at run time | USD 0.01 / 0.05 reserved (0.009 / 0.048 charged; BFL's own `cost` is booked) |
 | `off` | none | | | no pictures |
@@ -1403,7 +1403,7 @@ normalised to the same JPEG.
 
 The usual way to switch is with the **provider switches** ("Provider switches" below: `npm run admin -- providers set image <provider/model>` and `image-fallback`, or the owner console), each of which writes its own fields named here, the price included, in one checked transaction. By hand, to switch **model** at the same provider, without a deploy: put its price in
 `config/runtime.prices.imageUsdPerImage` (e.g. `{"vertex/gemini-3.1-flash-image": 0.08}`; Flash-Lite
-Image and Nano Banana 2.1 already have default prices) and then set `config/runtime.image.model`.
+Image, Nano Banana 2.1 and Nano Banana 3 already have default prices) and then set `config/runtime.image.model`.
 Order matters: a model without a price turns pictures off until it has one. The fallback is
 `config/runtime.image.fallbackModel` (default `gemini-nano-banana-2.1`; `""` or null for none; a
 fallback without a price, or the same as `model`, is dropped, so switching `provider` to OpenAI
@@ -1471,7 +1471,7 @@ fallback may be at another provider than its primary. Today:
 | switch | options | in force by default |
 |---|---|---|
 | text, text fallback | `google/gemini-3.8-flash`; `openai/gpt-6.1-terra`, `openai/gpt-6-luna` (listed only: "OpenAI for the recipe text"); the fallback also `none` | `google/gemini-3.8-flash`, fallback `none` |
-| picture, picture fallback | `vertex/gemini-nano-banana-2.1`, `vertex/gemini-3.1-flash-lite-image`, `openai/gpt-image-2.6-flare` (listed only), `bfl/flux-3-image-klein`, `bfl/flux-3-image`; the picture also `off`, the fallback also `none` | `vertex/gemini-3.1-flash-lite-image`, fallback `vertex/gemini-nano-banana-2.1` |
+| picture, picture fallback | `vertex/gemini-nano-banana-2.1`, `vertex/gemini-3.1-flash-lite-image`, `vertex/gemini-nano-banana-3`, `openai/gpt-image-2.6-flare` (listed only), `bfl/flux-3-image-klein`, `bfl/flux-3-image`; the picture also `off`, the fallback also `none` | `vertex/gemini-3.1-flash-lite-image`, fallback `vertex/gemini-nano-banana-2.1` |
 
 An option is **ready** when its provider's requirements hold (from the registry): its key readable
 by the service account (checked by reading it and dropping it, never printed) and its privacy
@@ -1891,6 +1891,7 @@ Models are retired quickly now, so the server keeps a lifecycle table and checks
 | `google` / `gemini-3.1-flash-lite` | priced for the judge (`JUDGE_PRICES`), not selected | 2027-05-07 **or later** (GA, released 2026-05-07) | Vertex lifecycle page |
 | `vertex` / `gemini-3.1-flash-lite-image` | pictures (default), fallback of `nano-banana`, fallback of `flux-eu` | 2027-06-28 **or later** | Vertex lifecycle page |
 | `vertex` / `gemini-nano-banana-2.1` | picture fallback (default), model of `nano-banana` | none announced (a "short-term" model: it gets a fixed date at least 45 days ahead when Google sets one) | Vertex lifecycle page |
+| `vertex` / `gemini-nano-banana-3` | picture option (not selected by default) | none announced (GA, released 2026-12-08, among the shorter-availability models; read 2026-12-11) | Vertex lifecycle page |
 | `openai` / `gpt-image-2.6-flare` | picture option (listed only, not tried live) | none announced (named on 2026-06-02 as a replacement of `gpt-image-1-mini`, which shuts down 2026-12-01) | OpenAI deprecations |
 | `openai` / `gpt-6.1-terra`, `gpt-6-luna` | text options (listed only, not tried live; "OpenAI for the recipe text") | none announced (named on the deprecations page as replacements of `gpt-5-mini` and `gpt-5-nano`, which shut down 2026-12-11) | OpenAI deprecations |
 | `bfl` / `flux-3-image-klein`, `flux-3-image` | picture options (listed only) | none announced | BFL release notes |
