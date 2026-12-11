@@ -1166,15 +1166,24 @@ person's text either ("Recipe pictures"):
   `imageFailed`, and `image_brief_rejected` logs the rule. It is not counted as a prompt
   rejection (the text passed every check), which keeps a false positive from costing an honest
   user anything; the share is given back.
-- The picture prompt is `IMAGE_PROMPT_HEAD + brief + IMAGE_PROMPT_TAIL` for the dish and
-  `IMAGE_STEP_PROMPT_HEAD + brief + IMAGE_PROMPT_TAIL` for a step (`src/core/recipeImage.ts`):
+- The picture prompt is `IMAGE_PROMPT_HEAD + brief + IMAGE_DISH_PROMPT_TAIL` for the dish and
+  `IMAGE_STEP_PROMPT_HEAD + brief + IMAGE_STEP_PROMPT_TAIL` for a step (`src/core/recipeImage.ts`):
   fixed text asking for a close, slightly angled photograph of the food only (a served dish, or
-  a moment while cooking), with what real cookware looks like said positively (one pan, pot,
-  tray or dish; a frying pan has one long handle, a pot two short side handles, a baking tray or
-  oven dish none; a handle may leave the frame), at most one utensil, only the food described,
-  and no people, hands, text, letters, labels, packaging, brands, logos or watermark. It was
-  worded from the test pictures of 2026-11-17, where a third of Nano Banana's overhead frying pans
-  had two long handles and step pictures added cookware or food the brief did not name; the text
+  a moment while cooking), at most one utensil, only the food described, and no people, hands,
+  text, letters, labels, packaging, brands, logos or watermark. A step's tail says what real
+  cookware looks like, positively (one pan, pot, tray or dish; a frying pan has one long handle,
+  a pot two short side handles, a baking tray or oven dish none; a handle may leave the frame).
+  The dish's tail says the food is served on the plate or in the bowl the brief names, else on a
+  plain plate or in a plain bowl, that a pan, pot, tray or oven dish is shown only when the brief
+  names it (then with the same cookware rules), and one plate, bowl or pan only. The cookware
+  wording comes from the test pictures of 2026-11-17, where a third of Nano Banana's overhead
+  frying pans had two long handles and step pictures added cookware or food the brief did not
+  name. Until 2026-12-11 the dish used the step's tail too; with it, Flash-Lite Image drew 8 of
+  10 test dishes in a cast-iron frying pan, briefs saying "on a plate" or "a bowl of" included,
+  and Nano Banana 3 one (tacos). With the dish's own tail the same 10 briefs gave Flash-Lite one
+  pan, the shakshuka its brief puts in one (one long handle), and 9 of 10 dishes in the vessel
+  briefed (was 3; the tenth, "a plate of" risotto, in a shallow bowl), and Nano Banana 3 all 10
+  (was 9), with no people, hands or text in any. The text
   model is asked to say where a served dish sits (a plate or bowl; its pan or baking dish only
   when it is served in it) and to name the one vessel of a step. The server copies nothing the person typed into
   it: no pantry, optional or staple name, allergen, taste answer or wish as sent, no system

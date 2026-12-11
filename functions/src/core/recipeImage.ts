@@ -26,22 +26,37 @@ import { imageTimingOf, imageTokenPricesOf } from "../providers/registry";
  * So: a close, slightly angled view (the handle may leave the frame), what real cookware looks
  * like said positively, one vessel and one utensil, only the food described. Short on purpose:
  * models follow a few plain rules better than a long list of don'ts.
+ *
+ * The dish has its own tail since 2026-12-11: with the cookware sentence alone, Flash-Lite Image
+ * drew 8 of 10 test dishes in a frying pan, briefs saying "on a plate" or "a bowl of" included
+ * (Nano Banana 3 one). So the dish's tail says where a served dish sits (the plate or bowl the
+ * brief names, else a plain plate or bowl) and keeps the cookware rules for a brief that names a
+ * pan, pot, tray or oven dish; a step keeps the 2026-11-17 tail word for word, being in cookware.
  */
 export const IMAGE_PROMPT_HEAD = "A photorealistic close-up food photograph, taken from a slight angle, of one home-cooked dish served and ready to eat. The dish:";
 /** A step picture's head: a moment while cooking, not a served dish. */
 export const IMAGE_STEP_PROMPT_HEAD = "A photorealistic close-up photograph, taken from a slight angle, of one moment while cooking at home. It shows:";
-export const IMAGE_PROMPT_TAIL = [
+/** A step picture's tail: the food is in its pan, pot, tray or dish while cooking. Unchanged since 2026-11-17. */
+export const IMAGE_STEP_PROMPT_TAIL = [
   "Soft natural daylight on a plain wooden or stone table.",
   "One pan, pot, tray or dish only, as described, drawn as real cookware: a frying pan has one long handle, a pot has two short side handles, a baking tray or oven dish has no long handle, and a handle may run out of the frame.",
   "At most one utensil. Only the food described, nothing added.",
+  "No people, no hands, no faces, no text, no letters, no numbers, no labels, no packaging, no brands, no logos, no watermark.",
+].join(" ");
+/** The dish picture's tail: the served dish sits on its plate or bowl; cookware only when the brief names it. */
+export const IMAGE_DISH_PROMPT_TAIL = [
+  "Soft natural daylight on a plain wooden or stone table.",
+  "The food is served on the plate or in the bowl the description names, or on a plain plate or in a plain bowl when it names none.",
+  "A pan, pot, tray or oven dish is shown only when the description names it, drawn as real cookware: a frying pan has one long handle, a pot has two short side handles, a baking tray or oven dish has no long handle, and a handle may run out of the frame.",
+  "One plate, bowl or pan only. At most one utensil. Only the food described, nothing added.",
   "No people, no hands, no faces, no text, no letters, no numbers, no labels, no packaging, no brands, no logos, no watermark.",
 ].join(" ");
 
 /** The picture prompt for a checked brief (core/outputSafety.ts checkImageBrief): the dish's, or a step's. */
 export function imagePromptFor(brief: string, kind: "dish" | "step" = "dish"): ImagePrompt {
   const sentence = /[.]$/.test(brief) ? brief : `${brief}.`;
-  const head = kind === "step" ? IMAGE_STEP_PROMPT_HEAD : IMAGE_PROMPT_HEAD;
-  return { text: `${head} ${sentence} ${IMAGE_PROMPT_TAIL}`, aspectRatio: IMAGE.aspectRatio };
+  const [head, tail] = kind === "step" ? [IMAGE_STEP_PROMPT_HEAD, IMAGE_STEP_PROMPT_TAIL] : [IMAGE_PROMPT_HEAD, IMAGE_DISH_PROMPT_TAIL];
+  return { text: `${head} ${sentence} ${tail}`, aspectRatio: IMAGE.aspectRatio };
 }
 
 export type ImageOutcome =
