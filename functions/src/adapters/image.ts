@@ -14,7 +14,7 @@
  * Error messages are fixed texts with at most an HTTP status: a provider's own error text could
  * quote the prompt.
  */
-import { ApiError, FinishReason, GoogleGenAI, MediaModality, Modality, type GenerateContentParameters, type GenerateContentResponse } from "@google/genai";
+import { ApiError, FinishReason, GoogleGenAI, MediaModality, Modality, ThinkingLevel, type GenerateContentParameters, type GenerateContentResponse } from "@google/genai";
 import { safetySettingsFor } from "./gemini";
 import { ImageGenerationError, type GeneratedImage, type ImagePrompt, type ImageTarget, type ImageUsage, type RecipeImageGenerator } from "../ports";
 import { CAPACITY_5XX as RETRYABLE_5XX, retryAfterMs } from "../providers/failure";
@@ -51,15 +51,28 @@ const IMAGE_SAFETY_FINISH: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The thinking level asked of a picture model, by model id (`generationConfig.thinkingConfig.
+ * thinkingLevel`); a model not listed gets no thinking setting at all and thinks at its own
+ * default, because it is not known that the others accept the field. Nano Banana 3 takes MINIMAL,
+ * MEDIUM or HIGH (default MEDIUM; Google's "Develop with Gemini Nano Banana 3" guide, read
+ * 2026-12-11: MINIMAL "for lowest-latency drafts and straightforward edits"), its thinking billed
+ * as text output at USD 7.50 per 1M; a single food photograph needs no more than MINIMAL.
+ */
+export const VERTEX_IMAGE_THINKING: Readonly<Record<string, ThinkingLevel>> = {
+  "gemini-nano-banana-3": ThinkingLevel.MINIMAL,
+};
+
+/**
  * The whole Vertex call for a picture prompt: image output only, one picture in the prompt's
  * aspect ratio (4:3: 1200 x 896) at 1K (the smallest size Nano Banana 2.1 accepts; 1K, 2K and 4K
  * only, its model page read 2026-11-17), JPEG, no people (`personGeneration: ALLOW_NONE`), and
  * the same explicit safety settings as the recipe text (adapters/gemini.ts safetySettingsFor).
- * The same call for every model: Nano Banana 3 (`gemini-nano-banana-3`) also takes 4:3 at 1K and
- * answers HTTP 400 to temperature, topP, topK or seed, none of which is sent here, and no
- * thinking level is set (each model thinks at its own default). Its model page read 2026-12-11.
+ * The same call for every model, but for a thinking level where VERTEX_IMAGE_THINKING names one:
+ * Nano Banana 3 (`gemini-nano-banana-3`) also takes 4:3 at 1K and answers HTTP 400 to
+ * temperature, topP, topK or seed, none of which is sent here. Its model page read 2026-12-11.
  */
 export function vertexImageParams(prompt: ImagePrompt, model: string): GenerateContentParameters {
+  const thinkingLevel = Object.hasOwn(VERTEX_IMAGE_THINKING, model) ? VERTEX_IMAGE_THINKING[model] : undefined;
   return {
     model,
     contents: [{ role: "user", parts: [{ text: prompt.text }] }],
@@ -73,6 +86,7 @@ export function vertexImageParams(prompt: ImagePrompt, model: string): GenerateC
         imageOutputOptions: { mimeType: "image/jpeg", compressionQuality: 85 },
       },
       safetySettings: safetySettingsFor(false),
+      ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
     },
   };
 }
@@ -291,8 +305,10 @@ function openAIImageUsage(body: OpenAIImagesResponse): ImageUsage | undefined {
  *   measured (USD 0.0336); 0.04 leaves room.
  * - gemini-nano-banana-3 (GA 2026-12-08; pricing page read 2026-12-11): the same token rates as
  *   Nano Banana 2.1 and the same 1,120 image tokens a 1K picture (0.0336), plus its thinking
- *   (default MEDIUM) billed as text output, estimated at about USD 0.042 a picture; not measured
- *   live. 0.06 as for Nano Banana 2.1.
+ *   billed as text output. Measured 2026-12-11, ten dish prompts each (1152 x 864 answers): at
+ *   MINIMAL (VERTEX_IMAGE_THINKING, what is sent) 296-392 thinking tokens, USD 0.0366 a picture on
+ *   average (at most 0.0368), 8.8 s; at its default MEDIUM 664-1,447, USD 0.0415 (at most
+ *   0.0447), 10.7 s. 0.06 as for Nano Banana 2.1.
  * Token rates (booked instead when the answer reports counts): Nano Banana 2.1 and 3 1.50 / 7.50 /
  * 30; Flash-Lite Image 0.25 / 1.50 / 30.
  */
