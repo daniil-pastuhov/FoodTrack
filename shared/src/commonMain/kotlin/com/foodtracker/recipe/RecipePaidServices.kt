@@ -9,6 +9,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -338,7 +339,10 @@ data class BalanceReply(
     val acceptsWishWithoutItems: Boolean = false,
     /** This account may call `searchGroceryCatalog` ([acceptsGroceryCatalogOf]); `getBalance`
      *  only, and only for the owner's test accounts. Parsed, not used yet. */
-    val acceptsGroceryCatalog: Boolean = false
+    val acceptsGroceryCatalog: Boolean = false,
+    /** Beside [acceptsGroceryCatalog] only: the chain codes with recent prices, in the order to
+     *  show them ([groceryChainsOf]); null when the reply has none. Parsed, not used yet. */
+    val groceryChains: List<String>? = null
 )
 
 /** `mergeBalance`'s answer: the joined [balance], what [moved] from this install (negative when a
@@ -423,6 +427,15 @@ fun acceptsWishWithoutItemsOf(json: JsonElement?): Boolean = purchasesBlockedOf(
  *  `acceptsGroceryCatalog`"): only a JSON `true` says this account may call
  *  `searchGroceryCatalog`; absent (everyone but the owner's test accounts) says it may not. */
 fun acceptsGroceryCatalogOf(json: JsonElement?): Boolean = purchasesBlockedOf(json)
+
+/** A `getBalance` reply's `groceryChains` (functions/CONTRACT.md "Capability
+ *  `acceptsGroceryCatalog`"): the Kassalapp chain codes with recent prices, in the order to show
+ *  them, the only chains "Where to buy it" shows and `priceGroceryList` prices. Null when absent
+ *  or not a list; entries that aren't non-empty strings are left out, each code kept once. */
+fun groceryChainsOf(json: JsonElement?): List<String>? =
+    (json as? JsonArray)
+        ?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.trim()?.takeIf { c -> c.isNotEmpty() } }
+        ?.distinct()
 
 /** A reply's `tasteQuizVersion` (functions/CONTRACT.md): the version `getTasteQuiz` would answer
  *  with now, so the app can tell new questions without opening the quiz; null when absent or not

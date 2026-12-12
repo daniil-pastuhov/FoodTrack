@@ -76,6 +76,7 @@ import { sweep } from "./core/sweeper";
 import { getTasteQuiz as tasteQuizCore } from "./taste/quiz";
 import { reportRecipe as reportCore } from "./core/reports";
 import { searchGroceryCatalog as groceryCatalogCore } from "./core/groceryCatalog";
+import { priceGroceryList as groceryPricesCore } from "./core/groceryPrices";
 import { KassalCatalogSearcher } from "./adapters/kassal";
 import {
   WelcomeDayCounter,
@@ -324,6 +325,7 @@ function homeWorker(): HttpHomeWorker {
 function getDeps(): Deps {
   if (!deps && emulatorFakesEnabled()) {
     logger.warn("EMULATOR_FAKES: fake stores and LLM in use (emulator only)");
+    const emulatorGrocery = new EmulatorGroceryCatalog();
     deps = {
       db: getFirestore(),
       auth: getAuth(),
@@ -340,9 +342,11 @@ function getDeps(): Deps {
       config: configSource(),
       welcomeDayGrants: welcomeCounter(),
       homeWorker: homeWorker(),
-      groceryCatalog: new EmulatorGroceryCatalog(),
+      groceryCatalog: emulatorGrocery,
+      groceryPrices: emulatorGrocery,
     };
   }
+  const kassal = new KassalCatalogSearcher(() => secretValue(kassalApiKey));
   deps ??= {
     db: getFirestore(),
     auth: getAuth(),
@@ -385,7 +389,8 @@ function getDeps(): Deps {
     welcomeDayGrants: welcomeCounter(),
     // Asked only for a listed tester's request (core/homeWorker.ts); nobody else ever reaches it.
     homeWorker: homeWorker(),
-    groceryCatalog: new KassalCatalogSearcher(() => secretValue(kassalApiKey)),
+    groceryCatalog: kassal,
+    groceryPrices: kassal,
   };
   return deps;
 }
@@ -468,6 +473,8 @@ const LIMITS = {
   registerAppleSignIn: { maxInstances: 1, perMinute: 10 },
   reportRecipe: { maxInstances: 1, perMinute: 20 },
   searchGroceryCatalog: { maxInstances: 1, perMinute: 60 },
+  // Each call is up to 10 name searches and one bulk price call at Kassalapp (README "Grocery catalog").
+  priceGroceryList: { maxInstances: 1, perMinute: 10 },
   // A recipe read from photos (README "Recipe import"): its own instances, so imports never take
   // a slot of generateRecipe's, and the same per-account pace.
   importRecipe: { maxInstances: 3, perMinute: 12, perUidPerMinute: 6 },
@@ -486,6 +493,7 @@ const throttles = {
   registerAppleSignIn: new CallThrottle(LIMITS.registerAppleSignIn.perMinute),
   reportRecipe: new CallThrottle(LIMITS.reportRecipe.perMinute),
   searchGroceryCatalog: new CallThrottle(LIMITS.searchGroceryCatalog.perMinute),
+  priceGroceryList: new CallThrottle(LIMITS.priceGroceryList.perMinute),
   importRecipe: new CallThrottle(LIMITS.importRecipe.perMinute, LIMITS.importRecipe.perUidPerMinute),
 };
 
@@ -679,6 +687,24 @@ export const searchGroceryCatalog = onCall(
     guarded("searchGroceryCatalog", () => {
       const caller = callerOf(request, throttles.searchGroceryCatalog, false);
       return groceryCatalogCore(getDeps(), caller, request.data);
+    }),
+);
+
+// "Where to buy it" (core/groceryPrices.ts): a few shopping list entries priced at the chains in
+// config/runtime.grocery.chains, for the same tester list only; refused before any upstream call
+// otherwise. Ordinary App Check token (not consumed) and no Firestore writes.
+export const priceGroceryList = onCall(
+  {
+    ...callable,
+    secrets: [kassalApiKey],
+    timeoutSeconds: 30,
+    maxInstances: LIMITS.priceGroceryList.maxInstances,
+    concurrency: 1,
+  },
+  (request) =>
+    guarded("priceGroceryList", () => {
+      const caller = callerOf(request, throttles.priceGroceryList, false);
+      return groceryPricesCore(getDeps(), caller, request.data);
     }),
 );
 

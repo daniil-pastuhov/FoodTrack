@@ -38,7 +38,7 @@ the caller. The client wire contract is in [CONTRACT.md](CONTRACT.md).
 | `src/core/notifications.ts` | Play RTDN, Voided Purchases poll, App Store Server Notifications v2, budget kill switch |
 | `src/core/account.ts` | `getBalance`, `mergeBalance`, `deleteAccount` |
 | `src/core/welcome.ts` | The welcome grant: `getWelcomeOffer`, `claimWelcome`, `welcomeRecipes` and the day's brake (see "Welcome grant") |
-| `src/core/groceryCatalog.ts`, `src/adapters/kassal.ts` | `searchGroceryCatalog`: Kassalapp product matches for the owner's test accounts only, and the Kassalapp REST adapter (see "Grocery catalog") |
+| `src/core/groceryCatalog.ts`, `src/core/groceryPrices.ts`, `src/adapters/kassal.ts` | `searchGroceryCatalog` and `priceGroceryList`: Kassalapp product matches and prices per chain for the owner's test accounts only, and the Kassalapp REST adapter (see "Grocery catalog") |
 | `src/core/appleToken.ts` | `registerAppleSignIn`, and removing the stored Sign in with Apple token (deletion, unlink, tombstones) |
 | `src/board/` | The owner's spend and sales board: reader, aggregation and renderer shared by `npm run admin -- board` and the scheduled `redrawBoard`, and `hosted.ts`, the redraw into a private bucket (see "The board") |
 | `src/admin/` | The owner's offline commands, none deployed as a function: deletion requests by email (`npm run admin`, see "Deletion requests by email"), the spend and sales board by hand (`npm run admin -- board`, see "The board"), the provider switches (`npm run admin -- providers list | set`, older name `image`, see "Provider switches"), the models in use and their retirement dates (`npm run admin -- models`, read-only, see "Model lifecycle"), the output judge's answers (`npm run admin -- judge summary | export`, read-only, see "Prompt injection defences" item 5), the prompt replay (`npm run prompt-body`) and the prompt-injection red-team runner (`npm run redteam`, `src/admin/redteam/`; see "Replaying a prompt against the live model") |
@@ -63,6 +63,7 @@ the caller. The client wire contract is in [CONTRACT.md](CONTRACT.md).
 | `getBalance`, `getGeneration`, `getTasteQuiz` | callable, App Check enforced, token not consumed | See CONTRACT.md |
 | `reportRecipe` | callable, App Check enforced and limited-use token consumed | "Report this recipe" on a result from a pack (CONTRACT.md, "Reports") |
 | `searchGroceryCatalog` | callable, App Check enforced, token not consumed, the owner's test accounts only | Kassalapp product matches for a shopping list line (CONTRACT.md `searchGroceryCatalog`; "Grocery catalog") |
+| `priceGroceryList` | callable, App Check enforced, token not consumed, the owner's test accounts only | "Where to buy it": up to 10 shopping list entries priced at every chain in `config/runtime.grocery.chains` (CONTRACT.md `priceGroceryList`; "Grocery catalog") |
 | `getWelcomeOffer` | callable, App Check enforced, token not consumed, **no sign-in** | See CONTRACT.md and "Welcome grant" |
 | `getProviderSwitches`, `setProviderSwitch` | callable, **no App Check**, a Google sign-in listed in `config/owner` | The owner console only, never the apps: the four provider switches, each set on its own (see "Provider switches", "The owner console") |
 | `getOwnerSettings`, `setOwnerSettings` | callable, **no App Check**, a Google sign-in listed in `config/owner` | The owner console only, never the apps: the runtime settings of `config/runtime` (see "The owner console", "Settings") |
@@ -621,6 +622,7 @@ concurrency 1 below 1 vCPU), 1 instance:
 | `claimWelcome` | 1 | 10 | 30 s |
 | `getWelcomeOffer` | 1 | 120 (per client address and instance only: no sign-in, so no uid) | 10 s |
 | `searchGroceryCatalog` | 1 | 60 | 15 s (Kassalapp's own call gives up after 8 s) |
+| `priceGroceryList` | 1 | 10 (each call is up to 10 Kassalapp searches and one bulk price call) | 30 s (the searches run together, then the bulk call; 8 s each at most) |
 | `appStoreNotifications` | 1 | n/a (no Firestore before Apple's signature checks out) | 30 s |
 | `getProviderSwitches`, `setProviderSwitch`, `getOwnerSettings`, `setOwnerSettings` | 1 each | 30 for all callers but a listed owner together, at most 5 of them per client address; a listed owner 30 apart; calls without a token refused uncounted ("The owner console") | 30 s |
 | `playNotifications`, `budgetKillSwitch`, `sweepReservations`, `pollPlayVoidedPurchases` | 1 | n/a (Pub/Sub or scheduler; not callable from the internet) | |
@@ -2669,8 +2671,8 @@ doesn't say what it is per. Samples of both replies: `test/fixtures/kassal-searc
 API key's quota (Kassalapp's free tier) is spent on the owner's accounts only. The callable
 writes nothing to Firestore and logs no query.
 
-`KASSAL_API_KEY` (Secret Manager) is **bound** to `searchGroceryCatalog`, so it must exist before
-that function is deployed (a deploy without it stops and asks for it):
+`KASSAL_API_KEY` (Secret Manager) is **bound** to `searchGroceryCatalog` and `priceGroceryList`, so
+it must exist before those functions are deployed (a deploy without it stops and asks for it):
 
 ```bash
 cd functions
@@ -2683,6 +2685,48 @@ query answers two fixed candidates, `nothing` answers none and `fail rate` answe
 `RATE_LIMITED`. A query sent to Kassalapp is a shopping list line's name (or the person's own
 search) and its barcode: before this reaches anyone but the owner, the privacy policy and both
 stores' data forms must name Kassalapp. Tests: `test/groceryCatalog.test.ts`.
+
+### Where to buy it (`priceGroceryList`)
+
+The phone splits the shopping list between the person's chains to cost the least
+(docs/design/grocery-plan.md); the server only supplies prices, through `priceGroceryList`
+(core/groceryPrices.ts), for the same test accounts (the same `isListedTester` gate, checked
+before anything else). Per call, 1 to 10 entries (the apps send 5): an entry with a barcode is
+priced as it is; one without is matched by **one** unfiltered search
+(`products?search=…&size=10`, every chain's products), keeping products at a listed chain that
+have an EAN and taking the best by name (a port of the apps' `NameSimilarity`: the same name,
+then one containing the other, then word overlap; ties keep Kassalapp's order). Then **one**
+`POST products/prices-bulk` with `{ "eans": [...], "days": 30 }` for every EAN of the batch not
+priced in the last 6 hours (sample: `test/fixtures/kassal-prices-bulk.json`; the search's:
+`kassal-search-any.json`). Its `current_price` is a string ("74.90"), a chain with no price in
+the 30 days is left out of `stores`, and a product with none is left out of the reply, so the
+30-day rule is upstream (the adapter drops an older `last_checked` again as a safety net); the
+unit label comes from each store's `current_unit_price_unit` (`kg`, `l`, `piece` → `kr/stk`).
+The bulk reply has no brand, picture or page: a name match takes them from the search (a chain's
+page only when the search saw the product there), a barcode alone has none.
+
+Which chains count is `config/runtime.grocery.chains` (Kassalapp store codes from
+`GROCERY.knownChains` in constants.ts, kept in that order; default `MENY_NO`, `SPAR_NO`,
+`JOKER_NO`, `BUNNPRIS`, `ODA_NO`, the five measured with recent prices on 2026-12-12; invalid
+reads as the default, an empty list prices nothing). `getBalance` names them to a tester's app as
+`groceryChains` beside `acceptsGroceryCatalog`, and the apps show no other chain. Change it
+without a deploy, from the owner console's "Where to buy it" card or:
+
+```bash
+npm run admin -- config set grocery.chains MENY_NO,SPAR_NO,JOKER_NO,ODA_NO --project bestbefore-f9ee1 --apply
+npm run admin -- config reset grocery.chains --project bestbefore-f9ee1 --apply   # back to the default five
+```
+
+Quota: Kassalapp's free ("Hobby") key allows **60 calls a minute and 10,000 a month**, and is
+not for commercial use. A batch costs at most one search per entry without a barcode (5 in the
+apps' batches) plus one bulk call, fewer when cached: a name's match is kept per instance for a
+week (a name that matched nothing for 6 hours), each EAN's prices for 6 hours (Kassalapp's own
+advice; its prices update once a day from about 09:00). The monthly quota is the tighter limit;
+anyone beyond the testers needs the paid key first, and the privacy changes above. In the
+emulators `EmulatorGroceryCatalog` answers this too: a name finds one product (a fixed EAN for
+the name) at every chain, `nothing` finds none and `fail rate` is `RATE_LIMITED`; prices are fixed
+per EAN and chain, Bunnpris has none for an EAN ending in an odd digit, and an EAN starting with
+`000` has no recent price. Tests: `test/groceryPrices.test.ts`.
 
 ## Firestore
 
@@ -3634,8 +3678,8 @@ npx firebase functions:secrets:set OPENAI_API_KEY
 # generateRecipe for a listed tester only; until it exists the home server is never called. Grant
 # the service account Secret Accessor on it alone.
 #   HOME_WORKER_SECRET
-# Kassalapp's API key ("Grocery catalog"): bound to searchGroceryCatalog, so set it before
-# deploying that function.
+# Kassalapp's API key ("Grocery catalog"): bound to searchGroceryCatalog and priceGroceryList, so
+# set it before deploying those functions.
 npx firebase functions:secrets:set KASSAL_API_KEY
 # Any other provider's key works the same way ("Adding a provider", "Secrets"); MISTRAL_API_KEY and
 # BFL_API_KEY already exist; BFL_API_KEY's grant is made (2026-11-18), MISTRAL_API_KEY's still

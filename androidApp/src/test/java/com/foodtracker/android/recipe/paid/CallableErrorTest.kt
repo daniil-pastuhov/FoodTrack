@@ -138,6 +138,20 @@ class CallableErrorTest {
     }
 
     @Test
+    fun aTestersBalanceNamesTheGroceryChainsInOrder() {
+        val balance = { extra: Map<String, kotlinx.serialization.json.JsonElement> ->
+            balanceReplyOf(JsonObject(mapOf("balance" to JsonPrimitive(4)) + extra))
+        }
+        val chains = kotlinx.serialization.json.JsonArray(listOf("MENY_NO", "SPAR_NO", "ODA_NO").map { JsonPrimitive(it) })
+        assertEquals(listOf("MENY_NO", "SPAR_NO", "ODA_NO"), balance(mapOf("acceptsGroceryCatalog" to JsonPrimitive(true), "groceryChains" to chains))?.groceryChains, "a tester")
+        assertEquals(null, balance(emptyMap())?.groceryChains, "everyone else")
+        assertEquals(emptyList<String>(), balance(mapOf("groceryChains" to kotlinx.serialization.json.JsonArray(emptyList())))?.groceryChains, "an empty list prices nothing")
+        assertEquals(null, balance(mapOf("groceryChains" to JsonPrimitive("MENY_NO")))?.groceryChains, "not a list")
+        val messy = kotlinx.serialization.json.JsonArray(listOf(JsonPrimitive("ODA_NO"), JsonPrimitive(3), JsonPrimitive(" "), JsonPrimitive("ODA_NO"), JsonPrimitive("KIWI")))
+        assertEquals(listOf("ODA_NO", "KIWI"), balance(mapOf("groceryChains" to messy))?.groceryChains, "only strings, each once")
+    }
+
+    @Test
     fun balanceMergeAndGenerateRepliesSayWhetherTheServerReadsTaste() {
         val reply = JsonObject(mapOf("balance" to JsonPrimitive(4), "acceptsTaste" to JsonPrimitive(true)))
         assertEquals(true, balanceReplyOf(reply)?.acceptsTaste, "getBalance")

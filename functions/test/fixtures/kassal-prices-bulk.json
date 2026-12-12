@@ -1,0 +1,151 @@
+{
+  "_about": "Sanitized sample of POST https://kassal.app/api/v1/products/prices-bulk with body {\"eans\":[\"7038010009457\",\"7039610000318\",\"7041110000014\",\"0000000000000\"],\"days\":30} (live API, 2026-12-12; price_history cut to two entries). 7041110000014 has no price inside 30 days, so it is left out; a chain without a recent price is left out of `stores`. current_price is a string; current_unit_price a number or null, per current_unit_price_unit (kg, l, piece).",
+  "data": [
+    {
+      "ean": "7038010009457",
+      "name": "Yoghurt Skogsbær 4x150g Tine",
+      "weight": 600,
+      "weight_unit": "g",
+      "stores": [
+        {
+          "store": "JOKER_NO",
+          "name": "Joker",
+          "current_price": "19.90",
+          "current_unit_price": 33.17,
+          "current_unit_price_unit": "kg",
+          "last_checked": "2026-12-12T08:00:41.000000Z"
+        },
+        {
+          "store": "SPAR_NO",
+          "name": "SPAR",
+          "current_price": "28.90",
+          "current_unit_price": 48.17,
+          "current_unit_price_unit": "kg",
+          "last_checked": "2026-12-12T08:01:23.000000Z"
+        },
+        {
+          "store": "MENY_NO",
+          "name": "Meny",
+          "current_price": "29.50",
+          "current_unit_price": 49.17,
+          "current_unit_price_unit": "kg",
+          "last_checked": "2026-12-12T08:00:29.000000Z"
+        },
+        {
+          "store": "ODA_NO",
+          "name": "Oda",
+          "current_price": "26.50",
+          "current_unit_price": 44.17,
+          "current_unit_price_unit": "kg",
+          "last_checked": "2026-12-12T09:31:57.000000Z"
+        },
+        {
+          "store": "BUNNPRIS",
+          "name": "Bunnpris",
+          "current_price": "29.90",
+          "current_unit_price": null,
+          "current_unit_price_unit": "kg",
+          "last_checked": "2026-12-12T08:14:55.000000Z"
+        }
+      ],
+      "price_history": [
+        {
+          "price": 19.9,
+          "date": "2026-12-12",
+          "store": "JOKER_NO"
+        },
+        {
+          "price": 28.9,
+          "date": "2026-12-12",
+          "store": "SPAR_NO"
+        }
+      ]
+    },
+    {
+      "ean": "7039610000318",
+      "name": "Frokostegg Frittgående L 12stk Prior",
+      "weight": 12,
+      "weight_unit": "piece",
+      "stores": [
+        {
+          "store": "JOKER_NO",
+          "name": "Joker",
+          "current_price": "74.90",
+          "current_unit_price": 6.24,
+          "current_unit_price_unit": "piece",
+          "last_checked": "2026-12-12T08:00:41.000000Z"
+        },
+        {
+          "store": "SPAR_NO",
+          "name": "SPAR",
+          "current_price": "72.90",
+          "current_unit_price": 6.08,
+          "current_unit_price_unit": "piece",
+          "last_checked": "2026-12-12T08:01:11.000000Z"
+        },
+        {
+          "store": "ODA_NO",
+          "name": "Oda",
+          "current_price": "65.50",
+          "current_unit_price": 79.88,
+          "current_unit_price_unit": "kg",
+          "last_checked": "2026-12-12T10:10:17.000000Z"
+        },
+        {
+          "store": "MENY_NO",
+          "name": "Meny",
+          "current_price": "71.70",
+          "current_unit_price": 5.98,
+          "current_unit_price_unit": "piece",
+          "last_checked": "2026-12-12T08:00:10.000000Z"
+        }
+      ],
+      "price_history": [
+        {
+          "price": 74.9,
+          "date": "2026-12-12",
+          "store": "JOKER_NO"
+        },
+        {
+          "price": 72.9,
+          "date": "2026-12-12",
+          "store": "SPAR_NO"
+        }
+      ]
+    },
+    {
+      "ean": "0000000000000",
+      "name": "Kremgo Urter à la salsiccia, 125 g",
+      "weight": 0.13,
+      "weight_unit": "kg",
+      "stores": [
+        {
+          "store": "ODA_NO",
+          "name": "Oda",
+          "current_price": "22.80",
+          "current_unit_price": 175.38,
+          "current_unit_price_unit": "kg",
+          "last_checked": "2026-12-12T08:41:33.000000Z"
+        }
+      ],
+      "price_history": [
+        {
+          "price": 22.8,
+          "date": "2026-12-12",
+          "store": "ODA_NO"
+        },
+        {
+          "price": 22.8,
+          "date": "2026-12-11",
+          "store": "ODA_NO"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "requested_eans": 4,
+    "found_products": 3,
+    "days_included": 30,
+    "is_premium": false
+  }
+}

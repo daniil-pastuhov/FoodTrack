@@ -14,6 +14,7 @@ import {
   DEFAULT_MENU_SETS,
   DEFAULT_PRICES,
   DEFAULT_TEXT_SELECTION,
+  GROCERY,
   HOME_WORKER,
   JUDGE_PRICES,
   MENU_COURSES,
@@ -469,6 +470,13 @@ export interface RuntimeConfig {
    * present only while this is on. An invalid `import` reads as off (never fail open).
    */
   import: ImportConfig;
+  /**
+   * "Where to buy it" (README "Grocery catalog"): `chains`, the Kassalapp store codes with recent
+   * prices that getBalance names to the owner's test accounts (`groceryChains`) and
+   * priceGroceryList prices, in GROCERY.knownChains' order. Absent or invalid:
+   * GROCERY.defaultChains. An empty list prices no chain.
+   */
+  grocery: { chains: string[] };
 }
 
 export interface ImportConfig {
@@ -665,6 +673,7 @@ export const DEFAULT_RUNTIME_CONFIG: Readonly<RuntimeConfig> = {
   homeWorker: HOME_WORKER_OFF,
   wish: { enabled: true },
   import: { enabled: false, maxImages: IMPORT.maxImagesDefault },
+  grocery: { chains: [...GROCERY.defaultChains] },
 };
 
 const COUNT_FIELDS = [
@@ -1126,6 +1135,11 @@ export function parseRuntimeConfig(
       bad.push("import");
     }
   }
+  if (data.grocery !== undefined) {
+    const g = validGrocery(data.grocery);
+    if (g) out.grocery = g;
+    else bad.push("grocery");
+  }
   if (data.reports !== undefined) {
     const r = validReports(data.reports);
     if (r) out.reports = r;
@@ -1206,6 +1220,21 @@ export function validWish(v: unknown): RuntimeConfig["wish"] | null {
   if (!isObj(v)) return null;
   if (v.enabled === undefined) return { enabled: true };
   return typeof v.enabled === "boolean" ? { enabled: v.enabled } : null;
+}
+
+/**
+ * `grocery`: an object whose `chains` is absent (the default list) or a list of distinct
+ * GROCERY.knownChains codes, kept in that order; anything else is refused as a whole (the default
+ * list stays in force).
+ */
+export function validGrocery(v: unknown): RuntimeConfig["grocery"] | null {
+  if (!isObj(v)) return null;
+  if (v.chains === undefined) return { chains: [...GROCERY.defaultChains] };
+  if (!Array.isArray(v.chains)) return null;
+  const known: readonly string[] = GROCERY.knownChains;
+  const list = v.chains as unknown[];
+  if (!list.every((c) => typeof c === "string" && known.includes(c)) || new Set(list).size !== list.length) return null;
+  return { chains: known.filter((c) => list.includes(c)) };
 }
 
 export async function loadRuntimeConfig(db: Firestore, logger?: Logger, imageDefaults?: ImageSelection, textDefaults?: TextTarget): Promise<RuntimeConfig> {

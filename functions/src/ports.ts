@@ -558,6 +558,8 @@ export interface Deps {
   welcomeDayGrants?(day: string): Promise<number>;
   /** Kassalapp (or emulator) product catalog lookup for listed testers (core/groceryCatalog.ts). */
   groceryCatalog?: GroceryCatalogSearcher;
+  /** Kassalapp (or emulator) name search and bulk prices for "Where to buy it" (core/groceryPrices.ts). */
+  groceryPrices?: GroceryPriceSource;
 }
 
 export interface GroceryCatalogSearchRequest {
@@ -570,6 +572,40 @@ export interface GroceryCatalogSearchRequest {
 
 export interface GroceryCatalogSearcher {
   search(req: GroceryCatalogSearchRequest): Promise<GroceryCatalogCandidate[]>;
+}
+
+/** A product a name search found at one chain (every chain's, in Kassalapp's order). */
+export interface GroceryProductHit {
+  name: string;
+  brand: string | null;
+  /** 8 to 14 digits: hits without one are left out. */
+  ean: string;
+  imageUrl: string | null;
+  /** Kassalapp's store code, upper-cased. */
+  chain: string;
+  /** https only, else null. */
+  url: string | null;
+}
+
+/** One chain's price for a product in a bulk answer. */
+export interface GroceryStorePrice {
+  chain: string;
+  priceNok: number;
+  unitPriceLabel: string | null;
+}
+
+/** A product the bulk price call found: only chains with a price inside the asked days. */
+export interface GroceryBulkProduct {
+  ean: string;
+  name: string | null;
+  prices: GroceryStorePrice[];
+}
+
+export interface GroceryPriceSource {
+  /** One name search across every chain (`GET /products?search=`). */
+  searchProducts(query: string): Promise<GroceryProductHit[]>;
+  /** One bulk call (`POST /products/prices-bulk`); an EAN with no recent price is absent. */
+  pricesBulk(eans: string[], days: number, nowMs: number): Promise<GroceryBulkProduct[]>;
 }
 
 export class CatalogRateLimitError extends Error {

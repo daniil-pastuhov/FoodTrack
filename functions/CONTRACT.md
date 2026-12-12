@@ -108,7 +108,7 @@ not on `message` (English, for logs).
 | `unavailable` | `IMPORT_UNAVAILABLE` | `importRecipe` while the import is off or unpriced (no `recipeImport` in the latest table). Refused before anything is reserved; nothing was charged and no model was called. Hide the server's reader and refresh the table (`getBalance`). |
 | `invalid-argument` | `IMPORT_TOO_LARGE` | `importRecipe`: more photos than `maxImportImages`, a photo over `details.maxImageBytes` (4 MiB decoded) or over 40 megapixels, or all of them over `details.maxTotalBytes` (12 MiB decoded). `details` also has `maxImages`. Refused before anything is reserved: nothing was charged and no model was called. Fewer or smaller photos (the apps scale to 2048 px, JPEG) need a **new** `requestId`. |
 | `invalid-argument` | `WISH_REFUSED` | `generateRecipe`: the `wish` text was refused (too long after trimming, a control, bidi or tag character, markup or code characters, a link or address, or words and patterns that address the model: see "Wish"). `details` also has `field: "wish"` and `rule`. Refused while validating, before anything is reserved: nothing was charged and no model was called. Say "We can't use that description. Try saying it another way.", keep the screen and the wish; the next attempt needs a **new** `requestId`. Some rules also count against the daily rejection limit (`USER_DAILY_LIMIT`). |
-| `permission-denied` / `unavailable` | `CATALOG_UNAVAILABLE` | `searchGroceryCatalog`: `permission-denied` when the caller is not one of the owner's test accounts (refused before any call to Kassalapp), `unavailable` when the catalog can't be asked now (no `KASSAL_API_KEY`, Kassalapp down, timed out or answering an error). Nothing is stored or charged. Link to the chain's own search for that line instead; never retry in a loop. |
+| `permission-denied` / `unavailable` | `CATALOG_UNAVAILABLE` | `searchGroceryCatalog` and `priceGroceryList`: `permission-denied` when the caller is not one of the owner's test accounts (refused before any call to Kassalapp), `unavailable` when the catalog can't be asked now (no `KASSAL_API_KEY`, Kassalapp down, timed out or answering an error). Nothing is stored or charged. Link to the chain's own search for that line instead; never retry in a loop. |
 | `resource-exhausted` | `REPORT_LIMIT` | `reportRecipe`: this account's reports today, or the service's, reached the ceiling (`config/runtime.reports`). Nothing was stored. Say the report couldn't be sent today; do not retry in a loop. |
 | `failed-precondition` | `APPLE_NOT_LINKED` | `registerAppleSignIn`: the account has no Sign in with Apple linked. Ignore. |
 | `failed-precondition` | `APPLE_CODE_REJECTED` | `registerAppleSignIn`: Apple refused the code (expired after five minutes, already used, or not from this app). Ignore; the next Apple sign-in tries again. |
@@ -415,13 +415,22 @@ in README.md, whether or not the home worker is switched on), carries
 carries it. It is not a server version flag: a later `getBalance` without it (the account taken
 off the list) withdraws it.
 
-- Clients call `searchGroceryCatalog` only after the latest `getBalance` said `true`. Without it
+Beside it, and only with it, `getBalance` carries `"groceryChains": ["MENY_NO", "SPAR_NO",
+"JOKER_NO", "BUNNPRIS", "ODA_NO"]`: the Kassalapp store codes whose prices are recent, in the
+order the apps show them (`config/runtime.grocery.chains`, set by the owner without a deploy:
+README "Grocery catalog"; that list while unset or invalid; possibly empty). They are the only
+chains "Where to buy it" shows and the only ones `priceGroceryList` prices; a chain not in it is
+not shown at all. The apps keep the last list.
+
+- Clients call `searchGroceryCatalog` and `priceGroceryList` only after the latest `getBalance`
+  said `true`. Without it
   every line of the order links to the chain's own web search (built on the phone, nothing sent to
   our server), and the country, the chain and what was ordered stay on the device.
-- **The client mirrors** parse it from `getBalance` only: Android `BalanceReply.acceptsGroceryCatalog`
-  (`acceptsGroceryCatalogOf`, `RecipePaidServices.kt`, read in `FirebaseRecipeBackend.kt`), iOS
-  `BalanceResponse.acceptsGroceryCatalog` (`RecipeWire.swift`). Parsed, not acted on yet. Older
-  clients ignore it.
+- **The client mirrors** parse both from `getBalance` only: Android `BalanceReply.acceptsGroceryCatalog`
+  / `groceryChains` (`acceptsGroceryCatalogOf` / `groceryChainsOf`, `RecipePaidServices.kt`, read
+  in `FirebaseRecipeBackend.kt`), iOS `BalanceResponse.acceptsGroceryCatalog` / `groceryChains`
+  (`RecipeWire.swift`). Parsed, not acted on yet; no app calls `priceGroceryList` yet. Older
+  clients ignore them.
 
 ## Types
 
@@ -1468,6 +1477,62 @@ Response:
   `CATALOG_UNAVAILABLE`. Kassalapp's own limit reached, or this function's throttle (60 a minute
   per instance, one instance): `resource-exhausted` / `RATE_LIMITED`. Show the line's store
   search link in every case.
+
+### `priceGroceryList`
+
+"Where to buy it": the prices of a few shopping list entries at every chain in `groceryChains`
+(see "Capability `acceptsGroceryCatalog`"), from Kassalapp, for the owner's test accounts only.
+The phone splits the list between chains itself (fewest shops, cheapest); the server only
+supplies prices. Signed-in caller, App Check enforced with an ordinary token (not consumed).
+Nothing is charged, nothing is written to Firestore, and the entries are not logged.
+
+Request:
+
+```json
+{ "entries": [ { "key": "e1", "name": "Lettmelk" },
+               { "key": "e2", "name": "Egg", "ean": "7039610000318" } ] }
+```
+
+- `entries`: 1 to 10 (the apps send 5 at a time, to show progress), else `INVALID_REQUEST`.
+- `key`: the client's own id for the entry, 1 to 64 characters, each key once; echoed back.
+- `name`: a string; whitespace runs become one space, at most 120 characters after that. May be
+  `""` when `ean` is given.
+- `ean`: optional, 8 to 14 digits (a string), from the pantry or the person's "Not this product"
+  choice. Given: that product is priced as it is, no name search. Absent: the name is searched
+  once across every chain, and the best of the products at a listed chain that have an EAN is
+  taken (the same name, else one name containing the other, else the most words in common; ties
+  keep Kassalapp's order). The match may be wrong: the apps show it and let the person change it.
+
+Response:
+
+```json
+{ "chains": ["MENY_NO", "SPAR_NO", "JOKER_NO", "BUNNPRIS", "ODA_NO"],
+  "items": [ { "key": "e2",
+    "product": { "name": "Frokostegg Frittgående L 12stk Prior", "brand": null,
+                 "ean": "7039610000318", "imageUrl": null },
+    "prices": [ { "chain": "MENY_NO", "priceNok": 71.7, "unitPriceLabel": "5.98 kr/stk", "url": null },
+                { "chain": "ODA_NO", "priceNok": 65.5, "unitPriceLabel": "79.88 kr/kg", "url": null } ] } ] }
+```
+
+- `chains`: the `groceryChains` in force when the call was answered (it may have changed since
+  the last `getBalance`: use this one).
+- `items`: one per entry, in the request's order.
+- `product`: the matched product, or `null` when nothing was found at a listed chain, or (for an
+  `ean`) when no listed chain has a recent price. A name match carries the search's `name` (that
+  chain's spelling), `brand` and `imageUrl` (https only, may be `null`); an `ean` alone carries
+  Kassalapp's name for the barcode and `brand` / `imageUrl` `null`.
+- `prices`: in `chains` order, only chains in `chains` with a price read in the last 30 days;
+  possibly empty (the entry is "not found" there). `priceNok` ≥ 0, an online price that may
+  differ from the shelf. `unitPriceLabel` as in `searchGroceryCatalog` (`kr/l`, `kr/kg`,
+  `kr/stk`, or `null`). `url`: the product's https page at that chain when the name search saw
+  it there, else `null` (link to the chain's own search instead).
+- Cached per server instance: a name's match for a week (a name that matched nothing for 6 hours),
+  each EAN's prices for 6 hours (Kassalapp updates them once a day).
+- Errors: not a listed tester (checked before the request is read): `permission-denied` /
+  `CATALOG_UNAVAILABLE`. A malformed request: `INVALID_REQUEST`. Kassalapp unreachable, failing
+  or not configured: `unavailable` / `CATALOG_UNAVAILABLE`. Kassalapp's own limit reached, or
+  this function's throttle (10 a minute, one instance): `resource-exhausted` / `RATE_LIMITED`.
+  A failure fails the whole batch; keep the batches already answered and offer to try again.
 
 ### `registerAppleSignIn`
 

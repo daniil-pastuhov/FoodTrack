@@ -11,13 +11,25 @@
  *   `current_price` is `{ price, unit_price, date }` (or null), and has no `ean` of its own.
  * Neither says what a unit price is per: it is per litre for volumes and per kilogram for weights
  * (the product's `weight_unit`), which is how the label is made.
+ * - `POST /products/prices-bulk` with `{ eans, days }` (priceGroceryList; sample in
+ *   test/fixtures/kassal-prices-bulk.json): `data` is a list of products found, each
+ *   `{ ean, name, weight, weight_unit, stores: [{ store, name, current_price, current_unit_price,
+ *   current_unit_price_unit, last_checked }], price_history }`, with `current_price` a **string**
+ *   ("74.90") and `current_unit_price_unit` what the unit price is per (`kg`, `l`, `piece`). A
+ *   chain without a price inside `days` is left out of `stores`; a product without any is left out.
+ *   No brand, picture or page: those come from the name search.
  */
+import { GROCERY } from "../constants";
 import type { GroceryCatalogCandidate, GroceryChainCode } from "../contract";
 import {
   CatalogRateLimitError,
   CatalogUnavailableError,
+  type GroceryBulkProduct,
   type GroceryCatalogSearcher,
   type GroceryCatalogSearchRequest,
+  type GroceryPriceSource,
+  type GroceryProductHit,
+  type GroceryStorePrice,
 } from "../ports";
 
 const KASSAL_BASE_URL = "https://kassal.app/api/v1";
@@ -40,7 +52,9 @@ const UNIT_LABELS: Record<string, string> = {
   kg: "kg",
   stk: "stk",
   pcs: "stk",
+  piece: "stk",
 };
+const EAN_PATTERN = /^\d{8,14}$/;
 
 function finiteNonNegative(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
@@ -156,7 +170,78 @@ export function parseKassalProducts(
   return out;
 }
 
-export class KassalCatalogSearcher implements GroceryCatalogSearcher {
+function chainOf(store: unknown): string | null {
+  const code = typeof store === "string" ? store : store && typeof store === "object" ? (store as Record<string, unknown>).code : null;
+  return typeof code === "string" && code.trim() ? code.trim().toUpperCase() : null;
+}
+
+/** `"74.90"` or 74.9: a finite price ≥ 0, else null. */
+function priceOf(v: unknown): number | null {
+  if (typeof v === "number") return finiteNonNegative(v);
+  if (typeof v !== "string" || !/^\s*\d+(\.\d+)?\s*$/.test(v)) return null;
+  return finiteNonNegative(Number(v));
+}
+
+/**
+ * Every product of an unfiltered name search that has a valid EAN and a chain, in Kassalapp's
+ * order; stale prices don't matter here (the bulk call decides what is recent).
+ */
+export function parseKassalSearchHits(rawBody: unknown): GroceryProductHit[] {
+  if (!rawBody || typeof rawBody !== "object") return [];
+  const data = (rawBody as Record<string, unknown>).data;
+  if (!Array.isArray(data)) return [];
+  const out: GroceryProductHit[] = [];
+  for (const item of data) {
+    if (!item || typeof item !== "object") continue;
+    const p = item as Record<string, unknown>;
+    const ean = textOf(p.ean);
+    const name = textOf(p.name);
+    const chain = chainOf(p.store);
+    if (!ean || !EAN_PATTERN.test(ean) || !name || !chain) continue;
+    out.push({ name, brand: textOf(p.brand), ean, imageUrl: httpsUrlOf(p.image), chain, url: httpsUrlOf(p.url) });
+  }
+  return out;
+}
+
+/**
+ * The products of a prices-bulk answer. A store price that is not a number, or read more than
+ * [KASSAL_PRICE_MAX_AGE_MS] before [nowMs] (a safety net: `days` already leaves those out), is
+ * dropped; one chain's first price wins.
+ */
+export function parseKassalPricesBulk(rawBody: unknown, nowMs: number = Date.now()): GroceryBulkProduct[] {
+  if (!rawBody || typeof rawBody !== "object") return [];
+  const data = (rawBody as Record<string, unknown>).data;
+  if (!Array.isArray(data)) return [];
+  const out: GroceryBulkProduct[] = [];
+  for (const item of data) {
+    if (!item || typeof item !== "object") continue;
+    const p = item as Record<string, unknown>;
+    const ean = textOf(p.ean);
+    if (!ean || !EAN_PATTERN.test(ean)) continue;
+    const prices: GroceryStorePrice[] = [];
+    const seen = new Set<string>();
+    for (const st of Array.isArray(p.stores) ? p.stores : []) {
+      if (!st || typeof st !== "object") continue;
+      const o = st as Record<string, unknown>;
+      const chain = chainOf(o.store);
+      const priceNok = priceOf(o.current_price);
+      if (!chain || priceNok === null || seen.has(chain)) continue;
+      const at = timeOf(o.last_checked);
+      if (at !== null && nowMs - at > KASSAL_PRICE_MAX_AGE_MS) continue;
+      seen.add(chain);
+      const unitPrice = finiteNonNegative(o.current_unit_price);
+      prices.push({
+        chain,
+        priceNok,
+        unitPriceLabel: kassalUnitPriceLabel(unitPrice, o.current_unit_price_unit) ?? kassalUnitPriceLabel(unitPrice, p.weight_unit),
+      });
+    }
+    out.push({ ean, name: textOf(p.name), prices });
+  }
+  return out;
+}
+
+export class KassalCatalogSearcher implements GroceryCatalogSearcher, GroceryPriceSource {
   constructor(
     private readonly apiKey: () => string,
     private readonly fetchImpl: FetchLike = fetch,
@@ -187,34 +272,60 @@ export class KassalCatalogSearcher implements GroceryCatalogSearcher {
     return [];
   }
 
+  async searchProducts(query: string): Promise<GroceryProductHit[]> {
+    const key = this.key();
+    const params = new URLSearchParams({ search: query, size: String(GROCERY.searchPageSize) });
+    const json = await this.request(`${KASSAL_BASE_URL}/products?${params.toString()}`, key);
+    return json === null ? [] : parseKassalSearchHits(json);
+  }
+
+  async pricesBulk(eans: string[], days: number, nowMs: number): Promise<GroceryBulkProduct[]> {
+    if (eans.length === 0) return [];
+    const key = this.key();
+    const json = await this.request(`${KASSAL_BASE_URL}/products/prices-bulk`, key, { eans, days });
+    return json === null ? [] : parseKassalPricesBulk(json, nowMs);
+  }
+
+  private key(): string {
+    const key = this.apiKey().trim();
+    if (!key) throw new CatalogUnavailableError("KASSAL_API_KEY is not configured");
+    return key;
+  }
+
   private async fetchEndpoint(
     url: string,
     key: string,
     chainCode: GroceryChainCode,
     nowMs: number,
   ): Promise<GroceryCatalogCandidate[]> {
+    const json = await this.request(url, key);
+    return json === null ? [] : parseKassalProducts(json, chainCode, nowMs);
+  }
+
+  /** GET, or POST with a JSON [body]; null for a 404. */
+  private async request(url: string, key: string, body?: unknown): Promise<unknown> {
     let res: Response;
     try {
       res = await this.fetchImpl(url, {
-        method: "GET",
+        method: body === undefined ? "GET" : "POST",
         headers: {
           Authorization: `Bearer ${key}`,
           Accept: "application/json",
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
     } catch (e) {
       throw new CatalogUnavailableError(e instanceof Error ? e.message : "Kassalapp request failed");
     }
     if (res.status === 429) throw new CatalogRateLimitError();
-    if (res.status === 404) return [];
+    if (res.status === 404) return null;
     if (!res.ok) throw new CatalogUnavailableError(`Kassalapp HTTP ${res.status}`);
-    let json: unknown;
     try {
-      json = await res.json();
+      return await res.json();
     } catch {
       throw new CatalogUnavailableError("Invalid Kassalapp JSON");
     }
-    return parseKassalProducts(json, chainCode, nowMs);
   }
 }

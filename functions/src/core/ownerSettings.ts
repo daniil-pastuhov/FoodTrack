@@ -23,7 +23,7 @@ import { createHash } from "node:crypto";
 import { FieldPath, FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 import { maskedUrl } from "./homeWorker";
-import { COST_MAX, DEFAULT_COSTS, DEFAULT_PRICES, DEFAULT_RECIPE_IMPORT_COST, IMPORT, HOME_WORKER, JUDGE_LOG, PROMPT_REVIEW, REVENUE_WINDOW_DAYS, DEFAULT_IMAGE_SELECTION, DEFAULT_MENU_DAYS, DEFAULT_MENU_SETS, DEFAULT_TEXT_SELECTION, MAX_STEP_IMAGES_LIMIT, MENU_COURSES, MENU_DAYS, type Costs } from "../constants";
+import { COST_MAX, DEFAULT_COSTS, DEFAULT_PRICES, DEFAULT_RECIPE_IMPORT_COST, GROCERY, IMPORT, HOME_WORKER, JUDGE_LOG, PROMPT_REVIEW, REVENUE_WINDOW_DAYS, DEFAULT_IMAGE_SELECTION, DEFAULT_MENU_DAYS, DEFAULT_MENU_SETS, DEFAULT_TEXT_SELECTION, MAX_STEP_IMAGES_LIMIT, MENU_COURSES, MENU_DAYS, type Costs } from "../constants";
 import {
   DEFAULT_RUNTIME_CONFIG,
   OUTPUT_JUDGE_MODES,
@@ -78,7 +78,7 @@ export const WEB_PRICE_STEP = 1;
 
 // --- The registry ---------------------------------------------------------------------------
 
-export type SectionId = "onoff" | "spending" | "perAccount" | "sandbox" | "costs" | "welcome" | "pictures" | "taste" | "reports" | "balances" | "promptReview" | "weeklyReport" | "homeWorker";
+export type SectionId = "onoff" | "spending" | "perAccount" | "sandbox" | "costs" | "welcome" | "pictures" | "taste" | "reports" | "balances" | "promptReview" | "weeklyReport" | "homeWorker" | "grocery";
 
 /**
  * The console's groups, in this order: each is a card on the page (title, one line of help, its
@@ -101,6 +101,7 @@ export const SECTIONS: readonly { id: SectionId; title: string; help: string; wi
   { id: "promptReview", title: "Weekly prompt review", help: "Every Monday a model reads last week's second-check answers and advises on the prompts. Advice only: it never changes a prompt.", wide: true, reviews: true },
   { id: "weeklyReport", title: "Weekly report", help: "Every Monday, last week's money and use in figures: no model, only what the server already counts. Emailed to the alert channel and kept here.", wide: true, weekly: true },
   { id: "homeWorker", title: "Test server (your own accounts)", help: "The recipe text of your own test accounts from the server on your computer (README \"Home worker\"). Any failure, or no answer in time, and the usual provider writes it. Only your own accounts: Anthropic's terms do not allow serving others through a subscription." },
+  { id: "grocery", title: "Where to buy it (your own accounts)", help: "Grocery prices from Kassalapp for the test accounts above only (README \"Grocery catalog\"): which chains the apps show and price." },
 ];
 
 export interface Option {
@@ -188,6 +189,10 @@ const REPORTS = "it changes how many recipes users can report, or how long repor
 const BRAKE = "it loosens or tightens a brake against abuse or runaway spend";
 const PRICE = "it changes what users are charged";
 const HOME_SENDS = "it sends the listed accounts' recipe prompts (their pantry and allergens) to your own computer";
+
+const CHAIN_NAMES: Record<(typeof GROCERY.knownChains)[number], string> = {
+  MENY_NO: "Meny", SPAR_NO: "Spar", JOKER_NO: "Joker", BUNNPRIS: "Bunnpris", ODA_NO: "Oda", KIWI: "Kiwi", COOP_NO: "Coop",
+};
 
 const DAY_ROWS: Option[] = MENU_DAYS.map((d) => ({ value: `${d}`, label: d === 1 ? "1 day" : `${d} days` }));
 const COURSE_COLS: Option[] = MENU_COURSES.map((c) => ({ value: `${c}`, label: c === 1 ? "1 course" : `${c} courses` }));
@@ -417,6 +422,13 @@ export const SETTINGS: readonly SettingDef[] = [
     help: `Your own accounts only, one email per line (at most ${HOME_WORKER.maxEmails}). An account matches only while its sign-in says the email is verified, exactly (case aside). Sign in with Apple's "Hide my email" shows a relay address (…@privaterelay.appleid.com): list that one, or use the account's uid with the command. An anonymous account has no email: use its uid.`,
     control: { kind: "list", item: "email", max: HOME_WORKER.maxEmails }, sensitive: HOME_SENDS, path: ["homeWorker", "emails"], read: (c) => c.homeWorker.emails,
   },
+  // Where to buy it (core/groceryCatalog.ts)
+  {
+    id: "grocery.chains", section: "grocery", label: "Chains with recent prices",
+    help: "The chains the apps show in \"Where to buy it\" and that priceGroceryList prices, for the test accounts only. List only chains whose Kassalapp prices are recent (README \"Grocery catalog\"); a chain left out is not shown at all. None ticked: nothing is priced.",
+    control: { kind: "multi", options: GROCERY.knownChains.map((c) => ({ value: c, label: `${CHAIN_NAMES[c]} (${c})` })), max: GROCERY.knownChains.length },
+    path: ["grocery", "chains"], read: (c) => c.grocery.chains,
+  },
 ];
 
 /** Fields shown but not editable here, with why. */
@@ -468,6 +480,7 @@ export const WEB_UNRESTRICTED: Readonly<Record<string, string>> = {
   promptReviewEnabled: "The weekly review spends at most its small worst case once a week, booked against the day's spend ceiling, and changes no prompt: on or off is harmless either way.",
   weeklyReportEnabled: "The weekly report only reads figures the server already keeps, a few hundred reads a week, and changes nothing: on or off is harmless either way.",
   "homeWorker.enabled": "It only decides whether your own listed accounts' recipe text is asked of your computer first; any failure falls back to the usual provider, and it charges, gives or spends nothing.",
+  "grocery.chains": "It only decides which chains' prices the owner's test accounts see; it charges, gives or spends nothing (Kassalapp's quota is spent on the test accounts alone either way).",
   "homeWorker.emails": "Only verified emails ever match (exactly, case aside), and a match only sends that account's own prompt to your computer, with the usual provider as the fallback; it charges, gives or spends nothing.",
 };
 

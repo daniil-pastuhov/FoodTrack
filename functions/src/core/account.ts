@@ -10,7 +10,7 @@ import { APPLE_PROVIDER, dropTokenIfAppleUnlinked, removeAppleLink, revokeStored
 import { detachReports } from "./reports";
 import { isListedTester } from "./homeWorker";
 
-type Block = { purchasesBlocked?: true; acceptsOptionalIngredients?: true; welcomeRecipes?: number; acceptsGroceryCatalog?: true };
+type Block = { purchasesBlocked?: true; acceptsOptionalIngredients?: true; welcomeRecipes?: number; acceptsGroceryCatalog?: true; groceryChains?: string[] };
 
 /** uid:authTime pairs this instance already handled, so a token's later calls cost no read. Bounded. */
 const scrubbed = new Set<string>();
@@ -73,7 +73,7 @@ export async function getBalance(deps: Deps, caller: Caller): Promise<{ balance:
     ...capabilitiesOf(config),
     ...(await blockFlag(deps.db, user, config)),
     ...(await welcomeFlag(deps, config)),
-    ...(isListedTester(config, caller) ? { acceptsGroceryCatalog: true as const } : {}),
+    ...(isListedTester(config, caller) ? { acceptsGroceryCatalog: true as const, groceryChains: [...config.grocery.chains] } : {}),
   };
 }
 
