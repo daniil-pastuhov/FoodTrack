@@ -356,6 +356,11 @@ public struct AppSettings: Codable, Equatable {
     /// The grocery chain last ordered from (`GroceryProvider.id`, e.g. `"oda_no"`). Nil, unknown
     /// or another country's: the country's default (`resolveProvider`).
     public var groceryProviderId: String?
+    /// The Kassalapp chain codes the person shops at, in the order they ticked them ("Chains I
+    /// shop at", e.g. `["MENY_NO", "JOKER_NO"]`), for "Where to buy it". Nil: never chosen. A code
+    /// the server no longer lists stays here, neither shown nor priced (`GroceryChains.shown`).
+    /// Carried by backups beside the country and shop; absent in older settings.
+    public var groceryChains: [String]?
 
     public init(
         notifications: NotificationSettings = NotificationSettings(),
@@ -369,7 +374,8 @@ public struct AppSettings: Codable, Equatable {
         allergens: Set<String> = [],
         onboardingCompleted: Bool = false,
         groceryCountryCode: String? = nil,
-        groceryProviderId: String? = nil
+        groceryProviderId: String? = nil,
+        groceryChains: [String]? = nil
     ) {
         self.notifications = notifications
         self.expiringSoonDays = expiringSoonDays
@@ -383,6 +389,7 @@ public struct AppSettings: Codable, Equatable {
         self.onboardingCompleted = onboardingCompleted
         self.groceryCountryCode = groceryCountryCode
         self.groceryProviderId = groceryProviderId
+        self.groceryChains = groceryChains
     }
 
     /// The storage location a freshly created item should be pre-filled with. Falls back to
@@ -418,5 +425,6 @@ public struct AppSettings: Codable, Equatable {
         onboardingCompleted = try container.decodeIfPresent(Bool.self, forKey: .onboardingCompleted) ?? false
         groceryCountryCode = try container.decodeIfPresent(String.self, forKey: .groceryCountryCode)
         groceryProviderId = try container.decodeIfPresent(String.self, forKey: .groceryProviderId)
+        groceryChains = try? container.decodeIfPresent([String].self, forKey: .groceryChains)
     }
 }

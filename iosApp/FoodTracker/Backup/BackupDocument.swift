@@ -297,6 +297,8 @@ private struct WireSettings: Codable {
     /// so older backups decode and nil is left out when encoding.
     let groceryCountryCode: String?
     let groceryProviderId: String?
+    /// The chains ticked for "Where to buy it"; optional as the two above.
+    let groceryChains: [String]?
     // A backup from 2.2.4 or older (either platform) may also carry `stores` and
     // `storeRemindersEnabled`, from the retired "Remind me near a shop" feature. Unknown keys
     // are ignored by the decoder, so such a file restores everything else as before.
@@ -313,6 +315,7 @@ private struct WireSettings: Codable {
         allergens = settings.allergens.sorted()
         groceryCountryCode = settings.groceryCountryCode
         groceryProviderId = settings.groceryProviderId
+        groceryChains = settings.groceryChains
     }
 
     var asSettings: AppSettings {
@@ -327,7 +330,8 @@ private struct WireSettings: Codable {
             sortOption: WireSettings.sortNames.first { $0.value == sortOption }?.key ?? .expiryDate,
             allergens: Set(allergens ?? []),
             groceryCountryCode: groceryCountryCode,
-            groceryProviderId: groceryProviderId
+            groceryProviderId: groceryProviderId,
+            groceryChains: groceryChains
         )
     }
 

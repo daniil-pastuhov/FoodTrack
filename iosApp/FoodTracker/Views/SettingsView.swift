@@ -4,13 +4,14 @@ import UserNotifications
 
 /// One page of the expanded layout. Categories isn't one: it opens its own screen.
 private enum SettingsSection: Hashable {
-    case notifications, threshold, locations, allergens, appearance, data
+    case notifications, threshold, locations, shopping, allergens, appearance, data
 
     var title: String {
         switch self {
         case .notifications: return L10n.settingsSectionNotifications
         case .threshold: return L10n.settingsSectionExpiringSoon
         case .locations: return L10n.settingsSectionLocations
+        case .shopping: return L10n.groceryCardTitle
         case .allergens: return L10n.settingsSectionAllergens
         case .appearance: return L10n.settingsSectionAppearance
         case .data: return L10n.settingsSectionData
@@ -21,7 +22,7 @@ private enum SettingsSection: Hashable {
     var group: String? {
         switch self {
         case .notifications: return L10n.settingsGroupReminders
-        case .threshold, .locations, .allergens: return L10n.settingsGroupKitchen
+        case .threshold, .locations, .shopping, .allergens: return L10n.settingsGroupKitchen
         case .appearance, .data: return nil
         }
     }
@@ -34,6 +35,8 @@ private enum SettingsSection: Hashable {
 /// delete; each section is one or more `.larderGroupRow`s.
 public struct SettingsView: View {
     @ObservedObject var viewModel: NativePantryViewModel
+    /// For the Shopping card's tester rows (Where to buy it's chains).
+    let credits: RecipeCredits
     @ObservedObject private var store = SettingsStore.shared
     /// Called after "Clear All Data" is confirmed, so the root can switch back to the Home
     /// tab — mirroring the Android app's return-to-dashboard behavior after a clear.
@@ -71,8 +74,9 @@ public struct SettingsView: View {
     private static let formMaxWidth: CGFloat = 640
     private static let sectionListWidth: CGFloat = 300
 
-    public init(viewModel: NativePantryViewModel, onDataCleared: @escaping () -> Void = {}) {
+    init(viewModel: NativePantryViewModel, credits: RecipeCredits, onDataCleared: @escaping () -> Void = {}) {
         self.viewModel = viewModel
+        self.credits = credits
         self.onDataCleared = onDataCleared
     }
 
@@ -177,6 +181,8 @@ public struct SettingsView: View {
                 cardGap
                 staplesRows
                 cardGap
+                groceryRows
+                cardGap
                 allergensRows
                 groupTitle(L10n.settingsSectionAppearance)
                 appearanceRows
@@ -210,6 +216,7 @@ public struct SettingsView: View {
                     case .notifications: notificationsRows
                     case .threshold: thresholdRows
                     case .locations: locationsRows
+                    case .shopping: groceryRows
                     case .allergens: allergensRows
                     case .appearance: appearanceRows
                     case .data: dataRows
@@ -251,6 +258,7 @@ public struct SettingsView: View {
                     isSelected: false,
                     showsChevron: true
                 ) { showStaples = true }
+                sectionRow(.shopping, icon: .shoppingCart, value: groceryCountrySummary)
                 sectionRow(
                     .allergens,
                     icon: .circleAlert,
@@ -809,6 +817,21 @@ public struct SettingsView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+
+    // MARK: Shopping
+
+    private var groceryCountrySummary: String {
+        GroceryChains.country(saved: settings.groceryCountryCode, deviceRegion: GroceryChains.deviceRegion)
+            .map { L10n.groceryCountryName($0.code) } ?? L10n.groceryCountryNone
+    }
+
+    private var groceryRows: some View {
+        GrocerySettingsCard(viewModel: viewModel, credits: credits)
+            .padding(.horizontal, LarderSpace.s4)
+            .padding(.vertical, LarderSpace.s3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .larderGroupRow(.only)
     }
 
     // MARK: Allergens

@@ -104,6 +104,16 @@ struct FirebaseRecipeBackend: RecipeBackend {
         )
     }
 
+    /// Not consumed: an ordinary token. Nothing is charged; the entries aren't logged.
+    func priceGroceryList(_ request: GroceryPriceRequest) async throws -> GroceryPriceReply {
+        try await call("priceGroceryList", request, timeout: 60, limitedUseToken: false)
+    }
+
+    /// Not consumed either: an ordinary token.
+    func searchGroceryCatalog(_ request: GroceryCatalogSearchRequest) async throws -> GroceryCatalogSearchReply {
+        try await call("searchGroceryCatalog", request, limitedUseToken: false)
+    }
+
     private func call<Request: Encodable, Response: Decodable>(
         _ name: String,
         _ request: Request,

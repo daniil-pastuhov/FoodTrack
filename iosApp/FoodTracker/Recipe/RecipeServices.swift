@@ -73,6 +73,12 @@ protocol RecipeBackend: Sendable {
     /// limited-use App Check token; the same `reportId` again is the same report. Only to a server
     /// that said `acceptsReports`, for an account that exists (never one made for it).
     func reportRecipe(_ request: ReportRecipeRequest) async throws
+    /// `priceGroceryList`: up to 10 shopping list entries priced at every chain in
+    /// `groceryChains` (an ordinary App Check token, not consumed). Only after `getBalance` said
+    /// `acceptsGroceryCatalog`, for an account that exists.
+    func priceGroceryList(_ request: GroceryPriceRequest) async throws -> GroceryPriceReply
+    /// `searchGroceryCatalog`: products for one line at one chain (an ordinary App Check token).
+    func searchGroceryCatalog(_ request: GroceryCatalogSearchRequest) async throws -> GroceryCatalogSearchReply
 }
 
 // MARK: Configuration

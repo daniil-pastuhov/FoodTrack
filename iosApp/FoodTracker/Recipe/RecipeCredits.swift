@@ -107,6 +107,23 @@ struct RecipeCreditsStorage {
         static let maxImportImages = "com.foodtracker.recipe.max_import_images"
         static let importOffer = "com.foodtracker.recipe.import_offer"
         static let pendingImport = "com.foodtracker.recipe.pending_import"
+        static let groceryCatalogUID = "com.foodtracker.grocery.catalog_uid"
+        static let groceryChains = "com.foodtracker.grocery.chains"
+    }
+
+    /// The account whose last `getBalance` said `acceptsGroceryCatalog` (CONTRACT.md "Capability
+    /// `acceptsGroceryCatalog`"), nil when none did: a flag tied to the account, so a sign-out or
+    /// another account never inherits it. Android: `RecipePaidSnapshot.groceryCatalogUid`.
+    var groceryCatalogUID: String? {
+        get { defaults.string(forKey: Key.groceryCatalogUID) }
+        nonmutating set { defaults.set(newValue, forKey: Key.groceryCatalogUID) }
+    }
+
+    /// The `groceryChains` beside that flag (or from `priceGroceryList`'s own `chains`), in the
+    /// server's order: the only chains "Where to buy it" shows and prices.
+    var groceryChains: [String] {
+        get { defaults.stringArray(forKey: Key.groceryChains) ?? [] }
+        nonmutating set { defaults.set(newValue.isEmpty ? nil : newValue, forKey: Key.groceryChains) }
     }
 
     /// The last answer with a balance said `acceptsRecipeImport`, and its `maxImportImages`
@@ -379,6 +396,11 @@ final class RecipeCredits: ObservableObject {
     /// The taste quiz's version as the last reply with a balance named it (`tasteQuizVersion`):
     /// when it isn't the cached one, the definition is fetched quietly (`RecipeViewModel`).
     @Published private(set) var serverTasteQuizVersion: String?
+    /// "Where to buy it" and the catalog's matches: the account's last `getBalance` said
+    /// `acceptsGroceryCatalog` (the owner's test accounts only). Never true without a user.
+    @Published private(set) var serverTakesGroceryCatalog = false
+    /// The chains with recent prices, in the server's order (`groceryChains`).
+    @Published private(set) var groceryChains: [String] = []
     /// Whatever sets it (the Auth listener, sign-in, merge, `ensureUser`, sign-out, deletion), a new
     /// uid reads its own stored `welcomeRecipes`, never the previous account's.
     @Published private(set) var account: RecipeAccountState = .none {
@@ -447,6 +469,7 @@ final class RecipeCredits: ObservableObject {
     /// backoff, only at the next launch or on "Try now".
     private var storeMismatched = Set<UInt64>()
     private var lastUID: String?
+    private var lastGroceryRefresh: Date?
     private var authListener: AuthStateDidChangeListenerHandle?
     private let pathMonitor = NWPathMonitor()
 
@@ -471,6 +494,7 @@ final class RecipeCredits: ObservableObject {
         paymentPending = Self.isPending(since: storage.paymentPendingSince, now: Date())
         welcomeOffer = storage.welcomeOffer
         welcomeClaimed = storage.welcomeClaimed
+        groceryChains = storage.groceryChains
         relay.credits = self
     }
 
@@ -573,6 +597,7 @@ final class RecipeCredits: ObservableObject {
         let previous = account.uid
         account = RecipeAccount.state(of: user)
         balance = account.uid.map { storage.cachedBalance(for: $0) ?? 0 }
+        syncGroceryCatalog()
         purchasesBlocked = account.uid.map { storage.cachedPurchasesBlocked(for: $0) } ?? false
         let uid = account.uid
         defer { lastUID = uid }
@@ -645,6 +670,82 @@ final class RecipeCredits: ObservableObject {
             acceptsWelcome: response.acceptsWelcome?.value ?? false, welcomeRecipes: response.welcomeRecipes?.value
         )
         setWelcomeAccount(welcome)
+        // Only `getBalance` carries the grocery flag; every other answer leaves it as it was.
+        if let reply = response as? BalanceResponse {
+            setGroceryCatalog(reply.acceptsGroceryCatalog?.value ?? false, chains: reply.groceryChains?.value ?? [])
+        }
+    }
+
+    // MARK: Groceries (the owner's test accounts)
+
+    /// Keeps `getBalance`'s grocery flag and chains for the account that asked. Withdrawn by a
+    /// later `getBalance` without it.
+    func setGroceryCatalog(_ takes: Bool, chains: [String]) {
+        storage.groceryCatalogUID = takes ? account.uid : nil
+        storage.groceryChains = takes ? chains : []
+        syncGroceryCatalog()
+    }
+
+    /// The flag as it stands for the account signed in now (none: off), and the chains with it.
+    private func syncGroceryCatalog() {
+        let takes = account.uid != nil && storage.groceryCatalogUID == account.uid
+        if serverTakesGroceryCatalog != takes { serverTakesGroceryCatalog = takes }
+        let chains = takes ? storage.groceryChains : []
+        if groceryChains != chains { groceryChains = chains }
+    }
+
+    /// Forgets the grocery flag: signed out, the account deleted or closed.
+    private func clearGroceryCatalog() {
+        storage.groceryCatalogUID = nil
+        storage.groceryChains = []
+        syncGroceryCatalog()
+    }
+
+    /// Whether `priceGroceryList` and `searchGroceryCatalog` may be called now: the account's
+    /// last `getBalance` said so, there is a user (never one made for this), and App Check isn't
+    /// hiding the paid route. Otherwise only the shop's own search links.
+    var groceryCatalogAvailable: Bool {
+        guard serverTakesGroceryCatalog, account.uid != nil else { return false }
+        return FirebaseBootstrap.canAttest && !attestationGate.hidden
+    }
+
+    /// `priceGroceryList` for up to 10 entries. The reply's `chains` replace the kept ones.
+    func priceGroceryList(_ entries: [GroceryPriceEntry]) async throws -> GroceryPriceReply {
+        guard groceryCatalogAvailable else { throw RecipeServerError.catalogUnavailable }
+        do {
+            let reply = try await backend.priceGroceryList(GroceryPriceRequest(entries: entries))
+            if let chains = reply.chains, chains != groceryChains, storage.groceryCatalogUID == account.uid {
+                storage.groceryChains = chains
+                syncGroceryCatalog()
+            }
+            return reply
+        } catch {
+            note(error)
+            throw error
+        }
+    }
+
+    /// `searchGroceryCatalog`: up to 8 products at one chain for a line or the person's search.
+    func searchGroceryCatalog(chainCode: String, query: String?, ean: String?) async throws -> [GroceryProductCandidate] {
+        guard groceryCatalogAvailable else { throw RecipeServerError.catalogUnavailable }
+        do {
+            let reply = try await backend.searchGroceryCatalog(
+                GroceryCatalogSearchRequest(chainCode: chainCode, query: query, ean: ean)
+            )
+            return reply.candidates
+        } catch {
+            note(error)
+            throw error
+        }
+    }
+
+    /// Asks `getBalance` for an account that exists (never creates one) so the grocery flag is
+    /// current; quietly, at most every 5 minutes from the shopping list.
+    func refreshForGroceries(now: Date = Date()) async {
+        guard account.uid != nil else { return }
+        if let last = lastGroceryRefresh, now.timeIntervalSince(last) < 5 * 60 { return }
+        lastGroceryRefresh = now
+        await refreshBalance()
     }
 
     /// Kept, and republished so the form's choices follow at once. Cleared too when a request
@@ -748,6 +849,7 @@ final class RecipeCredits: ObservableObject {
             accountService.signOut()
             account = .none
             balance = nil
+            clearGroceryCatalog()
         case .storeMismatch?: storeMismatch = true
         default: break
         }
@@ -1095,6 +1197,7 @@ final class RecipeCredits: ObservableObject {
         accountService.signOut()
         account = .none
         balance = nil
+        clearGroceryCatalog()
     }
 
     // MARK: Free recipes for signing in
@@ -1434,6 +1537,7 @@ final class RecipeCredits: ObservableObject {
             let response = try await accountService.deleteAccount(with: credential, backend: backend)
             account = .none
             balance = nil
+            clearGroceryCatalog()
             notice = .accountDeleted
             // Rare: the server couldn't revoke Apple's token with the fresh code nor the stored
             // one. Only then is the person told how to remove the link in Apple's settings.
@@ -1463,6 +1567,7 @@ final class RecipeCredits: ObservableObject {
         accountService.signOut()
         account = .none
         balance = nil
+        clearGroceryCatalog()
         storage.pendingGeneration = nil
         storage.purchaseChoiceMade = false
         notice = .deviceDataDeleted
@@ -1531,4 +1636,10 @@ struct AttestationObservingBackend: RecipeBackend {
     func welcomeOffer() async throws -> WelcomeOfferResponse { try await observed { try await base.welcomeOffer() } }
     func claimWelcome() async throws -> ClaimWelcomeResponse { try await observed { try await base.claimWelcome() } }
     func reportRecipe(_ request: ReportRecipeRequest) async throws { try await observed { try await base.reportRecipe(request) } }
+    func priceGroceryList(_ request: GroceryPriceRequest) async throws -> GroceryPriceReply {
+        try await observed { try await base.priceGroceryList(request) }
+    }
+    func searchGroceryCatalog(_ request: GroceryCatalogSearchRequest) async throws -> GroceryCatalogSearchReply {
+        try await observed { try await base.searchGroceryCatalog(request) }
+    }
 }

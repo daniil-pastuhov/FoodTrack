@@ -1623,7 +1623,7 @@ final class RecipeViewModel: ObservableObject {
             return .serverFailed(kind, sameRequest: true)
         case .requestIdReused, .unauthenticated, .noUser, .invalidRequest, .recentSignInRequired, .mergeNotAllowed,
              .storeMismatch, .purchaseAccountMismatch, .refusedName, .allergenConsentRequired, .signInRequired, .reportLimit,
-             .importUnavailable, .importTooLarge:
+             .importUnavailable, .importTooLarge, .catalogUnavailable:
             // REQUEST_ID_REUSED: the stored request is already dropped, so "Try again" builds a
             // new one under a new id.
             return .serverFailed(kind, sameRequest: false)

@@ -804,11 +804,11 @@ struct BalanceResponse: Decodable, Sendable, BalanceCarrying {
     var welcomeRecipes: LenientInt?
     /// `getBalance` only, and only for the owner's test accounts: `acceptsGroceryCatalog: true`
     /// says this account may call `searchGroceryCatalog` (CONTRACT.md "Capability
-    /// `acceptsGroceryCatalog`"). Parsed, not used yet.
+    /// `acceptsGroceryCatalog`"). Kept by `RecipeCredits.setGroceryCatalog` for the account.
     var acceptsGroceryCatalog: WireFlag?
     /// Beside `acceptsGroceryCatalog` only: the Kassalapp chain codes with recent prices, in the
     /// order to show them, the only chains "Where to buy it" shows and `priceGroceryList` prices
-    /// (CONTRACT.md "Capability `acceptsGroceryCatalog`"). Parsed, not used yet.
+    /// (CONTRACT.md "Capability `acceptsGroceryCatalog`").
     var groceryChains: WireCodeList?
 }
 
@@ -924,6 +924,9 @@ enum RecipeServerError: Error, Equatable, Sendable {
     /// `reportRecipe`: this account's reports today, or the service's, reached the ceiling
     /// (`REPORT_LIMIT`). Nothing was stored; not asked again by itself.
     case reportLimit
+    /// `searchGroceryCatalog` / `priceGroceryList`: not one of the owner's test accounts, or the
+    /// catalog can't be asked now (`CATALOG_UNAVAILABLE`). Nothing stored or charged.
+    case catalogUnavailable
     /// `claimWelcome` from an account with no Google or Apple sign-in (`SIGN_IN_REQUIRED`).
     /// Nothing was granted or recorded.
     case signInRequired
@@ -979,6 +982,7 @@ enum RecipeServerError: Error, Equatable, Sendable {
         case "IMPORT_UNAVAILABLE": return .importUnavailable
         case "IMPORT_TOO_LARGE": return .importTooLarge
         case "REPORT_LIMIT": return .reportLimit
+        case "CATALOG_UNAVAILABLE": return .catalogUnavailable
         case nil: break
         default: return .unrecognised(charged: charged ?? false)
         }
