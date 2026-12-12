@@ -338,10 +338,10 @@ data class BalanceReply(
     /** The server writes a wish's recipe with no ticked item ([acceptsWishWithoutItemsOf]). */
     val acceptsWishWithoutItems: Boolean = false,
     /** This account may call `searchGroceryCatalog` ([acceptsGroceryCatalogOf]); `getBalance`
-     *  only, and only for the owner's test accounts. Parsed, not used yet. */
+     *  only, and only for the owner's test accounts ([RecipePaidSnapshot.groceryCatalog]). */
     val acceptsGroceryCatalog: Boolean = false,
     /** Beside [acceptsGroceryCatalog] only: the chain codes with recent prices, in the order to
-     *  show them ([groceryChainsOf]); null when the reply has none. Parsed, not used yet. */
+     *  show them ([groceryChainsOf]); null when the reply has none. */
     val groceryChains: List<String>? = null
 )
 
@@ -851,7 +851,12 @@ data class RecipePaidSnapshot(
     val welcomeClaimed: List<String> = emptyList(),
     /** When `getWelcomeOffer` was last asked, answered or not (this phone's clock): the 15 minutes
      *  between asks hold across launches ([shouldAskWelcomeOffer]). */
-    val welcomeAskedAtMillis: Long? = null
+    val welcomeAskedAtMillis: Long? = null,
+    /** The last `getBalance` said `acceptsGroceryCatalog` (a tester's account): only then are
+     *  `priceGroceryList` and `searchGroceryCatalog` called. Cleared on sign-out and deletion. */
+    val groceryCatalog: Boolean = false,
+    /** The `groceryChains` beside it, kept from the last reply that carried them. */
+    val groceryChains: List<String> = emptyList()
 )
 
 interface RecipePaidRepository {

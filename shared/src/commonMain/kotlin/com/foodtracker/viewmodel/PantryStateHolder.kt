@@ -561,6 +561,16 @@ class PantryStateHolder(
         updateSettings(current.copy(groceryCountryCode = country, groceryProviderId = provider))
     }
 
+    /** Remembers the chains the person shops at, for "Where to buy it" (codes trimmed and
+     *  upper-cased, each once; empty clears the choice, so the next visit asks again). */
+    fun setGroceryChains(chains: List<String>) {
+        val current = settingsState.value
+        val cleaned = chains.mapNotNull { it.trim().uppercase().takeIf { code -> code.isNotEmpty() } }.distinct()
+            .takeIf { it.isNotEmpty() }
+        if (current.groceryChains == cleaned) return
+        updateSettings(current.copy(groceryChains = cleaned))
+    }
+
     /** Marks the first-run flow as done. Safe to call when it already is. */
     fun completeOnboarding() {
         val current = settingsState.value

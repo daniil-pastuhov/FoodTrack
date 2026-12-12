@@ -141,7 +141,9 @@ fun ShoppingListScreen(
     onImportComplete: (added: Int, found: Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     // See PantryDashboardScreen's parameter of the same name.
-    bottomOverlayClearance: Dp = 160.dp
+    bottomOverlayClearance: Dp = 160.dp,
+    /** The Shopping card (Where to buy it, Order online), under the add field; null for none. */
+    groceryCard: (@Composable () -> Unit)? = null
 ) {
     val state by stateHolder.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -219,6 +221,9 @@ fun ShoppingListScreen(
                 wrap = expanded,
                 onPick = { addEntry(it) }
             )
+            groceryCard?.let { card ->
+                Box(Modifier.padding(top = LarderSpace.s3)) { card() }
+            }
         }
     }
 

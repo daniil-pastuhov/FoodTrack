@@ -1674,4 +1674,138 @@
         <item quantity="one">%d endring</item>
         <item quantity="other">%d endringer</item>
     </plurals>
+
+    <!-- Groceries: Where to buy it and ordering online (docs/design/src/pages/grocery.html). -->
+    <string name="grocery_card_title">Dagligvarer</string>
+    <string name="grocery_where_title">Hvor bør du handle?</string>
+    <string name="grocery_where_entry_sub">Priser hos %1$s</string>
+    <string name="grocery_where_entry_choose">Velg butikkene du bruker</string>
+    <string name="grocery_order_entry">Bestill på nett hos %1$s</string>
+    <string name="grocery_order_entry_sub">Hver vare på %1$s</string>
+    <string name="grocery_search_entry_sub">Søk på %1$s etter hver vare</string>
+    <string name="grocery_names_two">%1$s og %2$s</string>
+    <string name="grocery_names_three">%1$s, %2$s og %3$s</string>
+    <string name="grocery_plan_one_shop">Alt er billigst hos %1$s: %2$s.</string>
+    <string name="grocery_plan_two">Det beste er å kjøpe %1$s hos %2$s, og %3$s hos %4$s.</string>
+    <string name="grocery_plan_three">Det beste er å kjøpe %1$s hos %2$s, %3$s hos %4$s, og %5$s hos %6$s.</string>
+    <string name="grocery_saved">Spart %1$s sammenlignet med å kjøpe alt hos %2$s.</string>
+    <string name="grocery_second_shop_small">En butikk til ville spart %1$s.</string>
+    <string name="grocery_your_shops">Dine butikker</string>
+    <string name="grocery_change">Endre</string>
+    <string name="grocery_change_shops">Endre butikkene dine</string>
+    <string name="grocery_show_all">Vis alle %1$d</string>
+    <string name="grocery_order_part">Bestill %1$s-delen på nett</string>
+    <string name="grocery_delivery_only">Kun levering</string>
+    <string name="grocery_not_priced">Uten pris</string>
+    <string name="grocery_shelf_note">Prisene er butikkenes nettpriser fra Kassalapp, hentet i dag. I hyllen kan de være andre.</string>
+    <string name="grocery_delivery_fee_note">Leveringsgebyret hos %1$s er ikke med.</string>
+    <string name="grocery_finding">Finner priser …</string>
+    <string name="grocery_try_again">Prøv igjen</string>
+    <string name="grocery_offline_title">Du er frakoblet</string>
+    <string name="grocery_offline_message">Å finne priser krever internett. Ingenting på listen er endret.</string>
+    <string name="grocery_failed_title">Prisene er ikke tilgjengelige akkurat nå</string>
+    <string name="grocery_failed_message">Noe gikk galt da prisene skulle hentes. Ingenting på listen er endret.</string>
+    <string name="grocery_none_title">Ingen priser i butikkene dine</string>
+    <string name="grocery_none_message">Ingen av disse varene har en nylig nettpris i butikkene du valgte.</string>
+    <string name="grocery_chains_question">Hvilke butikker bruker du?</string>
+    <string name="grocery_chains_lead">Kryss av for kjedene du handler i. Prisene er kjedens, ikke én butikks.</string>
+    <string name="grocery_chains_settings_lead">«Hvor bør du handle?» sammenligner bare disse.</string>
+    <string name="grocery_chains_none">Kryss av for minst én butikk.</string>
+    <string name="grocery_chains_title">Kjedene jeg handler i</string>
+    <string name="grocery_chains_unset">Ingen valgt</string>
+    <string name="grocery_done">Ferdig</string>
+    <string name="grocery_prices_heading">Pris for én, per butikk</string>
+    <string name="grocery_prices_note">Priser fra de siste 30 dagene, hos kjedene som publiserer dem på nett.</string>
+    <string name="grocery_not_your_shop">Ikke en av butikkene dine</string>
+    <string name="grocery_barcode">strekkode %1$s</string>
+    <string name="grocery_not_this_product">Ikke dette produktet</string>
+    <string name="grocery_leave_out">Ta den ut av sammenligningen</string>
+    <string name="grocery_reprice_failed">Fant ikke pris på det produktet. Det forrige beholdes.</string>
+    <string name="grocery_reprice_offline">Du er frakoblet. Det forrige produktet beholdes.</string>
+    <string name="grocery_chooser_title">Hvilken %1$s?</string>
+    <string name="grocery_search">Søk</string>
+    <string name="grocery_candidate_price">fra %1$s · hos %2$s</string>
+    <string name="grocery_candidate_at">hos %1$s</string>
+    <string name="grocery_search_none">Fant ingenting hos %1$s. Prøv andre ord.</string>
+    <string name="grocery_search_offline">Du er frakoblet, så det går ikke å søke hos %1$s.</string>
+    <string name="grocery_search_failed">Kunne ikke søke hos %1$s nå. Prøv igjen om et minutt.</string>
+    <string name="grocery_choice_remembered">Valget huskes på denne telefonen for «%1$s».</string>
+    <string name="grocery_use_product">Bruk dette produktet</string>
+    <string name="grocery_cancel">Avbryt</string>
+    <string name="grocery_order_title">Bestill fra %1$s på nett</string>
+    <string name="grocery_search_title">Søk hos %1$s på nett</string>
+    <string name="grocery_order_finding">Finner den hos %1$s …</string>
+    <string name="grocery_search_site">Søk på %1$s</string>
+    <string name="grocery_search_button">Søk</string>
+    <string name="grocery_open">Åpne</string>
+    <string name="grocery_open_again">Åpne igjen</string>
+    <string name="grocery_opened">Åpnet</string>
+    <string name="grocery_open_first">Åpne den første: %1$s</string>
+    <string name="grocery_open_next">Åpne neste: %1$s</string>
+    <string name="grocery_search_first">Søk etter den første: %1$s</string>
+    <string name="grocery_search_next">Søk etter neste: %1$s</string>
+    <string name="grocery_estimated_total">Anslått sum</string>
+    <string name="grocery_order_note">Hver vare åpnes på %1$s i nettleseren. Legg den i handlekurven der: BestBefore kan ikke fylle handlekurven for deg, og ser ikke hva du bestiller.</string>
+    <string name="grocery_search_note">Hver vare åpner et søk på %1$s i nettleseren. Legg det du vil ha i handlekurven der.</string>
+    <string name="grocery_order_offline">Du er frakoblet, så disse radene søker på %1$s i stedet.</string>
+    <string name="grocery_order_include">Ta med %1$s</string>
+    <string name="grocery_no_browser">Ingen nettleser her kan åpne butikken.</string>
+    <string name="grocery_country">Land</string>
+    <string name="grocery_country_norway">Norge</string>
+    <string name="grocery_country_unset">Ikke valgt</string>
+    <string name="grocery_country_desc">Der du kjøper dagligvarer. Det velger nettbutikkene; ingenting annet om hvor du er brukes.</string>
+    <string name="grocery_country_unset_desc">Ingen netthandel på handlelisten</string>
+    <string name="grocery_online_shop">Nettbutikk</string>
+    <string name="grocery_settings_desc">Bestill handlelisten på nett.</string>
+    <string name="grocery_settings_desc_compare">Bestill handlelisten på nett, og se hvor den er billigst.</string>
+    <string name="grocery_settings_desc_unset">Nettbutikker finnes bare i Norge foreløpig.</string>
+    <string name="grocery_test_note">Prissammenligning er en test for noen få kontoer.</string>
+    <plurals name="grocery_plan_more">
+        <item quantity="one">%1$s og %2$d til</item>
+        <item quantity="other">%1$s og %2$d til</item>
+    </plurals>
+    <plurals name="grocery_plan_not_found">
+        <item quantity="one">%1$s ble ikke funnet.</item>
+        <item quantity="other">%1$s ble ikke funnet.</item>
+    </plurals>
+    <plurals name="grocery_plan_not_priced_yet">
+        <item quantity="one">%1$s har ikke fått pris ennå.</item>
+        <item quantity="other">%1$s har ikke fått pris ennå.</item>
+    </plurals>
+    <plurals name="grocery_finding_progress">
+        <item quantity="one">%1$d av %2$d vare · hos %3$s</item>
+        <item quantity="other">%1$d av %2$d varer · hos %3$s</item>
+    </plurals>
+    <plurals name="grocery_busy">
+        <item quantity="one">Prisene er opptatt. %1$d av %2$d vare fikk pris. Prøv igjen om et minutt for resten.</item>
+        <item quantity="other">Prisene er opptatt. %1$d av %2$d varer fikk pris. Prøv igjen om et minutt for resten.</item>
+    </plurals>
+    <plurals name="grocery_group_count">
+        <item quantity="one">%1$d vare</item>
+        <item quantity="other">%1$d varer</item>
+    </plurals>
+    <plurals name="grocery_max_shops">
+        <item quantity="one">Høyst %1$d butikk</item>
+        <item quantity="other">Høyst %1$d butikker</item>
+    </plurals>
+    <plurals name="grocery_order_from_plan">
+        <item quantity="one">%1$d vare fra prissammenligningen</item>
+        <item quantity="other">%1$d varer fra prissammenligningen</item>
+    </plurals>
+    <plurals name="grocery_order_from_list">
+        <item quantity="one">%1$d vare fra handlelisten</item>
+        <item quantity="other">%1$d varer fra handlelisten</item>
+    </plurals>
+    <plurals name="grocery_order_not_found">
+        <item quantity="one">%1$s ble ikke funnet hos %2$s; raden søker på %3$s.</item>
+        <item quantity="other">%1$s ble ikke funnet hos %2$s; radene søker på %3$s.</item>
+    </plurals>
+    <plurals name="grocery_order_remove">
+        <item quantity="one">Fjern %1$d bestilt vare fra listen</item>
+        <item quantity="other">Fjern %1$d bestilte varer fra listen</item>
+    </plurals>
+    <plurals name="grocery_order_removed">
+        <item quantity="one">%1$d bestilt vare fjernet fra listen</item>
+        <item quantity="other">%1$d bestilte varer fjernet fra listen</item>
+    </plurals>
 </resources>

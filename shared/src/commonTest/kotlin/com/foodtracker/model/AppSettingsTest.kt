@@ -86,4 +86,12 @@ class AppSettingsTest {
         assertEquals("NO", decoded.groceryCountryCode)
         assertEquals("oda_no", decoded.groceryProviderId)
     }
+
+    @Test
+    fun testChainsShoppedAtKeepTheirOrderAndAreAbsentUntilChosen() {
+        assertEquals(false, "groceryChains" in AppSettingsJson.encodeToString(settings))
+        val chosen = settings.copy(groceryChains = listOf("JOKER_NO", "MENY_NO"))
+        val decoded = AppSettingsJson.decodeFromString<AppSettings>(AppSettingsJson.encodeToString(chosen))
+        assertEquals(listOf("JOKER_NO", "MENY_NO"), decoded.groceryChains)
+    }
 }

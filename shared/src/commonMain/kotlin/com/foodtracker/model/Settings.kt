@@ -125,7 +125,13 @@ data class AppSettings(
     val groceryCountryCode: String? = null,
     /** The grocery chain the person last ordered from (`GroceryProvider.id`, e.g. `"oda_no"`).
      *  Null, unknown or another country's: the country's default (`resolveProvider`). */
-    val groceryProviderId: String? = null
+    val groceryProviderId: String? = null,
+    /** The Kassalapp chain codes the person shops at ("Chains I shop at", e.g. `["MENY_NO",
+     *  "JOKER_NO"]`), in the order they were ticked, for "Where to buy it". Null (or empty): never
+     *  chosen, so Where to buy it asks first. A code the server no longer lists stays here,
+     *  neither shown nor priced (`groceryShownChains`). Carried by backups beside the country and
+     *  shop; absent in older files. iOS `AppSettings.groceryChains`. */
+    val groceryChains: List<String>? = null
 ) {
     /** The storage location a freshly created item should be pre-filled with. Falls back to
      *  [defaultStorageLocation] when the remembered one is off, unset, or no longer one of

@@ -191,7 +191,10 @@ data class PaidUiState(
     /** The sign-in sheet before a claim; null when not shown. */
     val welcomeSheet: WelcomeSheet? = null,
     /** The claim answered ALREADY: the dialog, until closed. */
-    val welcomeAlready: Boolean = false
+    val welcomeAlready: Boolean = false,
+    /** What the last `getBalance` said about the grocery catalog, for this account only
+     *  ([com.foodtracker.grocery.GroceryStateHolder]). */
+    val grocery: com.foodtracker.grocery.GroceryAccess = com.foodtracker.grocery.GroceryAccess()
 ) {
     /** Free recipes for signing in, as the hint shows them; null for none ([welcomeHint]). */
     val welcome: WelcomeHint? get() = welcomeHint(this)
@@ -434,6 +437,10 @@ internal class RecipePaid(
                 takesReports = kept.serverTakesReports,
                 takesWish = kept.serverTakesWish,
                 takesWishWithoutItems = kept.serverTakesWishWithoutItems,
+                grocery = com.foodtracker.grocery.GroceryAccess(
+                    catalog = kept.groceryCatalog && account.state.value.kind != AccountKind.NONE,
+                    chains = kept.groceryChains
+                ),
                 importTerms = importTermsOf(kept.serverTakesImport, kept.maxImportImages, kept.costs?.recipeImport)
                     ?: if (kept.balance == null) kept.importOffer?.terms(nowMillis()) else null
             )
@@ -501,7 +508,9 @@ internal class RecipePaid(
         publish(snapshot)
         scope.launch {
             account.state.collect { current ->
-                if (current.kind == AccountKind.NONE && snapshot.balance != null) persist { it.copy(balance = null) }
+                if (current.kind == AccountKind.NONE && (snapshot.balance != null || snapshot.groceryCatalog)) {
+                    persist { it.copy(balance = null, groceryCatalog = false, groceryChains = emptyList()) }
+                }
                 updatePaid { it.copy(account = current) }
                 publish(snapshot)
                 // Another account is here now: a purchase refused as someone else's may be its.
@@ -622,7 +631,7 @@ internal class RecipePaid(
         balanceAskedAt = nowMillis()
         return when (val result = backend.getBalance()) {
             is ServerResult.Ok -> {
-                persist { it.copy(balance = result.value.balance, costs = result.value.costs ?: it.costs, purchasesBlocked = result.value.purchasesBlocked, serverTakesOptional = result.value.acceptsOptional, serverTakesMultiChoice = result.value.acceptsMultiChoice, serverTakesDanish = result.value.acceptsDanish, serverTakesMenuDays = result.value.acceptsMenuDays, serverTakesTaste = result.value.acceptsTaste, serverTakesStaples = result.value.acceptsStaples, serverTakesRecipeImage = result.value.acceptsRecipeImage, serverTakesReports = result.value.acceptsReports, serverTakesWish = result.value.acceptsWish, serverTakesWishWithoutItems = result.value.acceptsWishWithoutItems, serverTakesImport = result.value.acceptsRecipeImport, maxImportImages = result.value.maxImportImages, tasteQuizVersion = result.value.tasteQuizVersion ?: it.tasteQuizVersion).withBalanceWelcome(result.value).also { termsArrived = true } }
+                persist { it.copy(balance = result.value.balance, costs = result.value.costs ?: it.costs, purchasesBlocked = result.value.purchasesBlocked, serverTakesOptional = result.value.acceptsOptional, serverTakesMultiChoice = result.value.acceptsMultiChoice, serverTakesDanish = result.value.acceptsDanish, serverTakesMenuDays = result.value.acceptsMenuDays, serverTakesTaste = result.value.acceptsTaste, serverTakesStaples = result.value.acceptsStaples, serverTakesRecipeImage = result.value.acceptsRecipeImage, serverTakesReports = result.value.acceptsReports, serverTakesWish = result.value.acceptsWish, serverTakesWishWithoutItems = result.value.acceptsWishWithoutItems, serverTakesImport = result.value.acceptsRecipeImport, maxImportImages = result.value.maxImportImages, tasteQuizVersion = result.value.tasteQuizVersion ?: it.tasteQuizVersion).withBalanceWelcome(result.value).withGrocery(result.value).also { termsArrived = true } }
                 updatePaid { if (it.issue == ServerIssue.BUSY && held() == null) it.copy(issue = null) else it }
                 updatePaid { if (it.issue == ServerIssue.OFFLINE) it.copy(issue = null) else it }
                 true
@@ -641,7 +650,7 @@ internal class RecipePaid(
             ServerError.ACCOUNT_CLOSED -> {
                 // Deleted or merged away elsewhere: start over as someone without an account.
                 runCatching { account.signOut() }
-                persist { it.copy(balance = null, pendingGeneration = null) }
+                persist { it.copy(balance = null, pendingGeneration = null, groceryCatalog = false, groceryChains = emptyList()) }
             }
             // Counted by the App Check gate as the reply came back (noteAttestation).
             else -> Unit
@@ -1060,7 +1069,7 @@ internal class RecipePaid(
         scope.launch {
             runCatching { account.signOut() }
             // A generation sent for this account must not be sent again for the next one.
-            persist { it.copy(balance = null, pendingGeneration = null) }
+            persist { it.copy(balance = null, pendingGeneration = null, groceryCatalog = false, groceryChains = emptyList()) }
             updatePaid { it.copy(accountBusy = false, issue = null) }
         }
     }
@@ -1104,7 +1113,7 @@ internal class RecipePaid(
             when (result) {
                 is ServerResult.Ok -> {
                     runCatching { account.signOut() }
-                    persist { it.copy(balance = null, pendingGeneration = null) }
+                    persist { it.copy(balance = null, pendingGeneration = null, groceryCatalog = false, groceryChains = emptyList()) }
                     // Only when the server says Apple's link stayed is the person told how to
                     // remove it themselves.
                     val appleLeft = appleLinkLeftBehind(result.value)
@@ -1340,6 +1349,13 @@ internal class RecipePaid(
         if (welcomeClaimSettled(outcome) && key != null) persist { it.copy(welcomeClaimed = (it.welcomeClaimed + key).distinct()) }
         outcome
     }
+
+    /** `getBalance`'s grocery terms (functions/CONTRACT.md "Capability `acceptsGroceryCatalog`"):
+     *  only that reply carries them, so only it sets or withdraws them. */
+    private fun RecipePaidSnapshot.withGrocery(reply: BalanceReply): RecipePaidSnapshot = copy(
+        groceryCatalog = reply.acceptsGroceryCatalog,
+        groceryChains = if (reply.acceptsGroceryCatalog) reply.groceryChains ?: groceryChains else emptyList()
+    )
 
     private fun RecipePaidSnapshot.withBalanceWelcome(reply: BalanceReply): RecipePaidSnapshot =
         copy(welcomeAccount = welcomeAccountAnswerOf(reply.acceptsWelcome, reply.welcomeRecipes, nowMillis()))
