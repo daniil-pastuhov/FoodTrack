@@ -1,0 +1,74 @@
+# Groceries: plan
+
+Order the shopping list online, and recommend where to buy it. Norway first. Started 2026-12-12.
+Steps 1–3 below are written (branch `grocery-order`); everything after waits for the design, drawn on `src/pages/grocery.html` (proposals in `brief.md`, 12 Dec).
+
+## Done
+
+1. **Stores and countries** (`shared/.../grocery/`, iOS `Grocery/`, fixture `grocery_providers.json`, `iosApp/GroceryCheck/`): Norway, Meny and Oda; store search links for everyone.
+2. **Remembered choice**: `AppSettings.groceryCountryCode` / `groceryProviderId` on both platforms, carried by backups.
+3. **Catalog lookup on the server**: `searchGroceryCatalog` (Kassalapp, `KASSAL_API_KEY` in Secret Manager), only for accounts on the home-worker tester list (`acceptsGroceryCatalog` on `getBalance`). Store-filtered search, both price shapes, prices older than 30 days shown as unknown.
+
+## Added by the owner (2026-12-12)
+
+### A. Where to buy it: a recommendation
+
+The shopping list gets a recommendation of how to split it between shops, delivery or not:
+
+> The best is to buy milk, bread and eggs at Kiwi, and coffee and cheese at Meny. Dish soap wasn't found. Saved: 84,50 kr.
+
+- **Shops are chains, never places**: Kiwi, Rema 1000, Coop (Extra, Prix, Mega, Obs), Meny, Spar, Joker, Bunnpris, Oda... (only some publish current prices today: "Open questions" below). The app has no location (CLAUDE.md "No location"), so nothing near the person is looked up or implied; the person ticks the chains they shop at.
+- **Prices**: Kassalapp. A barcode lookup gives one product's price in every chain at once, so a list entry is matched to a product (by its barcode when the pantry has one, else by name), then priced in every chain. Only fresh prices (30 days) count; a chain with no fresh price for an entry doesn't get that entry. Online prices may differ from the shelf price: say so once, plainly.
+- **The split**: the cheapest assignment using at most N shops (the person picks 1, 2 or 3; default 2), every entry going to the cheapest of the chosen shops that has it. Small enough to try every combination of chains.
+- **Saved**: against buying everything that was found at the cheapest single shop that has all of it (if none has all of it, against the cheapest single shop for the entries that one has, said as such). Never a number that can't be explained in one sentence; shown only when above zero.
+- **Not found**: entries no chosen chain prices, listed by name.
+- **Same product or a like one**: first version compares the same product (same barcode) across chains. A cheaper like product (a store brand) is a later, separate decision.
+- **Who gets it**: only accounts on the tester list, like the catalog (the free Kassalapp key allows 60 calls a minute). Everyone else sees nothing of it. Opening it to everyone needs a paid key and the privacy changes (below).
+- **Server**: a new callable (or `searchGroceryCatalog` extended) that takes the list's names / barcodes and the chosen chains and returns per-entry prices per chain; the split itself is a pure rule on the phone (shared Kotlin + Swift port, one fixture), so changing shops or N re-plans without calls.
+
+### B. Design first
+
+No app UI is written until the screens are designed and the owner has approved them: a new page `docs/design/src/pages/grocery.html` in the design system (`docs/design/src/CONVENTIONS.md`), covering the shopping list's entry point, the recommendation, ordering online from one shop, the Settings card, and their states (tester / not, loading, nothing found, rate limited, offline, stale prices, one shop vs several). Decisions go to `docs/design/brief.md` as "Proposed, awaiting the owner".
+
+## Next, after the design is approved
+
+4. Clients for the server calls (Android `RecipeFirebase` route, iOS `RecipeCredits`), the flag cleared on sign-out and account deletion; no account is ever created for this.
+5. `PantryStateHolder` / `NativePantryViewModel` state and actions; the split rule (shared + Swift + fixture).
+6. Screens as designed, strings in all eight languages, screenshot baselines.
+7. Spar (`SPAR_NO`) in the online-order stores.
+8. CLAUDE.md section.
+
+## Before anyone but the tester list
+
+Paid Kassalapp key; privacy policy (`docs/privacy-policy-changes.md`, bestbefore-privacy, eight languages), `store-listing/google-play/data-safety.csv`, `docs/app-privacy-apple.md`: shopping list names and barcodes go to our server and to Kassalapp.
+
+## Open questions
+
+Answered 2026-12-12 from Kassalapp's API page (https://kassal.app/api) and 12 live calls with the tester key (6 of them refused as malformed, 422, and so wasted: `unique` takes `1`, not `true`).
+
+- **Bulk price lookup: yes.** `POST /api/v1/products/prices-bulk`, body `{ "eans": [...], "days": 30, "aggregation": "min" }`, at most 100 EANs a call and `days` at most 90 on the free key (365 on a paid one). Per EAN it returns `name`, `weight`, `weight_unit`, `stores` (each `store` code, `name`, `current_price` **as a string** ("74.90"), `current_unit_price`, `current_unit_price_unit`, `last_checked`) and a day-by-day `price_history`. Two things measured: a chain with no price inside `days` is **left out of `stores`** (eggs: Kiwi has a price from 2023-04-13 on the EAN endpoint and is absent from the bulk reply), and a product with no store priced inside `days` is left out of the reply altogether (Q Lettmelk 1,75 l, 7041110000014, which Meny's search lists). So `days: 30` does the 30-day rule upstream. Of 100 EANs asked, 9 came back (`meta.found_products`); 91 were guesses that don't exist.
+  So pricing a list is one call per 100 entries. Matching a name to a product still takes one search per entry that has no barcode (`GET /products?search=`), so a list of n entries costs about n + 1 calls (entries with a barcode from the pantry cost nothing to match).
+- **Limits: 60 calls a minute *and* 10,000 a month** on the free ("Hobby") key, which is also **not for commercial use**. The monthly quota is the tighter one: 10 testers pricing a 20-entry list twice a day is about 12,600 calls a month. The server caches: a name's match for a week, prices for 6 hours (Kassalapp's own advice; its prices update once a day from about 09:00). The paid key ("Bedrift", 750 kr a month excl. VAT) has no limits and is needed before anyone but the testers, for the commercial-use clause as much as the quota.
+- **`/physical-stores`**: single shops (address, position, opening hours, phone, chain `group`), searchable by text, chain, or `lat` / `lng` / `km`. Not used: the app has no location, and the recommendation is by chain. It could later let someone pick "their" Meny by name, which nothing here needs.
+- **Price comparison endpoints**: `GET /products/ean/{ean}` (one product in every chain, with each chain's last price and its date, stale ones included) and `GET /products/find-by-url/compare` (other chains' prices for a store's product URL). The bulk call replaces both for the recommendation.
+- **Which chains have fresh prices (≤ 30 days), measured 2026-12-12** on 6 everyday products found (Prior eggs 12, Tine Kulturmelk 1 l, Tine Helmelk 1 l, Tine Yoghurt skogsbær 4×150 g, Tine Norvegia skivet 150 g, Tine Hel Tinemelk ½ l), every price dated today:
+
+  | Chain (code) | Fresh prices |
+  | --- | --- |
+  | Meny (`MENY_NO`) | 6 of 6 |
+  | Spar (`SPAR_NO`) | 6 of 6 |
+  | Oda (`ODA_NO`) | 6 of 6 (plus Tine lett økologisk, which only Oda had) |
+  | Joker (`JOKER_NO`) | 5 of 6 |
+  | Bunnpris (`BUNNPRIS`) | 4 of 6 |
+  | Engrossnett (`ENGROSSNETT_NO`, wholesale) | 1 of 6 |
+  | Kiwi (`KIWI`) | 0: its egg price is from 2023-04-13 |
+  | Rema 1000, Coop (Extra, Prix, Mega, Obs) | 0: not in any of the 6 replies; Coop's products in name searches carry 2024-05-05 prices |
+
+  Kassalapp's own page warns that Rema 1000, Kiwi and Coop "may show old last-known prices". Search spells product names differently from barcodes (the fixture's "Lettmelk 0,5l Tine", 7038010000737, comes back from the bulk call as "Kulturmelk 1000g Tine"), so a name match is shown to the person, never assumed.
+
+### What this changes in the plan
+
+- **Chains offered (proposed, design page `grocery.html`): Meny, Spar, Joker, Bunnpris and Oda.** Kiwi, Rema 1000 and Coop are listed in the chain picker under "No recent prices online" and can't be ticked, so a Kiwi shopper sees why Kiwi is missing instead of a recommendation that silently never names it. The list of priced chains is the server's (`groceryChains` beside `acceptsGroceryCatalog`), re-measured by a weekly job, so a chain that starts publishing prices again appears without an app release. Engrossnett (wholesale) is never offered.
+- The owner's sample sentence names Kiwi; with today's data it would read e.g. "The best is to buy helmelk, egg, Norvegia and 2 more at Meny, and yoghurt at Joker." Meny, Spar and Joker are all NorgesGruppen and differ by a few kroner, so savings will often be small; Oda (delivery only) is usually cheapest on dairy, and its delivery fee is not in any price.
+- **Server (proposed)**: the new callable (`priceGroceryList`) matches entries without a barcode by search (cached), then prices every matched EAN with one `prices-bulk` call at `days: 30` and returns, per entry, the matched product and a price per chain; it never returns a stale price. It answers in batches of at most 10 entries per call so the phone can show progress and a long list never holds one call past its timeout.
+- **Not yet known**: how often a typed name ("melk") matches the product the person means. The design shows each match and lets the person change it before trusting a total.
