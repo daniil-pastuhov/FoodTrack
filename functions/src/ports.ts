@@ -4,7 +4,14 @@
  */
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
-import type { GenerateRequest, ImportRequest, Menu, Recipe } from "./contract";
+import type {
+  GenerateRequest,
+  GroceryCatalogCandidate,
+  GroceryChainCode,
+  ImportRequest,
+  Menu,
+  Recipe,
+} from "./contract";
 import type { GenerationKind } from "./constants";
 
 /** What a text call is for: a recipe or menu from the pantry, or a recipe read from photos (kind "import"). */
@@ -549,6 +556,34 @@ export interface Deps {
    * per instance in production (core/welcome.ts WelcomeDayCounter); absent: read afresh.
    */
   welcomeDayGrants?(day: string): Promise<number>;
+  /** Kassalapp (or emulator) product catalog lookup for listed testers (core/groceryCatalog.ts). */
+  groceryCatalog?: GroceryCatalogSearcher;
+}
+
+export interface GroceryCatalogSearchRequest {
+  ean?: string;
+  query?: string;
+  chainCode: GroceryChainCode;
+  /** The caller's clock (`Deps.now`), for judging how old a price is. */
+  nowMs?: number;
+}
+
+export interface GroceryCatalogSearcher {
+  search(req: GroceryCatalogSearchRequest): Promise<GroceryCatalogCandidate[]>;
+}
+
+export class CatalogRateLimitError extends Error {
+  constructor(message = "Catalog upstream rate limit exceeded") {
+    super(message);
+    this.name = "CatalogRateLimitError";
+  }
+}
+
+export class CatalogUnavailableError extends Error {
+  constructor(message = "Catalog upstream unavailable") {
+    super(message);
+    this.name = "CatalogUnavailableError";
+  }
 }
 
 /** The parts of a verified Firebase ID token the core needs. */

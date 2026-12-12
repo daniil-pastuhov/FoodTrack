@@ -551,6 +551,16 @@ class PantryStateHolder(
         _uiState.update { it.copy(settings = newSettings) }
     }
 
+    /** Remembers the grocery country and chain chosen for ordering the shopping list (null
+     *  clears either, falling back to the device's region and the country's default chain). */
+    fun setGroceryChoice(countryCode: String?, providerId: String?) {
+        val current = settingsState.value
+        val country = countryCode?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
+        val provider = providerId?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        if (current.groceryCountryCode == country && current.groceryProviderId == provider) return
+        updateSettings(current.copy(groceryCountryCode = country, groceryProviderId = provider))
+    }
+
     /** Marks the first-run flow as done. Safe to call when it already is. */
     fun completeOnboarding() {
         val current = settingsState.value

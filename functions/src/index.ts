@@ -52,6 +52,7 @@ import {
   EmulatorAppStore,
   EmulatorAppleTokens,
   EmulatorGenerator,
+  EmulatorGroceryCatalog,
   EmulatorImageGenerator,
   EmulatorJudge,
   EmulatorPlay,
@@ -74,6 +75,8 @@ import {
 import { sweep } from "./core/sweeper";
 import { getTasteQuiz as tasteQuizCore } from "./taste/quiz";
 import { reportRecipe as reportCore } from "./core/reports";
+import { searchGroceryCatalog as groceryCatalogCore } from "./core/groceryCatalog";
+import { KassalCatalogSearcher } from "./adapters/kassal";
 import {
   WelcomeDayCounter,
   claimWelcome as claimWelcomeCore,
@@ -170,6 +173,7 @@ const siwaPrivateKey = defineSecret("SIWA_PRIVATE_KEY");
 // only to weeklyPromptReview, the one function that sends.
 const reportSmtpPassword = defineSecret("REPORT_SMTP_PASSWORD");
 const reportEmailAddress = defineSecret("REPORT_EMAIL");
+const kassalApiKey = defineSecret("KASSAL_API_KEY");
 /** A bound secret's value, "" when it cannot be read (then the emails are "not configured"). */
 function secretValue(s: ReturnType<typeof defineSecret>): string {
   try {
@@ -336,6 +340,7 @@ function getDeps(): Deps {
       config: configSource(),
       welcomeDayGrants: welcomeCounter(),
       homeWorker: homeWorker(),
+      groceryCatalog: new EmulatorGroceryCatalog(),
     };
   }
   deps ??= {
@@ -380,6 +385,7 @@ function getDeps(): Deps {
     welcomeDayGrants: welcomeCounter(),
     // Asked only for a listed tester's request (core/homeWorker.ts); nobody else ever reaches it.
     homeWorker: homeWorker(),
+    groceryCatalog: new KassalCatalogSearcher(() => secretValue(kassalApiKey)),
   };
   return deps;
 }
@@ -461,6 +467,7 @@ const LIMITS = {
   deleteAccount: { maxInstances: 1, perMinute: 10 },
   registerAppleSignIn: { maxInstances: 1, perMinute: 10 },
   reportRecipe: { maxInstances: 1, perMinute: 20 },
+  searchGroceryCatalog: { maxInstances: 1, perMinute: 60 },
   // A recipe read from photos (README "Recipe import"): its own instances, so imports never take
   // a slot of generateRecipe's, and the same per-account pace.
   importRecipe: { maxInstances: 3, perMinute: 12, perUidPerMinute: 6 },
@@ -478,6 +485,7 @@ const throttles = {
   deleteAccount: new CallThrottle(LIMITS.deleteAccount.perMinute),
   registerAppleSignIn: new CallThrottle(LIMITS.registerAppleSignIn.perMinute),
   reportRecipe: new CallThrottle(LIMITS.reportRecipe.perMinute),
+  searchGroceryCatalog: new CallThrottle(LIMITS.searchGroceryCatalog.perMinute),
   importRecipe: new CallThrottle(LIMITS.importRecipe.perMinute, LIMITS.importRecipe.perUidPerMinute),
 };
 
@@ -653,6 +661,24 @@ export const reportRecipe = onCall(
     guarded("reportRecipe", () => {
       const caller = callerOf(request, throttles.reportRecipe, CONSUME_APP_CHECK_TOKENS);
       return reportCore(getDeps(), { uid: caller.uid }, request.data);
+    }),
+);
+
+// Grocery catalog lookup via Kassalapp (core/groceryCatalog.ts): restricted to accounts on the
+// home-worker tester list (`homeWorker.testers` / `emails`); non-testers are refused before any
+// upstream call. Ordinary App Check token (not consumed) and no Firestore writes.
+export const searchGroceryCatalog = onCall(
+  {
+    ...callable,
+    secrets: [kassalApiKey],
+    timeoutSeconds: 15,
+    maxInstances: LIMITS.searchGroceryCatalog.maxInstances,
+    concurrency: 1,
+  },
+  (request) =>
+    guarded("searchGroceryCatalog", () => {
+      const caller = callerOf(request, throttles.searchGroceryCatalog, false);
+      return groceryCatalogCore(getDeps(), caller, request.data);
     }),
 );
 

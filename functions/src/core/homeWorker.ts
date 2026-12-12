@@ -54,6 +54,18 @@ export function maskedUrl(url: string): string {
 export type HomeMatch = "uid" | "email";
 
 /**
+ * Whether the caller is on the owner's test accounts list (`testers` uids or verified `emails`),
+ * independent of whether the home worker tunnel is currently enabled/reachable. Returns `"uid"`,
+ * `"email"`, or null.
+ */
+export function isListedTester(config: Pick<RuntimeConfig, "homeWorker">, who: HomeWho): HomeMatch | null {
+  const h = config.homeWorker;
+  if (h.testers.includes(who.uid)) return "uid";
+  const email = typeof who.verifiedEmail === "string" ? who.verifiedEmail.trim().toLowerCase() : "";
+  return email && h.emails.includes(email) ? "email" : null;
+}
+
+/**
  * Whether the caller is one of the owner's test accounts: the feature enabled with a url, and the
  * uid in `testers` or the verified email in `emails` (exact, lower-cased; an unverified email is
  * never matched: Caller.verifiedEmail is null then). null otherwise.
@@ -61,9 +73,7 @@ export type HomeMatch = "uid" | "email";
 export function homeWorkerMatch(config: Pick<RuntimeConfig, "homeWorker">, who: HomeWho): HomeMatch | null {
   const h = config.homeWorker;
   if (!h.enabled || !h.url) return null;
-  if (h.testers.includes(who.uid)) return "uid";
-  const email = typeof who.verifiedEmail === "string" ? who.verifiedEmail.trim().toLowerCase() : "";
-  return email && h.emails.includes(email) ? "email" : null;
+  return isListedTester(config, who);
 }
 
 /** Where, how long and why a request is sent to the home server. */

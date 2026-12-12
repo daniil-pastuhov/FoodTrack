@@ -1,0 +1,905 @@
+{
+  "countryResolution": [
+    {
+      "saved": null,
+      "device": "NO",
+      "expectedCountry": "NO",
+      "expectedDefaultProvider": "meny_no"
+    },
+    {
+      "saved": null,
+      "device": "no",
+      "expectedCountry": "NO",
+      "expectedDefaultProvider": "meny_no"
+    },
+    {
+      "saved": "NO",
+      "device": "US",
+      "expectedCountry": "NO",
+      "expectedDefaultProvider": "meny_no"
+    },
+    {
+      "saved": "FR",
+      "device": "NO",
+      "expectedCountry": "NO",
+      "expectedDefaultProvider": "meny_no"
+    },
+    {
+      "saved": null,
+      "device": "US",
+      "expectedCountry": null,
+      "expectedDefaultProvider": null
+    },
+    {
+      "saved": " no ",
+      "device": null,
+      "expectedCountry": "NO",
+      "expectedDefaultProvider": "meny_no"
+    },
+    {
+      "saved": "",
+      "device": "",
+      "expectedCountry": null,
+      "expectedDefaultProvider": null
+    },
+    {
+      "saved": null,
+      "device": null,
+      "expectedCountry": null,
+      "expectedDefaultProvider": null
+    }
+  ],
+  "providerResolution": [
+    {
+      "saved": null,
+      "country": "NO",
+      "expected": "meny_no"
+    },
+    {
+      "saved": "oda_no",
+      "country": "NO",
+      "expected": "oda_no"
+    },
+    {
+      "saved": "unknown",
+      "country": "NO",
+      "expected": "meny_no"
+    },
+    {
+      "saved": "oda_no",
+      "country": "US",
+      "expected": null
+    },
+    {
+      "saved": "ODA_NO",
+      "country": "no",
+      "expected": "oda_no"
+    },
+    {
+      "saved": " oda_no ",
+      "country": "NO",
+      "expected": "oda_no"
+    },
+    {
+      "saved": "oda_no",
+      "country": null,
+      "expected": null
+    }
+  ],
+  "searchUrls": [
+    {
+      "providerId": "meny_no",
+      "query": "Grovhakket løk",
+      "expected": "https://meny.no/sok?q=Grovhakket%20l%C3%B8k"
+    },
+    {
+      "providerId": "oda_no",
+      "query": "Blåbær & melk",
+      "expected": "https://oda.com/no/search/products/?q=Bl%C3%A5b%C3%A6r%20%26%20melk"
+    },
+    {
+      "providerId": "meny_no",
+      "query": "   ",
+      "expected": "https://meny.no"
+    },
+    {
+      "providerId": "meny_no",
+      "query": " Melk  lett ",
+      "expected": "https://meny.no/sok?q=Melk%20lett"
+    },
+    {
+      "providerId": "meny_no",
+      "query": "egg\t\n  hvite",
+      "expected": "https://meny.no/sok?q=egg%20hvite"
+    },
+    {
+      "providerId": "oda_no",
+      "query": "100% + ~a_b.c-d/e?f=g",
+      "expected": "https://oda.com/no/search/products/?q=100%25%20%2B%20~a_b.c-d%2Fe%3Ff%3Dg"
+    },
+    {
+      "providerId": "oda_no",
+      "query": "Brød 🍞",
+      "expected": "https://oda.com/no/search/products/?q=Br%C3%B8d%20%F0%9F%8D%9E"
+    },
+    {
+      "providerId": "meny_no",
+      "query": "ab",
+      "expected": "https://meny.no/sok?q=a%C2%85b"
+    },
+    {
+      "providerId": "meny_no",
+      "query": "a\u001fb",
+      "expected": "https://meny.no/sok?q=a%20b"
+    },
+    {
+      "providerId": "meny_no",
+      "query": "a​b",
+      "expected": "https://meny.no/sok?q=a%E2%80%8Bb"
+    },
+    {
+      "providerId": "meny_no",
+      "query": "　 ",
+      "expected": "https://meny.no"
+    },
+    {
+      "providerId": "oda_no",
+      "query": "Café crème",
+      "expected": "https://oda.com/no/search/products/?q=Caf%C3%A9%20cr%C3%A8me"
+    },
+    {
+      "providerId": "meny_no",
+      "query": "Ost  Jarlsberg",
+      "expected": "https://meny.no/sok?q=Ost%20Jarlsberg"
+    }
+  ],
+  "ranking": [
+    {
+      "entryName": "Lettmelk",
+      "candidates": [
+        {
+          "id": "1",
+          "name": "Q Fersk Melk Hel",
+          "priceNok": 25.0,
+          "url": "https://meny.no/1"
+        },
+        {
+          "id": "2",
+          "name": "Tine Lettmelk 1% 1L",
+          "priceNok": 22.9,
+          "url": "https://meny.no/2"
+        },
+        {
+          "id": "3",
+          "name": "Lettmelk",
+          "priceNok": 21.5,
+          "url": "https://meny.no/3"
+        }
+      ],
+      "expectedOrder": [
+        "3",
+        "2",
+        "1"
+      ]
+    },
+    {
+      "entryName": "Egg",
+      "candidates": [
+        {
+          "id": "a",
+          "name": "Frittgående egg 12 stk",
+          "url": "https://meny.no/a"
+        },
+        {
+          "id": "b",
+          "name": "Eggerøre",
+          "url": "https://meny.no/b"
+        },
+        {
+          "id": "c",
+          "name": "Prior egg",
+          "url": "https://meny.no/c"
+        },
+        {
+          "id": "d",
+          "name": "Tomat",
+          "url": "https://meny.no/d"
+        }
+      ],
+      "expectedOrder": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    },
+    {
+      "entryName": "Grovhakket løk",
+      "candidates": [
+        {
+          "id": "x",
+          "name": "Løk gul",
+          "url": "https://meny.no/x"
+        },
+        {
+          "id": "y",
+          "name": "Grovhakket Løk Frossen 400g",
+          "url": "https://meny.no/y"
+        },
+        {
+          "id": "z",
+          "name": "Hakket løk",
+          "url": "https://meny.no/z"
+        }
+      ],
+      "expectedOrder": [
+        "y",
+        "z",
+        "x"
+      ]
+    }
+  ],
+  "_about": "Grocery ordering rules, one table for both platforms: shared/.../grocery/ (GroceryProvidersFixtureTest) and iOS Grocery/ (iosApp/GroceryCheck/check.sh). A change to a rule changes this file and both ports.",
+  "providers": [
+    {
+      "id": "meny_no",
+      "countryCode": "NO",
+      "displayName": "Meny",
+      "kassalChainCode": "MENY_NO",
+      "baseUrl": "https://meny.no",
+      "searchUrlTemplate": "https://meny.no/sok?q={query}"
+    },
+    {
+      "id": "oda_no",
+      "countryCode": "NO",
+      "displayName": "Oda",
+      "kassalChainCode": "ODA_NO",
+      "baseUrl": "https://oda.com",
+      "searchUrlTemplate": "https://oda.com/no/search/products/?q={query}"
+    }
+  ],
+  "providersForCountry": [
+    {
+      "country": "NO",
+      "expected": [
+        "meny_no",
+        "oda_no"
+      ]
+    },
+    {
+      "country": " no",
+      "expected": [
+        "meny_no",
+        "oda_no"
+      ]
+    },
+    {
+      "country": "US",
+      "expected": []
+    },
+    {
+      "country": null,
+      "expected": []
+    },
+    {
+      "country": "",
+      "expected": []
+    }
+  ],
+  "formatNok": [
+    {
+      "amount": 24.9,
+      "decimalComma": true,
+      "expected": "24,90 kr"
+    },
+    {
+      "amount": 24.9,
+      "decimalComma": false,
+      "expected": "24.90 kr"
+    },
+    {
+      "amount": 0,
+      "decimalComma": true,
+      "expected": "0,00 kr"
+    },
+    {
+      "amount": -5,
+      "decimalComma": true,
+      "expected": "0,00 kr"
+    },
+    {
+      "amount": 1234.5,
+      "decimalComma": true,
+      "expected": "1234,50 kr"
+    },
+    {
+      "amount": 0.125,
+      "decimalComma": true,
+      "expected": "0,12 kr"
+    },
+    {
+      "amount": 0.375,
+      "decimalComma": true,
+      "expected": "0,38 kr"
+    },
+    {
+      "amount": 68.69999999999999,
+      "decimalComma": true,
+      "expected": "68,70 kr"
+    },
+    {
+      "amount": 0.004,
+      "decimalComma": true,
+      "expected": "0,00 kr"
+    },
+    {
+      "amount": 9.995,
+      "decimalComma": true,
+      "expected": "9,99 kr"
+    }
+  ],
+  "session": [
+    {
+      "name": "plain search links (no catalog)",
+      "providerId": "meny_no",
+      "catalogEnabled": false,
+      "entries": [
+        {
+          "id": "e1",
+          "name": "Lettmelk",
+          "quantity": 2
+        },
+        {
+          "id": "e2",
+          "name": "Grovhakket løk",
+          "quantity": 1
+        },
+        {
+          "id": "e3",
+          "name": "Egg",
+          "quantity": 0
+        }
+      ],
+      "steps": [
+        {
+          "op": "create",
+          "expect": {
+            "isMatching": false,
+            "includedCount": 3,
+            "openedCount": 0,
+            "estimatedTotalNok": null,
+            "estimatedTotalText": null,
+            "removable": [
+              "e1",
+              "e2",
+              "e3"
+            ],
+            "nextUnopened": "e1",
+            "lines": [
+              {
+                "included": true,
+                "loading": false,
+                "opened": false,
+                "selected": null,
+                "searchQuery": "Lettmelk",
+                "lineEstimatedNok": null,
+                "openUrl": "https://meny.no/sok?q=Lettmelk",
+                "id": "e1"
+              },
+              {
+                "loading": false,
+                "openUrl": "https://meny.no/sok?q=Grovhakket%20l%C3%B8k",
+                "id": "e2"
+              },
+              {
+                "openUrl": "https://meny.no/sok?q=Egg",
+                "id": "e3"
+              }
+            ]
+          }
+        },
+        {
+          "op": "toggle",
+          "entryId": "e1",
+          "expect": {
+            "includedCount": 2,
+            "removable": [
+              "e2",
+              "e3"
+            ],
+            "nextUnopened": "e2",
+            "lines": [
+              {
+                "included": false,
+                "id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "open",
+          "entryId": "e2",
+          "expect": {
+            "openedCount": 1,
+            "removable": [
+              "e2"
+            ],
+            "nextUnopened": "e3",
+            "lines": [
+              {
+                "opened": true,
+                "id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "toggle",
+          "entryId": "e1",
+          "expect": {
+            "includedCount": 3,
+            "nextUnopened": "e1"
+          }
+        },
+        {
+          "op": "select",
+          "entryId": "e1",
+          "index": 1,
+          "expect": {
+            "lines": [
+              {
+                "selected": null,
+                "openUrl": "https://meny.no/sok?q=Lettmelk",
+                "id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "toggle",
+          "entryId": "unknown",
+          "expect": {
+            "includedCount": 3,
+            "removable": [
+              "e2"
+            ]
+          }
+        },
+        {
+          "op": "open",
+          "entryId": "e1",
+          "expect": {
+            "removable": [
+              "e1",
+              "e2"
+            ],
+            "nextUnopened": "e3"
+          }
+        },
+        {
+          "op": "open",
+          "entryId": "e3",
+          "expect": {
+            "openedCount": 3,
+            "removable": [
+              "e1",
+              "e2",
+              "e3"
+            ],
+            "nextUnopened": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "catalog matches, selection and totals",
+      "providerId": "meny_no",
+      "catalogEnabled": true,
+      "entries": [
+        {
+          "id": "e1",
+          "name": "Lettmelk",
+          "quantity": 2
+        },
+        {
+          "id": "e2",
+          "name": "Grovhakket løk",
+          "quantity": 1
+        },
+        {
+          "id": "e3",
+          "name": "Egg",
+          "quantity": 0
+        }
+      ],
+      "steps": [
+        {
+          "op": "create",
+          "expect": {
+            "isMatching": true,
+            "includedCount": 3,
+            "estimatedTotalNok": null,
+            "estimatedTotalText": null,
+            "removable": [
+              "e1",
+              "e2",
+              "e3"
+            ],
+            "nextUnopened": null,
+            "lines": [
+              {
+                "loading": true,
+                "selected": null,
+                "openUrl": "https://meny.no/sok?q=Lettmelk",
+                "id": "e1"
+              },
+              {
+                "loading": true,
+                "id": "e2"
+              },
+              {
+                "loading": true,
+                "id": "e3"
+              }
+            ]
+          }
+        },
+        {
+          "op": "matched",
+          "entryId": "e1",
+          "candidates": [
+            {
+              "id": "1",
+              "name": "Q Fersk Melk Hel",
+              "priceNok": 25.0,
+              "url": "https://meny.no/1"
+            },
+            {
+              "id": "2",
+              "name": "Tine Lettmelk 1% 1L",
+              "priceNok": 22.9,
+              "url": "https://meny.no/2"
+            },
+            {
+              "id": "3",
+              "name": "Lettmelk",
+              "priceNok": 21.5,
+              "url": "https://meny.no/3"
+            }
+          ],
+          "expect": {
+            "isMatching": true,
+            "estimatedTotalNok": 43.0,
+            "estimatedTotalText": "43,00 kr",
+            "nextUnopened": "e1",
+            "lines": [
+              {
+                "loading": false,
+                "selected": "3",
+                "candidateIds": [
+                  "3",
+                  "2",
+                  "1"
+                ],
+                "lineEstimatedNok": 43.0,
+                "openUrl": "https://meny.no/3",
+                "id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "select",
+          "entryId": "e1",
+          "index": 1,
+          "expect": {
+            "estimatedTotalNok": 45.8,
+            "estimatedTotalText": "45,80 kr",
+            "lines": [
+              {
+                "selected": "2",
+                "openUrl": "https://meny.no/2",
+                "id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "select",
+          "entryId": "e1",
+          "index": 5,
+          "expect": {
+            "lines": [
+              {
+                "selected": "2",
+                "id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "select",
+          "entryId": "e1",
+          "index": -1,
+          "expect": {
+            "lines": [
+              {
+                "selected": "2",
+                "id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "fallback",
+          "entryId": "e2",
+          "searchUrl": "https://meny.no/sok?q=l%C3%B8k",
+          "expect": {
+            "isMatching": true,
+            "lines": [
+              {
+                "loading": false,
+                "selected": null,
+                "lineEstimatedNok": null,
+                "openUrl": "https://meny.no/sok?q=l%C3%B8k",
+                "id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "matched",
+          "entryId": "e3",
+          "candidates": [
+            {
+              "id": "9",
+              "name": "Egg 12pk",
+              "priceNok": 49.9,
+              "url": "https://meny.no/9"
+            },
+            {
+              "id": "10",
+              "name": "Frittgående egg",
+              "url": "https://meny.no/10"
+            }
+          ],
+          "expect": {
+            "isMatching": false,
+            "estimatedTotalNok": 95.7,
+            "estimatedTotalText": "95,70 kr",
+            "lines": [
+              {
+                "selected": "9",
+                "candidateIds": [
+                  "9",
+                  "10"
+                ],
+                "lineEstimatedNok": 49.9,
+                "id": "e3"
+              }
+            ]
+          }
+        },
+        {
+          "op": "toggle",
+          "entryId": "e3",
+          "expect": {
+            "estimatedTotalNok": 45.8,
+            "estimatedTotalText": "45,80 kr",
+            "removable": [
+              "e1",
+              "e2"
+            ]
+          }
+        },
+        {
+          "op": "select",
+          "entryId": "e3",
+          "index": 1,
+          "expect": {
+            "lines": [
+              {
+                "included": false,
+                "selected": "10",
+                "lineEstimatedNok": null,
+                "openUrl": "https://meny.no/10",
+                "id": "e3"
+              }
+            ]
+          }
+        },
+        {
+          "op": "toggle",
+          "entryId": "e3",
+          "expect": {
+            "estimatedTotalNok": 45.8
+          }
+        },
+        {
+          "op": "open",
+          "entryId": "e1",
+          "expect": {
+            "removable": [
+              "e1"
+            ],
+            "nextUnopened": "e2"
+          }
+        },
+        {
+          "op": "search",
+          "entryId": "e1",
+          "query": "melk",
+          "expect": {
+            "isMatching": true,
+            "estimatedTotalNok": null,
+            "estimatedTotalText": null,
+            "nextUnopened": "e2",
+            "removable": [
+              "e1"
+            ],
+            "lines": [
+              {
+                "loading": true,
+                "opened": true,
+                "selected": null,
+                "searchQuery": "melk",
+                "lineEstimatedNok": null,
+                "openUrl": "https://meny.no/sok?q=melk",
+                "id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "offline",
+          "entryId": "e1",
+          "expect": {
+            "isMatching": false,
+            "lines": [
+              {
+                "loading": false,
+                "selected": null,
+                "openUrl": "https://meny.no/sok?q=melk",
+                "id": "e1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "search",
+          "entryId": "e2",
+          "query": "   ",
+          "expect": {
+            "lines": [
+              {
+                "loading": true,
+                "searchQuery": "Grovhakket løk",
+                "openUrl": "https://meny.no/sok?q=Grovhakket%20l%C3%B8k",
+                "id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "rateLimited",
+          "entryId": "e2",
+          "expect": {
+            "isMatching": false,
+            "lines": [
+              {
+                "loading": false,
+                "openUrl": "https://meny.no/sok?q=Grovhakket%20l%C3%B8k",
+                "id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "matched",
+          "entryId": "e2",
+          "candidates": [],
+          "expect": {
+            "lines": [
+              {
+                "selected": null,
+                "candidateIds": [],
+                "openUrl": "https://meny.no/sok?q=Grovhakket%20l%C3%B8k",
+                "id": "e2"
+              }
+            ]
+          }
+        },
+        {
+          "op": "search",
+          "entryId": "e1",
+          "query": "Tine lettmelk",
+          "expect": {}
+        },
+        {
+          "op": "matched",
+          "entryId": "e1",
+          "candidates": [
+            {
+              "id": "1",
+              "name": "Q Fersk Melk Hel",
+              "priceNok": 25.0,
+              "url": "https://meny.no/1"
+            },
+            {
+              "id": "2",
+              "name": "Tine Lettmelk 1% 1L",
+              "priceNok": 22.9,
+              "url": "https://meny.no/2"
+            },
+            {
+              "id": "3",
+              "name": "Lettmelk",
+              "priceNok": 21.5,
+              "url": "https://meny.no/3"
+            }
+          ],
+          "expect": {
+            "estimatedTotalNok": 45.8,
+            "lines": [
+              {
+                "selected": "2",
+                "candidateIds": [
+                  "2",
+                  "3",
+                  "1"
+                ],
+                "lineEstimatedNok": 45.8,
+                "id": "e1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Oda",
+      "providerId": "oda_no",
+      "catalogEnabled": false,
+      "entries": [
+        {
+          "id": "o1",
+          "name": "Blåbær & melk",
+          "quantity": 3
+        }
+      ],
+      "steps": [
+        {
+          "op": "create",
+          "expect": {
+            "lines": [
+              {
+                "openUrl": "https://oda.com/no/search/products/?q=Bl%C3%A5b%C3%A6r%20%26%20melk",
+                "id": "o1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "empty list",
+      "providerId": "meny_no",
+      "catalogEnabled": true,
+      "entries": [],
+      "steps": [
+        {
+          "op": "create",
+          "expect": {
+            "isMatching": false,
+            "includedCount": 0,
+            "openedCount": 0,
+            "estimatedTotalNok": null,
+            "removable": [],
+            "nextUnopened": null,
+            "lines": []
+          }
+        }
+      ]
+    }
+  ]
+}

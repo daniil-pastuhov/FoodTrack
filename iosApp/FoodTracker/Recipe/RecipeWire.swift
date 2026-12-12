@@ -775,6 +775,10 @@ struct BalanceResponse: Decodable, Sendable, BalanceCarrying {
     var tasteQuizVersion: WireText?
     var acceptsWelcome: WireFlag?
     var welcomeRecipes: LenientInt?
+    /// `getBalance` only, and only for the owner's test accounts: `acceptsGroceryCatalog: true`
+    /// says this account may call `searchGroceryCatalog` (CONTRACT.md "Capability
+    /// `acceptsGroceryCatalog`"). Parsed, not used yet.
+    var acceptsGroceryCatalog: WireFlag?
 }
 
 /// `moved` can be negative: a store refund's debt moves with the recipes.

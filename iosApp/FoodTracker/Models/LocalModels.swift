@@ -349,6 +349,13 @@ public struct AppSettings: Codable, Equatable {
     /// with items already in the pantry never sees it, and neither does anyone who restores a
     /// backup with Replace: see `NativePantryViewModel.completeOnboardingIfPantryHasItems`.
     public var onboardingCompleted: Bool
+    /// The country whose grocery chains "Order" offers (`GroceryCountry.code`, e.g. `"NO"`), as
+    /// chosen. Nil: not chosen, so the device's region decides
+    /// (`GroceryProviderRegistry.resolveCountry`). Stays on the device; absent in older settings.
+    public var groceryCountryCode: String?
+    /// The grocery chain last ordered from (`GroceryProvider.id`, e.g. `"oda_no"`). Nil, unknown
+    /// or another country's: the country's default (`resolveProvider`).
+    public var groceryProviderId: String?
 
     public init(
         notifications: NotificationSettings = NotificationSettings(),
@@ -360,7 +367,9 @@ public struct AppSettings: Codable, Equatable {
         theme: AppTheme = .system,
         sortOption: SortOption = .expiryDate,
         allergens: Set<String> = [],
-        onboardingCompleted: Bool = false
+        onboardingCompleted: Bool = false,
+        groceryCountryCode: String? = nil,
+        groceryProviderId: String? = nil
     ) {
         self.notifications = notifications
         self.expiringSoonDays = expiringSoonDays
@@ -372,6 +381,8 @@ public struct AppSettings: Codable, Equatable {
         self.sortOption = sortOption
         self.allergens = allergens
         self.onboardingCompleted = onboardingCompleted
+        self.groceryCountryCode = groceryCountryCode
+        self.groceryProviderId = groceryProviderId
     }
 
     /// The storage location a freshly created item should be pre-filled with. Falls back to
@@ -405,5 +416,7 @@ public struct AppSettings: Codable, Equatable {
         // Settings saved by 2.2.4 or older may also hold `stores` and `storeRemindersEnabled`, from the
         // retired "Remind me near a shop" feature: keys this struct no longer has are ignored.
         onboardingCompleted = try container.decodeIfPresent(Bool.self, forKey: .onboardingCompleted) ?? false
+        groceryCountryCode = try container.decodeIfPresent(String.self, forKey: .groceryCountryCode)
+        groceryProviderId = try container.decodeIfPresent(String.self, forKey: .groceryProviderId)
     }
 }

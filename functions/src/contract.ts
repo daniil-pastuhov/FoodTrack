@@ -380,6 +380,31 @@ export interface BlockFlag {
    */
   acceptsRecipeImport?: true;
   maxImportImages?: number;
+  /**
+   * Present and true on `getBalance` ONLY when the signed-in caller is on the owner's testing
+   * list (`config/runtime.homeWorker.testers` or `emails`). Omitted for everyone else so non-testers
+   * stay off the Kassalapp catalog proxy and use direct store search links instead.
+   */
+  acceptsGroceryCatalog?: true;
+}
+
+/** Norwegian grocery chain codes accepted by `searchGroceryCatalog` (Kassalapp store codes; Meny + Oda first, Spar (`SPAR_NO`) added at the end). */
+export const GROCERY_CHAIN_CODES = ["MENY_NO", "ODA_NO"] as const;
+export type GroceryChainCode = (typeof GROCERY_CHAIN_CODES)[number];
+
+export interface GroceryCatalogCandidate {
+  id: string;
+  name: string;
+  brand: string | null;
+  ean: string | null;
+  imageUrl: string | null;
+  priceNok: number | null;
+  unitPriceLabel: string | null;
+  url: string;
+}
+
+export interface GroceryCatalogSearchResponse {
+  candidates: GroceryCatalogCandidate[];
 }
 
 /** Spread into every response that carries `balance` (see BlockFlag). */
@@ -541,6 +566,7 @@ export type ErrorReason =
   | "WISH_REFUSED"
   | "IMPORT_UNAVAILABLE"
   | "IMPORT_TOO_LARGE"
+  | "CATALOG_UNAVAILABLE"
   | ImportFailureReason;
 
 /**

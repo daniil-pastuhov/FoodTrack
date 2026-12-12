@@ -335,7 +335,10 @@ data class BalanceReply(
     val acceptsRecipeImport: Boolean = false,
     val maxImportImages: Int? = null,
     /** The server writes a wish's recipe with no ticked item ([acceptsWishWithoutItemsOf]). */
-    val acceptsWishWithoutItems: Boolean = false
+    val acceptsWishWithoutItems: Boolean = false,
+    /** This account may call `searchGroceryCatalog` ([acceptsGroceryCatalogOf]); `getBalance`
+     *  only, and only for the owner's test accounts. Parsed, not used yet. */
+    val acceptsGroceryCatalog: Boolean = false
 )
 
 /** `mergeBalance`'s answer: the joined [balance], what [moved] from this install (negative when a
@@ -415,6 +418,11 @@ fun acceptsWishOf(json: JsonElement?): Boolean = purchasesBlockedOf(json)
  *  ticked item; optional items and staples as usual). Without it "Describe what you want" with
  *  nothing ticked offers no server route; items are never made up to send instead. */
 fun acceptsWishWithoutItemsOf(json: JsonElement?): Boolean = purchasesBlockedOf(json)
+
+/** A `getBalance` reply's `acceptsGroceryCatalog` (functions/CONTRACT.md "Capability
+ *  `acceptsGroceryCatalog`"): only a JSON `true` says this account may call
+ *  `searchGroceryCatalog`; absent (everyone but the owner's test accounts) says it may not. */
+fun acceptsGroceryCatalogOf(json: JsonElement?): Boolean = purchasesBlockedOf(json)
 
 /** A reply's `tasteQuizVersion` (functions/CONTRACT.md): the version `getTasteQuiz` would answer
  *  with now, so the app can tell new questions without opening the quiz; null when absent or not

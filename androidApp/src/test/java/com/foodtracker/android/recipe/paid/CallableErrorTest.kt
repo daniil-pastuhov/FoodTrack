@@ -128,6 +128,16 @@ class CallableErrorTest {
     }
 
     @Test
+    fun onlyATestersBalanceSaysItMaySearchTheGroceryCatalog() {
+        val balance = { extra: Map<String, kotlinx.serialization.json.JsonElement> ->
+            balanceReplyOf(JsonObject(mapOf("balance" to JsonPrimitive(4)) + extra))
+        }
+        assertEquals(true, balance(mapOf("acceptsGroceryCatalog" to JsonPrimitive(true)))?.acceptsGroceryCatalog, "a tester")
+        assertEquals(false, balance(emptyMap())?.acceptsGroceryCatalog, "everyone else")
+        assertEquals(false, balance(mapOf("acceptsGroceryCatalog" to JsonPrimitive("true")))?.acceptsGroceryCatalog, "only a JSON true")
+    }
+
+    @Test
     fun balanceMergeAndGenerateRepliesSayWhetherTheServerReadsTaste() {
         val reply = JsonObject(mapOf("balance" to JsonPrimitive(4), "acceptsTaste" to JsonPrimitive(true)))
         assertEquals(true, balanceReplyOf(reply)?.acceptsTaste, "getBalance")

@@ -76,6 +76,36 @@ do {
 }
 expect(object(try! JSONEncoder().encode(settings))["stores"] == nil, true, "stored settings no longer write stores")
 
+// The grocery ordering choice: absent in older settings and backups (nil), kept when set, and
+// left out of what is written while unset.
+expect(object(try! JSONEncoder().encode(settings))["groceryCountryCode"] == nil, true, "unset grocery country not written")
+expect(oldSettings["groceryProviderId"] == nil, true, "a backup without a grocery choice writes none")
+expect(settings.groceryCountryCode, nil, "older settings: no grocery country")
+var chosen = settings
+chosen.groceryCountryCode = "NO"
+chosen.groceryProviderId = "oda_no"
+expect(try! JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(chosen)), chosen, "stored grocery choice round-trips")
+switch BackupSerializer.decode(BackupSerializer.encode(BackupDocument(settings: chosen))) {
+case .success(let document):
+    expect(document.settings.groceryCountryCode, "NO", "backup keeps the grocery country")
+    expect(document.settings.groceryProviderId, "oda_no", "backup keeps the grocery chain")
+default:
+    failures += 1
+    print("FAIL a backup with a grocery choice didn't read")
+}
+// As Android writes it (kotlinx: the two keys inside settings).
+var androidBackup = object(current.data(using: .utf8)!)
+var androidSettings = androidBackup["settings"] as! [String: Any]
+androidSettings["groceryCountryCode"] = "NO"
+androidSettings["groceryProviderId"] = "meny_no"
+androidBackup["settings"] = androidSettings
+if case .success(let document) = BackupSerializer.decode(String(decoding: json(androidBackup), as: UTF8.self)) {
+    expect(document.settings.groceryProviderId, "meny_no", "Android backup's grocery chain read")
+} else {
+    failures += 1
+    print("FAIL an Android backup with a grocery choice didn't read")
+}
+
 if failures > 0 {
     print("\(failures) failure(s)")
     exit(1)

@@ -298,6 +298,22 @@ public class NativePantryViewModel: ObservableObject {
         if !items.isEmpty { completeOnboarding() }
     }
 
+    /// Remembers the grocery country and chain chosen for ordering the shopping list (nil or
+    /// blank clears either, falling back to the device's region and the country's default chain).
+    /// Normalised as Android's `PantryStateHolder.setGroceryChoice`.
+    public func setGroceryChoice(countryCode: String?, providerId: String?) {
+        let store = SettingsStore.shared
+        let country = countryCode?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let provider = providerId?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        var settings = store.settings
+        let newCountry = country?.isEmpty == false ? country : nil
+        let newProvider = provider?.isEmpty == false ? provider : nil
+        guard settings.groceryCountryCode != newCountry || settings.groceryProviderId != newProvider else { return }
+        settings.groceryCountryCode = newCountry
+        settings.groceryProviderId = newProvider
+        store.save(settings)
+    }
+
     /// Marks the first-run flow as done. Safe to call when it already is.
     public func completeOnboarding() {
         let store = SettingsStore.shared

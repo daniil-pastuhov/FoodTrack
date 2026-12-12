@@ -22,6 +22,16 @@ swiftc -swift-version 5 -o "$work/check" \
   "$app/Models/ProductNutrition.swift" \
   "$app/Models/RecipeModels.swift" \
   "$app/Recipe/RecipeWire.swift" \
+  "$app/Recipe/RecipeLibrary.swift" \
+  "$app/Recipe/AttestationGate.swift" \
+  "$app/Recipe/RecipeImport.swift" \
+  "$app/Recipe/RecipeCast.swift" \
+  "$app/Recipe/RecipePhotos.swift" \
+  "$app/Recipe/KitchenUnits.swift" \
+  "$app/Recipe/KitchenDensities.swift" \
+  "$app/Recipe/TasteProfile.swift" \
+  "$app/Recipe/WelcomeRecipes.swift" \
+  "$app/Views/OnboardingFlow.swift" \
   "$app/Recognition/FoodLabels.swift" \
   "$app/Localization/L10n.swift" \
   "$here/main.swift"

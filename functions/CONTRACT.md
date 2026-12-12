@@ -108,6 +108,7 @@ not on `message` (English, for logs).
 | `unavailable` | `IMPORT_UNAVAILABLE` | `importRecipe` while the import is off or unpriced (no `recipeImport` in the latest table). Refused before anything is reserved; nothing was charged and no model was called. Hide the server's reader and refresh the table (`getBalance`). |
 | `invalid-argument` | `IMPORT_TOO_LARGE` | `importRecipe`: more photos than `maxImportImages`, a photo over `details.maxImageBytes` (4 MiB decoded) or over 40 megapixels, or all of them over `details.maxTotalBytes` (12 MiB decoded). `details` also has `maxImages`. Refused before anything is reserved: nothing was charged and no model was called. Fewer or smaller photos (the apps scale to 2048 px, JPEG) need a **new** `requestId`. |
 | `invalid-argument` | `WISH_REFUSED` | `generateRecipe`: the `wish` text was refused (too long after trimming, a control, bidi or tag character, markup or code characters, a link or address, or words and patterns that address the model: see "Wish"). `details` also has `field: "wish"` and `rule`. Refused while validating, before anything is reserved: nothing was charged and no model was called. Say "We can't use that description. Try saying it another way.", keep the screen and the wish; the next attempt needs a **new** `requestId`. Some rules also count against the daily rejection limit (`USER_DAILY_LIMIT`). |
+| `permission-denied` / `unavailable` | `CATALOG_UNAVAILABLE` | `searchGroceryCatalog`: `permission-denied` when the caller is not one of the owner's test accounts (refused before any call to Kassalapp), `unavailable` when the catalog can't be asked now (no `KASSAL_API_KEY`, Kassalapp down, timed out or answering an error). Nothing is stored or charged. Link to the chain's own search for that line instead; never retry in a loop. |
 | `resource-exhausted` | `REPORT_LIMIT` | `reportRecipe`: this account's reports today, or the service's, reached the ceiling (`config/runtime.reports`). Nothing was stored. Say the report couldn't be sent today; do not retry in a loop. |
 | `failed-precondition` | `APPLE_NOT_LINKED` | `registerAppleSignIn`: the account has no Sign in with Apple linked. Ignore. |
 | `failed-precondition` | `APPLE_CODE_REJECTED` | `registerAppleSignIn`: Apple refused the code (expired after five minutes, already used, or not from this app). Ignore; the next Apple sign-in tries again. |
@@ -403,6 +404,24 @@ absent in a later response withdraws them.
   `Recipe/RecipeImport.swift` (held in `RecipeCreditsStorage.pendingImport`): both apps send
   `importRecipe` (CLAUDE.md "Import from photos"). Older clients ignore the flags, the unknown
   `costs` key and the new callable.
+
+## Capability `acceptsGroceryCatalog`
+
+"Order your shopping list" (December 2026; Norwegian chains, Meny and Oda first): **only**
+`getBalance`, and only for a caller on the owner's test accounts list (`config/runtime.homeWorker`:
+the uid in `testers` or the ID token's verified email in `emails`, the same list as "Home worker"
+in README.md, whether or not the home worker is switched on), carries
+`"acceptsGroceryCatalog": true`. For everyone else the key is absent, and no other response
+carries it. It is not a server version flag: a later `getBalance` without it (the account taken
+off the list) withdraws it.
+
+- Clients call `searchGroceryCatalog` only after the latest `getBalance` said `true`. Without it
+  every line of the order links to the chain's own web search (built on the phone, nothing sent to
+  our server), and the country, the chain and what was ordered stay on the device.
+- **The client mirrors** parse it from `getBalance` only: Android `BalanceReply.acceptsGroceryCatalog`
+  (`acceptsGroceryCatalogOf`, `RecipePaidServices.kt`, read in `FirebaseRecipeBackend.kt`), iOS
+  `BalanceResponse.acceptsGroceryCatalog` (`RecipeWire.swift`). Parsed, not acted on yet. Older
+  clients ignore it.
 
 ## Types
 
@@ -1402,6 +1421,53 @@ Kept on the server (`reports/{reportId}`, never readable by any client): the rea
 version and language, the snapshot and its pictures when there was one, the time, for 90 days
 (`config/runtime.reports.keepDays`), then deleted. The owner is told by a log alert and on the
 owner's board.
+
+### `searchGroceryCatalog`
+
+Product matches for one shopping list line at a Norwegian grocery chain, from Kassalapp
+(kassal.app), for the owner's test accounts only (see "Capability `acceptsGroceryCatalog`").
+Signed-in caller, App Check enforced with an ordinary token (not consumed). Nothing is charged,
+nothing is written to Firestore, and the request is not logged.
+
+Request:
+
+```json
+{ "chainCode": "MENY_NO | ODA_NO", "query": "Lettmelk", "ean": "7038010001239" }
+```
+
+- `chainCode`: one of `GROCERY_CHAIN_CODES` in `contract.ts` (`MENY_NO`, `ODA_NO`: Kassalapp's
+  own store codes, Spar's `SPAR_NO` to come; trimmed, upper-cased), else `INVALID_REQUEST`. The apps take it from the chain's `kassalChainCode`
+  (`shared/.../grocery/GroceryProvider.kt`, iOS `Grocery/GroceryProvider.swift`).
+- `query`: optional, the line's name or the person's own search; whitespace runs become one
+  space, at most 120 characters after that (`INVALID_REQUEST` beyond).
+- `ean`: optional, 8 to 14 digits (`INVALID_REQUEST` otherwise); looked up first, and the
+  `query` is searched only when the barcode finds nothing at that chain.
+- At least one of `query` and `ean`, else `INVALID_REQUEST`.
+
+Response:
+
+```json
+{ "candidates": [ { "id": "123", "name": "Tine Lettmelk 1% 1L", "brand": "Tine",
+  "ean": "7038010001239", "imageUrl": "https://...", "priceNok": 22.9,
+  "unitPriceLabel": "22.90 kr/l", "url": "https://meny.no/..." } ] }
+```
+
+- At most 8 candidates, only those Kassalapp lists for that chain (the search asks Kassalapp
+  for that store only), in Kassalapp's order (the apps rank them against the line's name
+  themselves); possibly none. `url` is always https and unique in the list; `brand`, `ean`,
+  `imageUrl` (https only), `priceNok` (the current price, NOK, ≥ 0) and `unitPriceLabel` may be
+  `null`. A price is an estimate: the chain's own page decides.
+- `priceNok` and `unitPriceLabel` are both `null` when Kassalapp's price is more than 30 days
+  old (it keeps prices it no longer refreshes); the product is still listed.
+- `unitPriceLabel` is the unit price with two decimals and a dot, `kr/`, then what it is per,
+  from the product's measure: `"19.94 kr/l"` (sold by ml, cl, dl or l), `"49.17 kr/kg"` (g or kg),
+  `"4.16 kr/stk"` (pieces); `null` for any other measure or no unit price. Show it as given.
+- Answers are cached per server instance for 15 minutes by chain, barcode and lower-cased query.
+- Errors: not a listed tester (checked before the request is read): `permission-denied` /
+  `CATALOG_UNAVAILABLE`. Kassalapp unreachable, failing or not configured: `unavailable` /
+  `CATALOG_UNAVAILABLE`. Kassalapp's own limit reached, or this function's throttle (60 a minute
+  per instance, one instance): `resource-exhausted` / `RATE_LIMITED`. Show the line's store
+  search link in every case.
 
 ### `registerAppleSignIn`
 

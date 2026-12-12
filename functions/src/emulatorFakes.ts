@@ -22,11 +22,14 @@
  * - Report emails: kept in memory (RecordingMailer), never sent.
  */
 import { randomBytes } from "node:crypto";
-import { coursesFor, menuDates, menuDaysOf, type GenerateRequest, type ImportRequest } from "./contract";
+import { coursesFor, menuDates, menuDaysOf, type GenerateRequest, type GroceryCatalogCandidate, type ImportRequest } from "./contract";
 import { JUDGE, PROMPT_REVIEW } from "./constants";
 import {
   type AppleTokenRevoker,
+  CatalogRateLimitError,
   GenerationError,
+  type GroceryCatalogSearcher,
+  type GroceryCatalogSearchRequest,
   InvalidSignatureError,
   type ConsumptionInfo,
   type AppleNotification,
@@ -270,4 +273,37 @@ export class EmulatorAppleTokens implements AppleTokenRevoker {
   async revokeRefreshToken(): Promise<void> {}
 
   async revokeWithAuthorizationCode(): Promise<void> {}
+}
+
+export class EmulatorGroceryCatalog implements GroceryCatalogSearcher {
+  async search(req: GroceryCatalogSearchRequest): Promise<GroceryCatalogCandidate[]> {
+    const q = (req.query ?? "").trim().toLowerCase();
+    if (q === "fail rate") throw new CatalogRateLimitError();
+    if (q === "nothing") return [];
+    const base = req.chainCode === "ODA_NO" ? "https://oda.com/no/products" : "https://meny.no/varer";
+    const label = req.chainCode === "ODA_NO" ? "Oda" : "Meny";
+    const seed = req.ean ? `EAN ${req.ean}` : (req.query ?? "Dagligvare");
+    return [
+      {
+        id: `${req.chainCode}-1`,
+        name: `${seed} (${label} Standard)`,
+        brand: "Tine",
+        ean: req.ean ?? "7038010001239",
+        imageUrl: null,
+        priceNok: 24.90,
+        unitPriceLabel: "24.90 kr/l",
+        url: `${base}/1-${encodeURIComponent(seed.toLowerCase())}`,
+      },
+      {
+        id: `${req.chainCode}-2`,
+        name: `${seed} Økologisk`,
+        brand: "Änglamark",
+        ean: req.ean ?? null,
+        imageUrl: null,
+        priceNok: 31.50,
+        unitPriceLabel: "31.50 kr/l",
+        url: `${base}/2-${encodeURIComponent(seed.toLowerCase())}`,
+      },
+    ];
+  }
 }

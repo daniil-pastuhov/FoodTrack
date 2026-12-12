@@ -118,7 +118,14 @@ data class AppSettings(
     /** Whether the first-run flow is done with. Absent from settings saved by older versions, so
      *  it reads false for them; the state holder sets it as soon as the pantry has anything in
      *  it, which is what keeps people upgrading out of the flow. */
-    val onboardingCompleted: Boolean = false
+    val onboardingCompleted: Boolean = false,
+    /** The country whose grocery chains "Order" offers (`GroceryCountry.code`, e.g. `"NO"`), as
+     *  the person chose it. Null: not chosen, so the device's region decides
+     *  (`GroceryProviderRegistry.resolveCountry`). Stays on the device; absent in older files. */
+    val groceryCountryCode: String? = null,
+    /** The grocery chain the person last ordered from (`GroceryProvider.id`, e.g. `"oda_no"`).
+     *  Null, unknown or another country's: the country's default (`resolveProvider`). */
+    val groceryProviderId: String? = null
 ) {
     /** The storage location a freshly created item should be pre-filled with. Falls back to
      *  [defaultStorageLocation] when the remembered one is off, unset, or no longer one of
