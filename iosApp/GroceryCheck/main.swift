@@ -1,7 +1,8 @@
 import Foundation
 
-// Runs shared/src/androidHostTest/fixtures/grocery_providers.json against the iOS port, the same
-// sections as Android's GroceryProvidersFixtureTest. See check.sh.
+// Runs shared/src/androidHostTest/fixtures/grocery_providers.json and grocery_plan.json against the
+// iOS port, the same sections as Android's GroceryProvidersFixtureTest and GroceryPlanFixtureTest.
+// See check.sh.
 
 var failures = 0
 var checks = 0
@@ -155,6 +156,56 @@ for c in cases("session") {
         }
         check(session!, step["expect"] as? Obj ?? [:], label)
     }
+}
+
+// grocery_plan.json: "Where to buy it" (Grocery/GroceryPlan.swift), Android's GroceryPlanFixtureTest.
+if let planPath = ProcessInfo.processInfo.environment["GROCERY_PLAN_FIXTURE"],
+   let planData = FileManager.default.contents(atPath: planPath),
+   let planRoot = try? JSONSerialization.jsonObject(with: planData) as? Obj {
+    func headline(_ o: Obj) -> GroceryHeadline {
+        GroceryHeadline(names: o["names"] as! [String], moreCount: o["moreCount"] as! Int)
+    }
+    for row in planRoot["ore"] as? [Obj] ?? [] {
+        expect(GroceryPlanner.ore(num(row, "nok")!), (row["ore"] as? NSNumber)?.intValue, "ore \(row)")
+    }
+    expect(GroceryPlanner.ore(.nan), nil, "ore NaN")
+    expect(GroceryPlanner.ore(.infinity), nil, "ore +inf")
+    let planCases = planRoot["cases"] as? [Obj] ?? []
+    expect(planCases.count >= 12, true, "plan cases")
+    for c in planCases {
+        let name = str(c, "name")!
+        let items = (c["items"] as! [Obj]).map { o in
+            GroceryPlanItem(key: str(o, "key")!, name: str(o, "name")!,
+                            prices: (o["prices"] as! [String: NSNumber]).mapValues(\.doubleValue))
+        }
+        let names = Dictionary(uniqueKeysWithValues: items.map { ($0.key, $0.name) })
+        let request = GroceryPlanRequest(
+            items: items, chains: c["chains"] as! [String], maxShops: c["maxShops"] as! Int,
+            minExtraShopSavingOre: num(c, "minExtraShopSavingNok").map { GroceryPlanner.ore($0)! } ?? GroceryPlanner.minExtraShopSavingOre
+        )
+        let plan = GroceryPlanner.plan(request)
+        let want = c["expect"] as! Obj
+        let groups = want["groups"] as! [Obj]
+        expect(plan.groups.map(\.chain), groups.map { str($0, "chain")! }, "\(name) chains")
+        for (w, g) in zip(groups, plan.groups) {
+            let l = "\(name) group \(g.chain)"
+            let lines = (w["items"] as! [Obj]).map {
+                GroceryPlanLine(key: str($0, "key")!, name: names[str($0, "key")!]!, priceOre: $0["priceOre"] as! Int)
+            }
+            expect(g.items, lines, "\(l) items")
+            expect(g.totalOre, w["totalOre"] as! Int, "\(l) total")
+            expect(g.headline, headline(w["headline"] as! Obj), "\(l) headline")
+        }
+        expect(plan.notPriced.map(\.key), want["notPriced"] as! [String], "\(name) notPriced")
+        expect(plan.notPriced.map(\.name), plan.notPriced.map { names[$0.key]! }, "\(name) notPriced names")
+        expect(plan.notPricedHeadline, headline(want["notPricedHeadline"] as! Obj), "\(name) notPriced headline")
+        expect(plan.totalOre, want["totalOre"] as! Int, "\(name) total")
+        let saved = (want["saved"] as? Obj).map { GrocerySaved(ore: $0["ore"] as! Int, comparedWith: str($0, "comparedWith")!) }
+        expect(plan.saved, saved, "\(name) saved")
+    }
+} else {
+    failures += 1
+    print("FAIL grocery_plan.json not found or unreadable (GROCERY_PLAN_FIXTURE)")
 }
 
 if failures > 0 {
