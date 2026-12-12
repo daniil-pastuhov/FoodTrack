@@ -369,11 +369,7 @@
             "openedCount": 0,
             "estimatedTotalNok": null,
             "estimatedTotalText": null,
-            "removable": [
-              "e1",
-              "e2",
-              "e3"
-            ],
+            "removable": [],
             "nextUnopened": "e1",
             "lines": [
               {
@@ -403,10 +399,7 @@
           "entryId": "e1",
           "expect": {
             "includedCount": 2,
-            "removable": [
-              "e2",
-              "e3"
-            ],
+            "removable": [],
             "nextUnopened": "e2",
             "lines": [
               {
@@ -520,11 +513,7 @@
             "includedCount": 3,
             "estimatedTotalNok": null,
             "estimatedTotalText": null,
-            "removable": [
-              "e1",
-              "e2",
-              "e3"
-            ],
+            "removable": [],
             "nextUnopened": null,
             "lines": [
               {
@@ -686,10 +675,7 @@
           "expect": {
             "estimatedTotalNok": 45.8,
             "estimatedTotalText": "45,80 kr",
-            "removable": [
-              "e1",
-              "e2"
-            ]
+            "removable": []
           }
         },
         {

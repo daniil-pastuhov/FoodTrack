@@ -147,11 +147,11 @@ public struct GroceryOrderSession: Equatable {
         return hasPrice ? total : nil
     }
 
-    /// What "Remove ordered items" removes: the lines opened in the store, else every included one.
+    /// What "Remove N ordered items" takes off the list: only the lines opened in the shop, never
+    /// an unopened one (it may not have been bought). Empty when none is opened, and then the
+    /// action isn't shown.
     public var removableEntryIds: Set<String> {
-        let opened = Set(lines.filter(\.openedInStore).map(\.entry.id))
-        if !opened.isEmpty { return opened }
-        return Set(lines.filter(\.included).map(\.entry.id))
+        Set(lines.filter(\.openedInStore).map(\.entry.id))
     }
 
     public var nextUnopenedLine: GroceryOrderLine? {

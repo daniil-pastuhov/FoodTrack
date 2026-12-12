@@ -1,7 +1,7 @@
 # Groceries: plan
 
 Order the shopping list online, and recommend where to buy it. Norway first. Started 2026-12-12.
-Steps 1–3 below are written (branch `grocery-order`); everything after waits for the design, drawn on `src/pages/grocery.html` (proposals in `brief.md`, 12 Dec).
+Steps 1–3 below are written (branch `grocery-order`); everything after waits for the design, drawn on `src/pages/grocery.html` (proposals in `brief.md`, 12 Dec; five of them decided the same day, "Decided on the design" below).
 
 ## Done
 
@@ -29,6 +29,16 @@ The shopping list gets a recommendation of how to split it between shops, delive
 ### B. Design first
 
 No app UI is written until the screens are designed and the owner has approved them: a new page `docs/design/src/pages/grocery.html` in the design system (`docs/design/src/CONVENTIONS.md`), covering the shopping list's entry point, the recommendation, ordering online from one shop, the Settings card, and their states (tester / not, loading, nothing found, rate limited, offline, stale prices, one shop vs several). Decisions go to `docs/design/brief.md` as "Proposed, awaiting the owner".
+
+### C. Decided on the design (2026-12-12)
+
+The owner decided five of the design's proposals (`brief.md`, 12 Dec):
+
+1. **Chains without recent prices are not shown at all**: not in the chain lists, Settings, the recommendation, a row's prices, the empty states or the notes; no disabled rows, no text about them. Which chains count is the server's answer, never a list fixed in the app (below, "Which chains").
+2. **A second or third shop only when it saves at least 10 kr** over the best with fewer.
+3. **Every row shows its matched product**; a tap shows that product's price at every chain with recent prices, "Not this product" and "Leave it out".
+4. **The way in is a "Shopping" card under the add field**, not a floating button; **"Where to buy it" is a pushed screen.**
+5. **"Remove N ordered items" counts and removes only rows opened in the shop**, and isn't shown while none is (left to us by the owner; an unopened row may not have been bought). Done in code: `GroceryOrderSession.removableEntryIds()` (and the Swift port) returns the opened rows only, empty when none; fixture `grocery_providers.json`.
 
 ## Next, after the design is approved
 
@@ -68,7 +78,7 @@ Answered 2026-12-12 from Kassalapp's API page (https://kassal.app/api) and 12 li
 
 ### What this changes in the plan
 
-- **Chains offered (proposed, design page `grocery.html`): Meny, Spar, Joker, Bunnpris and Oda.** Kiwi, Rema 1000 and Coop are listed in the chain picker under "No recent prices online" and can't be ticked, so a Kiwi shopper sees why Kiwi is missing instead of a recommendation that silently never names it. The list of priced chains is the server's (`groceryChains` beside `acceptsGroceryCatalog`), re-measured by a weekly job, so a chain that starts publishing prices again appears without an app release. Engrossnett (wholesale) is never offered.
-- The owner's sample sentence names Kiwi; with today's data it would read e.g. "The best is to buy helmelk, egg, Norvegia and 2 more at Meny, and yoghurt at Joker." Meny, Spar and Joker are all NorgesGruppen and differ by a few kroner, so savings will often be small; Oda (delivery only) is usually cheapest on dairy, and its delivery fee is not in any price.
+- **Which chains (decided 12 Dec: only those with recent prices, the rest not shown at all; how the app learns it, proposed, the simplest):** the server returns `groceryChains` (chain codes in display order) beside `acceptsGroceryCatalog` on `getBalance`, the call testers already make; the list is one Firestore value, `config/runtime.grocery.chains`, set by the owner with `npm run admin` (no deploy, no app release), starting from the measured five: Meny, Spar, Joker, Bunnpris, Oda. The phone keeps the last answer; a ticked chain that drops off it stays in the setting but is neither shown nor priced, and is ticked again if it comes back; with none of the person's chains left, Where to buy it opens on the chain list as at first use. `priceGroceryList` refuses a chain not on the list and never returns its prices. A weekly job that re-measures the list (a few known EANs through `prices-bulk`) can replace the hand-set value later; not needed for the testers. Engrossnett (wholesale) is never on it.
+- The owner's sample sentence names a chain without recent prices; with today's data it would read e.g. "The best is to buy helmelk, egg, Norvegia and 2 more at Meny, and yoghurt at Joker." Meny, Spar and Joker are all NorgesGruppen and differ by a few kroner, so savings will often be small; Oda (delivery only) is usually cheapest on dairy, and its delivery fee is not in any price.
 - **Server (proposed)**: the new callable (`priceGroceryList`) matches entries without a barcode by search (cached), then prices every matched EAN with one `prices-bulk` call at `days: 30` and returns, per entry, the matched product and a price per chain; it never returns a stale price. It answers in batches of at most 10 entries per call so the phone can show progress and a long list never holds one call past its timeout.
 - **Not yet known**: how often a typed name ("melk") matches the product the person means. The design shows each match and lets the person change it before trusting a total.

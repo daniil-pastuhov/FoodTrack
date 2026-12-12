@@ -53,13 +53,11 @@ data class GroceryOrderSession(
         return if (hasPrice) total else null
     }
 
-    /** Entries to remove if the user clicks "Remove ordered items": prefers items actually opened,
-     *  otherwise all currently checked/included items. */
-    fun removableEntryIds(): Set<String> {
-        val opened = lines.filter { it.openedInStore }.map { it.entry.id }.toSet()
-        if (opened.isNotEmpty()) return opened
-        return lines.filter { it.included }.map { it.entry.id }.toSet()
-    }
+    /** What "Remove N ordered items" takes off the list: only the rows opened in the shop, never
+     *  an unopened one (it may not have been bought). Empty when none is opened, and then the
+     *  action isn't shown. */
+    fun removableEntryIds(): Set<String> =
+        lines.filter { it.openedInStore }.map { it.entry.id }.toSet()
 
     fun nextUnopenedLine(): GroceryOrderLine? =
         lines.firstOrNull { it.included && !it.openedInStore && !it.isLoading }

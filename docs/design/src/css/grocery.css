@@ -43,7 +43,7 @@
 .gro .gro-mono { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-sm); font: var(--type-label); background: var(--color-primary-container); color: var(--color-on-primary-container); }
 .gro .gro-m-joker, .gro .gro-m-bunnpris { background: var(--color-soon-container); color: var(--color-on-soon-container); }
 .gro .gro-m-spar, .gro .gro-m-oda { background: var(--color-info-container); color: var(--color-on-info-container); }
-.gro .gro-m-kiwi, .gro .gro-m-rema, .gro .gro-m-coop, .gro .gro-m-none { background: var(--color-surface-container-high); color: var(--color-on-surface-variant); }
+.gro .gro-m-none { background: var(--color-surface-container-high); color: var(--color-on-surface-variant); }
 .gro .gro-m-none svg.lucide { width: 18px; height: 18px; }
 .gro .gro-deliv { flex: none; }
 .gro .gro-deliv svg.lucide { width: 14px; height: 14px; }
@@ -69,8 +69,6 @@
 .gro .gro-chain { cursor: pointer; }
 .gro .gro-chain .text > span { display: block; }
 .gro .gro-chain input, .gro .gro-cand input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--color-primary); }
-.gro .gro-chain.is-off { cursor: default; }
-.gro .gro-chain.is-off .text { color: var(--color-on-surface-variant); }
 .gro .gro-cand { cursor: pointer; }
 .gro .gro-cand .text > span { display: block; }
 .gro .gro-cp .text > span { display: block; }
