@@ -78,7 +78,8 @@ describe("groceryChains on getBalance", () => {
 describe("Kassalapp prices-bulk and unfiltered search parsing", () => {
   test("bulk: string prices, per-store unit labels, missing unit price, absent products", () => {
     const products = parseKassalPricesBulk(bulkReply, NOW);
-    expect(products.map((p) => p.ean)).toEqual(["7038010009457", "7039610000318", "0000000000000"]);
+    // Kassalapp's all-zero placeholder (a real answer for 0000000000000) is not a barcode: left out.
+    expect(products.map((p) => p.ean)).toEqual(["7038010009457", "7039610000318"]);
     expect(products[0]).toEqual({
       ean: "7038010009457",
       name: "Yoghurt Skogsbær 4x150g Tine",
@@ -98,9 +99,9 @@ describe("Kassalapp prices-bulk and unfiltered search parsing", () => {
     // A price read more than 30 days ago is dropped (a safety net: `days` already does it).
     const later = parseKassalPricesBulk(bulkReply, Date.parse("2027-01-11T09:00:00Z"));
     expect(later[0].prices.map((p) => p.chain)).toEqual(["ODA_NO"]);
-    // Malformed prices and EANs are skipped.
-    expect(parseKassalPricesBulk({ data: [{ ean: "123", stores: [] }, { ean: "70380100094570", stores: [{ store: "MENY_NO", current_price: "gratis" }, { store: "SPAR_NO", current_price: 12 }] }] }, NOW))
-      .toEqual([{ ean: "70380100094570", name: null, prices: [{ chain: "SPAR_NO", priceNok: 12, unitPriceLabel: null }] }]);
+    // Malformed prices and EANs (a wrong check digit too) are skipped.
+    expect(parseKassalPricesBulk({ data: [{ ean: "123", stores: [] }, { ean: "70380100094570", stores: [{ store: "SPAR_NO", current_price: 9 }] }, { ean: "07038010009457", stores: [{ store: "MENY_NO", current_price: "gratis" }, { store: "SPAR_NO", current_price: 12 }] }] }, NOW))
+      .toEqual([{ ean: "07038010009457", name: null, prices: [{ chain: "SPAR_NO", priceNok: 12, unitPriceLabel: null }] }]);
     expect(parseKassalPricesBulk({ data: "x" }, NOW)).toEqual([]);
   });
 
@@ -109,6 +110,10 @@ describe("Kassalapp prices-bulk and unfiltered search parsing", () => {
     expect(hits).toHaveLength(9); // the Oda product without an ean is left out
     expect(hits[0]).toMatchObject({ chain: "ODA_NO", ean: "7038010068898", brand: "Tine" });
     expect(hits.map((h) => h.chain)).toContain("COOP_NO");
+    // A hit whose barcode is not a valid GTIN can't be priced by it: left out.
+    const data = (searchReply as { data: Record<string, unknown>[] }).data;
+    const odd = { data: [{ ...data[0], ean: "0000000000000" }, { ...data[1], ean: "7038010068899" }, data[2]] };
+    expect(parseKassalSearchHits(odd).map((h) => h.ean)).toEqual([data[2].ean]);
   });
 
   test("the adapter POSTs the EANs with days, and searches without a store filter", async () => {
@@ -122,7 +127,7 @@ describe("Kassalapp prices-bulk and unfiltered search parsing", () => {
       },
     );
     const bulk = await searcher.pricesBulk(["7038010009457"], 30, NOW);
-    expect(bulk).toHaveLength(3);
+    expect(bulk).toHaveLength(2);
     expect(seen[0].url).toBe("https://kassal.app/api/v1/products/prices-bulk");
     expect(seen[0].init?.method).toBe("POST");
     expect(JSON.parse(String(seen[0].init?.body))).toEqual({ eans: ["7038010009457"], days: 30 });
@@ -160,6 +165,11 @@ describe("name matching", () => {
     // Only Coop listed: Coop's products.
     expect(bestMatch("yoghurt skogsbær", hits, ["COOP_NO"])?.product.ean).toBe("7048840205851");
     expect(bestMatch("yoghurt", hits, ["KIWI"])).toBeNull();
+    // A hit without a valid GTIN is never the match, however well its name fits.
+    const zero = { ...hits[0], name: "melk", ean: "0000000000000" };
+    const typo = { ...hits[0], name: "melk", ean: "7038010009458" };
+    expect(bestMatch("melk", [zero, typo], [hits[0].chain])).toBeNull();
+    expect(bestMatch("melk", [zero, typo, ...hits], ["MENY_NO", "JOKER_NO", "ODA_NO"])?.product.ean).not.toMatch(/^0+$|7038010009458/);
   });
 });
 
@@ -206,12 +216,12 @@ describe("priceGroceryList", () => {
       { entries: [
         { key: "eggs", name: "Egg", ean: "7039610000318" },
         { key: "yog", name: "Yoghurt Skogsbær 4x150g Tine" },
-        { key: "stale", name: "melk", ean: "7041110000014" },
+        { key: "stale", name: "melk", ean: "7041110000019" },
       ] },
       newGroceryPriceCaches(),
     );
     expect(calls.search).toEqual(["Yoghurt Skogsbær 4x150g Tine"]);
-    expect(calls.bulk).toEqual([["7039610000318", "7038010009457", "7041110000014"]]);
+    expect(calls.bulk).toEqual([["7039610000318", "7038010009457", "7041110000019"]]);
     expect(res.chains).toEqual(["MENY_NO", "JOKER_NO", "ODA_NO"]);
     expect(res.items).toEqual([
       {
@@ -238,6 +248,41 @@ describe("priceGroceryList", () => {
       // No recent price anywhere: nothing known.
       { key: "stale", product: null, prices: [] },
     ]);
+  });
+
+  test("an EAN that fails the GS1 check counts as none: the name is matched, the EAN never reaches Kassalapp", async () => {
+    await setRuntime({ grocery: { chains: ["MENY_NO", "JOKER_NO", "ODA_NO"] } });
+    const { source, calls } = sampleSource();
+    const res = await priceGroceryList(
+      { ...deps, groceryPrices: source },
+      tester,
+      { entries: [
+        { key: "zero", name: "Yoghurt Skogsbær 4x150g Tine", ean: "0000000000000" },
+        { key: "typo", name: "", ean: "7038010009458" },
+        { key: "len", name: "", ean: "123456789" },
+        { key: "eggs", name: "", ean: "7039610000318" },
+      ] },
+      newGroceryPriceCaches(),
+    );
+    // One name search; nameless entries with a bad barcode search nothing.
+    expect(calls.search).toEqual(["Yoghurt Skogsbær 4x150g Tine"]);
+    expect(calls.bulk).toEqual([["7038010009457", "7039610000318"]]);
+    expect(calls.bulk.flat()).not.toContain("0000000000000");
+    expect(calls.bulk.flat()).not.toContain("7038010009458");
+    expect(res.items.map((i) => [i.key, i.product?.ean ?? null])).toEqual([
+      ["zero", "7038010009457"],
+      ["typo", null],
+      ["len", null],
+      ["eggs", "7039610000318"],
+    ]);
+    expect(res.items[0].prices.map((p) => p.chain)).toEqual(["MENY_NO", "JOKER_NO", "ODA_NO"]);
+    expect(res.items[2]).toEqual({ key: "len", product: null, prices: [] });
+
+    // Only bad barcodes and no names: answered as not found, Kassalapp not called at all.
+    const fresh = sampleSource();
+    const none = await priceGroceryList({ ...deps, groceryPrices: fresh.source }, tester, { entries: [{ key: "a", name: "", ean: "00000000" }] }, newGroceryPriceCaches());
+    expect(none.items).toEqual([{ key: "a", product: null, prices: [] }]);
+    expect(fresh.calls).toEqual({ search: [], bulk: [] });
   });
 
   test("a matched product keeps the pages the search saw at listed chains", async () => {
@@ -286,10 +331,10 @@ describe("priceGroceryList", () => {
     expect(calls.search).toHaveLength(2);
 
     // An EAN with no recent price is remembered too; only the new one is asked.
-    await priceGroceryList(d, tester, { entries: [{ key: "s", name: "", ean: "7041110000014" }, { key: "e", name: "", ean: "7039610000318" }] }, caches);
-    expect(calls.bulk.slice(-1)).toEqual([["7041110000014"]]);
+    await priceGroceryList(d, tester, { entries: [{ key: "s", name: "", ean: "7041110000019" }, { key: "e", name: "", ean: "7039610000318" }] }, caches);
+    expect(calls.bulk.slice(-1)).toEqual([["7041110000019"]]);
     const asked = calls.bulk.length;
-    await priceGroceryList(d, tester, { entries: [{ key: "s", name: "", ean: "7041110000014" }] }, caches);
+    await priceGroceryList(d, tester, { entries: [{ key: "s", name: "", ean: "7041110000019" }] }, caches);
     expect(calls.bulk).toHaveLength(asked);
   });
 
@@ -317,7 +362,7 @@ describe("priceGroceryList", () => {
     await setRuntime();
     const fake = new EmulatorGroceryCatalog();
     const d = { ...deps, groceryPrices: fake };
-    const res = await priceGroceryList(d, tester, { entries: [{ key: "m", name: "Melk" }, { key: "n", name: "nothing" }, { key: "z", name: "", ean: "0001234567890" }] }, newGroceryPriceCaches());
+    const res = await priceGroceryList(d, tester, { entries: [{ key: "m", name: "Melk" }, { key: "n", name: "nothing" }, { key: "z", name: "", ean: "0001234567895" }] }, newGroceryPriceCaches());
     expect(res.items[0].product?.name).toBe("Melk (Emulator)");
     expect(res.items[0].prices.map((p) => p.chain)).toEqual(
       ["MENY_NO", "SPAR_NO", "JOKER_NO", "BUNNPRIS", "ODA_NO"].filter((c) => !(c === "BUNNPRIS" && Number(res.items[0].product!.ean.slice(-1)) % 2 === 1)),

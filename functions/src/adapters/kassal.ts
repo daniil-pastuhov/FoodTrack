@@ -21,6 +21,7 @@
  */
 import { GROCERY } from "../constants";
 import type { GroceryCatalogCandidate, GroceryChainCode } from "../contract";
+import { isValidGtin } from "../core/gtin";
 import {
   CatalogRateLimitError,
   CatalogUnavailableError,
@@ -54,7 +55,15 @@ const UNIT_LABELS: Record<string, string> = {
   pcs: "stk",
   piece: "stk",
 };
-const EAN_PATTERN = /^\d{8,14}$/;
+
+/**
+ * Kassalapp's barcode when it is a valid GTIN (core/gtin.ts), else null: its data holds
+ * placeholders such as 0000000000000 shared by unrelated products, and codes with a wrong check
+ * digit, neither of which may be looked up or priced as that product.
+ */
+function gtinOf(ean: string | null): string | null {
+  return ean !== null && isValidGtin(ean) ? ean : null;
+}
 
 function finiteNonNegative(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
@@ -159,7 +168,7 @@ export function parseKassalProducts(
       id: p.id !== undefined && p.id !== null ? String(p.id) : url,
       name,
       brand: textOf(p.brand),
-      ean: textOf(p.ean) ?? replyEan,
+      ean: gtinOf(textOf(p.ean) ?? replyEan),
       imageUrl: httpsUrlOf(p.image),
       priceNok: stale ? null : facts.price,
       unitPriceLabel: stale ? null : kassalUnitPriceLabel(facts.unitPrice, p.weight_unit),
@@ -183,7 +192,7 @@ function priceOf(v: unknown): number | null {
 }
 
 /**
- * Every product of an unfiltered name search that has a valid EAN and a chain, in Kassalapp's
+ * Every product of an unfiltered name search that has a valid GTIN and a chain, in Kassalapp's
  * order; stale prices don't matter here (the bulk call decides what is recent).
  */
 export function parseKassalSearchHits(rawBody: unknown): GroceryProductHit[] {
@@ -194,10 +203,10 @@ export function parseKassalSearchHits(rawBody: unknown): GroceryProductHit[] {
   for (const item of data) {
     if (!item || typeof item !== "object") continue;
     const p = item as Record<string, unknown>;
-    const ean = textOf(p.ean);
+    const ean = gtinOf(textOf(p.ean));
     const name = textOf(p.name);
     const chain = chainOf(p.store);
-    if (!ean || !EAN_PATTERN.test(ean) || !name || !chain) continue;
+    if (!ean || !name || !chain) continue;
     out.push({ name, brand: textOf(p.brand), ean, imageUrl: httpsUrlOf(p.image), chain, url: httpsUrlOf(p.url) });
   }
   return out;
@@ -216,8 +225,8 @@ export function parseKassalPricesBulk(rawBody: unknown, nowMs: number = Date.now
   for (const item of data) {
     if (!item || typeof item !== "object") continue;
     const p = item as Record<string, unknown>;
-    const ean = textOf(p.ean);
-    if (!ean || !EAN_PATTERN.test(ean)) continue;
+    const ean = gtinOf(textOf(p.ean));
+    if (!ean) continue;
     const prices: GroceryStorePrice[] = [];
     const seen = new Set<string>();
     for (const st of Array.isArray(p.stores) ? p.stores : []) {

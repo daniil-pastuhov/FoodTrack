@@ -24,6 +24,7 @@
 import { randomBytes } from "node:crypto";
 import { coursesFor, menuDates, menuDaysOf, type GenerateRequest, type GroceryCatalogCandidate, type ImportRequest } from "./contract";
 import { JUDGE, PROMPT_REVIEW } from "./constants";
+import { gtinCheckDigit } from "./core/gtin";
 import {
   type AppleTokenRevoker,
   CatalogRateLimitError,
@@ -281,11 +282,15 @@ export class EmulatorAppleTokens implements AppleTokenRevoker {
 /** The chains the fake prices, and what each adds to a product's base price (kr). */
 const EMULATOR_CHAIN_OFFSETS: Record<string, number> = { MENY_NO: 4, SPAR_NO: 3, JOKER_NO: 2, BUNNPRIS: 1, ODA_NO: 0, KIWI: 0.5, COOP_NO: 1.5 };
 
-/** A fixed 13-digit EAN for a name (FNV-1a), so the same name always matches the same product. */
+/**
+ * A fixed EAN-13 for a name (FNV-1a, then the GS1 check digit), so the same name always matches
+ * the same product and the barcode passes core/gtin.ts.
+ */
 function emulatorEanOf(name: string): string {
   let h = 2166136261;
   for (const ch of name.trim().toLowerCase()) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619) >>> 0;
-  return `70${String(h).padStart(11, "0").slice(-11)}`;
+  const body = `70${String(h).padStart(10, "0").slice(-10)}`;
+  return `${body}${gtinCheckDigit(body)}`;
 }
 
 /**

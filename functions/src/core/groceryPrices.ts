@@ -4,8 +4,9 @@
  * accounts only (the `isListedTester` gate of searchGroceryCatalog, checked before anything else).
  * The phone splits the list between chains itself; the server only supplies prices.
  *
- * Per entry: its `ean` as given, else the best match of one unfiltered name search among products
- * at a listed chain that have an EAN (nameScore: exact > substring > word overlap; ties keep
+ * Per entry: its `ean` as given when it is a valid GTIN (core/gtin.ts; one that isn't counts as no
+ * `ean`), else the best match of one unfiltered name search among products
+ * at a listed chain that have a valid GTIN (nameScore: exact > substring > word overlap; ties keep
  * Kassalapp's order). Then one prices-bulk call for every EAN of the batch not cached yet, at
  * `days: 30`, so only recent prices come back. Matches are cached per instance for a week (a name
  * that matched nothing for 6 hours), each EAN's prices for 6 hours. No Firestore write, nothing
@@ -28,6 +29,7 @@ import {
   type GroceryBulkProduct,
   type GroceryProductHit,
 } from "../ports";
+import { isValidGtin } from "./gtin";
 import { isListedTester } from "./homeWorker";
 
 const EAN_PATTERN = /^\d{8,14}$/;
@@ -63,14 +65,14 @@ export interface NameMatch {
 }
 
 /**
- * The best hit for [name] among [hits] at one of [chains] (ties: the first), with every listed
- * chain's page for that EAN; null when none is at a listed chain.
+ * The best hit for [name] among [hits] at one of [chains] with a valid GTIN (ties: the first), with
+ * every listed chain's page for that EAN; null when there is none.
  */
 export function bestMatch(name: string, hits: readonly GroceryProductHit[], chains: readonly string[]): NameMatch | null {
   let best: GroceryProductHit | null = null;
   let bestScore = -1;
   for (const h of hits) {
-    if (!chains.includes(h.chain)) continue;
+    if (!chains.includes(h.chain) || !isValidGtin(h.ean)) continue;
     const score = nameScore(name, h.name);
     if (score > bestScore) {
       best = h;
@@ -142,8 +144,12 @@ export function parsePriceRequest(data: unknown): GroceryPriceEntry[] {
     if (e.ean !== undefined && e.ean !== null) {
       if (typeof e.ean !== "string" || !EAN_PATTERN.test(e.ean.trim())) fail("invalid-argument", "INVALID_REQUEST", "ean must be 8 to 14 digits");
       ean = e.ean.trim();
+    } else if (!name) {
+      fail("invalid-argument", "INVALID_REQUEST", "Each entry needs a name or an ean");
     }
-    if (!ean && !name) fail("invalid-argument", "INVALID_REQUEST", "Each entry needs a name or an ean");
+    // A barcode that is not a valid GTIN (old, odd or made up) counts as none: the name is matched
+    // instead, or, with no name, the entry is answered as not found. Never the whole request refused.
+    if (ean !== undefined && !isValidGtin(ean)) ean = undefined;
     return ean ? { key: e.key, name, ean } : { key: e.key, name };
   });
 }
@@ -172,6 +178,7 @@ export async function priceGroceryList(
     const matches = await Promise.all(
       entries.map(async (e): Promise<{ ean: string | null; match: NameMatch | null }> => {
         if (e.ean) return { ean: e.ean, match: null };
+        if (!e.name) return { ean: null, match: null };
         const key = `${chainsKey}|${normalizeProductName(e.name)}`;
         const cached = caches.matches.get(key, nowMs);
         if (cached) return { ean: cached.value?.product.ean ?? null, match: cached.value };

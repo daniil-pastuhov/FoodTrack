@@ -1450,7 +1450,9 @@ Request:
 - `query`: optional, the line's name or the person's own search; whitespace runs become one
   space, at most 120 characters after that (`INVALID_REQUEST` beyond).
 - `ean`: optional, 8 to 14 digits (`INVALID_REQUEST` otherwise); looked up first, and the
-  `query` is searched only when the barcode finds nothing at that chain.
+  `query` is searched only when the barcode finds nothing at that chain. A barcode that is not a
+  GTIN-8/12/13/14 with a right GS1 check digit, or is all zeros, is ignored (not refused): the
+  `query` alone is searched, and with no `query` the answer is no candidates.
 - At least one of `query` and `ean`, else `INVALID_REQUEST`.
 
 Response:
@@ -1465,7 +1467,8 @@ Response:
   for that store only), in Kassalapp's order (the apps rank them against the line's name
   themselves); possibly none. `url` is always https and unique in the list; `brand`, `ean`,
   `imageUrl` (https only), `priceNok` (the current price, NOK, ≥ 0) and `unitPriceLabel` may be
-  `null`. A price is an estimate: the chain's own page decides.
+  `null` (`ean` also when Kassalapp's barcode fails the GS1 check or is all zeros). A price is
+  an estimate: the chain's own page decides.
 - `priceNok` and `unitPriceLabel` are both `null` when Kassalapp's price is more than 30 days
   old (it keeps prices it no longer refreshes); the product is still listed.
 - `unitPriceLabel` is the unit price with two decimals and a dot, `kr/`, then what it is per,
@@ -1498,8 +1501,10 @@ Request:
 - `name`: a string; whitespace runs become one space, at most 120 characters after that. May be
   `""` when `ean` is given.
 - `ean`: optional, 8 to 14 digits (a string), from the pantry or the person's "Not this product"
-  choice. Given: that product is priced as it is, no name search. Absent: the name is searched
-  once across every chain, and the best of the products at a listed chain that have an EAN is
+  choice. A barcode that is not a GTIN-8/12/13/14 with a right GS1 check digit, or is all zeros,
+  counts as absent (not refused): the entry is matched by its name, or with `name` `""` answered
+  with `product: null`. Given: that product is priced as it is, no name search. Absent: the name is searched
+  once across every chain, and the best of the products at a listed chain that have a valid EAN is
   taken (the same name, else one name containing the other, else the most words in common; ties
   keep Kassalapp's order). The match may be wrong: the apps show it and let the person change it.
 

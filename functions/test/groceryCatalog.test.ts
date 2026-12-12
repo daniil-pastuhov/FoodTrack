@@ -171,6 +171,42 @@ describe("searchGroceryCatalog", () => {
   });
 });
 
+describe("searchGroceryCatalog and the GS1 check", () => {
+  const caller = { uid: "uid-1", signInProvider: "anonymous", authTime: 1, appId: null, profileClaims: false, providers: [], issuedAt: 1 };
+
+  test("an ean that fails the check is dropped: the query alone is searched, or nothing is asked", async () => {
+    await setTesters({ testers: ["uid-1"] });
+    const seen: { ean?: string; query?: string }[] = [];
+    const groceryCatalog: GroceryCatalogSearcher = {
+      async search(req) {
+        seen.push({ ean: req.ean, query: req.query });
+        return [
+          { id: "1", name: "Melk", brand: null, ean: "0000000000000", imageUrl: null, priceNok: 20, unitPriceLabel: null, url: "https://meny.no/a" },
+          { id: "2", name: "Melk 2", brand: null, ean: "7038010001230", imageUrl: null, priceNok: 21, unitPriceLabel: null, url: "https://meny.no/b" },
+          { id: "3", name: "Melk 3", brand: null, ean: "7038010001239", imageUrl: null, priceNok: 22, unitPriceLabel: null, url: "https://meny.no/c" },
+        ];
+      },
+    };
+    const d = { ...deps, groceryCatalog };
+
+    // With a query: searched by name, the bad barcode never sent; placeholder and wrong-check
+    // barcodes in the answer come back as null, the products kept.
+    for (const ean of ["0000000000000", "7038010001230", "123456789"]) {
+      const res = await searchGroceryCatalog(d, caller, { ean, query: "melk", chainCode: "MENY_NO" }, new CatalogSearchCache());
+      expect(res.candidates.map((c) => c.ean)).toEqual([null, null, "7038010001239"]);
+    }
+    expect(seen).toEqual([{ query: "melk" }, { query: "melk" }, { query: "melk" }]);
+
+    // Without a query: no candidates, not refused, Kassalapp not called.
+    expect(await searchGroceryCatalog(d, caller, { ean: "00000000", chainCode: "ODA_NO" }, new CatalogSearchCache())).toEqual({ candidates: [] });
+    expect(seen).toHaveLength(3);
+
+    // A valid barcode is looked up as before.
+    await searchGroceryCatalog(d, caller, { ean: "7038010001239", chainCode: "ODA_NO" }, new CatalogSearchCache());
+    expect(seen[3]).toEqual({ ean: "7038010001239", query: undefined });
+  });
+});
+
 describe("KassalCatalogSearcher & parseKassalProducts", () => {
   const NOW = Date.parse("2026-12-12T12:00:00Z");
   const fixture = (name: string): unknown => JSON.parse(readFileSync(join(__dirname, "fixtures", name), "utf8"));
@@ -183,7 +219,8 @@ describe("KassalCatalogSearcher & parseKassalProducts", () => {
         id: "25101",
         name: "Lettmelk 1% 1,75l Q",
         brand: "Q-meieriene",
-        ean: "7041110000014",
+        // Its check digit is wrong (…0019 would be right): listed, but without a barcode.
+        ean: null,
         imageUrl: "https://bilder.ngdata.no/7041110000014/meny/large.jpg",
         priceNok: 34.9,
         unitPriceLabel: "19.94 kr/l",

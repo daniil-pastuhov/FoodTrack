@@ -38,7 +38,7 @@ the caller. The client wire contract is in [CONTRACT.md](CONTRACT.md).
 | `src/core/notifications.ts` | Play RTDN, Voided Purchases poll, App Store Server Notifications v2, budget kill switch |
 | `src/core/account.ts` | `getBalance`, `mergeBalance`, `deleteAccount` |
 | `src/core/welcome.ts` | The welcome grant: `getWelcomeOffer`, `claimWelcome`, `welcomeRecipes` and the day's brake (see "Welcome grant") |
-| `src/core/groceryCatalog.ts`, `src/core/groceryPrices.ts`, `src/adapters/kassal.ts` | `searchGroceryCatalog` and `priceGroceryList`: Kassalapp product matches and prices per chain for the owner's test accounts only, and the Kassalapp REST adapter (see "Grocery catalog") |
+| `src/core/groceryCatalog.ts`, `src/core/groceryPrices.ts`, `src/core/gtin.ts`, `src/adapters/kassal.ts` | `searchGroceryCatalog` and `priceGroceryList`: Kassalapp product matches and prices per chain for the owner's test accounts only, and the Kassalapp REST adapter (see "Grocery catalog") |
 | `src/core/appleToken.ts` | `registerAppleSignIn`, and removing the stored Sign in with Apple token (deletion, unlink, tombstones) |
 | `src/board/` | The owner's spend and sales board: reader, aggregation and renderer shared by `npm run admin -- board` and the scheduled `redrawBoard`, and `hosted.ts`, the redraw into a private bucket (see "The board") |
 | `src/admin/` | The owner's offline commands, none deployed as a function: deletion requests by email (`npm run admin`, see "Deletion requests by email"), the spend and sales board by hand (`npm run admin -- board`, see "The board"), the provider switches (`npm run admin -- providers list | set`, older name `image`, see "Provider switches"), the models in use and their retirement dates (`npm run admin -- models`, read-only, see "Model lifecycle"), the output judge's answers (`npm run admin -- judge summary | export`, read-only, see "Prompt injection defences" item 5), the prompt replay (`npm run prompt-body`) and the prompt-injection red-team runner (`npm run redteam`, `src/admin/redteam/`; see "Replaying a prompt against the live model") |
@@ -2683,7 +2683,11 @@ An empty or unreadable key makes every call `CATALOG_UNAVAILABLE`. In the emulat
 (`EmulatorGroceryCatalog`, emulatorFakes.ts) no key is needed and nothing leaves the machine: any
 query answers two fixed candidates, `nothing` answers none and `fail rate` answers
 `RATE_LIMITED`. A query sent to Kassalapp is a shopping list line's name (or the person's own
-search) and its barcode: before this reaches anyone but the owner, the privacy policy and both
+search) and its barcode. A barcode, from the phone or from Kassalapp, counts only when it is a
+GTIN-8/12/13/14 with a right GS1 check digit and not all zeros (`isValidGtin`, core/gtin.ts;
+Kassalapp answers a made-up `0000000000000` with an unrelated product, and holds such
+placeholders itself): a failing one from the phone is ignored, never refused (the query alone is
+searched); one in Kassalapp's answer is passed on as `null`. Before any of this reaches anyone but the owner, the privacy policy and both
 stores' data forms must name Kassalapp. Tests: `test/groceryCatalog.test.ts`.
 
 ### Where to buy it (`priceGroceryList`)
@@ -2692,9 +2696,10 @@ The phone splits the shopping list between the person's chains to cost the least
 (docs/design/grocery-plan.md); the server only supplies prices, through `priceGroceryList`
 (core/groceryPrices.ts), for the same test accounts (the same `isListedTester` gate, checked
 before anything else). Per call, 1 to 10 entries (the apps send 5): an entry with a barcode is
-priced as it is; one without is matched by **one** unfiltered search
+priced as it is; one without, or whose barcode fails `isValidGtin` (it then counts as none and is
+never sent to Kassalapp; with no name the entry is answered as not found), is matched by **one** unfiltered search
 (`products?search=…&size=10`, every chain's products), keeping products at a listed chain that
-have an EAN and taking the best by name (a port of the apps' `NameSimilarity`: the same name,
+have a valid EAN (the same rule; a bulk reply's product without one is dropped too) and taking the best by name (a port of the apps' `NameSimilarity`: the same name,
 then one containing the other, then word overlap; ties keep Kassalapp's order). Then **one**
 `POST products/prices-bulk` with `{ "eans": [...], "days": 30 }` for every EAN of the batch not
 priced in the last 6 hours (sample: `test/fixtures/kassal-prices-bulk.json`; the search's:

@@ -13,6 +13,7 @@ import {
   type GroceryChainCode,
 } from "../contract";
 import { CatalogRateLimitError, CatalogUnavailableError, type Caller, type Deps } from "../ports";
+import { isValidGtin } from "./gtin";
 import { isListedTester } from "./homeWorker";
 
 const CACHE_TTL_MS = 15 * 60_000;
@@ -54,7 +55,12 @@ export class CatalogSearchCache {
 
 const defaultCache = new CatalogSearchCache();
 
-function parseSearchRequest(data: unknown): { ean?: string; query?: string; chainCode: GroceryChainCode } {
+/**
+ * The request read. A well-formed `ean` that is not a valid GTIN (core/gtin.ts) is dropped, so the
+ * query alone is searched; `nothing` is then true when there is no query either (answered with no
+ * candidates, never refused, and Kassalapp not called).
+ */
+function parseSearchRequest(data: unknown): { ean?: string; query?: string; chainCode: GroceryChainCode; nothing?: true } {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     fail("invalid-argument", "INVALID_REQUEST", "Request body must be an object");
   }
@@ -78,6 +84,8 @@ function parseSearchRequest(data: unknown): { ean?: string; query?: string; chai
       ean = trimmedEan;
     }
   }
+  const eanGiven = ean !== undefined;
+  if (ean !== undefined && !isValidGtin(ean)) ean = undefined;
 
   let query: string | undefined;
   if (obj.query !== undefined && obj.query !== null) {
@@ -91,9 +99,10 @@ function parseSearchRequest(data: unknown): { ean?: string; query?: string; chai
     if (normalized) query = normalized;
   }
 
-  if (!ean && !query) {
+  if (!eanGiven && !query) {
     fail("invalid-argument", "INVALID_REQUEST", "Provide ean or query");
   }
+  if (!ean && !query) return { chainCode, nothing: true };
   return { ean, query, chainCode };
 }
 
@@ -107,7 +116,8 @@ export async function searchGroceryCatalog(
   if (!isListedTester(config, caller)) {
     fail("permission-denied", "CATALOG_UNAVAILABLE", "Catalog search is not enabled for this account");
   }
-  const req = parseSearchRequest(data);
+  const { nothing, ...req } = parseSearchRequest(data);
+  if (nothing) return { candidates: [] };
   if (!deps.groceryCatalog) {
     fail("unavailable", "CATALOG_UNAVAILABLE", "Catalog search is unavailable");
   }
@@ -118,7 +128,10 @@ export async function searchGroceryCatalog(
   if (cached) return { candidates: cached };
 
   try {
-    const candidates = await deps.groceryCatalog.search({ ...req, nowMs });
+    // A candidate's barcode is passed on only when it is a valid GTIN (Kassalapp has placeholders).
+    const candidates = (await deps.groceryCatalog.search({ ...req, nowMs })).map((c) =>
+      c.ean !== null && !isValidGtin(c.ean) ? { ...c, ean: null } : c,
+    );
     cache.set(cacheKey, candidates, nowMs);
     return { candidates };
   } catch (e) {
