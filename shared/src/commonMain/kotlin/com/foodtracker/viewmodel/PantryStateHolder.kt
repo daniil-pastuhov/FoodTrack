@@ -13,6 +13,9 @@ import com.foodtracker.model.AppSettings
 import com.foodtracker.model.CachedProduct
 import com.foodtracker.model.CategoryPreference
 import com.foodtracker.model.DEFAULT_SHOPPING_SECTION_ID
+import com.foodtracker.model.ItemAmount
+import com.foodtracker.model.amountMemoryText
+import com.foodtracker.model.rememberedAmount
 import com.foodtracker.model.MAX_ITEM_QUANTITY
 import com.foodtracker.model.PantryItem
 import com.foodtracker.model.ProductInfo
@@ -1371,20 +1374,35 @@ class PantryStateHolder(
         }
     }
 
-    /** [announce] is off for rows of a batch, which get one [HomeConfirmation.BatchAdded]. */
-    fun saveItem(item: PantryItem, announce: Boolean = true) {
+    /**
+     * [announce] is off for rows of a batch, which get one [HomeConfirmation.BatchAdded].
+     *
+     * [amountChosen] is true from the add and edit form, where the person saw the amount field:
+     * whatever it held (none included) is remembered for the product, by barcode and by name, so
+     * the next time it is added the form starts from it ([rememberedAmountFor]). Elsewhere (a
+     * batch, a receipt) nobody chose one, so a new item without an amount takes the remembered
+     * one instead and nothing is remembered.
+     */
+    fun saveItem(item: PantryItem, announce: Boolean = true, amountChosen: Boolean = false) {
         // A freehand-typed category (rather than one carried over untouched from a scan) may
         // match an existing category's renamed display name (e.g. typing "test" when origin
         // "test2" was already renamed to display as "test") - reuse that origin instead of
         // fragmenting into a second, duplicate category. See resolveCategoryOrigin.
-        val resolvedItem = item.copy(
+        val categorized = item.copy(
             category = resolveCategoryOrigin(item.category, _uiState.value.categoryPreferences)
         )
         coroutineScope.launch {
-            val isNewItem = repository.getItem(resolvedItem.id) == null
+            val isNewItem = repository.getItem(item.id) == null
+            // Nobody chose an amount for a new item saved from elsewhere: it takes the product's.
+            val resolvedItem = if (isNewItem && !amountChosen && item.amount == null) {
+                categorized.copy(amount = rememberedAmountFor(item.barcode, item.name)?.canonical)
+            } else {
+                categorized
+            }
             repository.saveItem(resolvedItem)
             if (isNewItem) rememberStorageLocation(resolvedItem.storageLocation)
             recordProductName(resolvedItem.name)
+            if (amountChosen) productNameRepository.recordLastAmount(resolvedItem.name, amountMemoryText(resolvedItem.itemAmount))
             resolvedItem.barcode?.let { barcode ->
                 localProductRepository.saveProduct(
                     ProductInfo(
@@ -1402,6 +1420,7 @@ class PantryStateHolder(
                     rememberShelfLife(barcode, resolvedItem)
                     localProductRepository.recordStorageLocation(barcode, resolvedItem.storageLocation)
                 }
+                if (amountChosen) localProductRepository.recordLastAmount(barcode, amountMemoryText(resolvedItem.itemAmount))
             }
             if (isNewItem) {
                 val scanEntryId = _uiState.value.scanningShoppingListEntryId
@@ -2001,6 +2020,17 @@ class PantryStateHolder(
         val settings = _uiState.value.settings
         val trimmed = barcode?.trim()?.takeIf { it.isNotEmpty() }
         return trimmed?.let { knownStorageLocation(it, settings) } ?: settings.storageLocationForNewItem()
+    }
+
+    /**
+     * The amount the add form starts from for a product: the one last saved with [barcode], else
+     * with [name] (trimmed, ignoring case), a choice of none counting as a choice
+     * ([rememberedAmount]); null when nothing was remembered or none was chosen.
+     */
+    suspend fun rememberedAmountFor(barcode: String?, name: String?): ItemAmount? {
+        val byBarcode = barcode?.trim()?.takeIf { it.isNotEmpty() }?.let { localProductRepository.getLastAmount(it) }
+        val byName = name?.trim()?.takeIf { it.isNotEmpty() }?.let { productNameRepository.getLastAmount(it) }
+        return rememberedAmount(byBarcode, byName)
     }
 
     /** Where [barcode]'s product was last put away, if that is still one of the configured

@@ -61,6 +61,13 @@
 "category_label" = "Kategori (valfritt)";
 "quantity_label" = "Antal";
 "quantity_format" = "×%d";
+"item_amount_label" = "Vikt eller volym (valfritt)";
+"item_amount_fact" = "Vikt eller volym";
+"item_amount_unit_needed" = "Välj en enhet";
+"item_amount_unit_g" = "g";
+"item_amount_unit_kg" = "kg";
+"item_amount_unit_ml" = "ml";
+"item_amount_unit_l" = "L";
 "use_one_button" = "Använd en";
 
 "section_notes" = "Anteckningar";

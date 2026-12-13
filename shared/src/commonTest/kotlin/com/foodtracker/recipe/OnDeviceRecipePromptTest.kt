@@ -1,5 +1,7 @@
 package com.foodtracker.recipe
 
+import com.foodtracker.model.AmountUnit
+import com.foodtracker.model.ItemAmount
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,6 +31,21 @@ class OnDeviceRecipePromptTest {
         assertTrue(prompt.contains("Never use anything containing: peanuts"), prompt)
         assertTrue(prompt.contains("Norwegian Bokmål"), prompt)
         assertTrue(prompt.contains("Reply with JSON only"), prompt)
+    }
+
+    @Test
+    fun anItemsWeightOrVolumeFollowsItsName() {
+        val prompt = buildOnDeviceRecipePrompt(
+            items = listOf(RecipePromptItem("Milk", 2, ItemAmount(40000, AmountUnit.MILLILITRE)), RecipePromptItem("Bread", 3)),
+            config = config,
+            languageCode = "en",
+            allergens = emptyList(),
+            optional = listOf(RecipePromptItem("Rice", 9, ItemAmount(150, AmountUnit.KILOGRAM)))
+        )
+
+        assertTrue(prompt.contains("- Milk (400 ml) (2 days left)"), prompt)
+        assertTrue(prompt.contains("- Bread (3 days left)"), prompt)
+        assertTrue(prompt.contains("- Rice (1.5 kg) (9 days left)"), prompt)
     }
 
     @Test

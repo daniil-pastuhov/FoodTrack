@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import com.foodtracker.android.R
 import com.foodtracker.android.ui.design.expiryStatusLabel
 import com.foodtracker.android.util.daysRemainingLabel
+import com.foodtracker.model.AmountUnit
 import com.foodtracker.model.ExpiryStatus
 import com.foodtracker.model.ProductInfo
 import kotlinx.datetime.LocalDate
@@ -39,7 +40,10 @@ internal data class AddItemFields(
     val quantity: Int,
     val notes: String,
     val essential: Boolean,
-    val notificationsEnabled: Boolean
+    val notificationsEnabled: Boolean,
+    /** The weight or volume's number as typed, and its unit: an amount only with both. */
+    val amountNumber: String = "",
+    val amountUnit: AmountUnit? = null
 )
 
 /** The photo and name header appears once there is a photo or a barcode to show. */

@@ -19,6 +19,8 @@ final class PantryItemRecord {
     var notes: String?
     var essential: Bool = true
     var notificationsEnabled: Bool = true
+    /// `PantryItem.amount` ("400 ml"), nil for none. Defaulted so the store migrates in place.
+    var amount: String? = nil
 
     init(from item: PantryItem) {
         id = item.id
@@ -34,6 +36,7 @@ final class PantryItemRecord {
         notes = item.notes
         essential = item.essential
         notificationsEnabled = item.notificationsEnabled
+        amount = item.amount
     }
 
     func update(from item: PantryItem) {
@@ -49,6 +52,7 @@ final class PantryItemRecord {
         notes = item.notes
         essential = item.essential
         notificationsEnabled = item.notificationsEnabled
+        amount = item.amount
     }
 
     var asPantryItem: PantryItem {
@@ -65,7 +69,8 @@ final class PantryItemRecord {
             quantity: quantity,
             notes: notes,
             essential: essential,
-            notificationsEnabled: notificationsEnabled
+            notificationsEnabled: notificationsEnabled,
+            amount: amount
         )
     }
 }

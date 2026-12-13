@@ -15,5 +15,8 @@ data class ProductNameEntity(
      *  has never been dragged to a specific spot. */
     val sortOrder: Double? = null,
     /** The shopping-list section this product was last moved to, or null for the default. */
-    val shoppingSectionId: String? = null
+    val shoppingSectionId: String? = null,
+    /** The amount last saved for a product of this name from the add or edit form: null when
+     *  never chosen, "" when the person chose none, else "400 ml". Added in version 17. */
+    val lastAmount: String? = null
 )

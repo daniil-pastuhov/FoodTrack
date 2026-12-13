@@ -20,5 +20,12 @@ interface ProductNameRepository {
     suspend fun getSectionId(name: String): String?
     suspend fun recordSectionId(name: String, sectionId: String?)
 
+    /** The amount last chosen for a product named [name] (trimmed, lower-cased as the key) in the
+     *  add or edit form: null when never, "" for none, else "400 ml". */
+    suspend fun getLastAmount(name: String): String? = null
+
+    /** Records [amount] ("" for none) for [name], adding the name when it isn't known yet. */
+    suspend fun recordLastAmount(name: String, amount: String) {}
+
     suspend fun clearAll()
 }

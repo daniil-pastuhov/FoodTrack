@@ -21,7 +21,8 @@ class RoomProductNameRepository(private val dao: ProductNameDao) : ProductNameRe
                 displayName = trimmed,
                 lastUsedAtEpochMillis = System.currentTimeMillis(),
                 sortOrder = existing?.sortOrder,
-                shoppingSectionId = existing?.shoppingSectionId
+                shoppingSectionId = existing?.shoppingSectionId,
+                lastAmount = existing?.lastAmount
             )
         )
     }
@@ -60,6 +61,25 @@ class RoomProductNameRepository(private val dao: ProductNameDao) : ProductNameRe
                     displayName = trimmed,
                     lastUsedAtEpochMillis = System.currentTimeMillis(),
                     shoppingSectionId = sectionId
+                )
+            )
+        }
+    }
+
+    override suspend fun getLastAmount(name: String): String? =
+        dao.getLastAmount(name.trim().lowercase())
+
+    override suspend fun recordLastAmount(name: String, amount: String) {
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) return
+        val normalized = trimmed.lowercase()
+        if (dao.updateLastAmount(normalized, amount) == 0) {
+            dao.upsert(
+                ProductNameEntity(
+                    normalizedName = normalized,
+                    displayName = trimmed,
+                    lastUsedAtEpochMillis = System.currentTimeMillis(),
+                    lastAmount = amount
                 )
             )
         }

@@ -23,6 +23,8 @@ struct PantryRow: View {
     private let statusText: String
     private let place: String
     private let quantity: Int
+    /// The item's amount as read ("400 ml"), under the quantity; nil for none.
+    private let amount: String?
     private let imageReference: String?
     private let placeholderIcon: LarderIconName
     private let selection: Selection?
@@ -46,6 +48,7 @@ struct PantryRow: View {
         statusText: String,
         place: String,
         quantity: Int,
+        amount: String? = nil,
         imageReference: String? = nil,
         placeholderIcon: LarderIconName = .package,
         selection: Selection? = nil,
@@ -59,6 +62,7 @@ struct PantryRow: View {
         self.statusText = statusText
         self.place = place
         self.quantity = quantity
+        self.amount = amount
         self.imageReference = imageReference
         self.placeholderIcon = placeholderIcon
         self.selection = selection
@@ -84,6 +88,7 @@ struct PantryRow: View {
             statusText: item.statusLabel(expiringSoonDays: expiringSoonDays),
             place: place,
             quantity: item.quantity,
+            amount: item.itemAmount.map(L10n.itemAmountText),
             imageReference: item.imageUrl,
             placeholderIcon: .forCategory(item.category),
             selection: selection,
@@ -124,12 +129,19 @@ struct PantryRow: View {
                     .padding(.trailing, -LarderSpace.s2)
             }
 
-            Text(L10n.quantityFormat(quantity))
-                .larderFont(.label)
-                .monospacedDigit()
-                .foregroundStyle(secondaryText)
-                .fixedSize()
-                .contentTransition(.numericText())
+            if let amount {
+                // The amount, when there is one, as a small line under the quantity.
+                VStack(alignment: .trailing, spacing: 0) {
+                    quantityText
+                    Text(amount)
+                        .larderFont(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(secondaryText)
+                        .fixedSize()
+                }
+            } else {
+                quantityText
+            }
         }
         .padding(.vertical, LarderSpace.s2)
         .padding(.horizontal, LarderSpace.s3)
@@ -138,6 +150,15 @@ struct PantryRow: View {
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
         .animation(.easeInOut(duration: 0.2), value: quantity)
+    }
+
+    private var quantityText: some View {
+        Text(L10n.quantityFormat(quantity))
+            .larderFont(.label)
+            .monospacedDigit()
+            .foregroundStyle(secondaryText)
+            .fixedSize()
+            .contentTransition(.numericText())
     }
 
     private var statusChip: some View {
@@ -182,7 +203,7 @@ struct PantryRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            [name, spokenStatus ?? statusText, place, L10n.quantityFormat(quantity)]
+            [name, spokenStatus ?? statusText, place, L10n.quantityFormat(quantity), amount ?? ""]
                 .filter { !$0.isEmpty }
                 .joined(separator: ", ")
         )
@@ -217,7 +238,7 @@ private struct RowGallery: View {
             VStack(alignment: .leading, spacing: LarderSpace.s4) {
                 LarderGroup {
                     PantryRow(name: "Baby spinach", status: .expiringToday, statusText: "Today", place: "Fridge · Vegetables", quantity: 1, placeholderIcon: .leaf, onOpen: {}, onUseOne: {})
-                    PantryRow(name: "Semi-skimmed milk", status: .expiringSoon, statusText: "In 2 days", place: "Fridge · Dairy", quantity: 1, placeholderIcon: .milk)
+                    PantryRow(name: "Semi-skimmed milk", status: .expiringSoon, statusText: "In 2 days", place: "Fridge · Dairy", quantity: 1, amount: "1.5 l", placeholderIcon: .milk)
                         .environment(\.larderForcedState, .hover)
                     PantryRow(name: "Salmon fillet", status: .expiringSoon, statusText: "In 3 days", place: "Fridge · Meat & fish", quantity: 2, placeholderIcon: .fish, selection: .init(isSelected: true, toggle: {}))
                     PantryRow(name: "Sourdough bread", status: .expired, statusText: "1 day over", place: "Pantry · Bakery", quantity: 1, placeholderIcon: .croissant, selection: .init(isSelected: false, toggle: {}))

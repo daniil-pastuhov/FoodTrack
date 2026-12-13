@@ -94,7 +94,7 @@ class FoodTrackerMigrationTest {
                 FoodTrackerDatabase.MIGRATION_11_12,
                 FoodTrackerDatabase.MIGRATION_12_13,
                 FoodTrackerDatabase.MIGRATION_13_14,
-                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16
+                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17
             )
             .build()
 
@@ -185,7 +185,7 @@ class FoodTrackerMigrationTest {
                 FoodTrackerDatabase.MIGRATION_11_12,
                 FoodTrackerDatabase.MIGRATION_12_13,
                 FoodTrackerDatabase.MIGRATION_13_14,
-                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16
+                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17
             )
             .build()
 
@@ -281,7 +281,7 @@ class FoodTrackerMigrationTest {
                 FoodTrackerDatabase.MIGRATION_11_12,
                 FoodTrackerDatabase.MIGRATION_12_13,
                 FoodTrackerDatabase.MIGRATION_13_14,
-                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16
+                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17
             )
             .build()
 
@@ -396,7 +396,7 @@ class FoodTrackerMigrationTest {
                 FoodTrackerDatabase.MIGRATION_11_12,
                 FoodTrackerDatabase.MIGRATION_12_13,
                 FoodTrackerDatabase.MIGRATION_13_14,
-                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16
+                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17
             )
             .build()
 
@@ -500,7 +500,7 @@ class FoodTrackerMigrationTest {
                 FoodTrackerDatabase.MIGRATION_11_12,
                 FoodTrackerDatabase.MIGRATION_12_13,
                 FoodTrackerDatabase.MIGRATION_13_14,
-                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16
+                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17
             )
             .build()
 
@@ -633,7 +633,7 @@ class FoodTrackerMigrationTest {
                 FoodTrackerDatabase.MIGRATION_11_12,
                 FoodTrackerDatabase.MIGRATION_12_13,
                 FoodTrackerDatabase.MIGRATION_13_14,
-                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16
+                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17
             )
             .build()
         val dao = db.localProductDao()
@@ -717,7 +717,7 @@ class FoodTrackerMigrationTest {
                 FoodTrackerDatabase.MIGRATION_11_12,
                 FoodTrackerDatabase.MIGRATION_12_13,
                 FoodTrackerDatabase.MIGRATION_13_14,
-                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16
+                FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17
             )
             .build()
         val dao = db.localProductDao()
@@ -749,9 +749,37 @@ class FoodTrackerMigrationTest {
         db.execSQL("DROP TABLE staples")
     }
 
+    /** Takes a database Room created at the current version back to the version-16 shape: no
+     *  `amount` on pantry items, no `lastAmount` on cached products or known names. Each is
+     *  dropped only where it is there, since some tests rebuild those tables in an older shape. */
+    private fun stripToVersion16(db: SQLiteDatabase) {
+        // Rebuilt without the column rather than ALTER TABLE ... DROP COLUMN, which the test's
+        // SQLite doesn't have. None of these tables has an index of its own.
+        fun dropIfPresent(table: String, column: String) {
+            val columns = db.rawQuery("PRAGMA table_info($table)", null).use { cursor ->
+                val name = cursor.getColumnIndexOrThrow("name")
+                generateSequence { if (cursor.moveToNext()) cursor.getString(name) else null }.toList()
+            }
+            if (column !in columns) return
+            val create = db.rawQuery("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", arrayOf(table))
+                .use { it.moveToFirst(); it.getString(0) }
+            val without = create.replace(Regex(""",\s*`?$column`?\s+TEXT"""), "")
+            check(without != create) { "no $column in $create" }
+            val kept = (columns - column).joinToString()
+            db.execSQL("ALTER TABLE $table RENAME TO ${table}_v17")
+            db.execSQL(without)
+            db.execSQL("INSERT INTO $table ($kept) SELECT $kept FROM ${table}_v17")
+            db.execSQL("DROP TABLE ${table}_v17")
+        }
+        dropIfPresent("pantry_items", "amount")
+        dropIfPresent("local_products", "lastAmount")
+        dropIfPresent("known_product_names", "lastAmount")
+    }
+
     /** Takes a database Room created at the current version back to the version-15 shape:
      *  `saved_recipes` without `favorite` (recreated, since older SQLite can't drop a column). */
     private fun stripToVersion15(db: SQLiteDatabase) {
+        stripToVersion16(db)
         db.execSQL("DROP TABLE saved_recipes")
         db.execSQL(
             """
@@ -865,7 +893,7 @@ class FoodTrackerMigrationTest {
         }
 
         val db = Room.databaseBuilder(context, FoodTrackerDatabase::class.java, dbFile.absolutePath)
-            .addMigrations(FoodTrackerDatabase.MIGRATION_12_13, FoodTrackerDatabase.MIGRATION_13_14, FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16)
+            .addMigrations(FoodTrackerDatabase.MIGRATION_12_13, FoodTrackerDatabase.MIGRATION_13_14, FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17)
             .build()
 
         val sections = db.shoppingSectionDao().getAll()
@@ -933,7 +961,7 @@ class FoodTrackerMigrationTest {
         }
 
         val db = Room.databaseBuilder(context, FoodTrackerDatabase::class.java, dbFile.absolutePath)
-            .addMigrations(FoodTrackerDatabase.MIGRATION_13_14, FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16)
+            .addMigrations(FoodTrackerDatabase.MIGRATION_13_14, FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17)
             .build()
 
         val milk = db.pantryDao().getById("milk")
@@ -996,7 +1024,7 @@ class FoodTrackerMigrationTest {
         }
 
         val db = Room.databaseBuilder(context, FoodTrackerDatabase::class.java, dbFile.absolutePath)
-            .addMigrations(FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16)
+            .addMigrations(FoodTrackerDatabase.MIGRATION_14_15, FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17)
             .build()
 
         val milk = db.pantryDao().getById("milk")
@@ -1068,7 +1096,7 @@ class FoodTrackerMigrationTest {
         }
 
         val db = Room.databaseBuilder(context, FoodTrackerDatabase::class.java, dbFile.absolutePath)
-            .addMigrations(FoodTrackerDatabase.MIGRATION_15_16)
+            .addMigrations(FoodTrackerDatabase.MIGRATION_15_16, FoodTrackerDatabase.MIGRATION_16_17)
             .build()
 
         val milk = db.pantryDao().getById("milk")
@@ -1086,6 +1114,79 @@ class FoodTrackerMigrationTest {
 
         repo.setFavorite("r1", true)
         assertEquals(true, repo.getAllFlow().first().single { it.id == "r1" }.favorite)
+
+        db.close()
+    }
+
+    @Test
+    fun migrate16To17AddsNoAmountToEveryItemAndRemembersNothingYet() = runTest {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        dbFile = context.getDatabasePath("migration-test-16-17.db")
+        dbFile.delete()
+
+        Room.databaseBuilder(context, FoodTrackerDatabase::class.java, dbFile.absolutePath)
+            .build()
+            .apply { openHelper.writableDatabase }
+            .close()
+        SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            stripToVersion16(db)
+            db.insert("pantry_items", null, ContentValues().apply {
+                put("id", "milk")
+                put("name", "Milk")
+                put("barcode", "5000")
+                put("expiryDateEpochDays", 20000)
+                put("addedDateEpochDays", 19990)
+                put("storageLocation", "Fridge")
+                put("category", "Dairy")
+                put("quantity", 2)
+                put("notes", "Opened")
+                put("essential", 0)
+                put("notificationsEnabled", 1)
+            })
+            db.insert("local_products", null, ContentValues().apply {
+                put("barcode", "5000")
+                put("name", "Milk")
+                put("shelfLifeDays", 7)
+                put("storageLocation", "Fridge")
+            })
+            db.insert("known_product_names", null, ContentValues().apply {
+                put("normalizedName", "milk")
+                put("displayName", "Milk")
+                put("lastUsedAtEpochMillis", 3L)
+                put("shoppingSectionId", "dairy")
+            })
+            db.version = 16
+        }
+
+        val db = Room.databaseBuilder(context, FoodTrackerDatabase::class.java, dbFile.absolutePath)
+            .addMigrations(FoodTrackerDatabase.MIGRATION_16_17)
+            .build()
+
+        val milk = db.pantryDao().getById("milk")!!.toDomain()
+        assertEquals("Milk", milk.name)
+        assertEquals(2, milk.quantity)
+        assertEquals("Opened", milk.notes)
+        assertEquals(false, milk.essential)
+        assertEquals("Dairy", milk.category)
+        assertNull("an existing item has no amount", milk.amount)
+        assertNull(milk.itemAmount)
+
+        val products = RoomLocalProductRepository(db.localProductDao())
+        assertEquals(7, products.getShelfLifeDays("5000"))
+        assertEquals("Fridge", products.getStorageLocation("5000"))
+        assertNull("nothing is remembered for a barcode yet", products.getLastAmount("5000"))
+        val names = RoomProductNameRepository(db.productNameDao())
+        assertEquals("dairy", names.getSectionId("Milk"))
+        assertNull("nothing is remembered for a name yet", names.getLastAmount("Milk"))
+
+        // The new columns take what they are given.
+        db.pantryDao().upsert(milk.copy(amount = "1 l").toEntity())
+        assertEquals("1 l", db.pantryDao().getById("milk")!!.amount)
+        products.recordLastAmount("5000", "1 l")
+        assertEquals("1 l", products.getLastAmount("5000"))
+        names.recordLastAmount("Milk", "")
+        assertEquals("", names.getLastAmount("milk"))
+        assertEquals("the section stays when an amount is remembered", "dairy", names.getSectionId("Milk"))
 
         db.close()
     }

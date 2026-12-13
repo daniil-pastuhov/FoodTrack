@@ -61,6 +61,13 @@
 "category_label" = "Категория (необязательно)";
 "quantity_label" = "Количество";
 "quantity_format" = "×%d";
+"item_amount_label" = "Вес или объём (необязательно)";
+"item_amount_fact" = "Вес или объём";
+"item_amount_unit_needed" = "Выберите единицу измерения";
+"item_amount_unit_g" = "г";
+"item_amount_unit_kg" = "кг";
+"item_amount_unit_ml" = "мл";
+"item_amount_unit_l" = "л";
 "use_one_button" = "Использовать одну штуку";
 
 "section_notes" = "Заметки";

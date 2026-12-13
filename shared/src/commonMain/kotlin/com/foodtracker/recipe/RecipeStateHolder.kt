@@ -363,7 +363,7 @@ data class RecipeUiState(
     private val optionalSent: Int
         get() {
             if (!options.sendAllItems || !paid.serverTakesOptional) return 0
-            fun wire(rows: List<PantryRow>) = rows.mapNotNull { row -> cleanWireName(row.item.name)?.let { WireIngredient(it, null, null) } }
+            fun wire(rows: List<PantryRow>) = rows.mapNotNull { row -> wireItemName(row.item)?.let { WireIngredient(it, null, null) } }
             return optionalWireIngredients(wire(selectedRows).take(MAX_REQUEST_INGREDIENTS), wire(otherRows)).size
         }
 
@@ -885,8 +885,8 @@ class RecipeStateHolder(
         if (wish != null && wished == null) return
         lastDeviceWish = wished
         lastDeviceWishSelection = if (wished != null) state.selectedIds else emptySet()
-        val items = state.selectedRows.map { RecipePromptItem(it.item.name, it.daysRemaining) }
-        val optional = if (state.options.sendAllItems) state.otherRows.map { RecipePromptItem(it.item.name, it.daysRemaining) } else emptyList()
+        val items = state.selectedRows.map { RecipePromptItem(it.item.name, it.daysRemaining, it.item.itemAmount) }
+        val optional = if (state.options.sendAllItems) state.otherRows.map { RecipePromptItem(it.item.name, it.daysRemaining, it.item.itemAmount) } else emptyList()
         val staples = state.stapleNames
         val prompt = buildOnDeviceRecipePrompt(items, state.config, state.language, state.allergens, optional, staples, wished)
         val names = (items + optional).map { it.name }

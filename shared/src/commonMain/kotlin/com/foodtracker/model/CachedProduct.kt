@@ -24,7 +24,11 @@ data class CachedProduct(
     val storageLocation: String? = null,
     /** Cached so an allergen warning doesn't depend on the network being up at the moment it
      *  matters, and so a re-scan shows the same detail offline. */
-    val nutrition: ProductNutrition = ProductNutrition()
+    val nutrition: ProductNutrition = ProductNutrition(),
+    /** The amount last chosen for this barcode in the add or edit form: null when never, "" for
+     *  none, else "400 ml" ([rememberedAmount]). Absent from older backups, which read as null;
+     *  older versions skip the field. */
+    val lastAmount: String? = null
 ) {
     fun toProductInfo(): ProductInfo = ProductInfo(
         barcode = barcode,

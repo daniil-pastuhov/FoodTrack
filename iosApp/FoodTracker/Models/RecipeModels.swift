@@ -803,9 +803,13 @@ public struct RecipeIngredientInput: Equatable, Sendable {
     /// The date itself and how many there are, which the server takes.
     public var expiresOn: Date?
     public var quantity: Int?
+    /// The item's amount ("400 ml"), which follows its name in every route
+    /// (`RecipeWire.itemName` / `RecipeWire.promptItemName`); nil for none.
+    public var amount: ItemAmount?
 
-    public init(name: String, daysRemaining: Int, expiryText: String, expiresOn: Date? = nil, quantity: Int? = nil) {
+    public init(name: String, daysRemaining: Int, expiryText: String, expiresOn: Date? = nil, quantity: Int? = nil, amount: ItemAmount? = nil) {
         self.name = name
+        self.amount = amount
         self.daysRemaining = daysRemaining
         self.expiryText = expiryText
         self.expiresOn = expiresOn
@@ -818,7 +822,8 @@ public struct RecipeIngredientInput: Equatable, Sendable {
             daysRemaining: item.daysRemaining,
             expiryText: item.daysRemainingFormatted,
             expiresOn: item.expiryDate,
-            quantity: item.quantity
+            quantity: item.quantity,
+            amount: item.itemAmount
         )
     }
 }

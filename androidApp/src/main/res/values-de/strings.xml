@@ -129,6 +129,13 @@
     <string name="storage_location_title">Lagerort</string>
     <string name="category_label">Kategorie (optional)</string>
     <string name="quantity_label">Menge</string>
+    <string name="item_amount_label">Gewicht oder Volumen (optional)</string>
+    <string name="item_amount_fact">Gewicht oder Volumen</string>
+    <string name="item_amount_unit_needed">Wähle eine Einheit</string>
+    <string name="item_amount_unit_g">g</string>
+    <string name="item_amount_unit_kg">kg</string>
+    <string name="item_amount_unit_ml">ml</string>
+    <string name="item_amount_unit_l">L</string>
     <string name="quantity_decrease_content_description">Menge verringern</string>
     <string name="quantity_increase_content_description">Menge erhöhen</string>
     <string name="update_item_button">Artikel aktualisieren</string>

@@ -1518,7 +1518,8 @@ internal class RecipePaid(
         val leftOut = mutableListOf<String>()
         val ingredients = current.selectedRows
             .mapNotNull { row ->
-                cleanWireName(row.item.name)?.let { name ->
+                // The amount goes after the name ("Milk 400 ml") when it has one: wireItemName.
+                wireItemName(row.item)?.let { name ->
                     if (name.lowercase() in refusedIngredients) {
                         leftOut += name
                         null
@@ -1551,7 +1552,7 @@ internal class RecipePaid(
             optionalWireIngredients(
                 ingredients,
                 current.otherRows.mapNotNull { row ->
-                    cleanWireName(row.item.name)
+                    wireItemName(row.item)
                         ?.takeUnless { it.lowercase() in refusedIngredients }
                         ?.let { WireIngredient(it, row.item.expiryDate.toString(), row.item.quantity.coerceIn(0, 9999)) }
                 }
@@ -1614,7 +1615,7 @@ internal class RecipePaid(
     /** The item ids [request]'s ingredients came from, as [buildRequest] names them. */
     private fun wishSelectionOf(request: GenerateRequest): Set<String> =
         state.value.rows.filter { row ->
-            val name = cleanWireName(row.item.name)
+            val name = wireItemName(row.item)
             request.ingredients.any { it.name == name && it.expiresOn == row.item.expiryDate.toString() }
         }.mapTo(LinkedHashSet()) { it.id }
 

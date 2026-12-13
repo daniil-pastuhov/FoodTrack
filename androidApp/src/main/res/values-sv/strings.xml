@@ -129,6 +129,13 @@
     <string name="storage_location_title">Förvaringsplats</string>
     <string name="category_label">Kategori (valfritt)</string>
     <string name="quantity_label">Antal</string>
+    <string name="item_amount_label">Vikt eller volym (valfritt)</string>
+    <string name="item_amount_fact">Vikt eller volym</string>
+    <string name="item_amount_unit_needed">Välj en enhet</string>
+    <string name="item_amount_unit_g">g</string>
+    <string name="item_amount_unit_kg">kg</string>
+    <string name="item_amount_unit_ml">ml</string>
+    <string name="item_amount_unit_l">L</string>
     <string name="quantity_decrease_content_description">Minska antal</string>
     <string name="quantity_increase_content_description">Öka antal</string>
     <string name="update_item_button">Uppdatera vara</string>

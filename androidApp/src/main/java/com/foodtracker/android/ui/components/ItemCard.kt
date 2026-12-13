@@ -21,6 +21,7 @@ import com.foodtracker.android.ui.design.expiryStatusLabel
 import com.foodtracker.android.ui.design.larderGroupItem
 import com.foodtracker.android.ui.theme.LarderTheme
 import com.foodtracker.android.util.categoryLabel
+import com.foodtracker.android.util.itemAmountLabel
 import com.foodtracker.android.util.storageLocationLabel
 import com.foodtracker.model.ExpiryStatus
 import com.foodtracker.model.PantryItem
@@ -83,7 +84,8 @@ fun ItemCard(
             useOneDescription = stringResource(R.string.home_use_one_item, item.name),
             selecting = selectionMode,
             selected = selected,
-            current = current
+            current = current,
+            amount = item.itemAmount?.let { itemAmountLabel(resources, locale, it) }
         )
     }
 }

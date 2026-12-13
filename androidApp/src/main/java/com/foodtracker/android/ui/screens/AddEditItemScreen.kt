@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,6 +53,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foodtracker.android.R
@@ -87,11 +91,17 @@ import com.foodtracker.android.ui.theme.LarderSize
 import com.foodtracker.android.ui.theme.LarderSpace
 import com.foodtracker.android.util.categoryFieldText
 import com.foodtracker.android.util.categoryForFieldText
+import com.foodtracker.android.util.amountDecimalSeparator
 import com.foodtracker.android.util.categoryLabel
+import com.foodtracker.android.util.labelRes
 import com.foodtracker.android.util.foodLabelName
 import com.foodtracker.android.util.formatLocalDate
 import com.foodtracker.android.util.storageLocationLabel
+import com.foodtracker.model.AmountUnit
 import com.foodtracker.model.AppSettings
+import com.foodtracker.model.ItemAmount
+import com.foodtracker.model.isAmountNumberInput
+import com.foodtracker.model.parseAmountNumber
 import com.foodtracker.model.ExpiryStatus
 import com.foodtracker.model.PantryItem
 import com.foodtracker.model.ShelfLifeSource
@@ -100,8 +110,12 @@ import com.foodtracker.model.suggestableDisplayNames
 import com.foodtracker.recognition.FoodLabelSuggestion
 import com.foodtracker.util.DateUtils
 import com.foodtracker.viewmodel.PantryStateHolder
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+
+/** How long the name must rest before the amount remembered for it is looked up. */
+private const val AMOUNT_LOOKUP_DELAY_MILLIS = 300L
 
 /** The centred column on tablets and foldables. */
 private val AddItemColumnWidth = 640.dp
@@ -194,6 +208,18 @@ fun AddEditItemScreen(
     var quantity by remember {
         mutableStateOf(initialItem?.quantity ?: 1)
     }
+    // The optional weight or volume: the number as typed and its unit, an amount only with both.
+    // A new item starts from what was last chosen for the product (by barcode, else by name)
+    // until the person touches either; an edited item shows its own.
+    val decimalSeparator = amountDecimalSeparator(LocalConfiguration.current.locales[0])
+    var amountNumber by remember {
+        mutableStateOf(initialItem?.itemAmount?.number(decimalSeparator) ?: "")
+    }
+    var amountUnit by remember { mutableStateOf(initialItem?.itemAmount?.unit) }
+    var amountTouched by remember { mutableStateOf(false) }
+    // Set by Save with a number but no unit, so the field says why nothing happened.
+    var amountUnitMissing by remember { mutableStateOf(false) }
+    var amountLookedUp by remember { mutableStateOf(false) }
     var notes by remember {
         mutableStateOf(initialItem?.notes ?: "")
     }
@@ -206,7 +232,7 @@ fun AddEditItemScreen(
 
     val fields = AddItemFields(
         name, brand, barcode, imageUrl, expiryDate, storageLocation, category, quantity, notes,
-        essential, notificationsEnabled
+        essential, notificationsEnabled, amountNumber, amountUnit
     )
     // The form as it opened: what a scan or an edit brought in isn't a change until it's touched,
     // so Back leaves such a form without asking.
@@ -229,6 +255,23 @@ fun AddEditItemScreen(
             }
             storageLocation = known
         }
+    }
+
+    // The amount last chosen for this product, as the form's starting point: follows the barcode
+    // and the name (after a short pause while typing) until the person touches the amount. The
+    // app's answer rather than the person's, so it doesn't count as a change.
+    LaunchedEffect(barcode, name) {
+        if (initialItem != null || amountTouched) return@LaunchedEffect
+        // The form's first answer at once; later ones once typing pauses.
+        if (amountLookedUp) delay(AMOUNT_LOOKUP_DELAY_MILLIS)
+        amountLookedUp = true
+        val remembered = stateHolder.rememberedAmountFor(barcode, name)
+        if (amountTouched) return@LaunchedEffect
+        val number = remembered?.number(decimalSeparator) ?: ""
+        val unit = remembered?.unit
+        openedFields = openedFields.copy(amountNumber = number, amountUnit = unit)
+        amountNumber = number
+        amountUnit = unit
     }
 
     val categorySuggestions = remember(category, state.categoryPreferences) {
@@ -288,6 +331,11 @@ fun AddEditItemScreen(
             scope.launch { scrollState.animateScrollTo(0) }
             return
         }
+        // A number without a unit isn't an amount: ask for the unit rather than drop the number.
+        if (parseAmountNumber(amountNumber) != null && amountUnit == null) {
+            amountUnitMissing = true
+            return
+        }
         val item = PantryItem(
             id = initialItem?.id ?: "item_${System.currentTimeMillis()}",
             name = name.trim(),
@@ -302,7 +350,8 @@ fun AddEditItemScreen(
             quantity = quantity,
             notes = notes.trim().ifBlank { null },
             essential = essential,
-            notificationsEnabled = notificationsEnabled
+            notificationsEnabled = notificationsEnabled,
+            amount = ItemAmount.of(amountNumber, amountUnit)?.canonical
         )
         onSaveItem(item)
     }
@@ -574,6 +623,21 @@ fun AddEditItemScreen(
                     trailing = { LarderStepper(value = quantity, onValueChange = { quantity = it }) }
                 )
             }
+
+            ItemAmountField(
+                number = amountNumber,
+                unit = amountUnit,
+                unitMissing = amountUnitMissing && amountUnit == null,
+                onNumberChange = {
+                    amountNumber = it
+                    amountTouched = true
+                },
+                onUnitChange = {
+                    amountUnit = it
+                    amountTouched = true
+                    amountUnitMissing = false
+                }
+            )
 
             LarderTextField(
                 value = notes,
@@ -921,6 +985,42 @@ private fun AddItemChipFlow(modifier: Modifier = Modifier, content: @Composable 
     }
 }
 
+/**
+ * The optional weight or volume: a number field and the four units under it. The field refuses a
+ * keystroke that isn't part of a number ([isAmountNumberInput]); tapping the chosen unit again
+ * clears it. [unitMissing] is Save's "Choose a unit", for a number without one.
+ */
+@Composable
+private fun ItemAmountField(
+    number: String,
+    unit: AmountUnit?,
+    unitMissing: Boolean,
+    onNumberChange: (String) -> Unit,
+    onUnitChange: (AmountUnit?) -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+    Column(modifier = Modifier.fillMaxWidth()) {
+        LarderTextField(
+            value = number,
+            onValueChange = { if (isAmountNumberInput(it)) onNumberChange(it) },
+            label = stringResource(R.string.item_amount_label),
+            error = if (unitMissing) stringResource(R.string.item_amount_unit_needed) else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            modifier = Modifier.fillMaxWidth()
+        )
+        AddItemChipFlow(modifier = Modifier.padding(top = LarderSpace.s1)) {
+            AmountUnit.entries.forEach { option ->
+                LarderChip(
+                    label = stringResource(option.labelRes()),
+                    selected = unit == option,
+                    onClick = { onUnitChange(if (unit == option) null else option) }
+                )
+            }
+        }
+    }
+}
+
 /** The whole row is the switch, so it reads as one control and is one big target. */
 @Composable
 private fun AddItemSwitchRow(
@@ -963,6 +1063,13 @@ internal fun AddItemDateCardPreview() = LarderPreview {
 @Composable
 internal fun AddItemPhotoSuggestionsPreview() = LarderPreview {
     AddItemPhotoSuggestions(identifying = true, labels = emptyList(), onPick = { _, _ -> })
+}
+
+@PreviewLightDark
+@Composable
+internal fun ItemAmountFieldPreview() = LarderPreview {
+    ItemAmountField("400", AmountUnit.MILLILITRE, unitMissing = false, onNumberChange = {}, onUnitChange = {})
+    ItemAmountField("1,5", null, unitMissing = true, onNumberChange = {}, onUnitChange = {})
 }
 
 @PreviewLightDark

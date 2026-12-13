@@ -19,7 +19,9 @@ data class PantryItemEntity(
     val quantity: Int = 1,
     val notes: String?,
     val essential: Boolean = true,
-    val notificationsEnabled: Boolean = true
+    val notificationsEnabled: Boolean = true,
+    /** [PantryItem.amount]: "400 ml", or null for none. Added in version 17. */
+    val amount: String? = null
 )
 
 fun PantryItemEntity.toDomain(): PantryItem = PantryItem(
@@ -35,7 +37,8 @@ fun PantryItemEntity.toDomain(): PantryItem = PantryItem(
     quantity = quantity,
     notes = notes,
     essential = essential,
-    notificationsEnabled = notificationsEnabled
+    notificationsEnabled = notificationsEnabled,
+    amount = amount
 )
 
 fun PantryItem.toEntity(): PantryItemEntity = PantryItemEntity(
@@ -51,5 +54,6 @@ fun PantryItem.toEntity(): PantryItemEntity = PantryItemEntity(
     quantity = quantity,
     notes = notes,
     essential = essential,
-    notificationsEnabled = notificationsEnabled
+    notificationsEnabled = notificationsEnabled,
+    amount = amount
 )

@@ -746,6 +746,56 @@ public class NativePantryViewModel: ObservableObject {
         try? modelContext.save()
     }
 
+    // MARK: - Remembered amounts
+
+    /// The amount the add form starts from for a product: the one last saved with `barcode`, else
+    /// with `name` (trimmed, ignoring case), a choice of none counting as a choice
+    /// (`ItemAmounts.remembered`); nil when nothing was remembered or none was chosen.
+    /// Mirrors `PantryStateHolder.rememberedAmountFor`.
+    public func rememberedAmount(barcode: String?, name: String?) -> ItemAmount? {
+        var byBarcode: String?
+        if let trimmed = barcode?.trimmingCharacters(in: .whitespaces), !trimmed.isEmpty {
+            let descriptor = FetchDescriptor<LocalProductRecord>(predicate: #Predicate { $0.barcode == trimmed })
+            byBarcode = (try? modelContext.fetch(descriptor).first)?.lastAmount
+        }
+        var byName: String?
+        if let trimmed = name?.trimmingCharacters(in: .whitespaces), !trimmed.isEmpty {
+            let normalized = trimmed.lowercased()
+            let descriptor = FetchDescriptor<ProductNameRecord>(predicate: #Predicate { $0.normalizedName == normalized })
+            byName = (try? modelContext.fetch(descriptor).first)?.lastAmount
+        }
+        return ItemAmounts.remembered(byBarcode: byBarcode, byName: byName)
+    }
+
+    /// Records `amount` (none as "") as the one chosen for products named `name`, adding the
+    /// name when it isn't known yet, as the section memory does.
+    private func recordNameAmount(name: String, amount: ItemAmount?) {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        let normalized = trimmed.lowercased()
+        let text = ItemAmounts.memoryText(amount)
+        let descriptor = FetchDescriptor<ProductNameRecord>(predicate: #Predicate { $0.normalizedName == normalized })
+        if let existing = try? modelContext.fetch(descriptor).first {
+            existing.lastAmount = text
+        } else {
+            let record = ProductNameRecord(normalizedName: normalized, displayName: trimmed, lastUsedAt: Date())
+            record.lastAmount = text
+            modelContext.insert(record)
+        }
+        try? modelContext.save()
+    }
+
+    /// Records `amount` (none as "") as the one chosen for `barcode`. Like `rememberShelfLife`,
+    /// only updates an already-cached product.
+    private func recordBarcodeAmount(barcode: String, amount: ItemAmount?) {
+        let trimmed = barcode.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        let descriptor = FetchDescriptor<LocalProductRecord>(predicate: #Predicate { $0.barcode == trimmed })
+        guard let existing = try? modelContext.fetch(descriptor).first else { return }
+        existing.lastAmount = ItemAmounts.memoryText(amount)
+        try? modelContext.save()
+    }
+
     private func recordSectionId(name: String, sectionId: String?) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
@@ -1425,10 +1475,20 @@ public class NativePantryViewModel: ObservableObject {
         PantryDirectActions.rememberStorageLocation(location)
     }
 
-    public func saveItem(_ item: PantryItem) {
-        let descriptor = FetchDescriptor<PantryItemRecord>(predicate: #Predicate { $0.id == item.id })
+    /// `amountChosen` is true from the add and edit form, where the person saw the amount field:
+    /// whatever it held (none included) is remembered for the product, by barcode and by name, so
+    /// the next time it is added the form starts from it (`rememberedAmount`). Elsewhere (a batch,
+    /// a receipt) nobody chose one, so a new item without an amount takes the remembered one
+    /// instead and nothing is remembered. Mirrors `PantryStateHolder.saveItem`.
+    public func saveItem(_ given: PantryItem, amountChosen: Bool = false) {
+        let itemId = given.id
+        let descriptor = FetchDescriptor<PantryItemRecord>(predicate: #Predicate { $0.id == itemId })
         let existingRecord = try? modelContext.fetch(descriptor).first
         let isNewItem = existingRecord == nil
+        var item = given
+        if isNewItem && !amountChosen && item.amount == nil {
+            item.amount = rememberedAmount(barcode: item.barcode, name: item.name)?.canonical
+        }
         if let existingRecord {
             existingRecord.update(from: item)
         } else {
@@ -1437,6 +1497,7 @@ public class NativePantryViewModel: ObservableObject {
         try? modelContext.save()
         loadItems()
         recordProductName(item.name)
+        if amountChosen { recordNameAmount(name: item.name, amount: item.itemAmount) }
         if let barcode = item.barcode {
             saveLocalProduct(
                 barcode: barcode,
@@ -1451,6 +1512,7 @@ public class NativePantryViewModel: ObservableObject {
                 rememberShelfLife(barcode: barcode, item: item)
                 rememberProductStorageLocation(barcode: barcode, location: item.storageLocation)
             }
+            if amountChosen { recordBarcodeAmount(barcode: barcode, amount: item.itemAmount) }
         }
 
         if isNewItem {
@@ -2098,7 +2160,8 @@ public class NativePantryViewModel: ObservableObject {
                 category: $0.category,
                 shelfLifeDays: $0.shelfLifeDays,
                 storageLocation: $0.storageLocation,
-                nutrition: $0.nutrition
+                nutrition: $0.nutrition,
+                lastAmount: $0.lastAmount
             )
         }
         let names = ((try? modelContext.fetch(FetchDescriptor<ProductNameRecord>())) ?? []).map { $0.displayName }
@@ -2195,6 +2258,7 @@ public class NativePantryViewModel: ObservableObject {
                 existing.category = product.category
                 existing.shelfLifeDays = product.shelfLifeDays
                 existing.storageLocation = product.storageLocation
+                existing.lastAmount = product.lastAmount
                 existing.apply(product.nutrition)
             } else {
                 let record = LocalProductRecord(
@@ -2205,7 +2269,8 @@ public class NativePantryViewModel: ObservableObject {
                     category: product.category,
                     shelfLifeDays: product.shelfLifeDays,
                     storageLocation: product.storageLocation,
-                    nutrition: product.nutrition
+                    nutrition: product.nutrition,
+                    lastAmount: product.lastAmount
                 )
                 modelContext.insert(record)
                 productByBarcode[barcode] = record

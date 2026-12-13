@@ -27,6 +27,12 @@ interface ProductNameDao {
     @Query("UPDATE known_product_names SET shoppingSectionId = :sectionId WHERE normalizedName = :normalizedName")
     suspend fun updateSectionId(normalizedName: String, sectionId: String?): Int
 
+    @Query("SELECT lastAmount FROM known_product_names WHERE normalizedName = :normalizedName")
+    suspend fun getLastAmount(normalizedName: String): String?
+
+    @Query("UPDATE known_product_names SET lastAmount = :amount WHERE normalizedName = :normalizedName")
+    suspend fun updateLastAmount(normalizedName: String, amount: String): Int
+
     @Upsert
     suspend fun upsert(entity: ProductNameEntity)
 

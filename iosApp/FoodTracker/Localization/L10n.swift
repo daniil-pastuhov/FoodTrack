@@ -278,6 +278,22 @@ public enum L10n {
     }
     public static var useOneButton: String { NSLocalizedString("use_one_button", comment: "") }
 
+    // An item's amount ("400 ml"), beside its quantity.
+    public static var itemAmountLabel: String { NSLocalizedString("item_amount_label", comment: "") }
+    public static var itemAmountFact: String { NSLocalizedString("item_amount_fact", comment: "") }
+    public static var itemAmountUnitNeeded: String { NSLocalizedString("item_amount_unit_needed", comment: "") }
+    public static func itemAmountUnit(_ unit: AmountUnit) -> String {
+        NSLocalizedString("item_amount_unit_\(unit.rawValue)", comment: "")
+    }
+    /// The app language's decimal separator (never the device region's), for an amount's number.
+    public static var itemAmountDecimalSeparator: String {
+        Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en").decimalSeparator ?? "."
+    }
+    /// "400 ml", "1,5 кг": an amount as the person reads it.
+    public static func itemAmountText(_ amount: ItemAmount) -> String {
+        "\(amount.number(decimalSeparator: itemAmountDecimalSeparator)) \(itemAmountUnit(amount.unit))"
+    }
+
     public static var sectionNotes: String { NSLocalizedString("section_notes", comment: "") }
     public static var notesFieldPlaceholder: String { NSLocalizedString("notes_field_placeholder", comment: "") }
 

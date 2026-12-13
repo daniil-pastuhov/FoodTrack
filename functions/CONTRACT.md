@@ -493,7 +493,7 @@ meal and one diet) hashes as that legacy request.
 
 | field | type | rule |
 |---|---|---|
-| `name` | string | A food name under the "Name rules" below. |
+| `name` | string | A food name under the "Name rules" below. The apps put an item's weight or volume after its name when the person set one ("Milk 400 ml", "Rice 1.5 kg"), within the same rules, or send the name alone when the two would not fit. |
 | `expiresOn` | string or null | `YYYY-MM-DD`, or `null` for an item without a date |
 | `quantity` | int or null | 0–9999, or `null` |
 

@@ -138,6 +138,43 @@ if let decoded = try? JSONDecoder().decode(AppSettings.self, from: json(badChain
     print("FAIL stored settings with unreadable grocery chains didn't decode")
 }
 
+// An item's amount and a product's remembered amount (Android: PantryItem.amount,
+// CachedProduct.lastAmount): carried both ways; absent or null (as Android writes none) read as none.
+let measured = PantryItem(id: "i2", name: "Milk", expiryDate: Date(timeIntervalSince1970: 1_800_000_000), storageLocation: "Fridge", amount: "1.5 l")
+let product = CachedProduct(barcode: "7038010009457", name: "Milk", lastAmount: "1.5 l")
+let noneChosen = CachedProduct(barcode: "7038010009458", name: "Cream", lastAmount: "")
+let withAmounts = BackupSerializer.encode(BackupDocument(items: [item, measured], products: [product, noneChosen, CachedProduct(barcode: "1", name: "Salt")]))
+switch BackupSerializer.decode(withAmounts) {
+case .success(let document):
+    expect(document.items.map(\.amount), [nil, "1.5 l"], "backup keeps each item's amount")
+    expect(document.items.last?.itemAmount, ItemAmount(hundredths: 150, unit: .litre), "the amount reads back")
+    expect(document.products.map(\.lastAmount), ["1.5 l", "", nil], "backup keeps each product's remembered amount, none chosen included")
+default:
+    failures += 1
+    print("FAIL a backup with amounts didn't read")
+}
+var androidAmounts = object(withAmounts.data(using: .utf8)!)
+var androidItems = androidAmounts["items"] as! [[String: Any]]
+androidItems[0]["amount"] = NSNull()
+androidItems[1]["amount"] = "400 ml"
+androidAmounts["items"] = androidItems
+var androidProducts = androidAmounts["products"] as! [[String: Any]]
+androidProducts[0]["lastAmount"] = NSNull()
+androidAmounts["products"] = androidProducts
+if case .success(let document) = BackupSerializer.decode(String(decoding: json(androidAmounts), as: UTF8.self)) {
+    expect(document.items.map(\.amount), [nil, "400 ml"], "Android backup: null amount is none")
+    expect(document.products.first?.lastAmount, nil, "Android backup: null lastAmount is never chosen")
+} else {
+    failures += 1
+    print("FAIL an Android backup with amounts didn't read")
+}
+if case .success(let document) = BackupSerializer.decode(current) {
+    expect(document.items.first?.amount, nil, "a backup without amounts reads as none")
+} else {
+    failures += 1
+    print("FAIL a backup without amounts didn't read")
+}
+
 if failures > 0 {
     print("\(failures) failure(s)")
     exit(1)

@@ -17,7 +17,7 @@ import com.foodtracker.model.DEFAULT_SHOPPING_SECTION_ID
         SavedRecipeEntity::class,
         StapleEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = false
 )
 abstract class FoodTrackerDatabase : RoomDatabase() {
@@ -414,6 +414,17 @@ abstract class FoodTrackerDatabase : RoomDatabase() {
         val MIGRATION_15_16 = object : Migration(15, 16) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE saved_recipes ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        // Adds an item's optional amount ("400 ml"), none for every existing item, and where the
+        // amount last chosen for a product is remembered (by barcode and by name), nothing
+        // remembered yet. Every existing row keeps everything it had.
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE pantry_items ADD COLUMN amount TEXT")
+                db.execSQL("ALTER TABLE local_products ADD COLUMN lastAmount TEXT")
+                db.execSQL("ALTER TABLE known_product_names ADD COLUMN lastAmount TEXT")
             }
         }
     }

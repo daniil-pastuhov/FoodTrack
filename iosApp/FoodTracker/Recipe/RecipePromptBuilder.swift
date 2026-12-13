@@ -9,7 +9,7 @@ enum RecipePromptBuilder {
     /// since the prompt itself is already in the app's.
     static func sharePrompt(for request: RecipeRequest) -> String {
         let items = request.items
-            .map { "- " + L10n.recipePromptItem(name: $0.name, expiry: $0.expiryText) }
+            .map { "- " + L10n.recipePromptItem(name: RecipeWire.promptItemName($0.name, amount: $0.amount), expiry: $0.expiryText) }
             .joined(separator: "\n")
         let preferences = sharePreferences(request)
             .map { "- " + $0 }
@@ -51,7 +51,7 @@ enum RecipePromptBuilder {
         var section = ""
         var included = 0
         for item in others {
-            let line = "- " + L10n.recipePromptItem(name: item.name, expiry: item.expiryText)
+            let line = "- " + L10n.recipePromptItem(name: RecipeWire.promptItemName(item.name, amount: item.amount), expiry: item.expiryText)
             let lengthIfAdded = section.count + (section.isEmpty ? 0 : 1) + line.count
             if lengthIfAdded > maxOtherItemsChars { break }
             if !section.isEmpty { section += "\n" }
@@ -160,7 +160,7 @@ enum RecipePromptBuilder {
             lines.append(RecipeWish.onDeviceOpening(wish))
         } else {
             lines.append("Pantry items, soonest first:")
-            lines += main.map { "- \($0.name) (\(englishExpiry($0.daysRemaining)))" }
+            lines += main.map { "- \(RecipeWire.promptItemName($0.name, amount: $0.amount)) (\(englishExpiry($0.daysRemaining)))" }
             // "Describe what you want": a soft line right after the items, as Android's.
             if let wish = request.wish.flatMap(RecipeWish.toSend) {
                 lines.append("")
@@ -171,7 +171,7 @@ enum RecipePromptBuilder {
         if !extra.isEmpty {
             lines.append("")
             lines.append("Also at home, use only where it helps, none is needed:")
-            lines += extra.map { "- \($0.name) (\(englishExpiry($0.daysRemaining)))" }
+            lines += extra.map { "- \(RecipeWire.promptItemName($0.name, amount: $0.amount)) (\(englishExpiry($0.daysRemaining)))" }
         }
         if !request.staples.isEmpty {
             lines.append("")

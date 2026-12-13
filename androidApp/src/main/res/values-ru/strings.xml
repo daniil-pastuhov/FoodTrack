@@ -130,6 +130,13 @@
     <string name="storage_location_title">Место хранения</string>
     <string name="category_label">Категория (необязательно)</string>
     <string name="quantity_label">Количество</string>
+    <string name="item_amount_label">Вес или объём (необязательно)</string>
+    <string name="item_amount_fact">Вес или объём</string>
+    <string name="item_amount_unit_needed">Выберите единицу измерения</string>
+    <string name="item_amount_unit_g">г</string>
+    <string name="item_amount_unit_kg">кг</string>
+    <string name="item_amount_unit_ml">мл</string>
+    <string name="item_amount_unit_l">л</string>
     <string name="quantity_decrease_content_description">Уменьшить количество</string>
     <string name="quantity_increase_content_description">Увеличить количество</string>
     <string name="update_item_button">Обновить продукт</string>

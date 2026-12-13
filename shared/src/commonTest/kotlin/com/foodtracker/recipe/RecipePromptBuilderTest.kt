@@ -61,6 +61,20 @@ class RecipePromptBuilderTest {
     }
 
     @Test
+    fun anItemsWeightOrVolumeFollowsItsNameInBrackets() {
+        val prompt = buildRecipePrompt(
+            strings = strings,
+            today = today,
+            items = listOf(item("Milk", 2).copy(amount = "400 ml"), item("Bread", 3)),
+            otherItems = listOf(item("Beef mince", 5).copy(amount = "500 g"))
+        )
+
+        assertTrue(prompt.contains("- Milk (400 ml) (2d)"), prompt)
+        assertTrue(prompt.contains("- Bread (3d)"), prompt)
+        assertTrue(prompt.contains("- Beef mince (500 g) (5d)"), prompt)
+    }
+
+    @Test
     fun alreadyExpiredItemsReportNegativeDays() {
         val prompt = buildRecipePrompt(
             strings = strings,

@@ -50,6 +50,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -77,6 +78,7 @@ import com.foodtracker.android.ui.theme.LarderRadius
 import com.foodtracker.android.ui.theme.LarderSpace
 import com.foodtracker.android.ui.theme.LarderTheme
 import com.foodtracker.android.util.categoryLabel
+import com.foodtracker.android.util.itemAmountLabel
 import com.foodtracker.android.util.storageLocationLabel
 import com.foodtracker.model.ExpiryStatus
 import com.foodtracker.model.PantryItem
@@ -323,6 +325,8 @@ private fun ProductFacts(row: PantryRow, today: LocalDate) {
     }
     val shape = RoundedCornerShape(LarderRadius.lg)
     val quantity = stringResource(R.string.quantity_format, item.quantity)
+    val resources = LocalContext.current.resources
+    val amount = item.itemAmount?.let { itemAmountLabel(resources, locale, it) }
     val category = row.categoryDisplayName?.takeIf { it.isNotBlank() }?.let { categoryLabel(it) }
     val facts = listOfNotNull<@Composable RowScope.() -> Unit>(
         {
@@ -332,7 +336,8 @@ private fun ProductFacts(row: PantryRow, today: LocalDate) {
         },
         { Fact(stringResource(R.string.home_location_label), storageLocationLabel(item.storageLocation)) },
         category?.let { name -> { Fact(stringResource(R.string.home_category_label), name) } },
-        { Fact(stringResource(R.string.quantity_label), quantity) }
+        { Fact(stringResource(R.string.quantity_label), quantity) },
+        amount?.let { text -> { Fact(stringResource(R.string.item_amount_fact), text) } }
     )
     Column(
         modifier = Modifier

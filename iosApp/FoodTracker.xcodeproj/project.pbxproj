@@ -138,6 +138,7 @@
 		B60EA7804EAD089E4B949D10 /* CategoryPreferenceRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 678788BAF9C1B92544169F2B /* CategoryPreferenceRecord.swift */; };
 		B891C71BA351EFCEACE292E7 /* NativePantryViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BF38FF9038F5C71B8C07E1A /* NativePantryViewModel.swift */; };
 		BA96430656B0D1BEFD428EFB /* LocalProductRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABF80867A4F6A35C5F4D8C30 /* LocalProductRecord.swift */; };
+		CA405B54E9B52B3B2CAEFEAE /* ItemAmount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03823F202C0F37A4791D7144 /* ItemAmount.swift */; };
 		C0FFEE0000000000000000A2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000A1 /* PrivacyInfo.xcprivacy */; };
 		C0FFEE0000000000000000B2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000B1 /* PrivacyInfo.xcprivacy */; };
 		C0FFEE0000000000000000C5 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = C0FFEE0000000000000000C4 /* InfoPlist.strings */; };
@@ -154,6 +155,7 @@
 		F1EBA5E00000000000000003 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = F1EBA5E00000000000000004 /* FirebaseCrashlytics */; };
 		F8166323E71143B366864C13 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40E45BE273A6FA2BBD64D895 /* SettingsStore.swift */; };
 		F9BB924557089CE74594CF7C /* LocalProductRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABF80867A4F6A35C5F4D8C30 /* LocalProductRecord.swift */; };
+		0F8BF710DD172C036AA3C397 /* ItemAmount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03823F202C0F37A4791D7144 /* ItemAmount.swift */; };
 		FE7B16743512870CBA9C7C8D /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BEE1DD74E5B2B66C9F038A7 /* AppRouter.swift */; };
 		E7994960D91BE12BAA5EB0D6 /* EmptyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6C294CFDDEF33BD2CF6A83F /* EmptyState.swift */; };
 		2B5AD2F09C43ACF6B8ABF827 /* FloatingNav.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DE656FE485F11F50E66C98 /* FloatingNav.swift */; };
@@ -340,6 +342,7 @@
 		A726EFC379384BEA96DED5C8 /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
 		AA192FD460A90E7EB53491B2 /* FoodTrackerWidgetExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FoodTrackerWidgetExtension.entitlements; sourceTree = "<group>"; };
 		ABF80867A4F6A35C5F4D8C30 /* LocalProductRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalProductRecord.swift; sourceTree = "<group>"; };
+		03823F202C0F37A4791D7144 /* ItemAmount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ItemAmount.swift; sourceTree = "<group>"; };
 		AFD6B1DCAA7841968C1B3B86 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		B2E4D7A1C93F4E0A8D5B1C02 /* ProductImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductImageView.swift; sourceTree = "<group>"; };
 		B2E4D7A1C93F4E0A8D5B1C04 /* ProductPhotoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductPhotoStore.swift; sourceTree = "<group>"; };
@@ -556,6 +559,7 @@
 				6EFB1C66D9B59CDEE32AE374 /* ShoppingSection.swift */,
 				78B409004C74E32E00BBEE7D /* ProductNameRecord.swift */,
 				ABF80867A4F6A35C5F4D8C30 /* LocalProductRecord.swift */,
+				03823F202C0F37A4791D7144 /* ItemAmount.swift */,
 				883B4D1065B37C26A395EC3C /* CategoryPreference.swift */,
 				A1B2C3D40000000000000061 /* ProductNutrition.swift */,
 				A1B2C3D40000000000000051 /* BatchScanEntry.swift */,
@@ -993,6 +997,7 @@
 				4F7EFE3632E9624B6262E10E /* L10n.swift in Sources */,
 				57D1249A3606CB7BD61EF480 /* ProductNameRecord.swift in Sources */,
 				F9BB924557089CE74594CF7C /* LocalProductRecord.swift in Sources */,
+				0F8BF710DD172C036AA3C397 /* ItemAmount.swift in Sources */,
 				CAE0941B5977A150D0673C1B /* CategoryPreference.swift in Sources */,
 				A1B2C3D40000000000000063 /* ProductNutrition.swift in Sources */,
 				A1B2C3D40000000000000054 /* GS1BarcodeParser.swift in Sources */,
@@ -1130,6 +1135,7 @@
 				A1C0DE5501B24A7E9F3C0002 /* PantryDirectActions.swift in Sources */,
 				715C6762ED0A73EC28B252A9 /* ProductNameRecord.swift in Sources */,
 				BA96430656B0D1BEFD428EFB /* LocalProductRecord.swift in Sources */,
+				CA405B54E9B52B3B2CAEFEAE /* ItemAmount.swift in Sources */,
 				B079A629A81449CB9E79EB97 /* RootTabView.swift in Sources */,
 				8BB65C70B88F5F08B7574522 /* CategoryPreference.swift in Sources */,
 				A1B2C3D40000000000000065 /* ProductDetailView.swift in Sources */,

@@ -10,6 +10,8 @@ public struct PantryItem {
     var daysRemainingFormatted = ""
     var expiryDate: Date? = nil
     var quantity: Int? = nil
+    var amount: String? = nil
+    var itemAmount: ItemAmount? { ItemAmount.parse(amount) }
 }
 
 var failures = 0

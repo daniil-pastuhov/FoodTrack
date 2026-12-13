@@ -130,6 +130,13 @@
     <string name="storage_location_title">Lugar</string>
     <string name="category_label">Categoría (opcional)</string>
     <string name="quantity_label">Cantidad</string>
+    <string name="item_amount_label">Peso o volumen (opcional)</string>
+    <string name="item_amount_fact">Peso o volumen</string>
+    <string name="item_amount_unit_needed">Elige una unidad</string>
+    <string name="item_amount_unit_g">g</string>
+    <string name="item_amount_unit_kg">kg</string>
+    <string name="item_amount_unit_ml">ml</string>
+    <string name="item_amount_unit_l">L</string>
     <string name="quantity_decrease_content_description">Reducir cantidad</string>
     <string name="quantity_increase_content_description">Aumentar cantidad</string>
     <string name="update_item_button">Actualizar producto</string>
