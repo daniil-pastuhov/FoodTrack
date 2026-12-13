@@ -1,0 +1,3 @@
+• Nouvelle carte Courses dans les Réglages : choisissez votre pays et votre supermarché en ligne (pour l'instant Meny et Oda en Norvège).
+• Commandez en ligne depuis votre liste de courses : chaque article s'ouvre dans la recherche du magasin, puis retirez d'un coup ce que vous avez commandé, avec Annuler.
+• Les images des recettes montrent désormais le plat servi dans une assiette ou un bol plutôt que dans une poêle.

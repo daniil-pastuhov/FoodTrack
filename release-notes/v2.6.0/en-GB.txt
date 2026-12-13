@@ -1,0 +1,3 @@
+• New Shopping card in Settings: choose your country and online grocery shop (Meny and Oda in Norway for now).
+• Order online from your shopping list: each item opens in your shop's search, then remove what you've ordered in one go, with Undo.
+• Recipe pictures now show the dish served on a plate or in a bowl rather than in a pan.
