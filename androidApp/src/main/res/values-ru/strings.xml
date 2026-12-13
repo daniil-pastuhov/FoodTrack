@@ -1874,4 +1874,162 @@
         <item quantity="many">%d изменений</item>
         <item quantity="other">%d изменения</item>
     </plurals>
+
+    <!-- Groceries: Where to buy it and ordering online (docs/design/src/pages/grocery.html). -->
+    <string name="grocery_card_title">Покупки</string>
+    <string name="grocery_where_title">Где купить</string>
+    <string name="grocery_where_entry_sub">Цены в %1$s</string>
+    <string name="grocery_where_entry_choose">Выберите магазины, где вы покупаете</string>
+    <string name="grocery_order_entry">Заказать онлайн в %1$s</string>
+    <string name="grocery_order_entry_sub">Каждый товар на %1$s</string>
+    <string name="grocery_search_entry_sub">Искать каждый товар на %1$s</string>
+    <string name="grocery_names_two">%1$s и %2$s</string>
+    <string name="grocery_names_three">%1$s, %2$s и %3$s</string>
+    <string name="grocery_plan_one_shop">Всё дешевле всего в %1$s: %2$s.</string>
+    <string name="grocery_plan_two">Лучше всего купить %1$s в %2$s, а %3$s в %4$s.</string>
+    <string name="grocery_plan_three">Лучше всего купить %1$s в %2$s, %3$s в %4$s, а %5$s в %6$s.</string>
+    <string name="grocery_saved">Экономия %1$s по сравнению с покупкой всего в %2$s.</string>
+    <string name="grocery_second_shop_small">Второй магазин сэкономил бы %1$s.</string>
+    <string name="grocery_your_shops">Ваши магазины</string>
+    <string name="grocery_change">Изменить</string>
+    <string name="grocery_change_shops">Изменить магазины</string>
+    <string name="grocery_show_all">Показать все (%1$d)</string>
+    <string name="grocery_order_part">Заказать часть для %1$s онлайн</string>
+    <string name="grocery_delivery_only">Только доставка</string>
+    <string name="grocery_not_priced">Без цены</string>
+    <string name="grocery_shelf_note">Это онлайн-цены магазинов из Kassalapp, проверенные сегодня. На полке они могут отличаться.</string>
+    <string name="grocery_delivery_fee_note">Стоимость доставки %1$s не включена.</string>
+    <string name="grocery_finding">Ищем цены…</string>
+    <string name="grocery_try_again">Повторить</string>
+    <string name="grocery_offline_title">Нет подключения</string>
+    <string name="grocery_offline_message">Для поиска цен нужен интернет. В вашем списке ничего не изменилось.</string>
+    <string name="grocery_failed_title">Цены сейчас недоступны</string>
+    <string name="grocery_failed_message">При поиске цен что-то пошло не так. В вашем списке ничего не изменилось.</string>
+    <string name="grocery_none_title">В ваших магазинах нет цен</string>
+    <string name="grocery_none_message">Ни у одного из этих товаров нет свежей онлайн-цены в выбранных магазинах.</string>
+    <string name="grocery_chains_question">В каких магазинах вы покупаете?</string>
+    <string name="grocery_chains_lead">Отметьте сети, в которых вы покупаете. Цены указаны для сети, а не для одного магазина.</string>
+    <string name="grocery_chains_settings_lead">«Где купить» сравнивает только эти сети.</string>
+    <string name="grocery_chains_none">Отметьте хотя бы один магазин.</string>
+    <string name="grocery_chains_title">Сети, где я покупаю</string>
+    <string name="grocery_chains_unset">Не выбраны</string>
+    <string name="grocery_done">Готово</string>
+    <string name="grocery_prices_heading">Цена за штуку по магазинам</string>
+    <string name="grocery_prices_note">Цены за последние 30 дней в сетях, которые публикуют их онлайн.</string>
+    <string name="grocery_not_your_shop">Не ваш магазин</string>
+    <string name="grocery_barcode">штрихкод %1$s</string>
+    <string name="grocery_not_this_product">Не этот товар</string>
+    <string name="grocery_leave_out">Убрать из сравнения</string>
+    <string name="grocery_reprice_failed">Не удалось найти цену этого товара. Остаётся прежний.</string>
+    <string name="grocery_reprice_offline">Нет подключения. Остаётся прежний товар.</string>
+    <string name="grocery_chooser_title">Какой именно: %1$s?</string>
+    <string name="grocery_search">Поиск</string>
+    <string name="grocery_candidate_price">от %1$s · в %2$s</string>
+    <string name="grocery_candidate_at">в %1$s</string>
+    <string name="grocery_search_none">В %1$s ничего не найдено. Попробуйте другие слова.</string>
+    <string name="grocery_search_offline">Нет подключения, поэтому поиск в %1$s недоступен.</string>
+    <string name="grocery_search_failed">Сейчас не удалось выполнить поиск в %1$s. Попробуйте через минуту.</string>
+    <string name="grocery_choice_remembered">Ваш выбор для «%1$s» запомнится на этом телефоне.</string>
+    <string name="grocery_use_product">Выбрать этот товар</string>
+    <string name="grocery_cancel">Отмена</string>
+    <string name="grocery_order_title">Заказать в %1$s онлайн</string>
+    <string name="grocery_search_title">Искать в %1$s онлайн</string>
+    <string name="grocery_order_finding">Ищем в %1$s…</string>
+    <string name="grocery_search_site">Искать на %1$s</string>
+    <string name="grocery_search_button">Искать</string>
+    <string name="grocery_open">Открыть</string>
+    <string name="grocery_open_again">Открыть снова</string>
+    <string name="grocery_opened">Открыто</string>
+    <string name="grocery_open_first">Открыть первый: %1$s</string>
+    <string name="grocery_open_next">Открыть следующий: %1$s</string>
+    <string name="grocery_search_first">Искать первый: %1$s</string>
+    <string name="grocery_search_next">Искать следующий: %1$s</string>
+    <string name="grocery_estimated_total">Примерная сумма</string>
+    <string name="grocery_order_note">Каждый товар открывается на %1$s в браузере. Добавьте его в корзину там: BestBefore не может заполнить корзину за вас и не видит, что вы заказываете.</string>
+    <string name="grocery_search_note">Каждый товар открывает поиск на %1$s в браузере. Добавьте нужное в корзину там.</string>
+    <string name="grocery_order_offline">Нет подключения, поэтому эти строки ищут на %1$s.</string>
+    <string name="grocery_order_include">Включить %1$s</string>
+    <string name="grocery_no_browser">Нет браузера, который может открыть магазин.</string>
+    <string name="grocery_country">Страна</string>
+    <string name="grocery_country_norway">Норвегия</string>
+    <string name="grocery_country_unset">Не выбрана</string>
+    <string name="grocery_country_desc">Где вы покупаете продукты. От этого зависят онлайн-магазины; больше ничего о вашем местоположении не используется.</string>
+    <string name="grocery_country_unset_desc">Без онлайн-покупок в списке покупок</string>
+    <string name="grocery_online_shop">Онлайн-магазин</string>
+    <string name="grocery_settings_desc">Заказывайте список покупок онлайн.</string>
+    <string name="grocery_settings_desc_compare">Заказывайте список покупок онлайн и смотрите, где дешевле.</string>
+    <string name="grocery_settings_desc_unset">Онлайн-магазины пока есть только в Норвегии.</string>
+    <string name="grocery_test_note">Сравнение цен — тест для нескольких аккаунтов.</string>
+    <plurals name="grocery_plan_more">
+        <item quantity="one">%1$s и ещё %2$d</item>
+        <item quantity="few">%1$s и ещё %2$d</item>
+        <item quantity="many">%1$s и ещё %2$d</item>
+        <item quantity="other">%1$s и ещё %2$d</item>
+    </plurals>
+    <plurals name="grocery_plan_not_found">
+        <item quantity="one">%1$s: не найдено.</item>
+        <item quantity="few">%1$s: не найдены.</item>
+        <item quantity="many">%1$s: не найдены.</item>
+        <item quantity="other">%1$s: не найдены.</item>
+    </plurals>
+    <plurals name="grocery_plan_not_priced_yet">
+        <item quantity="one">%1$s: цены ещё нет.</item>
+        <item quantity="few">%1$s: цен ещё нет.</item>
+        <item quantity="many">%1$s: цен ещё нет.</item>
+        <item quantity="other">%1$s: цен ещё нет.</item>
+    </plurals>
+    <plurals name="grocery_finding_progress">
+        <item quantity="one">%1$d из %2$d товара · в %3$s</item>
+        <item quantity="few">%1$d из %2$d товаров · в %3$s</item>
+        <item quantity="many">%1$d из %2$d товаров · в %3$s</item>
+        <item quantity="other">%1$d из %2$d товара · в %3$s</item>
+    </plurals>
+    <plurals name="grocery_busy">
+        <item quantity="one">Сервис цен перегружен. Найдены цены для %1$d из %2$d товара. Попробуйте через минуту для остальных.</item>
+        <item quantity="few">Сервис цен перегружен. Найдены цены для %1$d из %2$d товаров. Попробуйте через минуту для остальных.</item>
+        <item quantity="many">Сервис цен перегружен. Найдены цены для %1$d из %2$d товаров. Попробуйте через минуту для остальных.</item>
+        <item quantity="other">Сервис цен перегружен. Найдены цены для %1$d из %2$d товара. Попробуйте через минуту для остальных.</item>
+    </plurals>
+    <plurals name="grocery_group_count">
+        <item quantity="one">%1$d товар</item>
+        <item quantity="few">%1$d товара</item>
+        <item quantity="many">%1$d товаров</item>
+        <item quantity="other">%1$d товара</item>
+    </plurals>
+    <plurals name="grocery_max_shops">
+        <item quantity="one">Не больше %1$d магазина</item>
+        <item quantity="few">Не больше %1$d магазинов</item>
+        <item quantity="many">Не больше %1$d магазинов</item>
+        <item quantity="other">Не больше %1$d магазина</item>
+    </plurals>
+    <plurals name="grocery_order_from_plan">
+        <item quantity="one">%1$d товар из «Где купить»</item>
+        <item quantity="few">%1$d товара из «Где купить»</item>
+        <item quantity="many">%1$d товаров из «Где купить»</item>
+        <item quantity="other">%1$d товара из «Где купить»</item>
+    </plurals>
+    <plurals name="grocery_order_from_list">
+        <item quantity="one">%1$d товар из списка покупок</item>
+        <item quantity="few">%1$d товара из списка покупок</item>
+        <item quantity="many">%1$d товаров из списка покупок</item>
+        <item quantity="other">%1$d товара из списка покупок</item>
+    </plurals>
+    <plurals name="grocery_order_not_found">
+        <item quantity="one">%1$s: не найдено в %2$s; строка ищет на %3$s.</item>
+        <item quantity="few">%1$s: не найдены в %2$s; строки ищут на %3$s.</item>
+        <item quantity="many">%1$s: не найдены в %2$s; строки ищут на %3$s.</item>
+        <item quantity="other">%1$s: не найдены в %2$s; строки ищут на %3$s.</item>
+    </plurals>
+    <plurals name="grocery_order_remove">
+        <item quantity="one">Убрать %1$d заказанный товар из списка</item>
+        <item quantity="few">Убрать %1$d заказанных товара из списка</item>
+        <item quantity="many">Убрать %1$d заказанных товаров из списка</item>
+        <item quantity="other">Убрать %1$d заказанного товара из списка</item>
+    </plurals>
+    <plurals name="grocery_order_removed">
+        <item quantity="one">%1$d заказанный товар убран из списка</item>
+        <item quantity="few">%1$d заказанных товара убраны из списка</item>
+        <item quantity="many">%1$d заказанных товаров убраны из списка</item>
+        <item quantity="other">%1$d заказанного товара убраны из списка</item>
+    </plurals>
 </resources>

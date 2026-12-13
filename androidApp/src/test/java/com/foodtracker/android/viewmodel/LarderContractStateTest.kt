@@ -202,6 +202,24 @@ class LarderContractStateTest {
     }
 
     @Test
+    fun testTheGroceryChoiceIsNormalisedPersistedAndKeepsOtherSettings() {
+        val fixture = Fixture(settings = AppSettings(expiringSoonDays = 7))
+
+        fixture.stateHolder.setGroceryChoice(" no ", "ODA_NO")
+
+        assertEquals("NO", fixture.state.settings.groceryCountryCode)
+        val saved = fixture.settingsRepository.getSettings()
+        assertEquals("NO", saved.groceryCountryCode)
+        assertEquals("oda_no", saved.groceryProviderId)
+        assertEquals(7, saved.expiringSoonDays)
+
+        fixture.stateHolder.setGroceryChoice(null, " ")
+
+        assertEquals(null, fixture.settingsRepository.getSettings().groceryCountryCode)
+        assertEquals(null, fixture.settingsRepository.getSettings().groceryProviderId)
+    }
+
+    @Test
     fun testSomeoneWhoFinishedDoesNotSeeItAgainWithAnEmptyPantry() {
         val fixture = Fixture(settings = AppSettings(onboardingCompleted = true))
 

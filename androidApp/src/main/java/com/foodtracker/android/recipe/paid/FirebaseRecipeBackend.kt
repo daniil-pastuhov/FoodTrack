@@ -36,6 +36,8 @@ import com.foodtracker.recipe.acceptsWishOf
 import com.foodtracker.recipe.acceptsWishWithoutItemsOf
 import com.foodtracker.recipe.ImportRequest
 import com.foodtracker.recipe.WelcomeOfferReply
+import com.foodtracker.recipe.acceptsGroceryCatalogOf
+import com.foodtracker.recipe.groceryChainsOf
 import com.foodtracker.recipe.acceptsRecipeImportOf
 import com.foodtracker.recipe.importRequestJson
 import com.foodtracker.recipe.maxImportImagesOf
@@ -298,7 +300,7 @@ internal fun mergeReplyOf(json: JsonElement): MergeReply? {
 internal fun balanceReplyOf(json: JsonElement): BalanceReply? {
     val reply = json as? JsonObject ?: return null
     val balance = (reply["balance"] as? JsonPrimitive)?.longOrNull?.toInt() ?: return null
-    return BalanceReply(balance, recipeCostsOf(reply["costs"]), purchasesBlockedOf(reply["purchasesBlocked"]), acceptsOptionalIngredientsOf(reply["acceptsOptionalIngredients"]), acceptsMultiChoiceConfigOf(reply["acceptsMultiChoiceConfig"]), acceptsDanishOf(reply["acceptsDanish"]), acceptsMenuDaysOf(reply["acceptsMenuDays"]), acceptsTasteOf(reply["acceptsTaste"]), tasteQuizVersionOf(reply["tasteQuizVersion"]), acceptsWelcomeOf(reply["acceptsWelcome"]), welcomeRecipesFieldOf(reply["welcomeRecipes"]), acceptsStaplesOf(reply["acceptsStaples"]), acceptsRecipeImageOf(reply["acceptsRecipeImage"]), acceptsReportsOf(reply["acceptsReports"]), acceptsWishOf(reply["acceptsWish"]), acceptsRecipeImportOf(reply["acceptsRecipeImport"]), maxImportImagesOf(reply["maxImportImages"]), acceptsWishWithoutItemsOf(reply["acceptsWishWithoutItems"]))
+    return BalanceReply(balance, recipeCostsOf(reply["costs"]), purchasesBlockedOf(reply["purchasesBlocked"]), acceptsOptionalIngredientsOf(reply["acceptsOptionalIngredients"]), acceptsMultiChoiceConfigOf(reply["acceptsMultiChoiceConfig"]), acceptsDanishOf(reply["acceptsDanish"]), acceptsMenuDaysOf(reply["acceptsMenuDays"]), acceptsTasteOf(reply["acceptsTaste"]), tasteQuizVersionOf(reply["tasteQuizVersion"]), acceptsWelcomeOf(reply["acceptsWelcome"]), welcomeRecipesFieldOf(reply["welcomeRecipes"]), acceptsStaplesOf(reply["acceptsStaples"]), acceptsRecipeImageOf(reply["acceptsRecipeImage"]), acceptsReportsOf(reply["acceptsReports"]), acceptsWishOf(reply["acceptsWish"]), acceptsRecipeImportOf(reply["acceptsRecipeImport"]), maxImportImagesOf(reply["maxImportImages"]), acceptsWishWithoutItemsOf(reply["acceptsWishWithoutItems"]), acceptsGroceryCatalogOf(reply["acceptsGroceryCatalog"]), groceryChainsOf(reply["groceryChains"]))
 }
 
 /** `getWelcomeOffer`'s reply: the free recipes ([welcomeOfferOf]) and, while the import is on, its

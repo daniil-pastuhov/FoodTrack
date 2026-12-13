@@ -1,0 +1,71 @@
+{
+  "_about": "Sanitized sample of GET https://kassal.app/api/v1/products?search=lettmelk&size=10&store=MENY_NO (shape seen on the live API, 2026-12-12; fields the adapter ignores trimmed). Item 3's price is stale (updated_at 2024), item 4 has a weight_unit with no label.",
+  "data": [
+    {
+      "id": 25101,
+      "name": "Lettmelk 1% 1,75l Q",
+      "brand": "Q-meieriene",
+      "vendor": "Q-meieriene AS",
+      "ean": "7041110000014",
+      "url": "https://meny.no/varer/meieri-egg/melk/lettmelk/lettmelk-1-175l-q-7041110000014",
+      "image": "https://bilder.ngdata.no/7041110000014/meny/large.jpg",
+      "category": [],
+      "is_medicine": false,
+      "current_price": 34.9,
+      "current_unit_price": 19.94,
+      "weight": 1750,
+      "weight_unit": "ml",
+      "store": { "name": "Meny", "code": "MENY_NO", "url": "https://meny.no/", "logo": "https://kassal.app/logos/Meny.svg" },
+      "price_history": [],
+      "created_at": "2022-08-10T10:12:01.000000Z",
+      "updated_at": "2026-12-12T08:00:29.000000Z"
+    },
+    {
+      "id": 25102,
+      "name": "Egg 12stk Prior",
+      "brand": "Prior",
+      "vendor": "Nortura SA",
+      "ean": "7039610000318",
+      "url": "https://meny.no/varer/meieri-egg/egg/egg-12stk-prior-7039610000318",
+      "image": "https://bilder.ngdata.no/7039610000318/meny/large.jpg",
+      "current_price": 49.9,
+      "current_unit_price": 4.16,
+      "weight": 12,
+      "weight_unit": "stk",
+      "store": { "name": "Meny", "code": "MENY_NO", "url": "https://meny.no/", "logo": "https://kassal.app/logos/Meny.svg" },
+      "updated_at": "2026-12-11T08:00:12.000000Z"
+    },
+    {
+      "id": 25103,
+      "name": "Lettmelk 0,5l Tine",
+      "brand": "Tine",
+      "vendor": "Tine sa",
+      "ean": "7038010000737",
+      "url": "https://meny.no/varer/meieri-egg/melk/lettmelk/lettmelk-05l-tine-7038010000737",
+      "image": "https://bilder.ngdata.no/7038010000737/meny/large.jpg",
+      "current_price": 19.9,
+      "current_unit_price": 39.8,
+      "weight": 500,
+      "weight_unit": "ml",
+      "store": { "name": "Meny", "code": "MENY_NO", "url": "https://meny.no/", "logo": "https://kassal.app/logos/Meny.svg" },
+      "updated_at": "2024-05-05T21:20:05.000000Z"
+    },
+    {
+      "id": 25104,
+      "name": "Lettmelk Laktosefri 6x1l Tine",
+      "brand": "Tine",
+      "vendor": "Tine sa",
+      "ean": "7038010053122",
+      "url": "https://meny.no/varer/meieri-egg/melk/lettmelk/lettmelk-laktosefri-6x1l-tine-7038010053122",
+      "image": null,
+      "current_price": 159.0,
+      "current_unit_price": 26.5,
+      "weight": 6,
+      "weight_unit": "pk",
+      "store": { "name": "Meny", "code": "MENY_NO", "url": "https://meny.no/", "logo": "https://kassal.app/logos/Meny.svg" },
+      "updated_at": "2026-12-12T08:00:30.000000Z"
+    }
+  ],
+  "links": { "first": null, "last": null, "prev": null, "next": null },
+  "meta": { "current_page": 1, "per_page": 10 }
+}

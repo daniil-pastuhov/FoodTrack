@@ -63,4 +63,35 @@ class AppSettingsTest {
         assertEquals(true, decoded.onboardingCompleted)
         assertEquals(false, "stores" in AppSettingsJson.encodeToString(decoded))
     }
+
+    @Test
+    fun testSettingsSavedBeforeGroceryOrderingLoadWithoutAChoice() {
+        val legacy = """{"expiringSoonDays":4,"defaultStorageLocation":"Freezer","onboardingCompleted":true}"""
+
+        val decoded = AppSettingsJson.decodeFromString<AppSettings>(legacy)
+
+        assertEquals(4, decoded.expiringSoonDays)
+        assertEquals("Freezer", decoded.defaultStorageLocation)
+        assertEquals(null, decoded.groceryCountryCode)
+        assertEquals(null, decoded.groceryProviderId)
+        assertEquals(false, "grocery" in AppSettingsJson.encodeToString(decoded))
+    }
+
+    @Test
+    fun testGroceryChoiceSurvivesASerializationRoundTrip() {
+        val chosen = settings.copy(groceryCountryCode = "NO", groceryProviderId = "oda_no")
+
+        val decoded = AppSettingsJson.decodeFromString<AppSettings>(AppSettingsJson.encodeToString(chosen))
+
+        assertEquals("NO", decoded.groceryCountryCode)
+        assertEquals("oda_no", decoded.groceryProviderId)
+    }
+
+    @Test
+    fun testChainsShoppedAtKeepTheirOrderAndAreAbsentUntilChosen() {
+        assertEquals(false, "groceryChains" in AppSettingsJson.encodeToString(settings))
+        val chosen = settings.copy(groceryChains = listOf("JOKER_NO", "MENY_NO"))
+        val decoded = AppSettingsJson.decodeFromString<AppSettings>(AppSettingsJson.encodeToString(chosen))
+        assertEquals(listOf("JOKER_NO", "MENY_NO"), decoded.groceryChains)
+    }
 }

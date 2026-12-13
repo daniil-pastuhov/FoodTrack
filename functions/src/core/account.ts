@@ -8,8 +8,9 @@ import { blockFlag, mergeKeys } from "./buyers";
 import { authIdentities, hasUnrecordedProvider, prepareWelcomeRecord, recordWelcomeIdentities, welcomeFlag } from "./welcome";
 import { APPLE_PROVIDER, dropTokenIfAppleUnlinked, removeAppleLink, revokeStored } from "./appleToken";
 import { detachReports } from "./reports";
+import { isListedTester } from "./homeWorker";
 
-type Block = { purchasesBlocked?: true; acceptsOptionalIngredients?: true; welcomeRecipes?: number };
+type Block = { purchasesBlocked?: true; acceptsOptionalIngredients?: true; welcomeRecipes?: number; acceptsGroceryCatalog?: true; groceryChains?: string[] };
 
 /** uid:authTime pairs this instance already handled, so a token's later calls cost no read. Bounded. */
 const scrubbed = new Set<string>();
@@ -69,7 +70,10 @@ export async function getBalance(deps: Deps, caller: Caller): Promise<{ balance:
   return {
     balance: user && user.deletedAt === undefined && user.mergedInto === undefined ? user.balance : 0,
     costs: config.costs,
-    ...capabilitiesOf(config), ...(await blockFlag(deps.db, user, config)), ...(await welcomeFlag(deps, config)),
+    ...capabilitiesOf(config),
+    ...(await blockFlag(deps.db, user, config)),
+    ...(await welcomeFlag(deps, config)),
+    ...(isListedTester(config, caller) ? { acceptsGroceryCatalog: true as const, groceryChains: [...config.grocery.chains] } : {}),
   };
 }
 

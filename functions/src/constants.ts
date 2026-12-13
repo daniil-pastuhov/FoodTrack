@@ -621,6 +621,33 @@ export const IMPORT = {
   maxSteps: 40,
   stepChars: 1_000,
 } as const;
+/**
+ * "Where to buy it" (README "Grocery catalog", CONTRACT.md `priceGroceryList`): the Kassalapp
+ * store codes the owner may list in `config/runtime.grocery.chains` (in the order the apps show
+ * them), the list in force while that is absent or invalid (the five chains measured with recent
+ * prices on 2026-12-12, docs/design/grocery-plan.md), and priceGroceryList's bounds and caches.
+ * Engrossnett (wholesale) is never offered.
+ */
+export const GROCERY = {
+  knownChains: ["MENY_NO", "SPAR_NO", "JOKER_NO", "BUNNPRIS", "ODA_NO", "KIWI", "COOP_NO"],
+  defaultChains: ["MENY_NO", "SPAR_NO", "JOKER_NO", "BUNNPRIS", "ODA_NO"],
+  /** Entries one priceGroceryList call may carry (the apps send 5 at a time, for progress). */
+  maxEntries: 10,
+  maxKeyChars: 64,
+  maxNameChars: 120,
+  /** Kassalapp's `days`: only prices read in this many days come back (at most 90 on the free key). */
+  priceDays: 30,
+  /** Products asked per name search (no store filter: every chain's). */
+  searchPageSize: 10,
+  /** A bulk price answer per EAN, absent ones included (Kassalapp updates prices once a day). */
+  priceCacheMs: 6 * 60 * 60_000,
+  /** A name's match to a product. */
+  matchCacheMs: 7 * 24 * 60 * 60_000,
+  /** A name that matched nothing is asked again sooner. */
+  noMatchCacheMs: 6 * 60 * 60_000,
+  cacheMaxEntries: 2_000,
+} as const;
+
 /** The import model's verdict on the photos (adapters/importPrompt.ts, the schema's enum). */
 export const IMPORT_OUTCOMES = ["recipe", "no_recipe", "several_recipes", "unreadable"] as const;
 export type ImportOutcome = (typeof IMPORT_OUTCOMES)[number];

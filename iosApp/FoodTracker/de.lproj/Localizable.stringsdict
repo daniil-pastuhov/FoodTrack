@@ -1622,5 +1622,213 @@
             <string>%d Änderungen</string>
         </dict>
     </dict>
+	<key>grocery_plan_more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} und %d weitere</string>
+			<key>other</key>
+			<string>{names} und %d weitere</string>
+		</dict>
+	</dict>
+	<key>grocery_plan_not_found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} wurde nicht gefunden.</string>
+			<key>other</key>
+			<string>{names} wurden nicht gefunden.</string>
+		</dict>
+	</dict>
+	<key>grocery_plan_not_priced_yet</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} hat noch keinen Preis.</string>
+			<key>other</key>
+			<string>{names} haben noch keinen Preis.</string>
+		</dict>
+	</dict>
+	<key>grocery_max_shops</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Höchstens %d Laden</string>
+			<key>other</key>
+			<string>Höchstens %d Läden</string>
+		</dict>
+	</dict>
+	<key>grocery_group_summary</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d Artikel · {total}</string>
+			<key>other</key>
+			<string>%d Artikel · {total}</string>
+		</dict>
+	</dict>
+	<key>grocery_progress</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{done} von %d Artikel · bei {chains}</string>
+			<key>other</key>
+			<string>{done} von %d Artikeln · bei {chains}</string>
+		</dict>
+	</dict>
+	<key>grocery_nothing_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Dein %d Artikel wurde bei {chains} nicht mit einem aktuellen Preis gefunden. Andere Ketten haben ihn vielleicht.</string>
+			<key>other</key>
+			<string>Keiner deiner %d Artikel wurde bei {chains} mit einem aktuellen Preis gefunden. Andere Ketten haben sie vielleicht.</string>
+		</dict>
+	</dict>
+	<key>grocery_busy_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{done} von %d Artikel hat einen Preis. Versuch es in einer Minute für den Rest.</string>
+			<key>other</key>
+			<string>{done} von %d Artikeln haben einen Preis. Versuch es in einer Minute für den Rest.</string>
+		</dict>
+	</dict>
+	<key>grocery_order_from_plan</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d Artikel aus „Wo kaufen“</string>
+			<key>other</key>
+			<string>%d Artikel aus „Wo kaufen“</string>
+		</dict>
+	</dict>
+	<key>grocery_order_from_list</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d Artikel von deiner Einkaufsliste</string>
+			<key>other</key>
+			<string>%d Artikel von deiner Einkaufsliste</string>
+		</dict>
+	</dict>
+	<key>grocery_order_not_found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} wurde bei {shop} nicht gefunden; die Zeile sucht auf {site}.</string>
+			<key>other</key>
+			<string>{names} wurden bei {shop} nicht gefunden; die Zeilen suchen auf {site}.</string>
+		</dict>
+	</dict>
+	<key>grocery_order_remove</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d bestellten Artikel von der Liste nehmen</string>
+			<key>other</key>
+			<string>%d bestellte Artikel von der Liste nehmen</string>
+		</dict>
+	</dict>
+	<key>grocery_order_removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d bestellter Artikel von der Liste genommen</string>
+			<key>other</key>
+			<string>%d bestellte Artikel von der Liste genommen</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

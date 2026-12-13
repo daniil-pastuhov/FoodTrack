@@ -175,7 +175,9 @@ fun FoodTrackerRoot(
     reviewPrompter: ReviewPrompter? = null,
     currentScreenState: MutableState<LarderRoute>,
     /** Debug demo launches only: the own-recipe editor's starting draft. */
-    ownRecipeDemo: com.foodtracker.android.ui.screens.OwnRecipeDemo? = null
+    ownRecipeDemo: com.foodtracker.android.ui.screens.OwnRecipeDemo? = null,
+    /** Where to buy it and ordering online; null in previews and tests (no Shopping card). */
+    groceryStateHolder: com.foodtracker.grocery.GroceryStateHolder? = null
 ) {
     val context = LocalContext.current
     // Collect only the slices this root scope actually reads, rather than the whole
@@ -210,6 +212,16 @@ fun FoodTrackerRoot(
     val shoppingListCount by remember(stateHolder) {
         stateHolder.uiState.map { it.shoppingList.size }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(stateHolder.uiState.value.shoppingList.size)
+
+    // The Shopping card: what the paid route last heard about the catalog, and the phone's region.
+    val groceryAccess by remember(groceryStateHolder) {
+        groceryStateHolder?.uiState?.map { it.access }?.distinctUntilChanged()
+            ?: kotlinx.coroutines.flow.flowOf(com.foodtracker.grocery.GroceryAccess())
+    }.collectAsStateWithLifecycle(com.foodtracker.grocery.GroceryAccess())
+    val deviceRegion = remember { java.util.Locale.getDefault().country }
+    val groceryCard = groceryStateHolder?.let {
+        com.foodtracker.grocery.groceryCardOf(settings, deviceRegion, groceryAccess, listIsEmpty = shoppingListCount == 0)
+    }
 
     // The Recipe tab's badge: the same count as the Saved recipes button's in the Recipe header.
     val newRecipes by remember(recipeStateHolder) {
@@ -876,8 +888,28 @@ fun FoodTrackerRoot(
                                         onCheckOffEntry = onCheckOffShoppingListEntryHandler,
                                         onDecrementEntry = onDecrementShoppingListQuantityHandler,
                                         onImportComplete = showImportResultSnackbar,
-                                        bottomOverlayClearance = clearance.content
+                                        bottomOverlayClearance = clearance.content,
+                                        groceryCard = if (groceryCard != null && groceryStateHolder != null) {
+                                            {
+                                                com.foodtracker.android.ui.screens.GroceryShoppingCard(
+                                                    card = groceryCard,
+                                                    onWhere = {
+                                                        groceryStateHolder.openWhere()
+                                                        currentScreen = LarderRoute.GroceryWhere
+                                                    },
+                                                    onOrder = groceryStateHolder::openOrderForList
+                                                )
+                                            }
+                                        } else null
                                     )
+                                }
+                                LarderRoute.GroceryWhere -> {
+                                    if (groceryStateHolder != null) {
+                                        com.foodtracker.android.ui.screens.GroceryWhereScreen(
+                                            holder = groceryStateHolder,
+                                            onBack = { currentScreen = LarderRoute.Shopping }
+                                        )
+                                    }
                                 }
                                 LarderRoute.Settings -> {
                                     SettingsScreen(
@@ -911,6 +943,8 @@ fun FoodTrackerRoot(
                                         },
                                         stapleCount = stapleCount,
                                         onOpenHelp = { currentScreen = LarderRoute.Help },
+                                        groceryAccess = groceryAccess,
+                                        deviceRegion = deviceRegion,
                                         onExportBackup = onExportBackup,
                                         pantryItemCount = { stateHolder.uiState.value.items.size },
                                         onImportBackup = onImportBackup,
@@ -1210,6 +1244,13 @@ fun FoodTrackerRoot(
                         itemId = itemId,
                         actions = productDetailActions,
                         onDismiss = { detailItemId = null }
+                    )
+                }
+
+                groceryStateHolder?.let { holder ->
+                    com.foodtracker.android.ui.screens.GroceryOverlays(
+                        holder = holder,
+                        onRemovedFromPlan = { if (currentScreen == LarderRoute.GroceryWhere) currentScreen = LarderRoute.Shopping }
                     )
                 }
 

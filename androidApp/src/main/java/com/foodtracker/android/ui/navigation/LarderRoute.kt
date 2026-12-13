@@ -26,6 +26,9 @@ sealed interface LarderRoute {
     /** Settings › How it works: the static help page. */
     data object Help : LarderRoute
 
+    /** The shopping list's "Where to buy it" (Groceries, testers only). */
+    data object GroceryWhere : LarderRoute
+
     /** A saved recipe or menu, by its saved row's id. */
     data class RecipeResult(val savedId: String, val justWritten: Boolean = false) : LarderRoute
 

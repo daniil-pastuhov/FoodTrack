@@ -2,6 +2,9 @@ import SwiftUI
 
 struct ShoppingListView: View {
     @ObservedObject var viewModel: NativePantryViewModel
+    /// The paid route's account: whether Where to buy it is offered (`groceryCatalogAvailable`).
+    @ObservedObject var credits: RecipeCredits
+    @ObservedObject private var settingsStore = SettingsStore.shared
     /// Fires with the removed entry whenever the "-" button or the swipe "check off" action
     /// fully removes it from the shopping list, so the root can offer it back through an undo
     /// toast — hosted at the root (see `RootTabView`), matching `PantryDashboardView`.
@@ -42,15 +45,38 @@ struct ShoppingListView: View {
     @State private var scrollTarget: String?
     /// Every section folded to its header, for dragging the headers into order.
     @State private var isReorderingSections = false
+    /// Where to buy it, pushed; a new model (and so new prices) on every visit.
+    @State private var whereModel: GroceryWhereModel?
+    @State private var showWhere = false
+    @State private var orderModel: GroceryOrderModel?
 
     var body: some View {
-        content
+        NavigationStack {
+            content
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(isPresented: $showWhere) {
+                    if let whereModel {
+                        GroceryWhereView(viewModel: viewModel, model: whereModel, onlineShop: groceryCard?.shop)
+                    }
+                }
+        }
             .animation(.easeInOut(duration: 0.2), value: suggestions)
             .animation(.easeInOut(duration: 0.25), value: viewModel.shoppingList.isEmpty)
             .background(LarderColor.background.ignoresSafeArea())
             .larderSheet(item: $sheet) { route in
                 sheetContent(route)
             }
+            .larderSheet(item: $orderModel) { order in
+                GroceryOrderSheet(
+                    model: order,
+                    onRemove: { ids in
+                        orderModel = nil
+                        removeOrderedEntries(ids, viewModel: viewModel, showSnackbar: showSnackbar)
+                    },
+                    onClose: { orderModel = nil }
+                )
+            }
+            .task { await credits.refreshForGroceries() }
             .alert(L10n.shoppingSectionNew, isPresented: $showNewSection) {
                 TextField(L10n.shoppingSectionNamePlaceholder, text: $sectionNameText)
                 Button(L10n.cancelButton, role: .cancel) {}
@@ -244,7 +270,44 @@ struct ShoppingListView: View {
         } below: {
             addField
             suggestionChips
+            if let card = groceryCard {
+                GroceryShoppingCard(info: card, onWhere: openWhere, onOrder: { openOrder(card) })
+                    .padding(.top, LarderSpace.s2)
+            }
         }
+    }
+
+    // MARK: - Groceries
+
+    private var groceryCatalog: GroceryCatalog { GroceryCatalogs.current(credits) }
+
+    /// Hidden while the list is empty or no country is set.
+    private var groceryCard: GroceryCardInfo? {
+        let catalog = groceryCatalog
+        return GroceryCardInfo.of(
+            settings: settingsStore.settings,
+            listIsEmpty: viewModel.shoppingList.isEmpty,
+            catalogAvailable: catalog.catalogAvailable,
+            offeredChains: catalog.offeredChains
+        )
+    }
+
+    private func openWhere() {
+        whereModel?.stop()
+        whereModel = GroceryWhereModel(
+            catalog: groceryCatalog,
+            entries: viewModel.shoppingEntriesInListOrder,
+            ticked: settingsStore.settings.groceryChains
+        )
+        showWhere = true
+    }
+
+    private func openOrder(_ card: GroceryCardInfo) {
+        orderModel = GroceryOrderModel(
+            list: viewModel.shoppingEntriesInListOrder,
+            provider: card.shop,
+            catalog: card.compares ? groceryCatalog : nil
+        )
     }
 
     private var lede: String {
@@ -537,6 +600,19 @@ struct ShoppingListView: View {
     /// `-demoShoppingText <text>` fills the field.
     private func applyDemoOverlay() {
         let arguments = UserDefaults.standard
+        if arguments.string(forKey: "demoRoute") == "groceries" {
+            let state = arguments.string(forKey: "demoGroceryState") ?? "where"
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1))
+                guard let card = groceryCard else { return }
+                switch state {
+                case "card": break
+                case "orderList": openOrder(card)
+                default:
+                    if card.compares { openWhere() } else { openOrder(card) }
+                }
+            }
+        }
         if let text = arguments.string(forKey: "demoShoppingText") {
             newEntryText = text
             isInputFocused = true

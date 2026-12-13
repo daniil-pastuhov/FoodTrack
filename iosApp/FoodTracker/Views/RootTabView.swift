@@ -265,6 +265,7 @@ struct RootTabView: View {
             case .shopping:
                 ShoppingListView(
                     viewModel: viewModel,
+                    credits: recipeViewModel.credits,
                     onItemRemoved: { removed in
                         showSnackbar(L10n.itemRemovedToast(removed.productName)) {
                             viewModel.restoreShoppingListEntry(removed)
@@ -273,7 +274,7 @@ struct RootTabView: View {
                 )
                 .transition(.opacity)
             case .settings:
-                SettingsView(viewModel: viewModel, onDataCleared: { selectedTab = .home })
+                SettingsView(viewModel: viewModel, credits: recipeViewModel.credits, onDataCleared: { selectedTab = .home })
                     .transition(.opacity)
             }
         }
@@ -552,6 +553,35 @@ extension RootTabView {
     /// barcode is looked up as usual (the screenshots put it in the product cache) and the date
     /// lands on the product as Scan date's does. scripts/demo_scan_image.py draws the picture.
     /// `-demoScanPace <seconds>` waits that long before each, for the preview video.
+    /// `-demoRoute groceries` (and `groceriesSettings`): the shopping list with the design's seven
+    /// entries (when it is empty), Norway and the chains Meny, Joker and Spar, over a demo catalog
+    /// that sends nothing. `-demoGroceryState where|loading|busy|offline|failed|nothing|chains|row|
+    /// choose|yourShops|order|orderList` picks what opens (`where` by default; `card` opens
+    /// nothing), `-demoGroceryTester NO` the variant for everyone else (search links only), and
+    /// `-demoGroceryShop oda_no` the online shop.
+    private func startGroceryDemo(_ arguments: UserDefaults) {
+        let state = arguments.string(forKey: "demoGroceryState") ?? "where"
+        let tester = arguments.object(forKey: "demoGroceryTester") == nil || arguments.bool(forKey: "demoGroceryTester")
+        let catalog = GroceryDemoCatalog(tester: tester)
+        switch state {
+        case "busy": catalog.failAfterFirstBatch = .busy
+        case "offline": catalog.failAfterFirstBatch = .offline
+        case "failed": catalog.failAfterFirstBatch = .server
+        case "loading": catalog.delay = 600
+        case "nothing": catalog.findsNothing = true
+        default: break
+        }
+        GroceryDemoCatalog.shared = catalog
+        viewModel.setGroceryChoice(countryCode: "NO", providerId: arguments.string(forKey: "demoGroceryShop"))
+        viewModel.setGroceryChains(state == "chains" ? [] : ["MENY_NO", "JOKER_NO", "SPAR_NO"])
+        if viewModel.shoppingList.isEmpty {
+            _ = viewModel.addShoppingListEntries(["Helmelk", "Egg", "Norvegia", "Yoghurt skogsbær", "Kaffe", "Grovbrød", "Oppvaskmiddel"])
+            if let yoghurt = viewModel.shoppingList.first(where: { $0.productName == "Yoghurt skogsbær" }) {
+                viewModel.incrementShoppingListQuantity(yoghurt.id)
+            }
+        }
+    }
+
     func applyScreenshotLaunchArguments() {
         let arguments = UserDefaults.standard
         if let path = arguments.string(forKey: "demoBackup"),
@@ -623,6 +653,12 @@ extension RootTabView {
             }
         }
         switch arguments.string(forKey: "demoRoute") {
+        case "groceries":
+            startGroceryDemo(arguments)
+            selectedTab = .shopping
+        case "groceriesSettings":
+            startGroceryDemo(arguments)
+            selectedTab = .settings
         case "onboarding": apply(.onboarding)
         case "categories": apply(.categories)
         case "productDetail":

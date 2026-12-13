@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
 
     private val stateHolder: PantryStateHolder by inject()
     private val recipeStateHolder: RecipeStateHolder by inject()
+    private val groceryStateHolder: com.foodtracker.grocery.GroceryStateHolder by inject()
     private val pantryRepository: PantryRepository by inject()
     private val reviewPrompter: ReviewPrompter by inject()
     private val recipePictureStore: com.foodtracker.recipe.RecipePictureStore by inject()
@@ -99,7 +100,8 @@ class MainActivity : ComponentActivity() {
                 recipeStateHolder = recipeStateHolder,
                 reviewPrompter = reviewPrompter,
                 currentScreenState = currentScreenState,
-                ownRecipeDemo = ownRecipeDemoState.value
+                ownRecipeDemo = ownRecipeDemoState.value,
+                groceryStateHolder = groceryStateHolder
             )
         }
     }
@@ -335,6 +337,13 @@ class MainActivity : ComponentActivity() {
                     "recipeImportCamera" -> LarderRoute.RecipeImportCamera
                     else -> LarderRoute.RecipeImport
                 }
+            }
+            // Where to buy it on the design's sample list (GroceryDemo), nothing sent: `--es
+            // demoGrocery pricing|busy|one|choose|offline|failed|chooser|order|orderList|search`.
+            "groceries" -> {
+                val demo = intent.getStringExtra(EXTRA_DEMO_GROCERY)
+                showGroceryDemo(demo)
+                currentScreenState.value = if (demo == "orderList" || demo == "search") LarderRoute.Shopping else LarderRoute.GroceryWhere
             }
             // Settings › Staples, going back to Settings (iOS `-demoRoute staples`).
             "staples" -> currentScreenState.value = LarderRoute.Staples
@@ -762,11 +771,53 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
+    /** Debug demo launches only: Where to buy it, the order sheet or the chooser on [GroceryDemo]'s
+     *  sample list; the holder then calls nothing. */
+    private fun showGroceryDemo(demo: String?) {
+        val five = setOf("helmelk", "egg", "norvegia", "yoghurt", "kaffe")
+        val sample = com.foodtracker.grocery.GroceryDemo
+        val where = when (demo) {
+            "pricing" -> sample.where(phase = com.foodtracker.grocery.WherePhase.PRICING, priced = sample.priced.filterKeys { it in five })
+            "busy" -> sample.where(busy = true, priced = sample.priced.filterKeys { it in five })
+            "one" -> sample.where(maxShops = 1)
+            "choose" -> sample.where(phase = com.foodtracker.grocery.WherePhase.CHOOSE_CHAINS, mine = emptyList())
+            "offline" -> sample.where(phase = com.foodtracker.grocery.WherePhase.OFFLINE, priced = emptyMap())
+            "failed" -> sample.where(phase = com.foodtracker.grocery.WherePhase.FAILED, priced = emptyMap())
+            else -> sample.where()
+        }
+        val chooser = if (demo == "chooser") {
+            com.foodtracker.grocery.GroceryChooserState(
+                entry = sample.entries[3],
+                target = com.foodtracker.grocery.GroceryChooserFor.WHERE,
+                chainCode = "MENY_NO",
+                query = sample.entries[3].productName,
+                loading = false,
+                candidates = sample.candidates,
+                selected = 0
+            )
+        } else null
+        val order = when (demo) {
+            "order" -> com.foodtracker.android.ui.screens.groceryDemoOrder()
+            "orderList" -> com.foodtracker.android.ui.screens.groceryDemoOrder(opened = 0, fromPlan = false)
+            "search" -> com.foodtracker.android.ui.screens.groceryDemoOrder(opened = 0, fromPlan = false, catalog = false)
+            else -> null
+        }
+        groceryStateHolder.showDemo(
+            com.foodtracker.grocery.GroceryUiState(
+                access = com.foodtracker.grocery.GroceryAccess(catalog = demo != "search", chains = sample.chains),
+                where = where,
+                order = order,
+                chooser = chooser
+            )
+        )
+    }
+
     companion object {
         private const val EXTRA_DEMO_BACKUP = "demoBackup"
         private const val EXTRA_DEMO_TAB = "demoTab"
         private const val EXTRA_DEMO_RECIPE_INTRO = "demoRecipeIntro"
         private const val EXTRA_DEMO_ROUTE = "demoRoute"
+        private const val EXTRA_DEMO_GROCERY = "demoGrocery"
         private const val EXTRA_DEMO_CAST_STEP = "demoCastStep"
         private const val EXTRA_DEMO_CAST = "demoCast"
         private const val EXTRA_DEMO_UNREAD = "demoUnread"

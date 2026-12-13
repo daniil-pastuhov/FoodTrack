@@ -2026,5 +2026,265 @@
             <string>%d изменения</string>
         </dict>
     </dict>
+	<key>grocery_plan_more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} и ещё %d</string>
+			<key>few</key>
+			<string>{names} и ещё %d</string>
+			<key>many</key>
+			<string>{names} и ещё %d</string>
+			<key>other</key>
+			<string>{names} и ещё %d</string>
+		</dict>
+	</dict>
+	<key>grocery_plan_not_found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names}: не найдено.</string>
+			<key>few</key>
+			<string>{names}: не найдены.</string>
+			<key>many</key>
+			<string>{names}: не найдены.</string>
+			<key>other</key>
+			<string>{names}: не найдены.</string>
+		</dict>
+	</dict>
+	<key>grocery_plan_not_priced_yet</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names}: цены пока нет.</string>
+			<key>few</key>
+			<string>{names}: цен пока нет.</string>
+			<key>many</key>
+			<string>{names}: цен пока нет.</string>
+			<key>other</key>
+			<string>{names}: цен пока нет.</string>
+		</dict>
+	</dict>
+	<key>grocery_max_shops</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Не больше %d магазина</string>
+			<key>few</key>
+			<string>Не больше %d магазинов</string>
+			<key>many</key>
+			<string>Не больше %d магазинов</string>
+			<key>other</key>
+			<string>Не больше %d магазина</string>
+		</dict>
+	</dict>
+	<key>grocery_group_summary</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d товар · {total}</string>
+			<key>few</key>
+			<string>%d товара · {total}</string>
+			<key>many</key>
+			<string>%d товаров · {total}</string>
+			<key>other</key>
+			<string>%d товара · {total}</string>
+		</dict>
+	</dict>
+	<key>grocery_progress</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{done} из %d товара · в {chains}</string>
+			<key>few</key>
+			<string>{done} из %d товаров · в {chains}</string>
+			<key>many</key>
+			<string>{done} из %d товаров · в {chains}</string>
+			<key>other</key>
+			<string>{done} из %d товара · в {chains}</string>
+		</dict>
+	</dict>
+	<key>grocery_nothing_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Ни для одного из %d товара нет свежей цены в {chains}. В других сетях они могут быть.</string>
+			<key>few</key>
+			<string>Ни для одного из %d товаров нет свежей цены в {chains}. В других сетях они могут быть.</string>
+			<key>many</key>
+			<string>Ни для одного из %d товаров нет свежей цены в {chains}. В других сетях они могут быть.</string>
+			<key>other</key>
+			<string>Ни для одного из %d товара нет свежей цены в {chains}. В других сетях они могут быть.</string>
+		</dict>
+	</dict>
+	<key>grocery_busy_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Цены найдены для {done} из %d товара. Попробуйте через минуту для остальных.</string>
+			<key>few</key>
+			<string>Цены найдены для {done} из %d товаров. Попробуйте через минуту для остальных.</string>
+			<key>many</key>
+			<string>Цены найдены для {done} из %d товаров. Попробуйте через минуту для остальных.</string>
+			<key>other</key>
+			<string>Цены найдены для {done} из %d товара. Попробуйте через минуту для остальных.</string>
+		</dict>
+	</dict>
+	<key>grocery_order_from_plan</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d товар из сравнения цен</string>
+			<key>few</key>
+			<string>%d товара из сравнения цен</string>
+			<key>many</key>
+			<string>%d товаров из сравнения цен</string>
+			<key>other</key>
+			<string>%d товара из сравнения цен</string>
+		</dict>
+	</dict>
+	<key>grocery_order_from_list</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d товар из списка покупок</string>
+			<key>few</key>
+			<string>%d товара из списка покупок</string>
+			<key>many</key>
+			<string>%d товаров из списка покупок</string>
+			<key>other</key>
+			<string>%d товара из списка покупок</string>
+		</dict>
+	</dict>
+	<key>grocery_order_not_found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names}: не найдено в {shop}; строка ищет на {site}.</string>
+			<key>few</key>
+			<string>{names}: не найдены в {shop}; строки ищут на {site}.</string>
+			<key>many</key>
+			<string>{names}: не найдены в {shop}; строки ищут на {site}.</string>
+			<key>other</key>
+			<string>{names}: не найдены в {shop}; строки ищут на {site}.</string>
+		</dict>
+	</dict>
+	<key>grocery_order_remove</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Убрать %d заказанный товар из списка</string>
+			<key>few</key>
+			<string>Убрать %d заказанных товара из списка</string>
+			<key>many</key>
+			<string>Убрать %d заказанных товаров из списка</string>
+			<key>other</key>
+			<string>Убрать %d заказанного товара из списка</string>
+		</dict>
+	</dict>
+	<key>grocery_order_removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d заказанный товар убран из списка</string>
+			<key>few</key>
+			<string>%d заказанных товара убраны из списка</string>
+			<key>many</key>
+			<string>%d заказанных товаров убрано из списка</string>
+			<key>other</key>
+			<string>%d заказанного товара убрано из списка</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

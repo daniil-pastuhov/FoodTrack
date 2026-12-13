@@ -1622,5 +1622,213 @@
             <string>%d endringer</string>
         </dict>
     </dict>
+	<key>grocery_plan_more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} og %d til</string>
+			<key>other</key>
+			<string>{names} og %d til</string>
+		</dict>
+	</dict>
+	<key>grocery_plan_not_found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} ble ikke funnet.</string>
+			<key>other</key>
+			<string>{names} ble ikke funnet.</string>
+		</dict>
+	</dict>
+	<key>grocery_plan_not_priced_yet</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} har ikke fått pris ennå.</string>
+			<key>other</key>
+			<string>{names} har ikke fått pris ennå.</string>
+		</dict>
+	</dict>
+	<key>grocery_max_shops</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Høyst %d butikk</string>
+			<key>other</key>
+			<string>Høyst %d butikker</string>
+		</dict>
+	</dict>
+	<key>grocery_group_summary</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d vare · {total}</string>
+			<key>other</key>
+			<string>%d varer · {total}</string>
+		</dict>
+	</dict>
+	<key>grocery_progress</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{done} av %d vare · hos {chains}</string>
+			<key>other</key>
+			<string>{done} av %d varer · hos {chains}</string>
+		</dict>
+	</dict>
+	<key>grocery_nothing_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Den %d varen din ble ikke funnet med ny pris hos {chains}. Andre kjeder kan ha den.</string>
+			<key>other</key>
+			<string>Ingen av de %d varene dine ble funnet med ny pris hos {chains}. Andre kjeder kan ha dem.</string>
+		</dict>
+	</dict>
+	<key>grocery_busy_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{done} av %d vare fikk pris. Prøv igjen om et minutt for resten.</string>
+			<key>other</key>
+			<string>{done} av %d varer fikk pris. Prøv igjen om et minutt for resten.</string>
+		</dict>
+	</dict>
+	<key>grocery_order_from_plan</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d vare fra prissammenligningen</string>
+			<key>other</key>
+			<string>%d varer fra prissammenligningen</string>
+		</dict>
+	</dict>
+	<key>grocery_order_from_list</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d vare fra handlelisten</string>
+			<key>other</key>
+			<string>%d varer fra handlelisten</string>
+		</dict>
+	</dict>
+	<key>grocery_order_not_found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} ble ikke funnet hos {shop}; raden søker på {site}.</string>
+			<key>other</key>
+			<string>{names} ble ikke funnet hos {shop}; radene søker på {site}.</string>
+		</dict>
+	</dict>
+	<key>grocery_order_remove</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Fjern %d bestilt vare fra listen</string>
+			<key>other</key>
+			<string>Fjern %d bestilte varer fra listen</string>
+		</dict>
+	</dict>
+	<key>grocery_order_removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d bestilt vare fjernet fra listen</string>
+			<key>other</key>
+			<string>%d bestilte varer fjernet fra listen</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

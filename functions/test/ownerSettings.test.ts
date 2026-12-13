@@ -146,7 +146,7 @@ describe("the registry", () => {
     const nested: Record<string, string> = {
       costs: "validCosts", prices: "validPrices", image: "validImageSelection", text: "validTextSelection",
       welcome: "validWelcome", reports: "validReports", tasteQuiz: "validTasteQuiz", homeWorker: "validHomeWorker", wish: "validWish",
-      import: "validImport",
+      import: "validImport", grocery: "validGrocery",
     };
     // The import's price is parsed apart from the table (recipeImportCostOf), from parseRuntimeConfig.
     const out: string[] = parse.includes("recipeImportCostOf(data.costs)") ? ["costs.recipeImport"] : [];
@@ -206,6 +206,7 @@ describe("the registry", () => {
     welcome: { recipes: 1, perDay: 2 },
     wish: { enabled: false },
     import: { enabled: true, maxImages: 4 },
+    grocery: { chains: ["ODA_NO", "KIWI"] },
     homeWorker: { enabled: true, testers: ["owner-uid"], emails: ["owner@example.com"], url: "https://home.example.com", waitMs: { recipe: 60_000, menu: 60_000, recipeImage: 60_000, import: 60_000 } },
   };
 
@@ -228,7 +229,7 @@ describe("the registry", () => {
 
   test("every setting has a web rule or says why it needs none", () => {
     for (const s of SETTINGS) expect(Boolean(s.web) !== (s.id in WEB_UNRESTRICTED), s.id).toBe(true);
-    expect(Object.keys(WEB_UNRESTRICTED).sort()).toEqual(["homeWorker.emails", "homeWorker.enabled", "image.maxStepImages", "promptReviewEnabled", "tasteQuiz.hidden", "weeklyReportEnabled"]);
+    expect(Object.keys(WEB_UNRESTRICTED).sort()).toEqual(["grocery.chains", "homeWorker.emails", "homeWorker.enabled", "image.maxStepImages", "promptReviewEnabled", "tasteQuiz.hidden", "weeklyReportEnabled"]);
     const bad: SettingDef[] = [{ ...def("dailyCap"), web: { kind: "offOnly" } }, { ...def("costs.recipe"), web: undefined }];
     expect(settingsRegistryProblems(bad).join("\n")).toMatch(/does not fit its control[\s\S]*no web rule/);
   });
@@ -244,7 +245,7 @@ describe("the registry", () => {
     }
     // The weekly prompt review: at most its small worst case a week, inside the spend ceiling, and no prompt change.
     // The weekly report: reads only, no model call, changes nothing.
-    expect(SETTINGS.filter((s) => !s.sensitive).map((s) => s.id)).toEqual(["tasteQuiz.hidden", "promptReviewEnabled", "weeklyReportEnabled"]);
+    expect(SETTINGS.filter((s) => !s.sensitive).map((s) => s.id)).toEqual(["tasteQuiz.hidden", "promptReviewEnabled", "weeklyReportEnabled", "grocery.chains"]);
     // Raw prices and the provider setup are not editable here at all.
     for (const id of ["prices.inputUsdPerMTok", "prices.imageUsdPerImage", "image.provider", "text.model"]) {
       expect(settingById(id)).toBeUndefined();

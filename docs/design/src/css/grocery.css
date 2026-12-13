@@ -1,0 +1,126 @@
+/* Groceries (proposed 2026-12-12): the shopping list's way in, Where to buy it, the order sheet, the Settings card. Scoped under .gro. */
+/* The way in: a card under the add field */
+.gro .gro-entry { padding: 0 var(--space-4) var(--space-3); }
+.gro .gro-way { width: 100%; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+.gro .gro-way .text > span { display: block; }
+.gro .gro-way .text > :first-child { font-weight: 500; }
+.gro .gro-way > svg.lucide:last-child { flex: none; width: 20px; height: 20px; color: var(--color-on-surface-variant); }
+.gro li + li .gro-way, .gro li + li > .gro-row, .gro li + li > .gro-chain, .gro li + li > .gro-cand { border-top: 1px solid var(--color-outline-variant); }
+.gro .gro-tile { width: 40px; height: 40px; background: var(--color-primary-container); color: var(--color-on-primary-container); }
+.gro .gro-tile svg.lucide { width: 20px; height: 20px; }
+
+/* Where to buy it */
+.gro .gro-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) var(--space-4) var(--space-10); }
+.gro .gro-head { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface-container); }
+.gro .gro-sum { margin: 0; font: var(--type-title); letter-spacing: var(--type-title-tracking); color: var(--color-on-surface); }
+.gro .gro-sum b { font-weight: 600; color: var(--color-primary); }
+.gro .gro-saved { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-3) 0 0; font: var(--type-body); color: var(--color-on-surface); font-variant-numeric: tabular-nums; }
+.gro .gro-saved b { color: var(--color-primary); font-weight: 600; }
+.gro .gro-saved svg.lucide { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--color-primary); }
+.gro .gro-why { margin: var(--space-1) 0 0; font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.gro .gro-loading .gro-prog { margin-top: var(--space-3); border-radius: 2px; }
+.gro .gro-loading .gro-prog::after { animation: none; width: var(--gro-p, 50%); }
+.gro .gro-progress .list-item svg.lucide { color: var(--color-primary); }
+.gro .gro-spin { flex: none; width: 20px; height: 20px; border-width: 2px; }
+
+/* Controls: at most N shops, and the chains */
+.gro .gro-ctls { padding: var(--space-1) var(--space-4); }
+.gro .gro-ctl { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-touch); width: 100%; }
+.gro .gro-ctl + .gro-ctl { border-top: 1px solid var(--color-outline-variant); }
+.gro .gro-lbl { flex: 1; min-width: 0; font: var(--type-body); color: var(--color-on-surface); }
+.gro .gro-seg { flex: none; }
+.gro .gro-seg button { min-width: 48px; }
+.gro button.gro-chains { padding: 0; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; color: inherit; }
+.gro .gro-chains .gro-lbl { flex: none; }
+.gro .gro-chains .gro-v { flex: 1; min-width: 0; text-align: end; font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.gro .gro-chg { flex: none; font: var(--type-label); color: var(--color-primary); }
+
+/* A shop's group */
+.gro .gro-shop { display: grid; gap: var(--space-2); }
+.gro .gro-shop-hd { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
+.gro .gro-shop-hd h3 { margin: 0; font: var(--type-title-sm); color: var(--color-on-surface); }
+.gro .gro-sub { margin-left: auto; font: var(--type-caption); color: var(--color-on-surface-variant); white-space: nowrap; }
+.gro .gro-mono { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: var(--radius-sm); font: var(--type-label); background: var(--color-primary-container); color: var(--color-on-primary-container); }
+.gro .gro-m-joker, .gro .gro-m-bunnpris { background: var(--color-soon-container); color: var(--color-on-soon-container); }
+.gro .gro-m-spar, .gro .gro-m-oda { background: var(--color-info-container); color: var(--color-on-info-container); }
+.gro .gro-m-none { background: var(--color-surface-container-high); color: var(--color-on-surface-variant); }
+.gro .gro-m-none svg.lucide { width: 18px; height: 18px; }
+.gro .gro-deliv { flex: none; }
+.gro .gro-deliv svg.lucide { width: 14px; height: 14px; }
+.gro .gro-row { width: 100%; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; color: inherit; }
+.gro .gro-row .text > span { display: block; }
+.gro .gro-row .text > .nm { font: var(--type-title-sm); }
+.gro .gro-row .thumb { width: 40px; height: 40px; }
+.gro .gro-price { flex: none; text-align: end; font: var(--type-label); font-variant-numeric: tabular-nums; color: var(--color-on-surface); white-space: nowrap; }
+.gro .gro-price small { display: block; font: var(--type-caption); color: var(--color-on-surface-variant); }
+.gro .gro-more { width: 100%; justify-content: center; gap: var(--space-2); border: 0; background: none; font: var(--type-label); color: var(--color-primary); cursor: pointer; }
+.gro .gro-more svg.lucide { width: 18px; height: 18px; }
+.gro .gro-miss { cursor: default; }
+.gro .gro-miss .thumb { color: var(--color-on-surface-variant); }
+.gro .gro-fix { flex: none; }
+.gro .gro-orderbtn { margin-top: var(--space-1); }
+.gro .gro-note { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-2) 0 0; font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.gro .gro-note svg.lucide { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.gro .gro-err { padding: var(--space-8) 0 var(--space-4); }
+.gro .gro-ask { padding: var(--space-2) 0 0; }
+.gro .gro-askh { margin: 0; font: var(--type-headline); font-family: var(--font-display); color: var(--color-on-background); }
+
+/* Chains and choices */
+.gro .gro-chain { cursor: pointer; }
+.gro .gro-chain .text > span { display: block; }
+.gro .gro-chain input, .gro .gro-cand input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--color-primary); }
+.gro .gro-cand { cursor: pointer; }
+.gro .gro-cand .text > span { display: block; }
+.gro .gro-cp .text > span { display: block; }
+.gro .gro-cp.is-off .text, .gro .gro-cp.is-off .gro-price { color: var(--color-on-surface-variant); }
+.gro .gro-cp.is-off .gro-mono { opacity: .6; }
+.gro .gro-fine { margin: var(--space-2) 0 0; font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.gro .gro-lead { margin: 0 0 var(--space-3); }
+
+/* Sheets */
+.gro .gro-sheet .list.group { margin: 0; }
+.gro .gro-sheet .sec { margin: var(--space-4) 0 var(--space-2); }
+.gro .gro-matched { display: flex; align-items: center; gap: var(--space-3); }
+.gro .gro-matched .text > span { display: block; }
+.gro .gro-matched .text > :first-child { font: var(--type-title-sm); }
+.gro .gro-matched .text > :nth-child(2) { font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.gro .gro-sheet-actions { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
+.gro .gro-cands { margin-top: var(--space-3) !important; }
+.gro .gro-order .gro-sheet-actions { position: sticky; bottom: calc(-1 * var(--space-6)); margin: var(--space-3) calc(-1 * var(--space-4)) calc(-1 * var(--space-6)); padding: var(--space-3) var(--space-4) var(--space-6); background: var(--color-surface-container-high); box-shadow: 0 -1px 0 var(--color-outline-variant); }
+
+/* The order sheet */
+.gro .gro-orow { gap: var(--space-1); padding-left: var(--space-1); padding-right: var(--space-2); }
+.gro .gro-orow span.text { display: grid; }
+.gro .gro-prod { flex: 1; min-width: 0; display: grid; justify-items: start; padding: var(--space-1) 0; border: 0; background: none; font: inherit; text-align: start; color: inherit; cursor: pointer; }
+.gro .gro-prod > span { max-width: 100%; }
+.gro .gro-prod .nm, .gro .gro-orow span.text .nm { font: var(--type-title-sm); }
+.gro .gro-prod .truncate { font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.gro .gro-oprice { font: var(--type-label); color: var(--color-on-surface); }
+.gro .gro-opened { margin-top: var(--space-1); background: var(--color-success-container); color: var(--color-on-success-container); }
+.gro .gro-opened svg.lucide { width: 14px; height: 14px; }
+.gro .gro-orow.is-opened .gro-prod .nm { color: var(--color-on-surface-variant); }
+.gro .gro-open { flex: none; flex-direction: row; flex-wrap: nowrap; white-space: nowrap; gap: var(--space-1); padding: 0 var(--space-2); }
+.gro .gro-open svg.lucide { width: 18px; height: 18px; }
+.gro .gro-finding { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.gro .gro-est { display: flex; justify-content: space-between; margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-1) 0; font: var(--type-body); color: var(--color-on-surface); }
+.gro .gro-est b { font: var(--type-title-sm); }
+
+/* Settings card */
+.gro .s-value .s-grow small { display: block; font: var(--type-body-sm); color: var(--color-on-surface-variant); }
+.gro .gro-tester { display: flex; align-items: center; gap: var(--space-2); }
+.gro .gro-tester svg.lucide { flex: none; width: 16px; height: 16px; }
+
+/* Large text */
+.gro.gro-large { --gro-scale: 1.5; }
+.gro.gro-large .gro-sum { font-size: calc(19px * var(--gro-scale)); line-height: 1.35; }
+.gro.gro-large .gro-saved, .gro.gro-large .gro-lbl, .gro.gro-large .gro-row .text > .nm { font-size: calc(16px * var(--gro-scale)); }
+.gro.gro-large .gro-saved { line-height: 1.4; }
+.gro.gro-large .gro-why, .gro.gro-large .gro-row .text > span + span, .gro.gro-large .gro-note { font-size: calc(14px * var(--gro-scale)); line-height: 1.4; }
+.gro.gro-large .gro-row { flex-wrap: wrap; }
+.gro.gro-large .gro-row .text { flex-basis: calc(100% - 56px); }
+.gro.gro-large .gro-row .gro-price { flex-basis: 100%; padding-left: 52px; text-align: start; font-size: calc(14px * var(--gro-scale)); }
+.gro.gro-large .gro-shop-hd { flex-wrap: wrap; }
+
+/* The decisions list on the page itself */
+.v-section.gro-decisions ol { max-width: 80ch; padding-left: 1.4em; }
+.v-section.gro-decisions li { margin: 0 0 8px; }

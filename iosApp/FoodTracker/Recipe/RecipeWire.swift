@@ -635,6 +635,33 @@ struct WireText: Decodable, Sendable {
     }
 }
 
+/// A list of codes a response may carry, such as `groceryChains`: nil when it isn't a list;
+/// entries that aren't non-empty strings are left out, and each code is kept once, rather than
+/// failing the call.
+struct WireCodeList: Decodable, Sendable {
+    let value: [String]?
+
+    private struct Entry: Decodable {
+        let code: String?
+        init(from decoder: Decoder) throws {
+            code = try? decoder.singleValueContainer().decode(String.self)
+        }
+    }
+
+    init(from decoder: Decoder) throws {
+        guard let entries = try? decoder.singleValueContainer().decode([Entry].self) else {
+            value = nil
+            return
+        }
+        var seen = Set<String>()
+        value = entries.compactMap { entry in
+            guard let code = entry.code?.trimmingCharacters(in: .whitespaces), !code.isEmpty,
+                  seen.insert(code).inserted else { return nil }
+            return code
+        }
+    }
+}
+
 /// Every answer that carries `balance` also carries the costs and, for an account whose
 /// earlier purchases were refunded after the recipes were used, `purchasesBlocked`; and, from a
 /// server that reads `optionalIngredients`, `acceptsOptionalIngredients: true`.
@@ -775,6 +802,14 @@ struct BalanceResponse: Decodable, Sendable, BalanceCarrying {
     var tasteQuizVersion: WireText?
     var acceptsWelcome: WireFlag?
     var welcomeRecipes: LenientInt?
+    /// `getBalance` only, and only for the owner's test accounts: `acceptsGroceryCatalog: true`
+    /// says this account may call `searchGroceryCatalog` (CONTRACT.md "Capability
+    /// `acceptsGroceryCatalog`"). Kept by `RecipeCredits.setGroceryCatalog` for the account.
+    var acceptsGroceryCatalog: WireFlag?
+    /// Beside `acceptsGroceryCatalog` only: the Kassalapp chain codes with recent prices, in the
+    /// order to show them, the only chains "Where to buy it" shows and `priceGroceryList` prices
+    /// (CONTRACT.md "Capability `acceptsGroceryCatalog`").
+    var groceryChains: WireCodeList?
 }
 
 /// `moved` can be negative: a store refund's debt moves with the recipes.
@@ -889,6 +924,9 @@ enum RecipeServerError: Error, Equatable, Sendable {
     /// `reportRecipe`: this account's reports today, or the service's, reached the ceiling
     /// (`REPORT_LIMIT`). Nothing was stored; not asked again by itself.
     case reportLimit
+    /// `searchGroceryCatalog` / `priceGroceryList`: not one of the owner's test accounts, or the
+    /// catalog can't be asked now (`CATALOG_UNAVAILABLE`). Nothing stored or charged.
+    case catalogUnavailable
     /// `claimWelcome` from an account with no Google or Apple sign-in (`SIGN_IN_REQUIRED`).
     /// Nothing was granted or recorded.
     case signInRequired
@@ -944,6 +982,7 @@ enum RecipeServerError: Error, Equatable, Sendable {
         case "IMPORT_UNAVAILABLE": return .importUnavailable
         case "IMPORT_TOO_LARGE": return .importTooLarge
         case "REPORT_LIMIT": return .reportLimit
+        case "CATALOG_UNAVAILABLE": return .catalogUnavailable
         case nil: break
         default: return .unrecognised(charged: charged ?? false)
         }

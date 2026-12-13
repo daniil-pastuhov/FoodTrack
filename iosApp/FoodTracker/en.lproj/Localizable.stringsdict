@@ -1622,5 +1622,213 @@
             <string>%d changes</string>
         </dict>
     </dict>
+	<key>grocery_plan_more</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} and %d more</string>
+			<key>other</key>
+			<string>{names} and %d more</string>
+		</dict>
+	</dict>
+	<key>grocery_plan_not_found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} wasn't found.</string>
+			<key>other</key>
+			<string>{names} weren't found.</string>
+		</dict>
+	</dict>
+	<key>grocery_plan_not_priced_yet</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} isn't priced yet.</string>
+			<key>other</key>
+			<string>{names} aren't priced yet.</string>
+		</dict>
+	</dict>
+	<key>grocery_max_shops</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>At most %d shop</string>
+			<key>other</key>
+			<string>At most %d shops</string>
+		</dict>
+	</dict>
+	<key>grocery_group_summary</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d item · {total}</string>
+			<key>other</key>
+			<string>%d items · {total}</string>
+		</dict>
+	</dict>
+	<key>grocery_progress</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{done} of %d item · at {chains}</string>
+			<key>other</key>
+			<string>{done} of %d items · at {chains}</string>
+		</dict>
+	</dict>
+	<key>grocery_nothing_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Your %d item wasn't found with a recent price at {chains}. More chains may have it.</string>
+			<key>other</key>
+			<string>None of your %d items was found with a recent price at {chains}. More chains may have them.</string>
+		</dict>
+	</dict>
+	<key>grocery_busy_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{done} of %d item was priced. Try again in a minute for the rest.</string>
+			<key>other</key>
+			<string>{done} of %d items were priced. Try again in a minute for the rest.</string>
+		</dict>
+	</dict>
+	<key>grocery_order_from_plan</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d item from Where to buy it</string>
+			<key>other</key>
+			<string>%d items from Where to buy it</string>
+		</dict>
+	</dict>
+	<key>grocery_order_from_list</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d item from your shopping list</string>
+			<key>other</key>
+			<string>%d items from your shopping list</string>
+		</dict>
+	</dict>
+	<key>grocery_order_not_found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>{names} wasn't found at {shop}; its row searches {site}.</string>
+			<key>other</key>
+			<string>{names} weren't found at {shop}; their rows search {site}.</string>
+		</dict>
+	</dict>
+	<key>grocery_order_remove</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Remove %d ordered item from the list</string>
+			<key>other</key>
+			<string>Remove %d ordered items from the list</string>
+		</dict>
+	</dict>
+	<key>grocery_order_removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d ordered item removed from the list</string>
+			<key>other</key>
+			<string>%d ordered items removed from the list</string>
+		</dict>
+	</dict>
 </dict>
 </plist>

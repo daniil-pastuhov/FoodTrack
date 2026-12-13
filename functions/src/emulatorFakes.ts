@@ -22,11 +22,18 @@
  * - Report emails: kept in memory (RecordingMailer), never sent.
  */
 import { randomBytes } from "node:crypto";
-import { coursesFor, menuDates, menuDaysOf, type GenerateRequest, type ImportRequest } from "./contract";
+import { coursesFor, menuDates, menuDaysOf, type GenerateRequest, type GroceryCatalogCandidate, type ImportRequest } from "./contract";
 import { JUDGE, PROMPT_REVIEW } from "./constants";
+import { gtinCheckDigit } from "./core/gtin";
 import {
   type AppleTokenRevoker,
+  CatalogRateLimitError,
   GenerationError,
+  type GroceryBulkProduct,
+  type GroceryCatalogSearcher,
+  type GroceryCatalogSearchRequest,
+  type GroceryPriceSource,
+  type GroceryProductHit,
   InvalidSignatureError,
   type ConsumptionInfo,
   type AppleNotification,
@@ -270,4 +277,88 @@ export class EmulatorAppleTokens implements AppleTokenRevoker {
   async revokeRefreshToken(): Promise<void> {}
 
   async revokeWithAuthorizationCode(): Promise<void> {}
+}
+
+/** The chains the fake prices, and what each adds to a product's base price (kr). */
+const EMULATOR_CHAIN_OFFSETS: Record<string, number> = { MENY_NO: 4, SPAR_NO: 3, JOKER_NO: 2, BUNNPRIS: 1, ODA_NO: 0, KIWI: 0.5, COOP_NO: 1.5 };
+
+/**
+ * A fixed EAN-13 for a name (FNV-1a, then the GS1 check digit), so the same name always matches
+ * the same product and the barcode passes core/gtin.ts.
+ */
+function emulatorEanOf(name: string): string {
+  let h = 2166136261;
+  for (const ch of name.trim().toLowerCase()) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619) >>> 0;
+  const body = `70${String(h).padStart(10, "0").slice(-10)}`;
+  return `${body}${gtinCheckDigit(body)}`;
+}
+
+/**
+ * Also the fake of "Where to buy it" (README "Grocery catalog"): a name search finds one product
+ * at every chain, except `nothing` (none) and `fail rate` (RATE_LIMITED); prices are fixed per
+ * EAN and chain (base 10-49 kr from the EAN, plus EMULATOR_CHAIN_OFFSETS), Bunnpris has none for
+ * an EAN ending in an odd digit, and an EAN starting with 000 has no recent price anywhere.
+ */
+export class EmulatorGroceryCatalog implements GroceryCatalogSearcher, GroceryPriceSource {
+  async searchProducts(query: string): Promise<GroceryProductHit[]> {
+    const q = query.trim().toLowerCase();
+    if (q === "fail rate") throw new CatalogRateLimitError();
+    if (q === "nothing") return [];
+    const ean = emulatorEanOf(q);
+    return Object.keys(EMULATOR_CHAIN_OFFSETS).map((chain) => ({
+      name: `${query.trim()} (Emulator)`,
+      brand: "Tine",
+      ean,
+      imageUrl: null,
+      chain,
+      url: `https://example.com/${chain.toLowerCase()}/${ean}`,
+    }));
+  }
+
+  async pricesBulk(eans: string[]): Promise<GroceryBulkProduct[]> {
+    return eans
+      .filter((ean) => !ean.startsWith("000"))
+      .map((ean) => {
+        const base = 10 + (Number(ean.slice(-4)) % 40);
+        const odd = Number(ean.slice(-1)) % 2 === 1;
+        return {
+          ean,
+          name: `Product ${ean}`,
+          prices: Object.entries(EMULATOR_CHAIN_OFFSETS)
+            .filter(([chain]) => !(odd && chain === "BUNNPRIS"))
+            .map(([chain, add]) => ({ chain, priceNok: Math.round((base + add) * 100) / 100, unitPriceLabel: null })),
+        };
+      });
+  }
+
+  async search(req: GroceryCatalogSearchRequest): Promise<GroceryCatalogCandidate[]> {
+    const q = (req.query ?? "").trim().toLowerCase();
+    if (q === "fail rate") throw new CatalogRateLimitError();
+    if (q === "nothing") return [];
+    const base = req.chainCode === "ODA_NO" ? "https://oda.com/no/products" : "https://meny.no/varer";
+    const label = req.chainCode === "ODA_NO" ? "Oda" : "Meny";
+    const seed = req.ean ? `EAN ${req.ean}` : (req.query ?? "Dagligvare");
+    return [
+      {
+        id: `${req.chainCode}-1`,
+        name: `${seed} (${label} Standard)`,
+        brand: "Tine",
+        ean: req.ean ?? "7038010001239",
+        imageUrl: null,
+        priceNok: 24.90,
+        unitPriceLabel: "24.90 kr/l",
+        url: `${base}/1-${encodeURIComponent(seed.toLowerCase())}`,
+      },
+      {
+        id: `${req.chainCode}-2`,
+        name: `${seed} Økologisk`,
+        brand: "Änglamark",
+        ean: req.ean ?? null,
+        imageUrl: null,
+        priceNok: 31.50,
+        unitPriceLabel: "31.50 kr/l",
+        url: `${base}/2-${encodeURIComponent(seed.toLowerCase())}`,
+      },
+    ];
+  }
 }

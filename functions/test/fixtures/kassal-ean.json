@@ -1,0 +1,71 @@
+{
+  "_about": "Sanitized sample of GET https://kassal.app/api/v1/products/ean/7038010009457 (shape seen on the live API, 2026-12-12; fields the adapter ignores trimmed). Products carry no ean of their own; current_price is an object. KIWI's price is from 2023 (stale); the last product has no store and an empty url.",
+  "data": {
+    "ean": "7038010009457",
+    "products": [
+      {
+        "id": 25596,
+        "name": "Yoghurt Skogsbær 4x150g Tine",
+        "brand": "Tine",
+        "vendor": "Tine sa",
+        "ean": null,
+        "url": "https://meny.no/Varer/meieri-egg/yoghurter/yoghurt/yoghurt-skogsbaer-7038010009457",
+        "image": "https://bilder.ngdata.no/7038010009457/meny/large.jpg",
+        "current_price": { "price": 29.5, "unit_price": 49.17, "date": "2026-12-12T08:00:29.000000Z" },
+        "current_unit_price": null,
+        "weight": 600,
+        "weight_unit": "g",
+        "store": { "name": "Meny", "code": "MENY_NO", "url": "https://meny.no/", "logo": "https://kassal.app/logos/Meny.svg" },
+        "updated_at": "2026-12-12T08:00:29.000000Z"
+      },
+      {
+        "id": 32662,
+        "name": "Yoghurt skogsbær 4x150g, 600 g",
+        "brand": "TINE",
+        "vendor": "TINE SA",
+        "ean": null,
+        "url": "https://oda.com/no/products/76-tine-yoghurt-skogsbaer-4x150g/",
+        "image": "https://images.oda.com/local_products/f0d27746-cdaf-4c9d-bc0c-245862f2cdf5.jpg",
+        "current_price": { "price": 26.5, "unit_price": 44.17, "date": "2026-12-12T09:31:57.000000Z" },
+        "current_unit_price": null,
+        "weight": 0.6,
+        "weight_unit": "kg",
+        "store": { "name": "Oda", "code": "ODA_NO", "url": "https://oda.com/no/", "logo": "https://kassal.app/logos/Oda.svg" },
+        "updated_at": "2026-12-12T09:31:57.000000Z"
+      },
+      {
+        "id": 59392,
+        "name": "Yoghurt Skogsbær 4x150g Tine",
+        "brand": "Tine",
+        "vendor": "Tine sa",
+        "ean": null,
+        "url": "https://kiwi.no/aktuelt/dagligvarer/#7038010009457",
+        "image": "https://bilder.ngdata.no/7038010009457/kiwi/large.jpg",
+        "current_price": { "price": 21.9, "unit_price": null, "date": "2023-04-14T07:00:54.000000Z" },
+        "current_unit_price": null,
+        "weight": null,
+        "weight_unit": null,
+        "store": { "name": "Kiwi", "code": "KIWI", "url": "https://kiwi.no/", "logo": "https://kassal.app/logos/Kiwi.svg" },
+        "updated_at": "2024-05-05T21:58:27.000000Z"
+      },
+      {
+        "id": 102788,
+        "name": "Yoghurt Skogsbær 4x150g Tine",
+        "brand": "TINE",
+        "vendor": "TINE SA",
+        "ean": null,
+        "url": "",
+        "image": "https://api.vetduat.no/api/images/large/7038010009457",
+        "current_price": null,
+        "current_unit_price": null,
+        "weight": 600,
+        "weight_unit": "g",
+        "store": null,
+        "updated_at": "2024-05-05T22:46:35.000000Z"
+      }
+    ],
+    "allergens": [],
+    "nutrition": [],
+    "labels": []
+  }
+}

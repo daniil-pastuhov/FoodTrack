@@ -56,6 +56,8 @@ import com.foodtracker.viewmodel.PantryStateHolder
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 import java.util.Locale
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 val appModule = module {
     single {
@@ -178,6 +180,23 @@ val appModule = module {
             pictureStore = get(),
             importPhotos = get<com.foodtracker.android.recipe.AndroidImportPhotoStore>(),
             importTextReader = com.foodtracker.android.recipe.MlKitImportTextReader(androidContext())
+        )
+    }
+    // Groceries (docs/design/src/pages/grocery.html). The server's catalog only where the paid
+    // route is allowed, and only for a tester's existing account (the access comes from the last
+    // getBalance, through the paid route); everyone else orders through store search links made on
+    // the phone, with nothing called.
+    single<com.foodtracker.grocery.GroceryServer> {
+        if (recipePaidRouteBuildAllowed(androidContext())) com.foodtracker.android.recipe.paid.FirebaseGroceryServer(get())
+        else com.foodtracker.grocery.NoGroceryServer
+    }
+    single<com.foodtracker.grocery.GroceryPrefs> { com.foodtracker.android.settings.AndroidGroceryPrefs(androidContext()) }
+    single {
+        com.foodtracker.grocery.GroceryStateHolder(
+            list = com.foodtracker.grocery.PantryGroceryList(get()) { Locale.getDefault().country },
+            server = get(),
+            access = get<RecipeStateHolder>().uiState.map { it.paid.grocery }.distinctUntilChanged(),
+            prefs = get()
         )
     }
 }

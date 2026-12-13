@@ -1,0 +1,1784 @@
+{
+  "about": "Where to buy it (GroceryPlan.kt, iOS GroceryPlan.swift): run by GroceryPlanFixtureTest and iosApp/GroceryCheck/check.sh. Prices in NOK as given; expected amounts in øre. minExtraShopSavingNok defaults to 10.0.",
+  "ore": [
+    {
+      "nok": 74.9,
+      "ore": 7490
+    },
+    {
+      "nok": 10.005,
+      "ore": 1001
+    },
+    {
+      "nok": 10.015,
+      "ore": 1002
+    },
+    {
+      "nok": 0.125,
+      "ore": 12
+    },
+    {
+      "nok": 0.135,
+      "ore": 14
+    },
+    {
+      "nok": 19.99,
+      "ore": 1999
+    },
+    {
+      "nok": 0.0,
+      "ore": 0
+    },
+    {
+      "nok": 1234.5,
+      "ore": 123450
+    },
+    {
+      "nok": -1.0,
+      "ore": null
+    }
+  ],
+  "cases": [
+    {
+      "name": "one shop wins",
+      "note": "Meny is cheapest for everything: the second shop saves nothing.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "milk",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 21.0
+          }
+        },
+        {
+          "key": "bread",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 30.0,
+            "SPAR_NO": 31.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "milk",
+                "priceOre": 2000
+              },
+              {
+                "key": "bread",
+                "priceOre": 3000
+              }
+            ],
+            "totalOre": 5000,
+            "headline": {
+              "names": [
+                "Melk",
+                "Brød"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 5000,
+        "saved": null
+      }
+    },
+    {
+      "name": "two shops",
+      "note": "Best single shop Joker 216; Meny + Joker 205 saves 11 kr: two shops. Saved against Joker, the cheapest single shop with everything.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO",
+        "JOKER_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "milk",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 25.0,
+            "SPAR_NO": 20.0,
+            "JOKER_NO": 26.0
+          }
+        },
+        {
+          "key": "bread",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 30.0,
+            "SPAR_NO": 40.0,
+            "JOKER_NO": 35.0
+          }
+        },
+        {
+          "key": "coffee",
+          "name": "Kaffe",
+          "prices": {
+            "MENY_NO": 90.0,
+            "SPAR_NO": 100.0,
+            "JOKER_NO": 95.0
+          }
+        },
+        {
+          "key": "cheese",
+          "name": "Ost",
+          "prices": {
+            "MENY_NO": 80.0,
+            "SPAR_NO": 90.0,
+            "JOKER_NO": 60.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "milk",
+                "priceOre": 2500
+              },
+              {
+                "key": "bread",
+                "priceOre": 3000
+              },
+              {
+                "key": "coffee",
+                "priceOre": 9000
+              }
+            ],
+            "totalOre": 14500,
+            "headline": {
+              "names": [
+                "Melk",
+                "Brød",
+                "Kaffe"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "JOKER_NO",
+            "items": [
+              {
+                "key": "cheese",
+                "priceOre": 6000
+              }
+            ],
+            "totalOre": 6000,
+            "headline": {
+              "names": [
+                "Ost"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 20500,
+        "saved": {
+          "ore": 1100,
+          "comparedWith": "JOKER_NO"
+        }
+      }
+    },
+    {
+      "name": "maxShops 1",
+      "note": "The same list with one shop: Joker, no saved.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO",
+        "JOKER_NO"
+      ],
+      "maxShops": 1,
+      "items": [
+        {
+          "key": "milk",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 25.0,
+            "SPAR_NO": 20.0,
+            "JOKER_NO": 26.0
+          }
+        },
+        {
+          "key": "bread",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 30.0,
+            "SPAR_NO": 40.0,
+            "JOKER_NO": 35.0
+          }
+        },
+        {
+          "key": "coffee",
+          "name": "Kaffe",
+          "prices": {
+            "MENY_NO": 90.0,
+            "SPAR_NO": 100.0,
+            "JOKER_NO": 95.0
+          }
+        },
+        {
+          "key": "cheese",
+          "name": "Ost",
+          "prices": {
+            "MENY_NO": 80.0,
+            "SPAR_NO": 90.0,
+            "JOKER_NO": 60.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "JOKER_NO",
+            "items": [
+              {
+                "key": "milk",
+                "priceOre": 2600
+              },
+              {
+                "key": "bread",
+                "priceOre": 3500
+              },
+              {
+                "key": "coffee",
+                "priceOre": 9500
+              },
+              {
+                "key": "cheese",
+                "priceOre": 6000
+              }
+            ],
+            "totalOre": 21600,
+            "headline": {
+              "names": [
+                "Melk",
+                "Brød",
+                "Kaffe"
+              ],
+              "moreCount": 1
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 21600,
+        "saved": null
+      }
+    },
+    {
+      "name": "threshold just under 10 kr",
+      "note": "Meny 40.00 alone; Meny + Spar 30.01 saves 9.99: one shop.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Egg",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 10.01
+          }
+        },
+        {
+          "key": "b",
+          "name": "Smør",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 30.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 2000
+              },
+              {
+                "key": "b",
+                "priceOre": 2000
+              }
+            ],
+            "totalOre": 4000,
+            "headline": {
+              "names": [
+                "Egg",
+                "Smør"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 4000,
+        "saved": null
+      }
+    },
+    {
+      "name": "threshold exactly 10 kr",
+      "note": "Saves exactly 10.00: two shops. Groups of one item each in chain order; baseline tie Meny/Spar 40 → Meny.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Egg",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 10.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Smør",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 30.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "b",
+                "priceOre": 2000
+              }
+            ],
+            "totalOre": 2000,
+            "headline": {
+              "names": [
+                "Smør"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 1000,
+            "headline": {
+              "names": [
+                "Egg"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 3000,
+        "saved": {
+          "ore": 1000,
+          "comparedWith": "MENY_NO"
+        }
+      }
+    },
+    {
+      "name": "threshold 10.01 kr",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Egg",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 9.99
+          }
+        },
+        {
+          "key": "b",
+          "name": "Smør",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 30.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "b",
+                "priceOre": 2000
+              }
+            ],
+            "totalOre": 2000,
+            "headline": {
+              "names": [
+                "Smør"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 999
+              }
+            ],
+            "totalOre": 999,
+            "headline": {
+              "names": [
+                "Egg"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 2999,
+        "saved": {
+          "ore": 1000,
+          "comparedWith": "SPAR_NO"
+        }
+      }
+    },
+    {
+      "name": "maxShops 3, each step saves 10 kr",
+      "note": "All singles 70, all pairs 60, all triples 50: ties go by group sizes then chain order; an item tied in the set goes to the shop with more items, then the earlier chain.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO",
+        "JOKER_NO",
+        "BUNNPRIS"
+      ],
+      "maxShops": 3,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0,
+            "SPAR_NO": 20.0,
+            "JOKER_NO": 20.0,
+            "BUNNPRIS": 20.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 10.0,
+            "JOKER_NO": 20.0,
+            "BUNNPRIS": 20.0
+          }
+        },
+        {
+          "key": "c",
+          "name": "Egg",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 20.0,
+            "JOKER_NO": 10.0,
+            "BUNNPRIS": 20.0
+          }
+        },
+        {
+          "key": "d",
+          "name": "Ost",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 20.0,
+            "JOKER_NO": 20.0,
+            "BUNNPRIS": 10.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1000
+              },
+              {
+                "key": "d",
+                "priceOre": 2000
+              }
+            ],
+            "totalOre": 3000,
+            "headline": {
+              "names": [
+                "Melk",
+                "Ost"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "b",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 1000,
+            "headline": {
+              "names": [
+                "Brød"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "JOKER_NO",
+            "items": [
+              {
+                "key": "c",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 1000,
+            "headline": {
+              "names": [
+                "Egg"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 5000,
+        "saved": {
+          "ore": 2000,
+          "comparedWith": "MENY_NO"
+        }
+      }
+    },
+    {
+      "name": "maxShops 3, third shop saves only 7 kr",
+      "note": "Single 50, pair 40 (saves 10: used), triple 33 (saves 7 over the pair: not used).",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO",
+        "JOKER_NO"
+      ],
+      "maxShops": 3,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0,
+            "SPAR_NO": 20.0,
+            "JOKER_NO": 20.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 10.0,
+            "JOKER_NO": 20.0
+          }
+        },
+        {
+          "key": "c",
+          "name": "Egg",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 20.0,
+            "JOKER_NO": 13.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1000
+              },
+              {
+                "key": "c",
+                "priceOre": 2000
+              }
+            ],
+            "totalOre": 3000,
+            "headline": {
+              "names": [
+                "Melk",
+                "Egg"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "b",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 1000,
+            "headline": {
+              "names": [
+                "Brød"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 4000,
+        "saved": {
+          "ore": 1000,
+          "comparedWith": "MENY_NO"
+        }
+      }
+    },
+    {
+      "name": "third shop measured against the cheapest smaller set",
+      "note": "Single Meny 50; best pair 42 saves 8 (not used); triple 37 saves 13 over 50 but only 5 over the pair 42: one shop.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO",
+        "JOKER_NO"
+      ],
+      "maxShops": 3,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0,
+            "SPAR_NO": 15.0,
+            "JOKER_NO": 20.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 15.0,
+            "JOKER_NO": 20.0
+          }
+        },
+        {
+          "key": "c",
+          "name": "Egg",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 20.0,
+            "JOKER_NO": 12.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1000
+              },
+              {
+                "key": "b",
+                "priceOre": 2000
+              },
+              {
+                "key": "c",
+                "priceOre": 2000
+              }
+            ],
+            "totalOre": 5000,
+            "headline": {
+              "names": [
+                "Melk",
+                "Brød",
+                "Egg"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 5000,
+        "saved": null
+      }
+    },
+    {
+      "name": "equal totals: the set whose shops hold more items",
+      "note": "No single shop has everything. Meny+Spar and Spar+Joker both 50; Spar+Joker splits 3/1, Meny+Spar 2/2: Spar+Joker. No baseline: no saved.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO",
+        "JOKER_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "i0",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0,
+            "SPAR_NO": 20.0
+          }
+        },
+        {
+          "key": "i1",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 20.0,
+            "JOKER_NO": 10.0
+          }
+        },
+        {
+          "key": "i2",
+          "name": "Egg",
+          "prices": {
+            "SPAR_NO": 10.0,
+            "JOKER_NO": 20.0
+          }
+        },
+        {
+          "key": "i3",
+          "name": "Ost",
+          "prices": {
+            "SPAR_NO": 10.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "i0",
+                "priceOre": 2000
+              },
+              {
+                "key": "i2",
+                "priceOre": 1000
+              },
+              {
+                "key": "i3",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 4000,
+            "headline": {
+              "names": [
+                "Melk",
+                "Egg",
+                "Ost"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "JOKER_NO",
+            "items": [
+              {
+                "key": "i1",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 1000,
+            "headline": {
+              "names": [
+                "Brød"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 5000,
+        "saved": null
+      }
+    },
+    {
+      "name": "equal totals: chain order",
+      "note": "The person's order puts Spar first: Spar.",
+      "chains": [
+        "SPAR_NO",
+        "MENY_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0,
+            "SPAR_NO": 10.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 10.0,
+            "SPAR_NO": 10.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1000
+              },
+              {
+                "key": "b",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 2000,
+            "headline": {
+              "names": [
+                "Melk",
+                "Brød"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 2000,
+        "saved": null
+      }
+    },
+    {
+      "name": "nothing priced",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Oppvaskmiddel",
+          "prices": {}
+        },
+        {
+          "key": "b",
+          "name": "Tørkerull",
+          "prices": {}
+        }
+      ],
+      "expect": {
+        "groups": [],
+        "notPriced": [
+          "a",
+          "b"
+        ],
+        "notPricedHeadline": {
+          "names": [
+            "Oppvaskmiddel",
+            "Tørkerull"
+          ],
+          "moreCount": 0
+        },
+        "totalOre": 0,
+        "saved": null
+      }
+    },
+    {
+      "name": "prices at chains outside the person's list are ignored",
+      "note": "Oda is not ticked: bread is not priced, milk at Meny.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 20.0,
+            "ODA_NO": 5.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Brød",
+          "prices": {
+            "ODA_NO": 10.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 2000
+              }
+            ],
+            "totalOre": 2000,
+            "headline": {
+              "names": [
+                "Melk"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [
+          "b"
+        ],
+        "notPricedHeadline": {
+          "names": [
+            "Brød"
+          ],
+          "moreCount": 0
+        },
+        "totalOre": 2000,
+        "saved": null
+      }
+    },
+    {
+      "name": "item priceable only at a chain outside the best set",
+      "note": "No two shops cover all four; three is the most. Meny + Bunnpris (60) beats Meny + Joker (70): coffee, only at Joker, is not priced.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO",
+        "JOKER_NO",
+        "BUNNPRIS"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0,
+            "SPAR_NO": 10.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 10.0,
+            "SPAR_NO": 10.0
+          }
+        },
+        {
+          "key": "c",
+          "name": "Kaffe",
+          "prices": {
+            "JOKER_NO": 50.0
+          }
+        },
+        {
+          "key": "d",
+          "name": "Ost",
+          "prices": {
+            "BUNNPRIS": 40.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1000
+              },
+              {
+                "key": "b",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 2000,
+            "headline": {
+              "names": [
+                "Melk",
+                "Brød"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "BUNNPRIS",
+            "items": [
+              {
+                "key": "d",
+                "priceOre": 4000
+              }
+            ],
+            "totalOre": 4000,
+            "headline": {
+              "names": [
+                "Ost"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [
+          "c"
+        ],
+        "notPricedHeadline": {
+          "names": [
+            "Kaffe"
+          ],
+          "moreCount": 0
+        },
+        "totalOre": 6000,
+        "saved": null
+      }
+    },
+    {
+      "name": "no baseline shop: no saved",
+      "note": "Each item only at one shop: two shops, nothing to compare with.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Brød",
+          "prices": {
+            "SPAR_NO": 10.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 1000,
+            "headline": {
+              "names": [
+                "Melk"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "b",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 1000,
+            "headline": {
+              "names": [
+                "Brød"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 2000,
+        "saved": null
+      }
+    },
+    {
+      "name": "baseline only from shops pricing every planned item",
+      "note": "Joker is cheapest for milk but lacks bread: the baseline is Spar (80) not Meny (90). Plan Spar+Meny 70 saves 10 against Spar.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO",
+        "JOKER_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 30.0,
+            "SPAR_NO": 20.0,
+            "JOKER_NO": 10.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 30.0,
+            "SPAR_NO": 20.0
+          }
+        },
+        {
+          "key": "c",
+          "name": "Egg",
+          "prices": {
+            "MENY_NO": 30.0,
+            "SPAR_NO": 40.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 2000
+              },
+              {
+                "key": "b",
+                "priceOre": 2000
+              }
+            ],
+            "totalOre": 4000,
+            "headline": {
+              "names": [
+                "Melk",
+                "Brød"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "c",
+                "priceOre": 3000
+              }
+            ],
+            "totalOre": 3000,
+            "headline": {
+              "names": [
+                "Egg"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 7000,
+        "saved": {
+          "ore": 1000,
+          "comparedWith": "SPAR_NO"
+        }
+      }
+    },
+    {
+      "name": "long list: headline overflow",
+      "note": "Meny for the first six (Kaffe ties at 15.00 and goes to the shop with more items), Spar for four, five not priced.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "e0",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0,
+            "SPAR_NO": 20.0
+          }
+        },
+        {
+          "key": "e1",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 11.0,
+            "SPAR_NO": 19.0
+          }
+        },
+        {
+          "key": "e2",
+          "name": "Egg",
+          "prices": {
+            "MENY_NO": 12.0,
+            "SPAR_NO": 18.0
+          }
+        },
+        {
+          "key": "e3",
+          "name": "Smør",
+          "prices": {
+            "MENY_NO": 13.0,
+            "SPAR_NO": 17.0
+          }
+        },
+        {
+          "key": "e4",
+          "name": "Ost",
+          "prices": {
+            "MENY_NO": 14.0,
+            "SPAR_NO": 16.0
+          }
+        },
+        {
+          "key": "e5",
+          "name": "Kaffe",
+          "prices": {
+            "MENY_NO": 15.0,
+            "SPAR_NO": 15.0
+          }
+        },
+        {
+          "key": "e6",
+          "name": "Te",
+          "prices": {
+            "MENY_NO": 16.0,
+            "SPAR_NO": 14.0
+          }
+        },
+        {
+          "key": "e7",
+          "name": "Ris",
+          "prices": {
+            "MENY_NO": 17.0,
+            "SPAR_NO": 13.0
+          }
+        },
+        {
+          "key": "e8",
+          "name": "Pasta",
+          "prices": {
+            "MENY_NO": 18.0,
+            "SPAR_NO": 12.0
+          }
+        },
+        {
+          "key": "e9",
+          "name": "Mel",
+          "prices": {
+            "MENY_NO": 19.0,
+            "SPAR_NO": 11.0
+          }
+        },
+        {
+          "key": "x1",
+          "name": "Oppvaskmiddel",
+          "prices": {}
+        },
+        {
+          "key": "x2",
+          "name": "Tørkerull",
+          "prices": {}
+        },
+        {
+          "key": "x3",
+          "name": "Batterier",
+          "prices": {}
+        },
+        {
+          "key": "x4",
+          "name": "Lyspærer",
+          "prices": {}
+        },
+        {
+          "key": "x5",
+          "name": "Såpe",
+          "prices": {}
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "e0",
+                "priceOre": 1000
+              },
+              {
+                "key": "e1",
+                "priceOre": 1100
+              },
+              {
+                "key": "e2",
+                "priceOre": 1200
+              },
+              {
+                "key": "e3",
+                "priceOre": 1300
+              },
+              {
+                "key": "e4",
+                "priceOre": 1400
+              },
+              {
+                "key": "e5",
+                "priceOre": 1500
+              }
+            ],
+            "totalOre": 7500,
+            "headline": {
+              "names": [
+                "Melk",
+                "Brød",
+                "Egg"
+              ],
+              "moreCount": 3
+            }
+          },
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "e6",
+                "priceOre": 1400
+              },
+              {
+                "key": "e7",
+                "priceOre": 1300
+              },
+              {
+                "key": "e8",
+                "priceOre": 1200
+              },
+              {
+                "key": "e9",
+                "priceOre": 1100
+              }
+            ],
+            "totalOre": 5000,
+            "headline": {
+              "names": [
+                "Te",
+                "Ris",
+                "Pasta"
+              ],
+              "moreCount": 1
+            }
+          }
+        ],
+        "notPriced": [
+          "x1",
+          "x2",
+          "x3",
+          "x4",
+          "x5"
+        ],
+        "notPricedHeadline": {
+          "names": [
+            "Oppvaskmiddel",
+            "Tørkerull",
+            "Batterier"
+          ],
+          "moreCount": 2
+        },
+        "totalOre": 12500,
+        "saved": {
+          "ore": 2000,
+          "comparedWith": "MENY_NO"
+        }
+      }
+    },
+    {
+      "name": "empty chains",
+      "chains": [],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [],
+        "notPriced": [
+          "a"
+        ],
+        "notPricedHeadline": {
+          "names": [
+            "Melk"
+          ],
+          "moreCount": 0
+        },
+        "totalOre": 0,
+        "saved": null
+      }
+    },
+    {
+      "name": "empty list",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "items": [],
+      "expect": {
+        "groups": [],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 0,
+        "saved": null
+      }
+    },
+    {
+      "name": "duplicate chain codes count once",
+      "chains": [
+        "MENY_NO",
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0,
+            "SPAR_NO": 12.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 1000,
+            "headline": {
+              "names": [
+                "Melk"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 1000,
+        "saved": null
+      }
+    },
+    {
+      "name": "maxShops above the number of chains",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 3,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Brød",
+          "prices": {
+            "SPAR_NO": 20.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1000
+              }
+            ],
+            "totalOre": 1000,
+            "headline": {
+              "names": [
+                "Melk"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "b",
+                "priceOre": 2000
+              }
+            ],
+            "totalOre": 2000,
+            "headline": {
+              "names": [
+                "Brød"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 3000,
+        "saved": null
+      }
+    },
+    {
+      "name": "prices rounded half-even to øre once",
+      "note": "Each price rounded once on the way in, then summed in øre.",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 1,
+      "items": [
+        {
+          "key": "a",
+          "name": "Melk",
+          "prices": {
+            "MENY_NO": 10.005,
+            "SPAR_NO": 10.015
+          }
+        },
+        {
+          "key": "b",
+          "name": "Brød",
+          "prices": {
+            "MENY_NO": 0.125,
+            "SPAR_NO": 0.135
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1001
+              },
+              {
+                "key": "b",
+                "priceOre": 12
+              }
+            ],
+            "totalOre": 1013,
+            "headline": {
+              "names": [
+                "Melk",
+                "Brød"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 1013,
+        "saved": null
+      }
+    },
+    {
+      "name": "custom threshold",
+      "chains": [
+        "MENY_NO",
+        "SPAR_NO"
+      ],
+      "maxShops": 2,
+      "minExtraShopSavingNok": 5.0,
+      "items": [
+        {
+          "key": "a",
+          "name": "Egg",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 15.0
+          }
+        },
+        {
+          "key": "b",
+          "name": "Smør",
+          "prices": {
+            "MENY_NO": 20.0,
+            "SPAR_NO": 30.0
+          }
+        }
+      ],
+      "expect": {
+        "groups": [
+          {
+            "chain": "MENY_NO",
+            "items": [
+              {
+                "key": "b",
+                "priceOre": 2000
+              }
+            ],
+            "totalOre": 2000,
+            "headline": {
+              "names": [
+                "Smør"
+              ],
+              "moreCount": 0
+            }
+          },
+          {
+            "chain": "SPAR_NO",
+            "items": [
+              {
+                "key": "a",
+                "priceOre": 1500
+              }
+            ],
+            "totalOre": 1500,
+            "headline": {
+              "names": [
+                "Egg"
+              ],
+              "moreCount": 0
+            }
+          }
+        ],
+        "notPriced": [],
+        "notPricedHeadline": {
+          "names": [],
+          "moreCount": 0
+        },
+        "totalOre": 3500,
+        "saved": {
+          "ore": 500,
+          "comparedWith": "MENY_NO"
+        }
+      }
+    }
+  ]
+}

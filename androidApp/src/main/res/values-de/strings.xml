@@ -1680,4 +1680,138 @@
         <item quantity="one">%d Änderung</item>
         <item quantity="other">%d Änderungen</item>
     </plurals>
+
+    <!-- Groceries: Where to buy it and ordering online (docs/design/src/pages/grocery.html). -->
+    <string name="grocery_card_title">Einkaufen</string>
+    <string name="grocery_where_title">Wo kaufen</string>
+    <string name="grocery_where_entry_sub">Preise bei %1$s</string>
+    <string name="grocery_where_entry_choose">Wähle die Geschäfte, in denen du einkaufst</string>
+    <string name="grocery_order_entry">Online bei %1$s bestellen</string>
+    <string name="grocery_order_entry_sub">Jeder Artikel auf %1$s</string>
+    <string name="grocery_search_entry_sub">Jeden Artikel auf %1$s suchen</string>
+    <string name="grocery_names_two">%1$s und %2$s</string>
+    <string name="grocery_names_three">%1$s, %2$s und %3$s</string>
+    <string name="grocery_plan_one_shop">Alles ist bei %1$s am günstigsten: %2$s.</string>
+    <string name="grocery_plan_two">Am besten kaufst du %1$s bei %2$s und %3$s bei %4$s.</string>
+    <string name="grocery_plan_three">Am besten kaufst du %1$s bei %2$s, %3$s bei %4$s und %5$s bei %6$s.</string>
+    <string name="grocery_saved">%1$s gespart im Vergleich dazu, alles bei %2$s zu kaufen.</string>
+    <string name="grocery_second_shop_small">Ein zweites Geschäft würde %1$s sparen.</string>
+    <string name="grocery_your_shops">Deine Geschäfte</string>
+    <string name="grocery_change">Ändern</string>
+    <string name="grocery_change_shops">Geschäfte ändern</string>
+    <string name="grocery_show_all">Alle %1$d zeigen</string>
+    <string name="grocery_order_part">Den Teil für %1$s online bestellen</string>
+    <string name="grocery_delivery_only">Nur Lieferung</string>
+    <string name="grocery_not_priced">Ohne Preis</string>
+    <string name="grocery_shelf_note">Die Preise sind die Onlinepreise der Geschäfte von Kassalapp, heute abgerufen. Im Regal können sie anders sein.</string>
+    <string name="grocery_delivery_fee_note">Die Liefergebühr von %1$s ist nicht enthalten.</string>
+    <string name="grocery_finding">Preise werden gesucht …</string>
+    <string name="grocery_try_again">Erneut versuchen</string>
+    <string name="grocery_offline_title">Du bist offline</string>
+    <string name="grocery_offline_message">Für die Preissuche braucht es Internet. An deiner Liste hat sich nichts geändert.</string>
+    <string name="grocery_failed_title">Preise sind gerade nicht verfügbar</string>
+    <string name="grocery_failed_message">Bei der Preissuche ist etwas schiefgegangen. An deiner Liste hat sich nichts geändert.</string>
+    <string name="grocery_none_title">Keine Preise in deinen Geschäften</string>
+    <string name="grocery_none_message">Keiner dieser Artikel hat einen aktuellen Onlinepreis in den gewählten Geschäften.</string>
+    <string name="grocery_chains_question">In welchen Geschäften kaufst du ein?</string>
+    <string name="grocery_chains_lead">Hake die Ketten an, in denen du einkaufst. Die Preise gelten für die Kette, nicht für eine Filiale.</string>
+    <string name="grocery_chains_settings_lead">„Wo kaufen“ vergleicht nur diese.</string>
+    <string name="grocery_chains_none">Hake mindestens ein Geschäft an.</string>
+    <string name="grocery_chains_title">Ketten, in denen ich einkaufe</string>
+    <string name="grocery_chains_unset">Keine gewählt</string>
+    <string name="grocery_done">Fertig</string>
+    <string name="grocery_prices_heading">Preis für eins, nach Geschäft</string>
+    <string name="grocery_prices_note">Preise der letzten 30 Tage, bei den Ketten, die sie online veröffentlichen.</string>
+    <string name="grocery_not_your_shop">Nicht eines deiner Geschäfte</string>
+    <string name="grocery_barcode">Barcode %1$s</string>
+    <string name="grocery_not_this_product">Nicht dieses Produkt</string>
+    <string name="grocery_leave_out">Aus dem Vergleich nehmen</string>
+    <string name="grocery_reprice_failed">Für dieses Produkt wurde kein Preis gefunden. Das vorherige bleibt.</string>
+    <string name="grocery_reprice_offline">Du bist offline. Das vorherige Produkt bleibt.</string>
+    <string name="grocery_chooser_title">Welches %1$s?</string>
+    <string name="grocery_search">Suchen</string>
+    <string name="grocery_candidate_price">ab %1$s · bei %2$s</string>
+    <string name="grocery_candidate_at">bei %1$s</string>
+    <string name="grocery_search_none">Bei %1$s nichts gefunden. Versuche andere Wörter.</string>
+    <string name="grocery_search_offline">Du bist offline, daher kann %1$s nicht durchsucht werden.</string>
+    <string name="grocery_search_failed">%1$s konnte gerade nicht durchsucht werden. Versuche es in einer Minute.</string>
+    <string name="grocery_choice_remembered">Deine Wahl für „%1$s“ wird auf diesem Telefon gespeichert.</string>
+    <string name="grocery_use_product">Dieses Produkt nehmen</string>
+    <string name="grocery_cancel">Abbrechen</string>
+    <string name="grocery_order_title">Online bei %1$s bestellen</string>
+    <string name="grocery_search_title">Online bei %1$s suchen</string>
+    <string name="grocery_order_finding">Wird bei %1$s gesucht …</string>
+    <string name="grocery_search_site">Auf %1$s suchen</string>
+    <string name="grocery_search_button">Suchen</string>
+    <string name="grocery_open">Öffnen</string>
+    <string name="grocery_open_again">Erneut öffnen</string>
+    <string name="grocery_opened">Geöffnet</string>
+    <string name="grocery_open_first">Den ersten öffnen: %1$s</string>
+    <string name="grocery_open_next">Nächsten öffnen: %1$s</string>
+    <string name="grocery_search_first">Den ersten suchen: %1$s</string>
+    <string name="grocery_search_next">Nächsten suchen: %1$s</string>
+    <string name="grocery_estimated_total">Geschätzte Summe</string>
+    <string name="grocery_order_note">Jeder Artikel öffnet sich auf %1$s in deinem Browser. Lege ihn dort in den Warenkorb: BestBefore kann den Warenkorb nicht für dich füllen und sieht nicht, was du bestellst.</string>
+    <string name="grocery_search_note">Jeder Artikel öffnet eine Suche auf %1$s in deinem Browser. Lege dort in den Warenkorb, was du möchtest.</string>
+    <string name="grocery_order_offline">Du bist offline, daher suchen diese Zeilen stattdessen auf %1$s.</string>
+    <string name="grocery_order_include">%1$s aufnehmen</string>
+    <string name="grocery_no_browser">Kein Browser hier kann das Geschäft öffnen.</string>
+    <string name="grocery_country">Land</string>
+    <string name="grocery_country_norway">Norwegen</string>
+    <string name="grocery_country_unset">Nicht festgelegt</string>
+    <string name="grocery_country_desc">Wo du Lebensmittel kaufst. Davon hängen die Onlineshops ab; sonst wird nichts über deinen Ort verwendet.</string>
+    <string name="grocery_country_unset_desc">Kein Onlineeinkauf auf der Einkaufsliste</string>
+    <string name="grocery_online_shop">Onlineshop</string>
+    <string name="grocery_settings_desc">Bestelle deine Einkaufsliste online.</string>
+    <string name="grocery_settings_desc_compare">Bestelle deine Einkaufsliste online und sieh, wo sie am wenigsten kostet.</string>
+    <string name="grocery_settings_desc_unset">Onlineshops gibt es vorerst nur in Norwegen.</string>
+    <string name="grocery_test_note">Der Preisvergleich ist ein Test für wenige Konten.</string>
+    <plurals name="grocery_plan_more">
+        <item quantity="one">%1$s und %2$d weiteres</item>
+        <item quantity="other">%1$s und %2$d weitere</item>
+    </plurals>
+    <plurals name="grocery_plan_not_found">
+        <item quantity="one">%1$s wurde nicht gefunden.</item>
+        <item quantity="other">%1$s wurden nicht gefunden.</item>
+    </plurals>
+    <plurals name="grocery_plan_not_priced_yet">
+        <item quantity="one">%1$s hat noch keinen Preis.</item>
+        <item quantity="other">%1$s haben noch keinen Preis.</item>
+    </plurals>
+    <plurals name="grocery_finding_progress">
+        <item quantity="one">%1$d von %2$d Artikel · bei %3$s</item>
+        <item quantity="other">%1$d von %2$d Artikeln · bei %3$s</item>
+    </plurals>
+    <plurals name="grocery_busy">
+        <item quantity="one">Die Preissuche ist ausgelastet. %1$d von %2$d Artikel hat einen Preis. Versuche es in einer Minute für den Rest.</item>
+        <item quantity="other">Die Preissuche ist ausgelastet. %1$d von %2$d Artikeln haben einen Preis. Versuche es in einer Minute für den Rest.</item>
+    </plurals>
+    <plurals name="grocery_group_count">
+        <item quantity="one">%1$d Artikel</item>
+        <item quantity="other">%1$d Artikel</item>
+    </plurals>
+    <plurals name="grocery_max_shops">
+        <item quantity="one">Höchstens %1$d Geschäft</item>
+        <item quantity="other">Höchstens %1$d Geschäfte</item>
+    </plurals>
+    <plurals name="grocery_order_from_plan">
+        <item quantity="one">%1$d Artikel aus „Wo kaufen“</item>
+        <item quantity="other">%1$d Artikel aus „Wo kaufen“</item>
+    </plurals>
+    <plurals name="grocery_order_from_list">
+        <item quantity="one">%1$d Artikel von deiner Einkaufsliste</item>
+        <item quantity="other">%1$d Artikel von deiner Einkaufsliste</item>
+    </plurals>
+    <plurals name="grocery_order_not_found">
+        <item quantity="one">%1$s wurde bei %2$s nicht gefunden; die Zeile sucht auf %3$s.</item>
+        <item quantity="other">%1$s wurden bei %2$s nicht gefunden; die Zeilen suchen auf %3$s.</item>
+    </plurals>
+    <plurals name="grocery_order_remove">
+        <item quantity="one">%1$d bestellten Artikel von der Liste entfernen</item>
+        <item quantity="other">%1$d bestellte Artikel von der Liste entfernen</item>
+    </plurals>
+    <plurals name="grocery_order_removed">
+        <item quantity="one">%1$d bestellter Artikel von der Liste entfernt</item>
+        <item quantity="other">%1$d bestellte Artikel von der Liste entfernt</item>
+    </plurals>
 </resources>

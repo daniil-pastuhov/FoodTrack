@@ -172,4 +172,15 @@ class BackupSerializerTest {
         val decoded = assertIs<BackupReadResult.Success>(BackupSerializer.decode(raw)).document
         assertEquals(listOf(com.foodtracker.model.Staple("a", "Honey", null, 5)), decoded.staples)
     }
+
+    @Test
+    fun theChainsShoppedAtTravelInTheBackupAndOlderFilesHaveNone() {
+        val withChains = BackupDocument(settings = AppSettings(groceryCountryCode = "NO", groceryChains = listOf("MENY_NO", "KIWI")))
+        val decoded = assertIs<BackupReadResult.Success>(BackupSerializer.decode(BackupSerializer.encode(withChains))).document
+        assertEquals(listOf("MENY_NO", "KIWI"), decoded.settings.groceryChains)
+
+        val older = """{"version":1,"settings":{"groceryCountryCode":"NO"}}"""
+        val olderDecoded = assertIs<BackupReadResult.Success>(BackupSerializer.decode(older)).document
+        assertEquals(null, olderDecoded.settings.groceryChains)
+    }
 }

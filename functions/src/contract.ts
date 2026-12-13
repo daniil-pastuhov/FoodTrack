@@ -380,6 +380,81 @@ export interface BlockFlag {
    */
   acceptsRecipeImport?: true;
   maxImportImages?: number;
+  /**
+   * Present and true on `getBalance` ONLY when the signed-in caller is on the owner's testing
+   * list (`config/runtime.homeWorker.testers` or `emails`). Omitted for everyone else so non-testers
+   * stay off the Kassalapp catalog proxy and use direct store search links instead.
+   */
+  acceptsGroceryCatalog?: true;
+  /**
+   * Present exactly when `acceptsGroceryCatalog` is: the Kassalapp store codes with recent prices
+   * (`config/runtime.grocery.chains`, default GROCERY.defaultChains), in the order the apps show
+   * them; the only chains "Where to buy it" shows and `priceGroceryList` prices. May be empty.
+   */
+  groceryChains?: string[];
+}
+
+/** Norwegian grocery chain codes accepted by `searchGroceryCatalog` (Kassalapp store codes; Meny + Oda first, Spar (`SPAR_NO`) added at the end). */
+export const GROCERY_CHAIN_CODES = ["MENY_NO", "ODA_NO"] as const;
+export type GroceryChainCode = (typeof GROCERY_CHAIN_CODES)[number];
+
+export interface GroceryCatalogCandidate {
+  id: string;
+  name: string;
+  brand: string | null;
+  ean: string | null;
+  imageUrl: string | null;
+  priceNok: number | null;
+  unitPriceLabel: string | null;
+  url: string;
+}
+
+export interface GroceryCatalogSearchResponse {
+  candidates: GroceryCatalogCandidate[];
+}
+
+/** One shopping list entry to price (CONTRACT.md `priceGroceryList`). */
+export interface GroceryPriceEntry {
+  /** The client's own id for the entry, echoed back (1 to 64 characters). */
+  key: string;
+  /** The entry's name, whitespace runs made one space (at most 120 characters); may be "" with an `ean`. */
+  name: string;
+  /** 8 to 14 digits: priced as it is, no name search. */
+  ean?: string;
+}
+
+export interface GroceryPriceRequest {
+  entries: GroceryPriceEntry[];
+}
+
+export interface GroceryPricedProduct {
+  name: string;
+  brand: string | null;
+  ean: string;
+  imageUrl: string | null;
+}
+
+export interface GroceryChainPrice {
+  /** One of the response's `chains`. */
+  chain: string;
+  priceNok: number;
+  unitPriceLabel: string | null;
+  /** The product's https page at that chain when the name search saw it, else null. */
+  url: string | null;
+}
+
+export interface GroceryPricedItem {
+  key: string;
+  product: GroceryPricedProduct | null;
+  /** In `chains` order; only chains with a price read in the last 30 days. */
+  prices: GroceryChainPrice[];
+}
+
+export interface GroceryPriceResponse {
+  /** The chains in force (`config/runtime.grocery.chains`), in display order. */
+  chains: string[];
+  /** One per request entry, in the request's order. */
+  items: GroceryPricedItem[];
 }
 
 /** Spread into every response that carries `balance` (see BlockFlag). */
@@ -541,6 +616,7 @@ export type ErrorReason =
   | "WISH_REFUSED"
   | "IMPORT_UNAVAILABLE"
   | "IMPORT_TOO_LARGE"
+  | "CATALOG_UNAVAILABLE"
   | ImportFailureReason;
 
 /**

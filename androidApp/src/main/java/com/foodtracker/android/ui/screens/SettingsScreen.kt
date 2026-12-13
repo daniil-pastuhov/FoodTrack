@@ -32,6 +32,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import com.foodtracker.android.ui.design.LarderSheet
+import com.foodtracker.grocery.GROCERY_COUNTRY_NOT_SET
+import com.foodtracker.grocery.GroceryAccess
+import com.foodtracker.grocery.GroceryProviderRegistry
+import com.foodtracker.grocery.groceryChainName
+import com.foodtracker.grocery.groceryChainsAfter
+import com.foodtracker.grocery.groceryCountryOf
+import com.foodtracker.grocery.groceryShownChains
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -122,7 +131,7 @@ private val SectionListWidth = 300.dp
 private val FormMaxWidth = 640.dp
 
 /** One page of the expanded layout. Categories isn't one: it opens its own screen. */
-private enum class SettingsSection { Notifications, Threshold, Locations, Allergens, Appearance, Data }
+private enum class SettingsSection { Notifications, Threshold, Locations, Shopping, Allergens, Appearance, Data }
 
 /** Whether section cards show their own heading. The expanded layout titles the pane instead. */
 private val LocalShowsSectionHeads = staticCompositionLocalOf { true }
@@ -154,7 +163,11 @@ fun SettingsScreen(
     /** How many staples there are, for the expanded list's value. */
     stapleCount: Int = 0,
     /** Opens How it works (HelpScreen), the last row. */
-    onOpenHelp: () -> Unit = {}
+    onOpenHelp: () -> Unit = {},
+    /** What the paid route last heard about the grocery catalog: "Chains I shop at" for testers. */
+    groceryAccess: GroceryAccess = GroceryAccess(),
+    /** The phone's region, which picks the grocery country until the person chooses one. */
+    deviceRegion: String? = null
 ) {
     val context = LocalContext.current
     val snackbars = LocalLarderSnackbars.current
@@ -328,6 +341,20 @@ fun SettingsScreen(
     )
 
     @Composable
+    fun ShoppingContent() = GrocerySettingsSection(
+        settings = draft,
+        deviceRegion = deviceRegion,
+        access = groceryAccess,
+        onCountry = { code ->
+            update { it.copy(groceryCountryCode = code, groceryProviderId = it.groceryProviderId.takeIf { _ -> code == it.groceryCountryCode }) }
+        },
+        onShop = { id -> update { it.copy(groceryProviderId = id) } },
+        onChains = { ticked ->
+            update { it.copy(groceryChains = groceryChainsAfter(it.groceryChains, groceryAccess.chains, ticked).takeIf { chains -> chains.isNotEmpty() }) }
+        }
+    )
+
+    @Composable
     fun AppearanceContent() = AppearanceSection(
         theme = draft.theme,
         onChange = { theme -> update { it.copy(theme = theme) } }
@@ -355,6 +382,7 @@ fun SettingsScreen(
                     onManageStaples = onManageStaples,
                     stapleCount = stapleCount,
                     onOpenHelp = onOpenHelp,
+                    deviceRegion = deviceRegion,
                     modifier = Modifier
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = LarderSpace.s4)
@@ -378,6 +406,7 @@ fun SettingsScreen(
                                 SettingsSection.Notifications -> NotificationsContent()
                                 SettingsSection.Threshold -> ThresholdContent()
                                 SettingsSection.Locations -> LocationsContent()
+                                SettingsSection.Shopping -> ShoppingContent()
                                 SettingsSection.Allergens -> AllergensContent()
                                 SettingsSection.Appearance -> AppearanceContent()
                                 SettingsSection.Data -> DataContent()
@@ -413,6 +442,7 @@ fun SettingsScreen(
                     LocationsContent()
                     CategoriesSection(onManageCategories)
                     StaplesSection(onManageStaples)
+                    ShoppingContent()
                     AllergensContent()
                     GroupTitle(stringResource(R.string.settings_section_appearance))
                     AppearanceContent()
@@ -432,6 +462,7 @@ private fun sectionTitle(section: SettingsSection): String = stringResource(
         SettingsSection.Notifications -> R.string.settings_section_notifications
         SettingsSection.Threshold -> R.string.settings_section_expiring_soon
         SettingsSection.Locations -> R.string.settings_section_locations
+        SettingsSection.Shopping -> R.string.grocery_card_title
         SettingsSection.Allergens -> R.string.settings_section_allergens
         SettingsSection.Appearance -> R.string.settings_section_appearance
         SettingsSection.Data -> R.string.settings_section_data
@@ -442,7 +473,7 @@ private fun sectionTitle(section: SettingsSection): String = stringResource(
 @Composable
 private fun sectionGroup(section: SettingsSection): String? = when (section) {
     SettingsSection.Notifications -> stringResource(R.string.settings_group_reminders)
-    SettingsSection.Threshold, SettingsSection.Locations, SettingsSection.Allergens ->
+    SettingsSection.Threshold, SettingsSection.Locations, SettingsSection.Shopping, SettingsSection.Allergens ->
         stringResource(R.string.settings_group_kitchen)
     SettingsSection.Appearance, SettingsSection.Data -> null
 }
@@ -457,7 +488,8 @@ private fun SectionList(
     modifier: Modifier = Modifier,
     onManageStaples: () -> Unit = {},
     stapleCount: Int = 0,
-    onOpenHelp: () -> Unit = {}
+    onOpenHelp: () -> Unit = {},
+    deviceRegion: String? = null
 ) {
     val context = LocalContext.current
 
@@ -514,6 +546,8 @@ private fun SectionList(
                 onClick = onManageStaples,
                 showsChevron = true
             )
+            LarderDivider()
+            Entry(SettingsSection.Shopping, LarderIcons.ShoppingCart, groceryCountryLabel(groceryCountryOf(settings.groceryCountryCode, deviceRegion)?.code))
             LarderDivider()
             Entry(
                 SettingsSection.Allergens,
@@ -1113,6 +1147,134 @@ private fun CategoriesSection(onManageCategories: () -> Unit) {
 }
 
 /** Names the person always has, apart from the pantry: their own screen (StaplesScreen). */
+/** Settings › Your kitchen › Shopping (docs/design/src/pages/grocery.html): the country, the online
+ *  shop, and for the owner's testers the chains Where to buy it compares. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun GrocerySettingsSection(
+    settings: AppSettings,
+    deviceRegion: String?,
+    access: GroceryAccess,
+    onCountry: (String) -> Unit,
+    onShop: (String) -> Unit,
+    onChains: (Set<String>) -> Unit
+) {
+    val country = groceryCountryOf(settings.groceryCountryCode, deviceRegion)
+    var countrySheet by remember { mutableStateOf(false) }
+    var chainsSheet by remember { mutableStateOf(false) }
+    SectionCard(stringResource(R.string.grocery_card_title), LarderIcons.ShoppingCart) {
+        SectionDescription(
+            stringResource(
+                when {
+                    country == null -> R.string.grocery_settings_desc_unset
+                    access.catalog -> R.string.grocery_settings_desc_compare
+                    else -> R.string.grocery_settings_desc
+                }
+            )
+        )
+        ValueRow(
+            icon = LarderIcons.Store,
+            title = stringResource(R.string.grocery_country),
+            value = groceryCountryLabel(country?.code),
+            onClick = { countrySheet = true },
+            showsChevron = true
+        )
+        if (country != null) {
+            val shops = GroceryProviderRegistry.providersForCountry(country.code)
+            val shop = GroceryProviderRegistry.resolveProvider(settings.groceryProviderId, country.code)
+            if (shops.size > 1 && shop != null) {
+                ControlLabel(stringResource(R.string.grocery_online_shop))
+                LarderSegmented(shops, shop, { onShop(it.id) }, { it.displayName })
+            }
+            if (access.catalog) {
+                val chains = groceryShownChains(settings.groceryChains, access.chains)
+                ValueRow(
+                    icon = LarderIcons.PiggyBank,
+                    title = stringResource(R.string.grocery_chains_title),
+                    value = if (chains.isEmpty()) stringResource(R.string.grocery_chains_unset) else chains.joinToString(", ", transform = ::groceryChainName),
+                    onClick = { chainsSheet = true },
+                    showsChevron = true
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2), verticalAlignment = Alignment.Top) {
+                    LarderIcon(LarderIcons.FlaskConical, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SectionDescription(stringResource(R.string.grocery_test_note))
+                }
+            }
+        }
+    }
+    if (countrySheet) {
+        LarderSheet(onDismissRequest = { countrySheet = false }, title = stringResource(R.string.grocery_country)) {
+            SectionDescription(stringResource(R.string.grocery_country_desc))
+            Spacer(Modifier.height(LarderSpace.s3))
+            LarderGroup(Modifier.selectableGroup()) {
+                GroceryProviderRegistry.COUNTRIES.forEach { option ->
+                    CountryChoice(
+                        title = groceryCountryLabel(option.code),
+                        subtitle = GroceryProviderRegistry.providersForCountry(option.code).joinToString(", ") { it.displayName },
+                        selected = country?.code == option.code,
+                        onClick = {
+                            countrySheet = false
+                            onCountry(option.code)
+                        }
+                    )
+                    LarderDivider()
+                }
+                CountryChoice(
+                    title = groceryCountryLabel(null),
+                    subtitle = stringResource(R.string.grocery_country_unset_desc),
+                    selected = country == null,
+                    onClick = {
+                        countrySheet = false
+                        onCountry(GROCERY_COUNTRY_NOT_SET)
+                    }
+                )
+            }
+        }
+    }
+    if (chainsSheet) {
+        LarderSheet(onDismissRequest = { chainsSheet = false }, title = stringResource(R.string.grocery_chains_title)) {
+            GroceryChainsBody(
+                offered = access.chains,
+                initial = groceryShownChains(settings.groceryChains, access.chains).toSet(),
+                lead = stringResource(R.string.grocery_chains_settings_lead),
+                onDone = { ticked ->
+                    chainsSheet = false
+                    onChains(ticked)
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun CountryChoice(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = LarderSpace.s4, vertical = LarderSpace.s2),
+        horizontalArrangement = Arrangement.spacedBy(LarderSpace.s3),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        }
+        if (selected) LarderIcon(LarderIcons.Check, contentDescription = null, tint = scheme.primary)
+    }
+}
+
+/** "Norway", or "Not set" for null. */
+@Composable
+private fun groceryCountryLabel(code: String?): String = stringResource(
+    when (code) {
+        "NO" -> R.string.grocery_country_norway
+        else -> R.string.grocery_country_unset
+    }
+)
+
 @Composable
 private fun StaplesSection(onManageStaples: () -> Unit) {
     SectionCard(stringResource(R.string.staples_title), LarderIcons.Wheat) {

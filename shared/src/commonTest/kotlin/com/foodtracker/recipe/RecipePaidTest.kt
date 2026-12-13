@@ -105,6 +105,8 @@ private class FakeBackend(var available: Boolean = true) : RecipeBackend {
     var balanceReports = false
     var balanceWish = false
     var balanceWishWithoutItems = false
+    var balanceGrocery = false
+    var balanceGroceryChains: List<String>? = null
     var balanceImport = false
     var balanceMaxImport: Int? = null
     val imported = mutableListOf<ImportRequest>()
@@ -153,7 +155,7 @@ private class FakeBackend(var available: Boolean = true) : RecipeBackend {
     override suspend fun getBalance(): ServerResult<BalanceReply> {
         balanceCalls++
         return when (val current = balance) {
-            is ServerResult.Ok -> ServerResult.Ok(BalanceReply(current.value, balanceCosts, balanceBlocked, balanceOptional, balanceMultiChoice, balanceDanish, balanceMenuDays, balanceTaste, balanceTasteVersion, acceptsStaples = balanceStaples, acceptsRecipeImage = balanceImage, acceptsReports = balanceReports, acceptsWish = balanceWish, acceptsRecipeImport = balanceImport, maxImportImages = balanceMaxImport, acceptsWishWithoutItems = balanceWishWithoutItems))
+            is ServerResult.Ok -> ServerResult.Ok(BalanceReply(current.value, balanceCosts, balanceBlocked, balanceOptional, balanceMultiChoice, balanceDanish, balanceMenuDays, balanceTaste, balanceTasteVersion, acceptsStaples = balanceStaples, acceptsRecipeImage = balanceImage, acceptsReports = balanceReports, acceptsWish = balanceWish, acceptsRecipeImport = balanceImport, maxImportImages = balanceMaxImport, acceptsWishWithoutItems = balanceWishWithoutItems, acceptsGroceryCatalog = balanceGrocery, groceryChains = balanceGroceryChains))
             is ServerResult.Err -> current
         }
     }
@@ -1269,6 +1271,39 @@ class RecipePaidTest {
         assertNull(holder.uiState.value.paid.balance)
         assertNull(paidRepository.get().pendingGeneration, "never sent again for someone else")
         assertNull(holder.uiState.value.paid.issue)
+    }
+
+    @Test
+    fun theGroceryCatalogFollowsGetBalanceAndGoesWithTheAccount() = runUnconfined {
+        withBalance(12, AccountKind.SIGNED_IN)
+        backend.balanceGrocery = true
+        backend.balanceGroceryChains = listOf("MENY_NO", "JOKER_NO")
+        val holder = holder()
+        holder.refresh()
+        assertEquals(com.foodtracker.grocery.GroceryAccess(true, listOf("MENY_NO", "JOKER_NO")), holder.uiState.value.paid.grocery)
+
+        // A reply without the chains keeps the last ones; one without the flag withdraws both.
+        backend.balanceGroceryChains = null
+        holder.onAppResume()
+        holder.refresh()
+        backend.balanceGrocery = false
+        holder.signOut()
+        assertEquals(com.foodtracker.grocery.GroceryAccess(), holder.uiState.value.paid.grocery)
+        assertFalse(paidRepository.get().groceryCatalog, "signed out: no tester's catalog for whoever comes next")
+        assertEquals(emptyList(), paidRepository.get().groceryChains)
+    }
+
+    @Test
+    fun aBalanceWithoutTheGroceryFlagWithdrawsIt() = runUnconfined {
+        account = FakeAccount(AccountKind.ANONYMOUS)
+        paidRepository = InMemoryRecipePaidRepository(
+            RecipePaidSnapshot(allergenConsent = agreed, balance = 3, groceryCatalog = true, groceryChains = listOf("MENY_NO"))
+        )
+        backend.balance = ServerResult.Ok(3)
+        val holder = holder()
+        holder.refresh()
+        assertFalse(holder.uiState.value.paid.grocery.catalog)
+        assertFalse(paidRepository.get().groceryCatalog)
     }
 
     @Test
