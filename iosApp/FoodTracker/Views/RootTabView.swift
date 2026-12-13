@@ -48,6 +48,10 @@ struct RootTabView: View {
     @State private var snackbar: LarderSnackbarContent?
     /// Lets the tabs hide the pill or Scan. See `shellChromeEffect`.
     @StateObject private var shellChrome = ShellChrome()
+    /// The shopping list's grocery button is up (`GroceryFabLayer` says), and the menu choice it
+    /// hands to `ShoppingListView`.
+    @State private var groceryFabShown = false
+    @State private var groceryAction: GroceryFabAction?
 
     /// Sends a fresh install to onboarding. The same switch as Android's
     /// `SHOW_ONBOARDING_ON_FIRST_RUN`.
@@ -63,7 +67,7 @@ struct RootTabView: View {
             bottomSafeArea: bottomSafeArea,
             scanHeight: scanHeight,
             isNavVisible: !shellChrome.navHidden,
-            isScanVisible: isScanFloating,
+            isScanVisible: isScanFloating || groceryFabShown,
             isExpanded: isExpanded
         )
     }
@@ -266,6 +270,7 @@ struct RootTabView: View {
                 ShoppingListView(
                     viewModel: viewModel,
                     credits: recipeViewModel.credits,
+                    groceryAction: $groceryAction,
                     onItemRemoved: { removed in
                         showSnackbar(L10n.itemRemovedToast(removed.productName)) {
                             viewModel.restoreShoppingListEntry(removed)
@@ -324,6 +329,18 @@ struct RootTabView: View {
                     .padding(.bottom, metrics.pillBottom)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+
+            // After the pill, so the open menu's scrim covers it too.
+            GroceryFabLayer(
+                viewModel: viewModel,
+                credits: recipeViewModel.credits,
+                isAllowed: selectedTab == .shopping && !shellChrome.scanHidden,
+                bottom: metrics.scanBottom,
+                trailing: metrics.scanTrailing,
+                isShown: $groceryFabShown,
+                fabHeight: $scanHeight,
+                onAction: { groceryAction = $0 }
+            )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -556,8 +573,8 @@ extension RootTabView {
     /// `-demoRoute groceries` (and `groceriesSettings`): the shopping list with the design's seven
     /// entries (when it is empty), Norway and the chains Meny, Joker and Spar, over a demo catalog
     /// that sends nothing. `-demoGroceryState where|loading|busy|offline|failed|nothing|chains|row|
-    /// choose|yourShops|order|orderList` picks what opens (`where` by default; `card` opens
-    /// nothing), `-demoGroceryTester NO` the variant for everyone else (search links only), and
+    /// choose|yourShops|order|orderList|fab` picks what opens (`where` by default; `card` opens
+    /// nothing, `fab` the grocery button's menu), `-demoGroceryTester NO` the variant for everyone else (search links only), and
     /// `-demoGroceryShop oda_no` the online shop.
     private func startGroceryDemo(_ arguments: UserDefaults) {
         let state = arguments.string(forKey: "demoGroceryState") ?? "where"

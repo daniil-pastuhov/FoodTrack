@@ -63,6 +63,26 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.paneTitle
+import com.foodtracker.android.ui.design.ScanFab
+import com.foodtracker.android.ui.theme.LarderRadius
+import com.foodtracker.android.ui.theme.LarderTheme
+import com.foodtracker.android.ui.theme.larderShadow
 import com.foodtracker.android.R
 import com.foodtracker.android.ui.design.EmptyState
 import com.foodtracker.android.ui.design.LarderButton
@@ -237,13 +257,34 @@ private fun Caption(text: String, modifier: Modifier = Modifier, icon: LarderIco
     }
 }
 
-// --- The Shopping card --------------------------------------------------------------------------
+// --- The shopping list's FAB menu (owner's decision 2026-12-13) --------------------------------
 
-/** Under the shopping list's add field: Where to buy it (testers) and Order online. */
+/**
+ * The shopping list's floating button, where Home has Scan: "Go shopping", and "Close" with an X
+ * while its menu is open. Shown only while there is a [GroceryCard] (the list has entries and a
+ * country is set); otherwise the shopping list has no floating button at all.
+ */
 @Composable
-internal fun GroceryShoppingCard(card: GroceryCard, onWhere: () -> Unit, onOrder: () -> Unit, modifier: Modifier = Modifier) {
+internal fun GroceryFab(open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    ScanFab(
+        onClick = onToggle,
+        modifier = modifier,
+        label = stringResource(if (open) R.string.shopping_list_close else R.string.grocery_fab),
+        icon = if (open) LarderIcons.X else LarderIcons.ShoppingCart
+    )
+}
+
+/** The FAB's menu: Where to buy it (testers) and Order online at the shop in Settings. Each row is a whole button, at least 56dp. */
+@Composable
+internal fun GroceryFabMenu(card: GroceryCard, onWhere: () -> Unit, onOrder: () -> Unit, modifier: Modifier = Modifier) {
     val res = LocalContext.current.resources
-    LarderGroup(modifier = modifier) {
+    val title = stringResource(R.string.grocery_card_title)
+    LarderGroup(
+        modifier = modifier
+            .widthIn(max = 360.dp)
+            .larderShadow(LarderTheme.shadows.level3, RoundedCornerShape(LarderRadius.lg))
+            .semantics { paneTitle = title }
+    ) {
         if (card.compares) {
             LarderListItem(
                 title = stringResource(R.string.grocery_where_title),
@@ -269,6 +310,67 @@ internal fun GroceryShoppingCard(card: GroceryCard, onWhere: () -> Unit, onOrder
             trailing = { LarderIcon(LarderIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             onClick = onOrder
         )
+    }
+}
+
+/**
+ * The FAB and its menu over the shopping list, placed by the root where Home's Scan goes
+ * ([padding]: the same end and bottom). Tapping the FAB opens the menu above it over a scrim;
+ * the scrim, Back, the FAB ("Close") or choosing a row closes it. With reduced motion everything
+ * only fades. [card] null (empty list, no country) or [visible] false: nothing at all.
+ */
+@Composable
+internal fun BoxScope.GroceryFabLayer(
+    card: GroceryCard?,
+    visible: Boolean,
+    padding: PaddingValues,
+    onWhere: () -> Unit,
+    onOrder: () -> Unit,
+    onFabHeight: (Int) -> Unit
+) {
+    val shown = visible && card != null
+    var open by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(shown) { if (!shown) open = false }
+    // Kept while the menu leaves, so its rows don't vanish before it has faded.
+    var lastCard by remember { mutableStateOf(card) }
+    if (card != null) lastCard = card
+    val reduced = rememberReducedMotion()
+    BackHandler(enabled = open && shown) { open = false }
+
+    AnimatedVisibility(visible = open && shown, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.matchParentSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                .pointerInput(Unit) { detectTapGestures { open = false } }
+                // Not a stop for TalkBack: the FAB ("Close") and Back close the menu.
+                .clearAndSetSemantics { }
+        )
+    }
+    AnimatedVisibility(
+        visible = shown,
+        enter = if (reduced) fadeIn() else fadeIn() + slideInVertically { it / 2 },
+        exit = if (reduced) fadeOut() else fadeOut() + slideOutVertically { it / 2 },
+        modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .padding(padding)
+    ) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(LarderSpace.s3)) {
+            AnimatedVisibility(
+                visible = open,
+                enter = if (reduced) fadeIn() else fadeIn() + scaleIn(initialScale = 0.9f, transformOrigin = TransformOrigin(1f, 1f)),
+                exit = if (reduced) fadeOut() else fadeOut() + scaleOut(targetScale = 0.9f, transformOrigin = TransformOrigin(1f, 1f))
+            ) {
+                lastCard?.let {
+                    GroceryFabMenu(
+                        card = it,
+                        onWhere = { open = false; onWhere() },
+                        onOrder = { open = false; onOrder() }
+                    )
+                }
+            }
+            GroceryFab(open = open, onToggle = { open = !open }, modifier = Modifier.onGloballyPositioned { onFabHeight(it.size.height) })
+        }
     }
 }
 
@@ -1062,11 +1164,18 @@ private fun WherePreview(where: GroceryWhereState) = LarderPreview {
     }
 }
 
+/** The shopping list's FAB: open for a tester (Where to buy it and Order online), open for everyone
+ *  else (the order row alone, worded as a search), and closed. */
 @PreviewLightDark
 @Composable
-internal fun GroceryCardPreview() = LarderPreview {
-    GroceryShoppingCard(GroceryCard(GroceryProviderRegistry.MENY_NO, compares = true, chains = GroceryDemo.myChains), {}, {})
-    GroceryShoppingCard(GroceryCard(GroceryProviderRegistry.MENY_NO, compares = false, chains = emptyList()), {}, {})
+internal fun GroceryFabMenuPreview() = LarderPreview {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(LarderSpace.s3)) {
+        GroceryFabMenu(GroceryCard(GroceryProviderRegistry.MENY_NO, compares = true, chains = GroceryDemo.myChains), {}, {})
+        GroceryFab(open = true, onToggle = {})
+        GroceryFabMenu(GroceryCard(GroceryProviderRegistry.MENY_NO, compares = false, chains = emptyList()), {}, {})
+        GroceryFab(open = true, onToggle = {})
+        GroceryFab(open = false, onToggle = {})
+    }
 }
 
 @PreviewLightDark

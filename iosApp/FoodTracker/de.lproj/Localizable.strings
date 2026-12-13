@@ -1357,6 +1357,7 @@
 "grocery_order_offline" = "Keine Verbindung, daher keine Preise; jede Zeile sucht auf %@.";
 "grocery_order_include" = "In dieser Bestellung";
 "grocery_card_title" = "Einkaufen";
+"grocery_fab" = "Einkaufen gehen";
 "grocery_settings_desc_tester" = "Bestell deine Einkaufsliste online und sieh, wo sie am wenigsten kostet.";
 "grocery_settings_desc" = "Bestell deine Einkaufsliste online.";
 "grocery_settings_desc_unset" = "Online-Läden gibt es vorerst nur in Norwegen.";

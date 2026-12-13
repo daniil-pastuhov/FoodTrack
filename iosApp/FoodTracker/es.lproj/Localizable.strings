@@ -1357,6 +1357,7 @@
 "grocery_order_offline" = "Sin conexión, así que sin precios; cada fila busca en %@.";
 "grocery_order_include" = "En este pedido";
 "grocery_card_title" = "Compras";
+"grocery_fab" = "Ir a comprar";
 "grocery_settings_desc_tester" = "Pide tu lista de la compra en línea y mira dónde sale más barata.";
 "grocery_settings_desc" = "Pide tu lista de la compra en línea.";
 "grocery_settings_desc_unset" = "Por ahora, las tiendas en línea solo están en Noruega.";

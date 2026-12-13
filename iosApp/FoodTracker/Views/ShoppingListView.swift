@@ -5,6 +5,8 @@ struct ShoppingListView: View {
     /// The paid route's account: whether Where to buy it is offered (`groceryCatalogAvailable`).
     @ObservedObject var credits: RecipeCredits
     @ObservedObject private var settingsStore = SettingsStore.shared
+    /// A choice from the grocery button's menu (`GroceryFabLayer`, placed by `RootTabView`), opened here.
+    var groceryAction: Binding<GroceryFabAction?> = .constant(nil)
     /// Fires with the removed entry whenever the "-" button or the swipe "check off" action
     /// fully removes it from the shopping list, so the root can offer it back through an undo
     /// toast — hosted at the root (see `RootTabView`), matching `PantryDashboardView`.
@@ -77,6 +79,17 @@ struct ShoppingListView: View {
                 )
             }
             .task { await credits.refreshForGroceries() }
+            .onChange(of: groceryAction.wrappedValue) { _, action in
+                guard let action else { return }
+                groceryAction.wrappedValue = nil
+                guard let card = groceryCard else { return }
+                switch action {
+                case .whereToBuy: openWhere()
+                case .order: openOrder(card)
+                }
+            }
+            // The grocery button stays off the pushed Where to buy it.
+            .shellChromeEffect(hideScan: showWhere)
             .alert(L10n.shoppingSectionNew, isPresented: $showNewSection) {
                 TextField(L10n.shoppingSectionNamePlaceholder, text: $sectionNameText)
                 Button(L10n.cancelButton, role: .cancel) {}
@@ -269,27 +282,16 @@ struct ShoppingListView: View {
             }
         } below: {
             addField
-            suggestionChips
-            if let card = groceryCard {
-                GroceryShoppingCard(info: card, onWhere: openWhere, onOrder: { openOrder(card) })
-                    .padding(.top, LarderSpace.s2)
-            }
-        }
+            suggestionChips        }
     }
 
     // MARK: - Groceries
 
     private var groceryCatalog: GroceryCatalog { GroceryCatalogs.current(credits) }
 
-    /// Hidden while the list is empty or no country is set.
+    /// The grocery button's menu; nil while the list is empty or no country is set.
     private var groceryCard: GroceryCardInfo? {
-        let catalog = groceryCatalog
-        return GroceryCardInfo.of(
-            settings: settingsStore.settings,
-            listIsEmpty: viewModel.shoppingList.isEmpty,
-            catalogAvailable: catalog.catalogAvailable,
-            offeredChains: catalog.offeredChains
-        )
+        GroceryCardInfo.current(viewModel: viewModel, credits: credits, settings: settingsStore.settings)
     }
 
     private func openWhere() {
@@ -606,7 +608,7 @@ struct ShoppingListView: View {
                 try? await Task.sleep(for: .seconds(1))
                 guard let card = groceryCard else { return }
                 switch state {
-                case "card": break
+                case "card", "fab": break
                 case "orderList": openOrder(card)
                 default:
                     if card.compares { openWhere() } else { openOrder(card) }

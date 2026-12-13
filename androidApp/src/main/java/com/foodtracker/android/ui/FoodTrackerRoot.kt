@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -72,6 +73,7 @@ import com.foodtracker.android.ui.navigation.larderBackTarget
 import com.foodtracker.android.ui.navigation.route
 import com.foodtracker.android.ui.navigation.tab
 import com.foodtracker.android.ui.screens.AddEditItemScreen
+import com.foodtracker.android.ui.screens.GroceryFabLayer
 import com.foodtracker.android.ui.screens.CategorySettingsScreen
 import com.foodtracker.android.ui.screens.RecipeShoppingActions
 import com.foodtracker.android.ui.screens.HomeListPaneWidth
@@ -743,11 +745,14 @@ fun FoodTrackerRoot(
             var pillHeightPx by remember { mutableIntStateOf(0) }
             var scanHeightPx by remember { mutableIntStateOf(0) }
             val scanVisible = currentTab == LarderTab.Home && !shellChrome.scanHidden
+            // The shopping list's grocery button (Where to buy it, Order online) sits where Scan does,
+            // only while there is a Shopping card's worth of options; otherwise no button at all.
+            val groceryFabVisible = currentTab == LarderTab.Shopping && groceryCard != null && !shellChrome.scanHidden
             val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val clearance = shellClearance(
                 bottomInset = navBarInset,
                 pillHeight = if (shellChrome.navHidden) 0.dp else with(density) { pillHeightPx.toDp() },
-                scanHeight = if (scanVisible) with(density) { scanHeightPx.toDp() } else 0.dp,
+                scanHeight = if (scanVisible || groceryFabVisible) with(density) { scanHeightPx.toDp() } else 0.dp,
                 expanded = expanded
             )
 
@@ -888,19 +893,7 @@ fun FoodTrackerRoot(
                                         onCheckOffEntry = onCheckOffShoppingListEntryHandler,
                                         onDecrementEntry = onDecrementShoppingListQuantityHandler,
                                         onImportComplete = showImportResultSnackbar,
-                                        bottomOverlayClearance = clearance.content,
-                                        groceryCard = if (groceryCard != null && groceryStateHolder != null) {
-                                            {
-                                                com.foodtracker.android.ui.screens.GroceryShoppingCard(
-                                                    card = groceryCard,
-                                                    onWhere = {
-                                                        groceryStateHolder.openWhere()
-                                                        currentScreen = LarderRoute.GroceryWhere
-                                                    },
-                                                    onOrder = groceryStateHolder::openOrderForList
-                                                )
-                                            }
-                                        } else null
+                                        bottomOverlayClearance = clearance.content
                                     )
                                 }
                                 LarderRoute.GroceryWhere -> {
@@ -1197,6 +1190,23 @@ fun FoodTrackerRoot(
                                 ScanFab(
                                     onClick = { onNavigateToScannerGlobal(CameraScanMode.BARCODE) },
                                     modifier = Modifier.onGloballyPositioned { scanHeightPx = it.size.height }
+                                )
+                            }
+                            if (groceryStateHolder != null) {
+                                GroceryFabLayer(
+                                    card = groceryCard,
+                                    visible = groceryFabVisible,
+                                    padding = PaddingValues(
+                                        start = LarderSpace.s4,
+                                        end = if (expanded) LarderSpace.s5 else LarderSpace.s4,
+                                        bottom = clearance.scan
+                                    ),
+                                    onWhere = {
+                                        groceryStateHolder.openWhere()
+                                        currentScreen = LarderRoute.GroceryWhere
+                                    },
+                                    onOrder = groceryStateHolder::openOrderForList,
+                                    onFabHeight = { scanHeightPx = it }
                                 )
                             }
                         }

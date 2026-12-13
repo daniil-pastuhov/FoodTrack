@@ -1,13 +1,13 @@
 import SwiftUI
 import UIKit
 
-// The shopping list's Shopping card and the pushed "Where to buy it" screen with its sheets
+// The shopping list's grocery button and its menu, and the pushed "Where to buy it" screen with its sheets
 // (docs/design/src/pages/grocery.html). Android: `ui/screens/Grocery*.kt`. State and rules are in
 // `Grocery/GroceryWhere.swift`.
 
-// MARK: The card on the shopping list
+// MARK: The shopping list's grocery button (owner's decision 2026-12-13)
 
-/// What the Shopping card offers: hidden while the list is empty or no country is set.
+/// What the grocery button's menu offers: no button while the list is empty or no country is set.
 struct GroceryCardInfo: Equatable {
     let shop: GroceryProvider
     /// Where to buy it is offered (a tester's existing account).
@@ -26,10 +26,118 @@ struct GroceryCardInfo: Equatable {
             chains: catalogAvailable ? GroceryChains.shown(ticked: settings.groceryChains, offered: offeredChains) : []
         )
     }
+
+    /// The menu for the shopping list as it is now (`GroceryCatalogs.current` for the catalog).
+    @MainActor
+    static func current(viewModel: NativePantryViewModel, credits: RecipeCredits, settings: AppSettings) -> GroceryCardInfo? {
+        let catalog = GroceryCatalogs.current(credits)
+        return of(
+            settings: settings,
+            listIsEmpty: viewModel.shoppingList.isEmpty,
+            catalogAvailable: catalog.catalogAvailable,
+            offeredChains: catalog.offeredChains
+        )
+    }
 }
 
-/// "Where to buy it" and "Order online at Meny", under the add field. Each row is a whole button.
-struct GroceryShoppingCard: View {
+/// A choice in the grocery button's menu, handed to `ShoppingListView`, which opens it.
+enum GroceryFabAction: Equatable {
+    case whereToBuy
+    case order
+}
+
+/// The grocery button and its menu over the shopping list, placed by `RootTabView` where Home's
+/// Scan goes (`bottom`, `trailing`). The button ("Go shopping", the shopping cart) opens the menu
+/// above it over a scrim; the scrim, the button ("Close", an X), VoiceOver's escape or choosing a
+/// row closes it. With Reduce Motion everything only fades. No menu (empty list, no country) or
+/// `isAllowed` false: nothing at all, so the shopping list has no floating button.
+struct GroceryFabLayer: View {
+    @ObservedObject var viewModel: NativePantryViewModel
+    @ObservedObject var credits: RecipeCredits
+    @ObservedObject private var settingsStore = SettingsStore.shared
+    /// The Shopping tab is showing and nothing asked the shell to hide Scan.
+    let isAllowed: Bool
+    let bottom: CGFloat
+    let trailing: CGFloat
+    /// Whether the button is there, for the shell's clearance.
+    @Binding var isShown: Bool
+    @Binding var fabHeight: CGFloat
+    let onAction: (GroceryFabAction) -> Void
+
+    @State private var isOpen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var card: GroceryCardInfo? {
+        guard isAllowed else { return nil }
+        return GroceryCardInfo.current(viewModel: viewModel, credits: credits, settings: settingsStore.settings)
+    }
+
+    private var motion: Animation {
+        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.3, dampingFraction: 0.85)
+    }
+
+    var body: some View {
+        let card = card
+        ZStack(alignment: .bottomTrailing) {
+            if isOpen, card != nil {
+                LarderColor.scrim
+                    .opacity(0.32)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { setOpen(false) }
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
+            if let card {
+                VStack(alignment: .trailing, spacing: LarderSpace.s3) {
+                    if isOpen {
+                        GroceryFabMenu(
+                            info: card,
+                            onWhere: { choose(.whereToBuy) },
+                            onOrder: { choose(.order) }
+                        )
+                        .accessibilityAction(.escape) { setOpen(false) }
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9, anchor: .bottomTrailing)))
+                    }
+                    ScanFab(
+                        icon: isOpen ? .x : .shoppingCart,
+                        label: isOpen ? L10n.shoppingListClose : L10n.groceryFab
+                    ) {
+                        setOpen(!isOpen)
+                    }
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { fabHeight = $0 }
+                }
+                .padding(.leading, LarderSpace.s4)
+                .padding(.trailing, trailing)
+                .padding(.bottom, bottom)
+                .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .animation(motion, value: card != nil)
+        .onChange(of: card != nil, initial: true) { _, shown in
+            isShown = shown
+            if !shown { isOpen = false }
+            #if DEBUG
+            // `-demoRoute groceries -demoGroceryState fab`: the menu open, for screenshots.
+            if shown, UserDefaults.standard.string(forKey: "demoGroceryState") == "fab" { isOpen = true }
+            #endif
+        }
+    }
+
+    private func setOpen(_ open: Bool) {
+        withAnimation(motion) { isOpen = open }
+    }
+
+    private func choose(_ action: GroceryFabAction) {
+        setOpen(false)
+        onAction(action)
+    }
+}
+
+/// The grocery button's menu: "Where to buy it" (testers) and "Order online at Meny". Each row is a
+/// whole button, at least 56pt.
+struct GroceryFabMenu: View {
     let info: GroceryCardInfo
     let onWhere: () -> Void
     let onOrder: () -> Void
@@ -55,8 +163,13 @@ struct GroceryShoppingCard: View {
                 action: onOrder
             )
         }
-        .background(LarderColor.surface, in: RoundedRectangle(cornerRadius: LarderRadius.md))
-        .overlay(RoundedRectangle(cornerRadius: LarderRadius.md).stroke(LarderColor.outlineVariant, lineWidth: 1))
+        .background(LarderColor.surface, in: RoundedRectangle(cornerRadius: LarderRadius.lg))
+        .overlay(RoundedRectangle(cornerRadius: LarderRadius.lg).stroke(LarderColor.outlineVariant, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: LarderRadius.lg))
+        .larderElevation(.level3)
+        .frame(maxWidth: 360)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.groceryCardTitle)
     }
 
     private func row(icon: LarderIconName, title: String, subtitle: String, action: @escaping () -> Void) -> some View {

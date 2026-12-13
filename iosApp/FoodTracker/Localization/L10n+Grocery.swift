@@ -157,6 +157,7 @@ extension L10n {
 
     // Settings
     static var groceryCardTitle: String { text("grocery_card_title") }
+    static var groceryFab: String { text("grocery_fab") }
     static var grocerySettingsDescTester: String { text("grocery_settings_desc_tester") }
     static var grocerySettingsDesc: String { text("grocery_settings_desc") }
     static var grocerySettingsDescUnset: String { text("grocery_settings_desc_unset") }

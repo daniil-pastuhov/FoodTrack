@@ -1357,6 +1357,7 @@
 "grocery_order_offline" = "No connection, so no prices; each row searches %@.";
 "grocery_order_include" = "In this order";
 "grocery_card_title" = "Shopping";
+"grocery_fab" = "Go shopping";
 "grocery_settings_desc_tester" = "Order your shopping list online, and see where it costs least.";
 "grocery_settings_desc" = "Order your shopping list online.";
 "grocery_settings_desc_unset" = "Online shops are in Norway only, for now.";
