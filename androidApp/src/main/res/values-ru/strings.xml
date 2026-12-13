@@ -1877,6 +1877,7 @@
 
     <!-- Groceries: Where to buy it and ordering online (docs/design/src/pages/grocery.html). -->
     <string name="grocery_card_title">Покупки</string>
+    <string name="grocery_fab">За покупками</string>
     <string name="grocery_where_title">Где купить</string>
     <string name="grocery_where_entry_sub">Цены в %1$s</string>
     <string name="grocery_where_entry_choose">Выберите магазины, где вы покупаете</string>

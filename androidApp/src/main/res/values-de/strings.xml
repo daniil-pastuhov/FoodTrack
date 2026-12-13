@@ -1683,6 +1683,7 @@
 
     <!-- Groceries: Where to buy it and ordering online (docs/design/src/pages/grocery.html). -->
     <string name="grocery_card_title">Einkaufen</string>
+    <string name="grocery_fab">Einkaufen gehen</string>
     <string name="grocery_where_title">Wo kaufen</string>
     <string name="grocery_where_entry_sub">Preise bei %1$s</string>
     <string name="grocery_where_entry_choose">Wähle die Geschäfte, in denen du einkaufst</string>

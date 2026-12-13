@@ -1357,6 +1357,7 @@
 "grocery_order_offline" = "Ingen forbindelse, så ingen priser; hver række søger på %@.";
 "grocery_order_include" = "I denne bestilling";
 "grocery_card_title" = "Dagligvarer";
+"grocery_fab" = "Handle ind";
 "grocery_settings_desc_tester" = "Bestil din indkøbsliste online, og se hvor den koster mindst.";
 "grocery_settings_desc" = "Bestil din indkøbsliste online.";
 "grocery_settings_desc_unset" = "Onlinebutikkerne findes kun i Norge indtil videre.";

@@ -1,12 +1,15 @@
 import SwiftUI
 
-/// The one action button on Home and Calendar. `RootTabView` places it: above the pill on
-/// phones, level with it at the bottom right when `isExpanded`.
+/// The one action button on Home, and with its own icon and label the shopping list's grocery
+/// button (`GroceryFabLayer`). `RootTabView` places it: above the pill on phones, level with it
+/// at the bottom right when `isExpanded`.
 ///
 ///     ScanFab { presentScanner() }
 struct ScanFab: View {
     static let minHeight: CGFloat = 56
 
+    var icon: LarderIconName = .scanBarcode
+    var label: String = L10n.scanButton
     let action: () -> Void
 
     @Environment(\.isFocused) private var isFocused
@@ -15,8 +18,8 @@ struct ScanFab: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: LarderSpace.s2) {
-                LarderIcon(.scanBarcode, size: .large)
-                Text(L10n.scanButton)
+                LarderIcon(icon, size: .large)
+                Text(label)
                     .larderFont(.label)
                     .lineLimit(1)
             }

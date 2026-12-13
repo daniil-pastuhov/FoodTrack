@@ -273,12 +273,14 @@ private fun NavTab(entry: NavEntry, selected: Boolean, badgeCount: Int, onClick:
     }
 }
 
-/** The labelled Scan button, on Home only; Recipe pins its own primary action in the same place. See [shellClearance] for where it sits. */
+/** The labelled Scan button, on Home only; Recipe pins its own primary action in the same place, and the
+ *  shopping list its grocery button ([icon] and [label] given, GroceryFab). See [shellClearance] for where it sits. */
 @Composable
 fun ScanFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = stringResource(R.string.scan_content_description)
+    label: String = stringResource(R.string.scan_content_description),
+    icon: LarderIcons = LarderIcons.ScanBarcode
 ) {
     val shape = RoundedCornerShape(LarderRadius.lg)
     ExtendedFloatingActionButton(
@@ -295,7 +297,7 @@ fun ScanFab(
             horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LarderIcon(LarderIcons.ScanBarcode, contentDescription = null, size = LarderIconSize.Large)
+            LarderIcon(icon, contentDescription = null, size = LarderIconSize.Large)
             Text(text = label, style = MaterialTheme.typography.labelLarge)
         }
     }

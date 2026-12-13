@@ -1357,6 +1357,7 @@
 "grocery_order_offline" = "Нет соединения, поэтому без цен; каждая строка ищет на %@.";
 "grocery_order_include" = "В этом заказе";
 "grocery_card_title" = "Покупки";
+"grocery_fab" = "За покупками";
 "grocery_settings_desc_tester" = "Заказывайте список покупок онлайн и смотрите, где он дешевле.";
 "grocery_settings_desc" = "Заказывайте список покупок онлайн.";
 "grocery_settings_desc_unset" = "Онлайн-магазины пока только в Норвегии.";

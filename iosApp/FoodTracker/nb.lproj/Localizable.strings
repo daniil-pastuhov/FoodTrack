@@ -1357,6 +1357,7 @@
 "grocery_order_offline" = "Ingen tilkobling, så ingen priser; hver rad søker på %@.";
 "grocery_order_include" = "I denne bestillingen";
 "grocery_card_title" = "Dagligvarer";
+"grocery_fab" = "Handle";
 "grocery_settings_desc_tester" = "Bestill handlelisten på nett, og se hvor den er billigst.";
 "grocery_settings_desc" = "Bestill handlelisten på nett.";
 "grocery_settings_desc_unset" = "Nettbutikkene finnes bare i Norge foreløpig.";
