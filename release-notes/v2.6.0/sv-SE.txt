@@ -1,3 +1,4 @@
 • Nytt Handla-kort i Inställningar: välj land och nätbutik för matvaror (än så länge Meny och Oda i Norge).
 • Beställ online från inköpslistan: varje vara öppnas i butikens sökning, och sedan tar du bort det du beställt med ett tryck, med Ångra.
+• Valfri vikt eller volym bredvid antalet (g, kg, ml, L): sparas för varje vara och används i recepten.
 • Receptbilderna visar nu rätten serverad på en tallrik eller i en skål i stället för i en stekpanna.

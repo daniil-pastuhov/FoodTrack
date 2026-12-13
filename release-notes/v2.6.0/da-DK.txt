@@ -1,3 +1,4 @@
 • Nyt Indkøb-kort i Indstillinger: vælg land og netbutik til dagligvarer (indtil videre Meny og Oda i Norge).
 • Bestil online fra indkøbslisten: hver vare åbnes i butikkens søgning, og bagefter fjerner du det, du har bestilt, med ét tryk, med Fortryd.
+• Valgfri vægt eller volumen ved antallet (g, kg, ml, L): huskes for hver vare og bruges i opskrifter.
 • Opskriftsbillederne viser nu retten serveret på en tallerken eller i en skål i stedet for i en pande.

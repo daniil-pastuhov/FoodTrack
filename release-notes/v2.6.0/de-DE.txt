@@ -1,3 +1,4 @@
 • Neue Karte „Einkaufen“ in den Einstellungen: Wähle dein Land und deinen Online-Supermarkt (vorerst Meny und Oda in Norwegen).
-• Online bestellen direkt von der Einkaufsliste: Jeder Artikel öffnet sich in der Suche deines Shops, danach entfernst du alles Bestellte auf einmal, mit Rückgängig.
+• Online bestellen von der Einkaufsliste: Jeder Artikel öffnet sich in der Suche deines Shops, danach entfernst du alles Bestellte auf einmal, mit Rückgängig.
+• Optional Gewicht oder Volumen zur Menge (g, kg, ml, L): pro Produkt gemerkt und in Rezepten genutzt.
 • Rezeptbilder zeigen das Gericht jetzt auf einem Teller oder in einer Schüssel statt in der Pfanne.

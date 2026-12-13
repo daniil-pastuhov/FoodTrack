@@ -1,3 +1,4 @@
 • Nytt Handel-kort i Innstillinger: velg land og nettbutikk for dagligvarer (foreløpig Meny og Oda i Norge).
 • Bestill på nett fra handlelisten: hver vare åpnes i butikkens søk, og etterpå fjerner du det du har bestilt i ett trykk, med Angre.
+• Valgfri vekt eller volum ved antallet (g, kg, ml, L): huskes for hver vare og brukes i oppskrifter.
 • Oppskriftsbildene viser nå retten servert på tallerken eller i bolle i stedet for i en panne.

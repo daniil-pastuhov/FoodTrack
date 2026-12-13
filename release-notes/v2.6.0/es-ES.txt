@@ -1,3 +1,4 @@
 • Nueva tarjeta Compras en Ajustes: elige tu país y tu supermercado online (por ahora Meny y Oda en Noruega).
 • Pide online desde tu lista de la compra: cada producto se abre en el buscador de tu tienda y luego quitas lo pedido de una vez, con opción de deshacer.
+• Peso o volumen opcional junto a la cantidad (g, kg, ml, L): se recuerda por producto y se usa en las recetas.
 • Las imágenes de las recetas ahora muestran el plato servido en un plato o un cuenco, no en una sartén.
