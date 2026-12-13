@@ -27,6 +27,13 @@ public struct PantryItem: Identifiable, Codable, Equatable, Sendable {
     /// Whether this item gets its own expiry reminder and appears in the summary. Mirrors
     /// Android's `PantryItem.notificationsEnabled`.
     public var notificationsEnabled: Bool
+    /// The optional amount with a unit, as `ItemAmount.canonical` ("400 ml"), or nil for none.
+    /// Beside `quantity`, never instead of it. Read it through `itemAmount`. Optional, so data
+    /// written before it existed decodes as none. Mirrors Android's `PantryItem.amount`.
+    public var amount: String?
+
+    /// `amount` read back; nil for none or for text this version doesn't understand.
+    public var itemAmount: ItemAmount? { ItemAmount.parse(amount) }
 
     public init(
         id: String = UUID().uuidString,
@@ -41,7 +48,8 @@ public struct PantryItem: Identifiable, Codable, Equatable, Sendable {
         quantity: Int = 1,
         notes: String? = nil,
         essential: Bool = true,
-        notificationsEnabled: Bool = true
+        notificationsEnabled: Bool = true,
+        amount: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -56,6 +64,7 @@ public struct PantryItem: Identifiable, Codable, Equatable, Sendable {
         self.notes = notes
         self.essential = essential
         self.notificationsEnabled = notificationsEnabled
+        self.amount = amount
     }
 
     /// Key used to match this item's product against a shopping list entry: barcode when

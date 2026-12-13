@@ -17,6 +17,7 @@ swiftc -swift-version 5 -o "$work/check" \
   "$root/iosApp/FoodTracker/Recipe/RecipeLibrary.swift" \
   "$root/iosApp/FoodTracker/Models/Staple.swift" \
   "$root/iosApp/FoodTracker/Models/RecipeModels.swift" \
+  "$root/iosApp/FoodTracker/Models/ItemAmount.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipeWire.swift" \
   "$root/iosApp/FoodTracker/Recipe/AttestationGate.swift" \
   "$root/iosApp/FoodTracker/Recipe/RecipeImport.swift" \

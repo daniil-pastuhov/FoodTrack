@@ -23,8 +23,14 @@ data class PantryItem(
     val essential: Boolean = true,
     /** Whether this item gets its own expiry reminder and appears in the summary. On by
      *  default; turning it off silences just this product, not notifications as a whole. */
-    val notificationsEnabled: Boolean = true
+    val notificationsEnabled: Boolean = true,
+    /** The optional amount with a unit, as [ItemAmount.canonical] ("400 ml"), or null for none.
+     *  Beside [quantity], never instead of it. Read it through [itemAmount]. */
+    val amount: String? = null
 ) {
+    /** [amount] read back; null for none or for text this version doesn't understand. */
+    val itemAmount: ItemAmount? get() = ItemAmount.parse(amount)
+
     fun daysRemaining(today: LocalDate): Int {
         return (expiryDate.toEpochDays() - today.toEpochDays()).toInt()
     }

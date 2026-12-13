@@ -1,0 +1,407 @@
+{
+  "about": "An item's optional amount with a unit (ItemAmount): the form's number field, the canonical stored text, what the add form starts from (remembered by barcode, else by name), and the item's name as the recipe server and the prompts get it. Android: ItemAmountFixtureTest; iOS: iosApp/RecipeConfigCheck/check.sh.",
+  "constants": {
+    "maxNumber": 99999,
+    "maxWholeDigits": 5,
+    "maxDecimals": 2,
+    "units": [
+      "g",
+      "kg",
+      "ml",
+      "l"
+    ]
+  },
+  "numberInput": [
+    {
+      "text": "",
+      "ok": true
+    },
+    {
+      "text": "4",
+      "ok": true
+    },
+    {
+      "text": "400",
+      "ok": true
+    },
+    {
+      "text": "1,",
+      "ok": true
+    },
+    {
+      "text": "1.",
+      "ok": true
+    },
+    {
+      "text": "1,5",
+      "ok": true
+    },
+    {
+      "text": "0.25",
+      "ok": true
+    },
+    {
+      "text": ",5",
+      "ok": false
+    },
+    {
+      "text": "99999",
+      "ok": true
+    },
+    {
+      "text": "123456",
+      "ok": false
+    },
+    {
+      "text": "1.255",
+      "ok": false
+    },
+    {
+      "text": "1.2.3",
+      "ok": false
+    },
+    {
+      "text": "1,5,",
+      "ok": false
+    },
+    {
+      "text": "-1",
+      "ok": false
+    },
+    {
+      "text": "1 000",
+      "ok": false
+    },
+    {
+      "text": "4a",
+      "ok": false
+    },
+    {
+      "text": "٤",
+      "ok": false
+    },
+    {
+      "text": "1e3",
+      "ok": false
+    }
+  ],
+  "parseNumber": [
+    {
+      "text": "400",
+      "hundredths": 40000
+    },
+    {
+      "text": "1,5",
+      "hundredths": 150
+    },
+    {
+      "text": "1.5",
+      "hundredths": 150
+    },
+    {
+      "text": "1.25",
+      "hundredths": 125
+    },
+    {
+      "text": "0.05",
+      "hundredths": 5
+    },
+    {
+      "text": "2.",
+      "hundredths": 200
+    },
+    {
+      "text": " 750 ",
+      "hundredths": 75000
+    },
+    {
+      "text": "007",
+      "hundredths": 700
+    },
+    {
+      "text": "99999",
+      "hundredths": 9999900
+    },
+    {
+      "text": "99999.99",
+      "hundredths": null
+    },
+    {
+      "text": "0",
+      "hundredths": null
+    },
+    {
+      "text": "0.00",
+      "hundredths": null
+    },
+    {
+      "text": "",
+      "hundredths": null
+    },
+    {
+      "text": ",5",
+      "hundredths": null
+    },
+    {
+      "text": "abc",
+      "hundredths": null
+    },
+    {
+      "text": "1.255",
+      "hundredths": null
+    },
+    {
+      "text": "-2",
+      "hundredths": null
+    },
+    {
+      "text": "١٢",
+      "hundredths": null
+    }
+  ],
+  "format": [
+    {
+      "hundredths": 40000,
+      "separator": ".",
+      "text": "400"
+    },
+    {
+      "hundredths": 150,
+      "separator": ".",
+      "text": "1.5"
+    },
+    {
+      "hundredths": 150,
+      "separator": ",",
+      "text": "1,5"
+    },
+    {
+      "hundredths": 125,
+      "separator": ",",
+      "text": "1,25"
+    },
+    {
+      "hundredths": 5,
+      "separator": ".",
+      "text": "0.05"
+    },
+    {
+      "hundredths": 50,
+      "separator": ".",
+      "text": "0.5"
+    },
+    {
+      "hundredths": 9999900,
+      "separator": ".",
+      "text": "99999"
+    },
+    {
+      "hundredths": 1001,
+      "separator": ".",
+      "text": "10.01"
+    }
+  ],
+  "canonical": [
+    {
+      "text": "400 ml",
+      "hundredths": 40000,
+      "unit": "ml",
+      "canonical": "400 ml"
+    },
+    {
+      "text": "1.5 kg",
+      "hundredths": 150,
+      "unit": "kg",
+      "canonical": "1.5 kg"
+    },
+    {
+      "text": "0.25 l",
+      "hundredths": 25,
+      "unit": "l",
+      "canonical": "0.25 l"
+    },
+    {
+      "text": "500 g",
+      "hundredths": 50000,
+      "unit": "g",
+      "canonical": "500 g"
+    },
+    {
+      "text": "1.50 kg",
+      "hundredths": 150,
+      "unit": "kg",
+      "canonical": "1.5 kg"
+    },
+    {
+      "text": "400ml",
+      "hundredths": null
+    },
+    {
+      "text": "400 ML",
+      "hundredths": null
+    },
+    {
+      "text": "1,5 kg",
+      "hundredths": null
+    },
+    {
+      "text": "400 oz",
+      "hundredths": null
+    },
+    {
+      "text": "0 g",
+      "hundredths": null
+    },
+    {
+      "text": " 400 ml",
+      "hundredths": null
+    },
+    {
+      "text": "",
+      "hundredths": null
+    },
+    {
+      "text": null,
+      "hundredths": null
+    },
+    {
+      "text": "400 pcs",
+      "hundredths": null
+    }
+  ],
+  "remembered": [
+    {
+      "byBarcode": null,
+      "byName": null,
+      "amount": null
+    },
+    {
+      "byBarcode": "400 ml",
+      "byName": null,
+      "amount": "400 ml"
+    },
+    {
+      "byBarcode": null,
+      "byName": "500 g",
+      "amount": "500 g"
+    },
+    {
+      "byBarcode": "1 l",
+      "byName": "500 g",
+      "amount": "1 l"
+    },
+    {
+      "byBarcode": "",
+      "byName": "500 g",
+      "amount": null
+    },
+    {
+      "byBarcode": null,
+      "byName": "",
+      "amount": null
+    },
+    {
+      "byBarcode": "nonsense",
+      "byName": "500 g",
+      "amount": null
+    }
+  ],
+  "memoryText": [
+    {
+      "amount": null,
+      "text": ""
+    },
+    {
+      "amount": "400 ml",
+      "text": "400 ml"
+    },
+    {
+      "amount": "1.5 kg",
+      "text": "1.5 kg"
+    }
+  ],
+  "wireName": [
+    {
+      "name": "Milk",
+      "amount": "400 ml",
+      "wire": "Milk 400 ml"
+    },
+    {
+      "name": "Beef mince",
+      "amount": "500 g",
+      "wire": "Beef mince 500 g"
+    },
+    {
+      "name": "Rice",
+      "amount": "1.5 kg",
+      "wire": "Rice 1.5 kg"
+    },
+    {
+      "name": "Milk",
+      "amount": null,
+      "wire": "Milk"
+    },
+    {
+      "name": "  Crème fraîche 15% ",
+      "amount": "200 g",
+      "wire": "Crème fraîche 15% 200 g"
+    },
+    {
+      "name": "Молоко",
+      "amount": "1 l",
+      "wire": "Молоко 1 l"
+    },
+    {
+      "name": "Cola 0,5",
+      "amount": "0.5 l",
+      "wire": "Cola 0,5 0.5 l"
+    },
+    {
+      "name": "Tomatoes (tinned) 🍅",
+      "amount": "400 g",
+      "wire": "Tomatoes tinned 400 g"
+    },
+    {
+      "name": "Filippo Berio extra virgin olive oil",
+      "amount": "500 ml",
+      "wire": "Filippo Berio extra virgin olive oil"
+    },
+    {
+      "name": "one two three four five six seven",
+      "amount": "1 kg",
+      "wire": "one two three four five six seven"
+    },
+    {
+      "name": "one two three four five six",
+      "amount": "1 kg",
+      "wire": "one two three four five six 1 kg"
+    },
+    {
+      "name": "🍅🍅",
+      "amount": "400 g",
+      "wire": null
+    }
+  ],
+  "promptName": [
+    {
+      "name": "Milk",
+      "amount": "400 ml",
+      "prompt": "Milk (400 ml)"
+    },
+    {
+      "name": "Meat",
+      "amount": "500 g",
+      "prompt": "Meat (500 g)"
+    },
+    {
+      "name": "Rice",
+      "amount": "1.5 kg",
+      "prompt": "Rice (1.5 kg)"
+    },
+    {
+      "name": "Milk",
+      "amount": null,
+      "prompt": "Milk"
+    }
+  ]
+}

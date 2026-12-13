@@ -128,6 +128,13 @@
     <string name="storage_location_title">Oppbevaringssted</string>
     <string name="category_label">Kategori (valgfritt)</string>
     <string name="quantity_label">Antall</string>
+    <string name="item_amount_label">Vekt eller volum (valgfritt)</string>
+    <string name="item_amount_fact">Vekt eller volum</string>
+    <string name="item_amount_unit_needed">Velg en enhet</string>
+    <string name="item_amount_unit_g">g</string>
+    <string name="item_amount_unit_kg">kg</string>
+    <string name="item_amount_unit_ml">ml</string>
+    <string name="item_amount_unit_l">L</string>
     <string name="quantity_decrease_content_description">Reduser antall</string>
     <string name="quantity_increase_content_description">Øk antall</string>
     <string name="update_item_button">Oppdater vare</string>

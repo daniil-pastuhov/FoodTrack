@@ -32,6 +32,14 @@ interface LocalProductRepository {
      *  alone, and is a no-op for a barcode with no cached product yet. */
     suspend fun recordStorageLocation(barcode: String, location: String)
 
+    /** The amount last chosen for [barcode] in the add or edit form: null when never, "" for
+     *  none, else "400 ml" (see [com.foodtracker.model.rememberedAmount]). */
+    suspend fun getLastAmount(barcode: String): String? = null
+
+    /** Records [amount] ("" for none) as the one chosen for [barcode]. Same contract as
+     *  [recordShelfLifeDays]: a no-op for a barcode with no cached product yet. */
+    suspend fun recordLastAmount(barcode: String, amount: String) {}
+
     /** Every cached product, shelf lives included - the whole table, for a backup. */
     suspend fun getAll(): List<CachedProduct>
 

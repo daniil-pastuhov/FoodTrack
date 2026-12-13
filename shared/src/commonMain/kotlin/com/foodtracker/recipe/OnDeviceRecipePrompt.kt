@@ -1,5 +1,6 @@
 package com.foodtracker.recipe
 
+import com.foodtracker.model.ItemAmount
 import kotlinx.serialization.json.jsonObject
 
 /** At most this many items go to a model, as the server accepts: the phone's model has a small
@@ -36,8 +37,8 @@ private fun cutName(name: String): String {
     return name.substring(0, end)
 }
 
-/** One item as a model sees it. */
-data class RecipePromptItem(val name: String, val daysRemaining: Int)
+/** One item as a model sees it; [amount] ("400 ml") follows its name when it has one. */
+data class RecipePromptItem(val name: String, val daysRemaining: Int, val amount: ItemAmount? = null)
 
 private fun dayPhrase(days: Int): String = when {
     days < -1 -> "${-days} days past its date"
@@ -73,7 +74,7 @@ fun buildOnDeviceRecipePrompt(
     wish: String? = null
 ): String {
     val normalized = config.normalized()
-    fun line(item: RecipePromptItem) = "- ${cutName(item.name.trim())} (${dayPhrase(item.daysRemaining)})"
+    fun line(item: RecipePromptItem) = "- ${promptItemName(cutName(item.name.trim()), item.amount)} (${dayPhrase(item.daysRemaining)})"
     val main = items.sortedBy { it.daysRemaining }.take(MAX_RECIPE_INGREDIENTS)
     val lines = main.joinToString("\n", transform = ::line)
     val extra = optional.sortedBy { it.daysRemaining }.take(MAX_RECIPE_INGREDIENTS - main.size)

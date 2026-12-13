@@ -11,6 +11,8 @@ public struct PantryItem {
     var daysRemainingFormatted = ""
     var expiryDate: Date? = nil
     var quantity: Int? = nil
+    var amount: String? = nil
+    var itemAmount: ItemAmount? { ItemAmount.parse(amount) }
 }
 
 var failures = 0
@@ -2421,6 +2423,79 @@ if let small = RecipeCastPictureSizer.jpeg(from: castTestImage(width: 120, heigh
 let noisy = RecipeCastPictureSizer.jpeg(from: castTestImage(width: 2000, height: 2000, noise: true))
 expect(noisy.map { $0.count <= RecipeCastWire.pictureMaxBytes } ?? true, true, "cast picture: noise within the budget or not sent")
 expect(RecipeCastPictureSizer.jpeg(from: Data("not a picture".utf8)), nil, "cast picture: unreadable")
+
+// An item's amount (Models/ItemAmount.swift; RecipeWire.itemName / promptItemName) against
+// Android's table (ItemAmountFixtureTest): shared/src/androidHostTest/fixtures/item_amount.json
+// (ITEM_AMOUNT_FIXTURE=<path>): the number field, the canonical text, what is remembered and the
+// item's name as the server and the prompts get it.
+let amountPath = ProcessInfo.processInfo.environment["ITEM_AMOUNT_FIXTURE"] ?? "shared/src/androidHostTest/fixtures/item_amount.json"
+if let data = FileManager.default.contents(atPath: amountPath),
+   let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+    func list(_ key: String) -> [[String: Any]] { root[key] as? [[String: Any]] ?? [] }
+    func text(_ v: Any?) -> String? { v as? String }
+    func int(_ v: Any?) -> Int? { (v as? NSNumber)?.intValue }
+    let constants = root["constants"] as! [String: Any]
+    expect(int(constants["maxNumber"]), ItemAmounts.maxNumber, "amount: max number")
+    expect(int(constants["maxWholeDigits"]), ItemAmounts.maxWholeDigits, "amount: whole digits")
+    expect(int(constants["maxDecimals"]), ItemAmounts.maxDecimals, "amount: decimals")
+    expect(constants["units"] as? [String], AmountUnit.allCases.map(\.rawValue), "amount: units")
+    var amountCases = 0
+    for c in list("numberInput") {
+        expect(ItemAmounts.isNumberInput(text(c["text"])!), c["ok"] as! Bool, "amount: typing \(text(c["text"])!)")
+        amountCases += 1
+    }
+    for c in list("parseNumber") {
+        expect(ItemAmounts.parseNumber(text(c["text"])!), int(c["hundredths"]), "amount: number \(text(c["text"])!)")
+        amountCases += 1
+    }
+    for c in list("format") {
+        expect(ItemAmounts.format(int(c["hundredths"])!, decimalSeparator: text(c["separator"])!), text(c["text"])!, "amount: format \(c["hundredths"]!)")
+        amountCases += 1
+    }
+    for c in list("canonical") {
+        let parsed = ItemAmount.parse(text(c["text"]))
+        expect(parsed?.hundredths, int(c["hundredths"]), "amount: parse \(String(describing: c["text"]))")
+        if let parsed {
+            expect(parsed.unit.rawValue, text(c["unit"])!, "amount: unit of \(text(c["text"])!)")
+            expect(parsed.canonical, text(c["canonical"])!, "amount: canonical of \(text(c["text"])!)")
+        }
+        amountCases += 1
+    }
+    for c in list("remembered") {
+        let got = ItemAmounts.remembered(byBarcode: text(c["byBarcode"]), byName: text(c["byName"]))
+        expect(got?.canonical, text(c["amount"]), "amount: remembered \(String(describing: c["byBarcode"])) / \(String(describing: c["byName"]))")
+        amountCases += 1
+    }
+    for c in list("memoryText") {
+        expect(ItemAmounts.memoryText(ItemAmount.parse(text(c["amount"]))), text(c["text"])!, "amount: memory of \(String(describing: c["amount"]))")
+        amountCases += 1
+    }
+    for c in list("wireName") {
+        let name = text(c["name"])!
+        expect(RecipeWire.itemName(name, amount: ItemAmount.parse(text(c["amount"]))), text(c["wire"]), "amount: wire name of \(name)")
+        amountCases += 1
+    }
+    for c in list("promptName") {
+        let name = text(c["name"])!
+        expect(RecipeWire.promptItemName(name, amount: ItemAmount.parse(text(c["amount"]))), text(c["prompt"])!, "amount: prompt name of \(name)")
+        amountCases += 1
+    }
+    expect(amountCases > 60, true, "amount: the fixture's cases ran")
+    // The request carries the amount after the name, ticked and optional alike, and a refused
+    // name is matched as sent.
+    let milk = RecipeIngredientInput(PantryItem(name: "Milk", daysRemaining: 1, expiryDate: Date(timeIntervalSince1970: 1_800_000_000), quantity: 1, amount: "400 ml"))
+    let rice = RecipeIngredientInput(PantryItem(name: "Rice", daysRemaining: 9, expiryDate: Date(timeIntervalSince1970: 1_800_500_000), quantity: 1, amount: "1.5 kg"))
+    let eggs = RecipeIngredientInput(PantryItem(name: "Eggs", daysRemaining: 3, expiryDate: Date(timeIntervalSince1970: 1_800_200_000), quantity: 6))
+    let amountRequest = RecipeRequest(items: [milk, eggs], config: RecipeConfig(), allergens: [], otherItems: [rice])
+    let amountWire = RecipeWire.request(for: amountRequest, kind: .recipe, courses: 2, requestID: UUID(), withOptional: true)!
+    expect(amountWire.ingredients.map(\.name), ["Milk 400 ml", "Eggs"], "amount: ticked names as sent")
+    expect(amountWire.optionalIngredients?.map(\.name), ["Rice 1.5 kg"], "amount: optional names as sent")
+    let refusedWire = RecipeWire.request(for: amountRequest, kind: .recipe, courses: 2, requestID: UUID(), excluding: ["milk 400 ml"])!
+    expect(refusedWire.ingredients.map(\.name), ["Eggs"], "amount: a refused name with its amount left out")
+} else {
+    failures += 1
+    print("FAIL amount: fixture not read at \(amountPath)")
+}
 
 if failures > 0 {
     print("\(failures) failed")

@@ -969,7 +969,7 @@ final class RecipeViewModel: ObservableObject {
         guard lastWish != nil else { return nil }
         if let lastWishTicks { return lastWishTicks }
         guard let names = lastWishNames else { return nil }
-        return Set(items.filter { RecipeWire.cleanName($0.name).map { names.contains($0.lowercased()) } ?? false }.map(\.id))
+        return Set(items.filter { RecipeWire.itemName($0.name, amount: $0.itemAmount).map { names.contains($0.lowercased()) } ?? false }.map(\.id))
     }
 
     /// Home's "Get recipe ideas" and the summary notification's action arrive with their own
@@ -1079,7 +1079,7 @@ final class RecipeViewModel: ObservableObject {
         var optional = 0
         if options.sendAllItems, credits.storage.serverTakesOptional {
             let wire = { (item: PantryItem) -> WireIngredient? in
-                RecipeWire.cleanName(item.name).map { WireIngredient(name: $0, expiresOn: nil, quantity: nil) }
+                RecipeWire.itemName(item.name, amount: item.itemAmount).map { WireIngredient(name: $0, expiresOn: nil, quantity: nil) }
             }
             optional = RecipeWire.optionalIngredients(
                 ticked: Array(ticked.compactMap(wire).prefix(RecipeWire.maxIngredients)),

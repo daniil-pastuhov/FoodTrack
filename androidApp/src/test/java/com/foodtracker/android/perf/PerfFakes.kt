@@ -97,10 +97,17 @@ class FakeProductNameRepository : ProductNameRepository {
         sectionIds[name.trim().lowercase()] = sectionId
     }
 
+    val lastAmounts = mutableMapOf<String, String>()
+    override suspend fun getLastAmount(name: String): String? = lastAmounts[name.trim().lowercase()]
+    override suspend fun recordLastAmount(name: String, amount: String) {
+        if (name.isNotBlank()) lastAmounts[name.trim().lowercase()] = amount
+    }
+
     override suspend fun clearAll() {
         namesFlow.value = emptyList()
         sortOrders.clear()
         sectionIds.clear()
+        lastAmounts.clear()
     }
 }
 
@@ -176,6 +183,14 @@ class FakeLocalProductRepository : LocalProductRepository {
         if (products.containsKey(barcode)) storageLocations[barcode] = location
     }
 
+    val lastAmounts = mutableMapOf<String, String>()
+    override suspend fun getLastAmount(barcode: String): String? = lastAmounts[barcode]
+
+    /** Same cached-row-only contract as [recordShelfLifeDays]. */
+    override suspend fun recordLastAmount(barcode: String, amount: String) {
+        if (products.containsKey(barcode)) lastAmounts[barcode] = amount
+    }
+
     override suspend fun getAll(): List<CachedProduct> = products.values.map {
         CachedProduct(
             barcode = it.barcode,
@@ -184,7 +199,8 @@ class FakeLocalProductRepository : LocalProductRepository {
             imageUrl = it.imageUrl,
             category = it.category,
             shelfLifeDays = shelfLives[it.barcode],
-            storageLocation = storageLocations[it.barcode]
+            storageLocation = storageLocations[it.barcode],
+            lastAmount = lastAmounts[it.barcode]
         )
     }
 
@@ -193,6 +209,7 @@ class FakeLocalProductRepository : LocalProductRepository {
             this.products[product.barcode] = product.toProductInfo()
             product.shelfLifeDays?.let { shelfLives[product.barcode] = it }
             product.storageLocation?.let { storageLocations[product.barcode] = it }
+            product.lastAmount?.let { lastAmounts[product.barcode] = it }
         }
     }
 
@@ -200,6 +217,7 @@ class FakeLocalProductRepository : LocalProductRepository {
         products.clear()
         shelfLives.clear()
         storageLocations.clear()
+        lastAmounts.clear()
     }
 }
 

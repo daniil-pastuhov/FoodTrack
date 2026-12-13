@@ -101,7 +101,7 @@ fun buildRecipePrompt(
     val lines = items
         .sortedBy { it.daysRemaining(today) }
         .joinToString(separator = "\n") { item ->
-            "- " + strings.itemFormat(item.name, strings.daysRemainingLabel(item.daysRemaining(today)))
+            "- " + strings.itemFormat(promptItemName(item.name, item.itemAmount), strings.daysRemainingLabel(item.daysRemaining(today)))
         }
     val wished = wish?.let(::wireWish)
 
@@ -131,7 +131,7 @@ fun buildRecipePrompt(
         val section = StringBuilder()
         var includedCount = 0
         for (item in otherItems.sortedBy { it.daysRemaining(today) }) {
-            val line = "- " + strings.itemFormat(item.name, strings.daysRemainingLabel(item.daysRemaining(today)))
+            val line = "- " + strings.itemFormat(promptItemName(item.name, item.itemAmount), strings.daysRemainingLabel(item.daysRemaining(today)))
             val lengthIfAdded = section.length + (if (section.isEmpty()) 0 else 1) + line.length
             if (lengthIfAdded > MAX_OTHER_ITEMS_CHARS) break
             if (section.isNotEmpty()) section.append("\n")

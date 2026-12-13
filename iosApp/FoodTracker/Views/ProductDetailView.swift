@@ -117,6 +117,11 @@ struct PantryProductDetail: View {
                 fact(quantityLabel, L10n.quantityFormat(item.quantity))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if let amount = item.itemAmount {
+                GridRow {
+                    fact(L10n.itemAmountFact, L10n.itemAmountText(amount))
+                }
+            }
         }
         .padding(.horizontal, LarderSpace.s4)
         .padding(.vertical, LarderSpace.s3)

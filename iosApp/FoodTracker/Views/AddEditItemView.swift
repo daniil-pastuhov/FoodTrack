@@ -7,6 +7,7 @@ public struct AddEditItemView: View {
     /// The photo in the header, larger than a list row's.
     private static let heroThumb: CGFloat = 72
     private static let nameFieldID = "name"
+    private static let amountFieldID = "amount"
 
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var viewModel: NativePantryViewModel
@@ -87,6 +88,16 @@ public struct AddEditItemView: View {
     /// names), so saving it unchanged keeps that exact category. See `categoryForFieldText`.
     @State private var categorySource: String?
     @State private var quantity: Int = 1
+    /// The amount's number as typed ("400", "1,5"; a full stop or a comma) and its unit; both
+    /// empty for none. Saved as `ItemAmount.of(amountNumber, unit: amountUnit)`.
+    @State private var amountNumber: String = ""
+    @State private var amountUnit: AmountUnit?
+    /// Set once the person types in the number or taps a unit. Until then a new item's amount
+    /// follows what was remembered for its barcode or name (`prefillAmount`).
+    @State private var amountTouched = false
+    /// Set by Save with a number and no unit, so the field says why nothing happened.
+    @State private var amountUnitMissing = false
+    @FocusState private var amountFocused: Bool
     @State private var notes: String = ""
     @State private var essential: Bool = true
     @State private var notificationsEnabled: Bool = true
@@ -105,13 +116,28 @@ public struct AddEditItemView: View {
         FormSnapshot(
             name: name, brand: brand, barcode: barcode, imageUrl: imageUrl, expiryDate: expiryDate,
             storageLocation: storageLocation, category: category, quantity: quantity, notes: notes,
-            essential: essential, notificationsEnabled: notificationsEnabled
+            essential: essential, notificationsEnabled: notificationsEnabled,
+            amountNumber: amountNumber, amountUnit: amountUnit
         )
     }
 
     private var hasUnsavedChanges: Bool {
         guard let initialSnapshot else { return false }
-        return currentSnapshot != initialSnapshot
+        var current = currentSnapshot
+        // An amount the form filled in by itself (remembered for the product) is not an edit.
+        if !amountTouched {
+            current.amountNumber = initialSnapshot.amountNumber
+            current.amountUnit = initialSnapshot.amountUnit
+        }
+        return current != initialSnapshot
+    }
+
+    /// What the amount controls say: nil for none (nothing typed, zero, or no unit).
+    private var draftAmount: ItemAmount? { ItemAmount.of(amountNumber, unit: amountUnit) }
+
+    /// A number typed without a unit can't be saved: Save asks for the unit instead.
+    private var amountNeedsUnit: Bool {
+        amountUnit == nil && !amountNumber.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     /// What Save would store, and what the date row's status is worked out from.
@@ -129,7 +155,8 @@ public struct AddEditItemView: View {
             quantity: quantity,
             notes: notes.trimmingCharacters(in: .whitespaces).isEmpty ? nil : notes,
             essential: essential,
-            notificationsEnabled: notificationsEnabled
+            notificationsEnabled: notificationsEnabled,
+            amount: draftAmount?.canonical
         )
     }
 
@@ -363,6 +390,8 @@ public struct AddEditItemView: View {
                 }
             }
 
+            amountField
+
             LarderTextField(
                 L10n.homeNotesLabel,
                 text: $notes,
@@ -482,6 +511,59 @@ public struct AddEditItemView: View {
         .id(Self.nameFieldID)
         .onChange(of: name) { _, newName in
             if !newName.trimmingCharacters(in: .whitespaces).isEmpty { nameMissing = false }
+            prefillAmount()
+        }
+        .onChange(of: barcode) { _, _ in prefillAmount() }
+    }
+
+    /// The optional weight or volume: a number and one of four units. Tapping the chosen unit again
+    /// clears it. A keystroke that would make the number unreadable is refused
+    /// (`ItemAmounts.isNumberInput`).
+    private var amountField: some View {
+        VStack(alignment: .leading, spacing: LarderSpace.s2) {
+            LarderFieldContainer(
+                L10n.itemAmountLabel,
+                message: amountUnitMissing ? .error(L10n.itemAmountUnitNeeded) : nil,
+                isFocused: amountFocused
+            ) {
+                TextField(
+                    L10n.itemAmountLabel,
+                    text: Binding(
+                        get: { amountNumber },
+                        set: { typed in
+                            amountNumber = typed
+                            amountTouched = true
+                        }
+                    ),
+                    prompt: Text("")
+                )
+                .larderFont(.body)
+                .keyboardType(.decimalPad)
+                .monospacedDigit()
+                .focused($amountFocused)
+                .padding(.vertical, LarderSpace.s3)
+            }
+            FlowLayout(spacing: LarderSpace.s2, rowSpacing: LarderChip.wrapRowSpacing) {
+                ForEach(AmountUnit.allCases, id: \.self) { unit in
+                    LarderChip(L10n.itemAmountUnit(unit), isSelected: amountUnit == unit) {
+                        amountUnit = amountUnit == unit ? nil : unit
+                        amountTouched = true
+                    }
+                }
+            }
+            .padding(.vertical, LarderSpace.s2)
+        }
+        .id(Self.amountFieldID)
+        .onChange(of: amountNumber) { old, new in
+            // Refused keystrokes are put back; what was there before was readable.
+            if !ItemAmounts.isNumberInput(new) {
+                amountNumber = ItemAmounts.isNumberInput(old) ? old : ""
+                return
+            }
+            if !amountNeedsUnit { amountUnitMissing = false }
+        }
+        .onChange(of: amountUnit) { _, _ in
+            if !amountNeedsUnit { amountUnitMissing = false }
         }
     }
 
@@ -607,8 +689,15 @@ public struct AddEditItemView: View {
             withAnimation { scroller.scrollTo(Self.nameFieldID, anchor: .center) }
             return
         }
+        if amountNeedsUnit {
+            amountUnitMissing = true
+            amountFocused = false
+            withAnimation { scroller.scrollTo(Self.amountFieldID, anchor: .center) }
+            return
+        }
         let item = draftItem
-        viewModel.saveItem(item)
+        // The amount field was on screen: whatever it holds, none included, is the person's choice.
+        viewModel.saveItem(item, amountChosen: true)
         viewModel.homeConfirmation = .saved(name: item.name, location: item.storageLocation)
         dismiss()
     }
@@ -642,6 +731,10 @@ public struct AddEditItemView: View {
             notes = item.notes ?? ""
             essential = item.essential
             notificationsEnabled = item.notificationsEnabled
+            if let amount = item.itemAmount {
+                amountNumber = amount.number(decimalSeparator: L10n.itemAmountDecimalSeparator)
+                amountUnit = amount.unit
+            }
         } else {
             name = prefillName ?? ""
             brand = prefillBrand ?? ""
@@ -657,6 +750,7 @@ public struct AddEditItemView: View {
             } else if let suggested = prefillSuggestion?.date {
                 expiryDate = suggested
             }
+            prefillAmount()
         }
         if initialSnapshot == nil {
             initialSnapshot = currentSnapshot
@@ -665,6 +759,16 @@ public struct AddEditItemView: View {
                 photoToIdentify = imageUrl
             }
         }
+    }
+
+    /// A new item's amount, until the person touches it: what was remembered for its barcode, else
+    /// its name (`NativePantryViewModel.rememberedAmount`), or empty when nothing was.
+    private func prefillAmount() {
+        guard editingItem == nil, !amountTouched else { return }
+        let remembered = viewModel.rememberedAmount(barcode: barcode.isEmpty ? nil : barcode, name: name)
+        let number = remembered?.number(decimalSeparator: L10n.itemAmountDecimalSeparator) ?? ""
+        if amountNumber != number { amountNumber = number }
+        if amountUnit != remembered?.unit { amountUnit = remembered?.unit }
     }
 
     /// The scanned product when it is the one on this form. Type it in on the scanner opens a
@@ -757,4 +861,6 @@ private struct FormSnapshot: Equatable {
     var notes: String
     var essential: Bool
     var notificationsEnabled: Bool
+    var amountNumber: String
+    var amountUnit: AmountUnit?
 }

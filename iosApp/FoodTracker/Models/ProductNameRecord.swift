@@ -17,6 +17,9 @@ final class ProductNameRecord {
     /// The shopping-list section this product was last moved to, or nil for the default one.
     /// Defaulted so the store migrates in place.
     var shoppingSectionId: String? = nil
+    /// The amount last chosen for a product of this name in the add or edit form: nil when never,
+    /// "" for none, else "400 ml" (`ItemAmounts.remembered`). Defaulted so the store migrates in place.
+    var lastAmount: String? = nil
 
     init(normalizedName: String, displayName: String, lastUsedAt: Date, sortOrder: Double? = nil) {
         self.normalizedName = normalizedName

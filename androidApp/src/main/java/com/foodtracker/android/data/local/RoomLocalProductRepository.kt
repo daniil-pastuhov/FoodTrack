@@ -45,6 +45,7 @@ class RoomLocalProductRepository(private val dao: LocalProductDao) : LocalProduc
                 // Same for the remembered storage location: learned, not part of ProductInfo.
                 shelfLifeDays = existing?.shelfLifeDays,
                 storageLocation = existing?.storageLocation,
+                lastAmount = existing?.lastAmount,
                 nutriScore = nutrition.nutriScore,
                 novaGroup = nutrition.novaGroup,
                 allergens = nutrition.allergens.takeIf { it.isNotEmpty() }?.joinToString("\n"),
@@ -77,6 +78,18 @@ class RoomLocalProductRepository(private val dao: LocalProductDao) : LocalProduc
         dao.updateStorageLocation(trimmed, location)
     }
 
+    override suspend fun getLastAmount(barcode: String): String? {
+        val trimmed = barcode.trim()
+        if (trimmed.isEmpty()) return null
+        return dao.getLastAmount(trimmed)
+    }
+
+    override suspend fun recordLastAmount(barcode: String, amount: String) {
+        val trimmed = barcode.trim()
+        if (trimmed.isEmpty()) return
+        dao.updateLastAmount(trimmed, amount)
+    }
+
     override suspend fun getAll(): List<CachedProduct> = dao.getAll().map {
         CachedProduct(
             barcode = it.barcode,
@@ -86,7 +99,8 @@ class RoomLocalProductRepository(private val dao: LocalProductDao) : LocalProduc
             category = it.category,
             shelfLifeDays = it.shelfLifeDays,
             storageLocation = it.storageLocation,
-            nutrition = it.toNutrition()
+            nutrition = it.toNutrition(),
+            lastAmount = it.lastAmount
         )
     }
 
@@ -104,6 +118,7 @@ class RoomLocalProductRepository(private val dao: LocalProductDao) : LocalProduc
                     category = product.category,
                     shelfLifeDays = product.shelfLifeDays,
                     storageLocation = product.storageLocation,
+                    lastAmount = product.lastAmount,
                     nutriScore = product.nutrition.nutriScore,
                     novaGroup = product.nutrition.novaGroup,
                     allergens = product.nutrition.allergens.takeIf { it.isNotEmpty() }?.joinToString("\n"),

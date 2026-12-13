@@ -19,6 +19,9 @@ final class LocalProductRecord {
     /// to pre-select the location on a re-scan. Nil until the product has been added once.
     /// Defaulted so an existing store migrates in place.
     var storageLocation: String? = nil
+    /// The amount last chosen for this barcode in the add or edit form: nil when never, "" for
+    /// none, else "400 ml" (`ItemAmounts.remembered`). Defaulted so the store migrates in place.
+    var lastAmount: String? = nil
     /// Nutri-Score letter as Open Food Facts reports it (a...e), or nil when unrated.
     var nutriScore: String?
     /// NOVA processing group, 1...4.
@@ -54,7 +57,8 @@ final class LocalProductRecord {
         category: String? = nil,
         shelfLifeDays: Int? = nil,
         storageLocation: String? = nil,
-        nutrition: ProductNutrition = ProductNutrition()
+        nutrition: ProductNutrition = ProductNutrition(),
+        lastAmount: String? = nil
     ) {
         self.barcode = barcode
         self.name = name
@@ -63,6 +67,7 @@ final class LocalProductRecord {
         self.category = category
         self.shelfLifeDays = shelfLifeDays
         self.storageLocation = storageLocation
+        self.lastAmount = lastAmount
         self.nutriScore = nutrition.nutriScore
         self.novaGroup = nutrition.novaGroup
         self.allergens = nutrition.allergens.isEmpty ? nil : nutrition.allergens.joined(separator: "\n")

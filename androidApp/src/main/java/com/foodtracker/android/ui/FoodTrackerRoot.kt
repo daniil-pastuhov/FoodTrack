@@ -1067,7 +1067,8 @@ fun FoodTrackerRoot(
                                         },
                                         onSaveItem = { item ->
                                             com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, item)
-                                            stateHolder.saveItem(item)
+                                            // The form shows the amount field: what it held is remembered.
+                                            stateHolder.saveItem(item, amountChosen = true)
                                             scanningShoppingListEntry = null
                                             currentScreen = scanReturnScreen
                                         },

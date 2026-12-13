@@ -1510,8 +1510,9 @@ enum RecipeWire {
         // Names the server refused earlier (lower-cased) stay out: sending one again would only
         // be refused again, and repeated refusals lock the account for the day.
         var seen = refused
+        // The amount goes after the name ("Milk 400 ml") when it has one: `itemName`.
         let ingredients = request.items.compactMap { item -> WireIngredient? in
-            guard let name = cleanName(item.name), seen.insert(name.lowercased()).inserted else { return nil }
+            guard let name = itemName(item.name, amount: item.amount), seen.insert(name.lowercased()).inserted else { return nil }
             return WireIngredient(
                 name: name,
                 expiresOn: item.expiresOn.map { isoDay($0) },
@@ -1523,7 +1524,7 @@ enum RecipeWire {
             ? optionalIngredients(
                 ticked: Array(ingredients.prefix(maxIngredients)),
                 others: request.otherItems.compactMap { item -> WireIngredient? in
-                    guard let name = cleanName(item.name), !refused.contains(name.lowercased()) else { return nil }
+                    guard let name = itemName(item.name, amount: item.amount), !refused.contains(name.lowercased()) else { return nil }
                     return WireIngredient(
                         name: name,
                         expiresOn: item.expiresOn.map { isoDay($0) },
@@ -2248,3 +2249,32 @@ enum RecipeShopping {
     }
 }
 
+// MARK: - An item's amount with its name
+
+/*
+ * A pantry item's amount ("400 ml") goes with its name wherever the item is listed for a recipe,
+ * so the recipe can size its portions to what is there. Android: `wireItemName` and
+ * `promptItemName` in shared's RecipeItemNames.kt; both run against
+ * shared/src/androidHostTest/fixtures/item_amount.json (iosApp/RecipeConfigCheck/check.sh).
+ * Kept outside the name-cleaning section NameFixtureCheck copies, which knows no ItemAmount.
+ */
+extension RecipeWire {
+    /// An item's name as the recipe server gets it: `cleanName`'s name, then its amount after a
+    /// space ("Milk 400 ml", "Beef mince 1.5 kg"). The server's name rules have no brackets, and
+    /// every server deployed so far takes a name like this, so no capability is needed. When the
+    /// two together would not pass as they are (past 40 code points or 8 words), the name goes
+    /// alone: the amount is left out, never part of the name. Nil when the name cleans to nothing.
+    static func itemName(_ name: String, amount: ItemAmount?) -> String? {
+        guard let base = cleanName(name) else { return nil }
+        guard let amount else { return base }
+        let joined = "\(base) \(amount.canonical)"
+        return cleanName(joined) == joined ? joined : base
+    }
+
+    /// An item's name in a prompt a model reads (the shared prompt, the phone's model):
+    /// "Milk (400 ml)", or the name as it is without an amount.
+    static func promptItemName(_ name: String, amount: ItemAmount?) -> String {
+        guard let amount else { return name }
+        return "\(name) (\(amount.canonical))"
+    }
+}

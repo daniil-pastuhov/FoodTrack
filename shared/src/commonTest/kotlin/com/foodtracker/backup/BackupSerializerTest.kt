@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BackupSerializerTest {
@@ -63,6 +64,27 @@ class BackupSerializerTest {
         assertEquals(8, decoded.products.single().shelfLifeDays)
         assertEquals(5, decoded.settings.expiringSoonDays)
         assertEquals(listOf("Milk", "Bread"), decoded.knownProductNames)
+    }
+
+    @Test
+    fun anItemsAmountAndAProductsRememberedAmountSurviveAndOlderFilesReadNone() {
+        val withAmounts = document.copy(
+            items = document.items.map { it.copy(amount = "1 l") },
+            products = document.products.map { it.copy(lastAmount = "") }
+        )
+        val json = BackupSerializer.encode(withAmounts)
+        assertTrue(json.contains("\"amount\": \"1 l\""), json)
+        val decoded = assertIs<BackupReadResult.Success>(BackupSerializer.decode(json)).document
+        assertEquals("1 l", decoded.items.single().amount)
+        assertEquals("", decoded.products.single().lastAmount, "a choice of none is kept as one")
+
+        // A file from before amounts: no "amount", no "lastAmount".
+        val older = BackupSerializer.encode(document).replace(Regex(""",\s*"(amount|lastAmount)": [^,\n]*"""), "")
+        assertFalse(older.contains("mount\""), older)
+        val read = assertIs<BackupReadResult.Success>(BackupSerializer.decode(older)).document
+        assertNull(read.items.single().amount)
+        assertNull(read.items.single().itemAmount)
+        assertNull(read.products.single().lastAmount)
     }
 
     @Test

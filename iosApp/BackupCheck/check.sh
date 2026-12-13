@@ -3,7 +3,8 @@
 #   iosApp/BackupCheck/check.sh
 # Today: a backup or stored settings from 2.2.4 or older carrying the retired "Remind me near a
 # shop" feature's `stores` and `storeRemindersEnabled` restores its pantry, shopping list and
-# other settings, and a new backup no longer writes those keys. Compiles BackupDocument.swift and
+# other settings, and a new backup no longer writes those keys; items' `amount` and products'
+# `lastAmount` are carried both ways, absent or null reading as none. Compiles BackupDocument.swift and
 # the models it reads (with a stub of the view model's stripLanguagePrefix) outside the Xcode
 # project and runs main.swift. Needs only the Xcode toolchain; not run by CI, so run it after
 # touching BackupDocument or AppSettings.
@@ -15,6 +16,7 @@ trap 'rm -rf "$work"' EXIT
 swiftc -swift-version 5 -o "$work/check" \
   "$app/Backup/BackupDocument.swift" \
   "$app/Models/LocalModels.swift" \
+  "$app/Models/ItemAmount.swift" \
   "$app/Models/CategoryPreference.swift" \
   "$app/Models/Staple.swift" \
   "$app/Models/ShoppingSection.swift" \

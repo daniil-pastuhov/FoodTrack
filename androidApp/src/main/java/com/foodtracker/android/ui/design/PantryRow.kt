@@ -129,6 +129,8 @@ fun LarderThumb(
  *   caller flips [selected] in [onClick], so the row itself holds no state.
  * - [current] marks the row open in the right pane on tablets.
  * - [trailing] replaces the minus and quantity, for screens that end a row differently.
+ * - [amount] ("400 ml", already translated) is the item's weight or volume, quiet under the
+ *   quantity; null shows the quantity alone, as before.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -149,7 +151,8 @@ fun PantryRow(
     selecting: Boolean = false,
     selected: Boolean = false,
     current: Boolean = false,
-    trailing: (@Composable RowScope.() -> Unit)? = null
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    amount: String? = null
 ) {
     val scheme = MaterialTheme.colorScheme
     val background = when {
@@ -227,11 +230,26 @@ fun PantryRow(
                     modifier = Modifier.offset(x = LarderSpace.s1)
                 )
             }
-            Text(
-                text = stringResource(R.string.quantity_format, quantity),
-                style = MaterialTheme.typography.labelLarge.merge(LarderTabularNumbers),
-                color = muted
-            )
+            val quantityText = @Composable {
+                Text(
+                    text = stringResource(R.string.quantity_format, quantity),
+                    style = MaterialTheme.typography.labelLarge.merge(LarderTabularNumbers),
+                    color = muted
+                )
+            }
+            if (amount == null) {
+                quantityText()
+            } else {
+                Column(horizontalAlignment = Alignment.End) {
+                    quantityText()
+                    Text(
+                        text = amount,
+                        style = MaterialTheme.typography.labelSmall.merge(LarderTabularNumbers),
+                        color = muted,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
@@ -271,7 +289,8 @@ internal fun PantryRowPreview() = LarderPreview {
             quantity = 1,
             onClick = {},
             fallbackIcon = categoryIcon("Dairy"),
-            selecting = true
+            selecting = true,
+            amount = "1 L"
         )
         LarderDivider()
         PantryRow(

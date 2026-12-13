@@ -1540,6 +1540,33 @@ class RecipePaidTest {
     }
 
     @Test
+    fun anItemsWeightOrVolumeGoesAfterItsNameTickedAndOptional() = runUnconfined {
+        withBalance(5)
+        pantry.value = pantry.value.copy(
+            allRows = listOf(
+                row("beef", 0, "Beef mince").let { it.copy(item = it.item.copy(amount = "500 g")) },
+                row("rice", 1, "Rice"),
+                row("oil", 2, "Filippo Berio extra virgin olive oil").let { it.copy(item = it.item.copy(amount = "500 ml")) },
+                row("milk", 4, "Milk").let { it.copy(item = it.item.copy(amount = "1.5 l")) }
+            )
+        )
+        val holder = holder()
+        holder.setSendAllItems(true)
+        backend.generateReplies += done(4, acceptsOptional = true)
+        holder.generateOnServer()
+        backend.generateReplies += done(3, acceptsOptional = true)
+        holder.generateOnServer()
+
+        // The name rules have no brackets, so the amount follows after a space; a name too long
+        // to take it goes alone.
+        assertEquals(
+            listOf("Beef mince 500 g", "Rice", "Filippo Berio extra virgin olive oil"),
+            backend.generated.last().ingredients.map { it.name }
+        )
+        assertEquals(listOf("Milk 1.5 l"), backend.generated.last().optionalIngredients?.map { it.name })
+    }
+
+    @Test
     fun theFlagFromTheBalanceCountsTooAndOffSendsNothingExtra() = runUnconfined {
         withBalance(5)
         backend.balanceOptional = true

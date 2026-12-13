@@ -28,6 +28,13 @@ interface LocalProductDao {
     @Query("UPDATE local_products SET storageLocation = :location WHERE barcode = :barcode")
     suspend fun updateStorageLocation(barcode: String, location: String)
 
+    @Query("SELECT lastAmount FROM local_products WHERE barcode = :barcode")
+    suspend fun getLastAmount(barcode: String): String?
+
+    /** Targeted UPDATE for the same reason as [updateShelfLifeDays]. */
+    @Query("UPDATE local_products SET lastAmount = :amount WHERE barcode = :barcode")
+    suspend fun updateLastAmount(barcode: String, amount: String)
+
     @Query("SELECT * FROM local_products")
     suspend fun getAll(): List<LocalProductEntity>
 

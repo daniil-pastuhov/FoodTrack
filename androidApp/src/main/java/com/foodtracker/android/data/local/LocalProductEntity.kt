@@ -29,5 +29,9 @@ data class LocalProductEntity(
      *  allergen, so a second table would buy nothing. Newline because an allergen name can
      *  legitimately contain a comma. */
     val allergens: String? = null,
-    val ingredients: String? = null
+    val ingredients: String? = null,
+    /** The amount last saved for this barcode from the add or edit form, for the next time it
+     *  is added: null when never chosen, "" when the person chose none, else "400 ml"
+     *  ([com.foodtracker.model.rememberedAmount]). Added in version 17. */
+    val lastAmount: String? = null
 )

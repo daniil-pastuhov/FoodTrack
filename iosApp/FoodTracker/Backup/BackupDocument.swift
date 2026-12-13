@@ -152,6 +152,10 @@ public struct CachedProduct: Codable, Equatable {
     /// Cached so an allergen warning doesn't depend on the network being up at the moment it
     /// matters, and so a re-scan shows the same detail offline.
     public var nutrition: ProductNutrition
+    /// The amount last chosen for this barcode in the add or edit form: nil when never, "" for
+    /// none, else "400 ml". Optional: absent from older backups, and older versions skip it.
+    /// Android: `CachedProduct.lastAmount`.
+    public var lastAmount: String?
 
     public init(
         barcode: String,
@@ -161,7 +165,8 @@ public struct CachedProduct: Codable, Equatable {
         category: String? = nil,
         shelfLifeDays: Int? = nil,
         storageLocation: String? = nil,
-        nutrition: ProductNutrition = ProductNutrition()
+        nutrition: ProductNutrition = ProductNutrition(),
+        lastAmount: String? = nil
     ) {
         self.barcode = barcode
         self.name = name
@@ -171,6 +176,7 @@ public struct CachedProduct: Codable, Equatable {
         self.shelfLifeDays = shelfLifeDays
         self.storageLocation = storageLocation
         self.nutrition = nutrition
+        self.lastAmount = lastAmount
     }
 }
 
@@ -208,6 +214,9 @@ private struct WireItem: Codable {
     let essential: Bool
     /// Optional so backups written before the per-item switch existed still decode; nil means on.
     let notificationsEnabled: Bool?
+    /// The item's amount ("400 ml"); optional, so backups without it (or with null, as Android
+    /// writes none) read as none. Android: `PantryItem.amount`.
+    let amount: String?
 
     init(from item: PantryItem) {
         id = item.id
@@ -223,6 +232,7 @@ private struct WireItem: Codable {
         notes = item.notes
         essential = item.essential
         notificationsEnabled = item.notificationsEnabled
+        amount = item.amount
     }
 
     var asPantryItem: PantryItem {
@@ -239,7 +249,8 @@ private struct WireItem: Codable {
             quantity: quantity,
             notes: notes,
             essential: essential,
-            notificationsEnabled: notificationsEnabled ?? true
+            notificationsEnabled: notificationsEnabled ?? true,
+            amount: amount
         )
     }
 }
