@@ -36,6 +36,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import com.foodtracker.android.ui.design.LarderSheet
 import com.foodtracker.grocery.GROCERY_COUNTRY_NOT_SET
 import com.foodtracker.grocery.GroceryAccess
+import com.foodtracker.grocery.GroceryDemo
 import com.foodtracker.grocery.GroceryProviderRegistry
 import com.foodtracker.grocery.groceryChainName
 import com.foodtracker.grocery.groceryChainsAfter
@@ -720,9 +721,17 @@ private fun SwitchRow(
     }
 }
 
-/** A row that shows a value and opens something. */
+/** A row that shows a value and opens something. A short [value] sits at the end; a long one (a
+ *  list of names) goes as [subtitle] under the title, so the title keeps its full width. */
 @Composable
-private fun ValueRow(icon: LarderIcons, title: String, onClick: () -> Unit, value: String? = null, showsChevron: Boolean = false) {
+private fun ValueRow(
+    icon: LarderIcons,
+    title: String,
+    onClick: () -> Unit,
+    value: String? = null,
+    showsChevron: Boolean = false,
+    subtitle: String? = null
+) {
     val shape = RoundedCornerShape(LarderRadius.md)
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -737,7 +746,20 @@ private fun ValueRow(icon: LarderIcons, title: String, onClick: () -> Unit, valu
         verticalAlignment = Alignment.CenterVertically
     ) {
         LarderIcon(icon, contentDescription = null, tint = scheme.onSurfaceVariant)
-        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+        if (subtitle == null) {
+            Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+        } else {
+            Column(Modifier.weight(1f).padding(vertical = LarderSpace.s1)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         value?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface) }
         if (showsChevron) LarderIcon(LarderIcons.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant)
     }
@@ -1191,7 +1213,7 @@ private fun GrocerySettingsSection(
                 ValueRow(
                     icon = LarderIcons.PiggyBank,
                     title = stringResource(R.string.grocery_chains_title),
-                    value = if (chains.isEmpty()) stringResource(R.string.grocery_chains_unset) else chains.joinToString(", ", transform = ::groceryChainName),
+                    subtitle = if (chains.isEmpty()) stringResource(R.string.grocery_chains_unset) else chains.joinToString(", ", transform = ::groceryChainName),
                     onClick = { chainsSheet = true },
                     showsChevron = true
                 )
@@ -1483,6 +1505,25 @@ internal fun AllergensSectionPreview() = LarderPreview {
 internal fun DataSectionPreview() = LarderPreview {
     DataSection({}, {}, {})
 }
+
+/** Norway with both online shops and, for a tester, every chain ticked: the chains row's long list. */
+@Composable
+private fun GrocerySectionSample() = GrocerySettingsSection(
+    settings = AppSettings(groceryCountryCode = "NO", groceryChains = GroceryDemo.chains),
+    deviceRegion = "NO",
+    access = GroceryAccess(catalog = true, chains = GroceryDemo.chains),
+    onCountry = {},
+    onShop = {},
+    onChains = {}
+)
+
+@PreviewLightDark
+@Composable
+internal fun GrocerySectionPreview() = LarderPreview { GrocerySectionSample() }
+
+@Preview(widthDp = 360, fontScale = 1.5f)
+@Composable
+internal fun GrocerySectionLargeTextPreview() = LarderPreview { GrocerySectionSample() }
 
 @PreviewLightDark
 @Composable
