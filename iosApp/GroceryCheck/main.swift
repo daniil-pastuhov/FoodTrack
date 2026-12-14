@@ -61,6 +61,14 @@ for (row, p) in zip(providerRows, GroceryProviderRegistry.providers) {
     expect(p.kassalChainCode, str(row, "kassalChainCode")!, "\(p.id) kassalChainCode")
     expect(p.baseUrl, str(row, "baseUrl")!, "\(p.id) baseUrl")
     expect(p.searchUrlTemplate, str(row, "searchUrlTemplate")!, "\(p.id) searchUrlTemplate")
+    expect(p.productUrlTemplate, str(row, "productUrlTemplate"), "\(p.id) productUrlTemplate")
+}
+
+for c in cases("productUrls") {
+    guard let p = GroceryProviderRegistry.provider(id: str(c, "providerId")) else {
+        failures += 1; print("FAIL no provider for \(c)"); continue
+    }
+    expect(p.productUrl(str(c, "ean")), str(c, "expected"), "productUrl \(c)")
 }
 
 for c in cases("countryResolution") {

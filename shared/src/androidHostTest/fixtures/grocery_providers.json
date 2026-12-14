@@ -90,7 +90,7 @@
     {
       "providerId": "meny_no",
       "query": "Grovhakket løk",
-      "expected": "https://meny.no/sok?q=Grovhakket%20l%C3%B8k"
+      "expected": "https://meny.no/sok?query=Grovhakket%20l%C3%B8k&expanded=products"
     },
     {
       "providerId": "oda_no",
@@ -105,12 +105,12 @@
     {
       "providerId": "meny_no",
       "query": " Melk  lett ",
-      "expected": "https://meny.no/sok?q=Melk%20lett"
+      "expected": "https://meny.no/sok?query=Melk%20lett&expanded=products"
     },
     {
       "providerId": "meny_no",
       "query": "egg\t\n  hvite",
-      "expected": "https://meny.no/sok?q=egg%20hvite"
+      "expected": "https://meny.no/sok?query=egg%20hvite&expanded=products"
     },
     {
       "providerId": "oda_no",
@@ -125,17 +125,17 @@
     {
       "providerId": "meny_no",
       "query": "ab",
-      "expected": "https://meny.no/sok?q=a%C2%85b"
+      "expected": "https://meny.no/sok?query=a%C2%85b&expanded=products"
     },
     {
       "providerId": "meny_no",
       "query": "a\u001fb",
-      "expected": "https://meny.no/sok?q=a%20b"
+      "expected": "https://meny.no/sok?query=a%20b&expanded=products"
     },
     {
       "providerId": "meny_no",
       "query": "a​b",
-      "expected": "https://meny.no/sok?q=a%E2%80%8Bb"
+      "expected": "https://meny.no/sok?query=a%E2%80%8Bb&expanded=products"
     },
     {
       "providerId": "meny_no",
@@ -150,7 +150,59 @@
     {
       "providerId": "meny_no",
       "query": "Ost  Jarlsberg",
-      "expected": "https://meny.no/sok?q=Ost%20Jarlsberg"
+      "expected": "https://meny.no/sok?query=Ost%20Jarlsberg&expanded=products"
+    }
+  ],
+  "productUrls": [
+    {
+      "providerId": "meny_no",
+      "ean": "7038010009457",
+      "expected": "https://meny.no/varer/p-7038010009457"
+    },
+    {
+      "providerId": "meny_no",
+      "ean": " 7038010009457 ",
+      "expected": "https://meny.no/varer/p-7038010009457"
+    },
+    {
+      "providerId": "meny_no",
+      "ean": "96385074",
+      "expected": "https://meny.no/varer/p-96385074"
+    },
+    {
+      "providerId": "meny_no",
+      "ean": "7038010009458",
+      "expected": null
+    },
+    {
+      "providerId": "meny_no",
+      "ean": "703801000945",
+      "expected": null
+    },
+    {
+      "providerId": "meny_no",
+      "ean": "07038010009457",
+      "expected": null
+    },
+    {
+      "providerId": "meny_no",
+      "ean": "70380100094５7",
+      "expected": null
+    },
+    {
+      "providerId": "meny_no",
+      "ean": "",
+      "expected": null
+    },
+    {
+      "providerId": "meny_no",
+      "ean": null,
+      "expected": null
+    },
+    {
+      "providerId": "oda_no",
+      "ean": "7038010009457",
+      "expected": null
     }
   ],
   "ranking": [
@@ -239,7 +291,7 @@
       ]
     }
   ],
-  "_about": "Grocery ordering rules, one table for both platforms: shared/.../grocery/ (GroceryProvidersFixtureTest) and iOS Grocery/ (iosApp/GroceryCheck/check.sh). A change to a rule changes this file and both ports.",
+  "_about": "Grocery ordering rules, one table for both platforms: shared/.../grocery/ (GroceryProvidersFixtureTest) and iOS Grocery/ (iosApp/GroceryCheck/check.sh). A change to a rule changes this file and both ports. productUrls: a product page by EAN only where the shop opens one that way (Meny /varer/p-<ean>, checked on meny.no 2026-12-14), only for a valid EAN-13 or EAN-8 with its check digit; Oda has none. Meny's search reads only query= (checked the same day).",
   "providers": [
     {
       "id": "meny_no",
@@ -247,7 +299,8 @@
       "displayName": "Meny",
       "kassalChainCode": "MENY_NO",
       "baseUrl": "https://meny.no",
-      "searchUrlTemplate": "https://meny.no/sok?q={query}"
+      "searchUrlTemplate": "https://meny.no/sok?query={query}&expanded=products",
+      "productUrlTemplate": "https://meny.no/varer/p-{ean}"
     },
     {
       "id": "oda_no",
@@ -255,7 +308,8 @@
       "displayName": "Oda",
       "kassalChainCode": "ODA_NO",
       "baseUrl": "https://oda.com",
-      "searchUrlTemplate": "https://oda.com/no/search/products/?q={query}"
+      "searchUrlTemplate": "https://oda.com/no/search/products/?q={query}",
+      "productUrlTemplate": null
     }
   ],
   "providersForCountry": [
@@ -379,16 +433,16 @@
                 "selected": null,
                 "searchQuery": "Lettmelk",
                 "lineEstimatedNok": null,
-                "openUrl": "https://meny.no/sok?q=Lettmelk",
+                "openUrl": "https://meny.no/sok?query=Lettmelk&expanded=products",
                 "id": "e1"
               },
               {
                 "loading": false,
-                "openUrl": "https://meny.no/sok?q=Grovhakket%20l%C3%B8k",
+                "openUrl": "https://meny.no/sok?query=Grovhakket%20l%C3%B8k&expanded=products",
                 "id": "e2"
               },
               {
-                "openUrl": "https://meny.no/sok?q=Egg",
+                "openUrl": "https://meny.no/sok?query=Egg&expanded=products",
                 "id": "e3"
               }
             ]
@@ -442,7 +496,7 @@
             "lines": [
               {
                 "selected": null,
-                "openUrl": "https://meny.no/sok?q=Lettmelk",
+                "openUrl": "https://meny.no/sok?query=Lettmelk&expanded=products",
                 "id": "e1"
               }
             ]
@@ -519,7 +573,7 @@
               {
                 "loading": true,
                 "selected": null,
-                "openUrl": "https://meny.no/sok?q=Lettmelk",
+                "openUrl": "https://meny.no/sok?query=Lettmelk&expanded=products",
                 "id": "e1"
               },
               {
@@ -622,7 +676,7 @@
         {
           "op": "fallback",
           "entryId": "e2",
-          "searchUrl": "https://meny.no/sok?q=l%C3%B8k",
+          "searchUrl": "https://meny.no/sok?query=l%C3%B8k&expanded=products",
           "expect": {
             "isMatching": true,
             "lines": [
@@ -630,7 +684,7 @@
                 "loading": false,
                 "selected": null,
                 "lineEstimatedNok": null,
-                "openUrl": "https://meny.no/sok?q=l%C3%B8k",
+                "openUrl": "https://meny.no/sok?query=l%C3%B8k&expanded=products",
                 "id": "e2"
               }
             ]
@@ -643,6 +697,7 @@
             {
               "id": "9",
               "name": "Egg 12pk",
+              "ean": "7038010009457",
               "priceNok": 49.9,
               "url": "https://meny.no/9"
             },
@@ -664,6 +719,7 @@
                   "10"
                 ],
                 "lineEstimatedNok": 49.9,
+                "openUrl": "https://meny.no/varer/p-7038010009457",
                 "id": "e3"
               }
             ]
@@ -730,7 +786,7 @@
                 "selected": null,
                 "searchQuery": "melk",
                 "lineEstimatedNok": null,
-                "openUrl": "https://meny.no/sok?q=melk",
+                "openUrl": "https://meny.no/sok?query=melk&expanded=products",
                 "id": "e1"
               }
             ]
@@ -745,7 +801,7 @@
               {
                 "loading": false,
                 "selected": null,
-                "openUrl": "https://meny.no/sok?q=melk",
+                "openUrl": "https://meny.no/sok?query=melk&expanded=products",
                 "id": "e1"
               }
             ]
@@ -760,7 +816,7 @@
               {
                 "loading": true,
                 "searchQuery": "Grovhakket løk",
-                "openUrl": "https://meny.no/sok?q=Grovhakket%20l%C3%B8k",
+                "openUrl": "https://meny.no/sok?query=Grovhakket%20l%C3%B8k&expanded=products",
                 "id": "e2"
               }
             ]
@@ -774,7 +830,7 @@
             "lines": [
               {
                 "loading": false,
-                "openUrl": "https://meny.no/sok?q=Grovhakket%20l%C3%B8k",
+                "openUrl": "https://meny.no/sok?query=Grovhakket%20l%C3%B8k&expanded=products",
                 "id": "e2"
               }
             ]
@@ -789,7 +845,7 @@
               {
                 "selected": null,
                 "candidateIds": [],
-                "openUrl": "https://meny.no/sok?q=Grovhakket%20l%C3%B8k",
+                "openUrl": "https://meny.no/sok?query=Grovhakket%20l%C3%B8k&expanded=products",
                 "id": "e2"
               }
             ]
@@ -883,6 +939,138 @@
             "removable": [],
             "nextUnopened": null,
             "lines": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "product links: the EAN's page at Meny, else the catalog's link",
+      "providerId": "meny_no",
+      "catalogEnabled": true,
+      "entries": [
+        {
+          "id": "p1",
+          "name": "Melk",
+          "quantity": 1
+        }
+      ],
+      "steps": [
+        {
+          "op": "create",
+          "expect": {
+            "lines": [
+              {
+                "loading": true,
+                "openUrl": "https://meny.no/sok?query=Melk&expanded=products",
+                "id": "p1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "matched",
+          "entryId": "p1",
+          "candidates": [
+            {
+              "id": "bad",
+              "name": "Melk",
+              "ean": "7038010009458",
+              "url": "https://meny.no/varer/meieri/melk/melk-111"
+            },
+            {
+              "id": "none",
+              "name": "Melk lett",
+              "url": "https://meny.no/varer/meieri/melk/melk-lett-222"
+            },
+            {
+              "id": "ok",
+              "name": "Melk hel",
+              "ean": "7038010000065",
+              "url": "https://meny.no/varer/meieri/melk/stale-333"
+            }
+          ],
+          "expect": {
+            "lines": [
+              {
+                "selected": "bad",
+                "openUrl": "https://meny.no/varer/meieri/melk/melk-111",
+                "id": "p1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "select",
+          "entryId": "p1",
+          "index": 1,
+          "expect": {
+            "lines": [
+              {
+                "selected": "none",
+                "openUrl": "https://meny.no/varer/meieri/melk/melk-lett-222",
+                "id": "p1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "select",
+          "entryId": "p1",
+          "index": 2,
+          "expect": {
+            "lines": [
+              {
+                "selected": "ok",
+                "openUrl": "https://meny.no/varer/p-7038010000065",
+                "id": "p1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "product links: Oda keeps the catalog's link",
+      "providerId": "oda_no",
+      "catalogEnabled": true,
+      "entries": [
+        {
+          "id": "q1",
+          "name": "Blåbær",
+          "quantity": 1
+        }
+      ],
+      "steps": [
+        {
+          "op": "create",
+          "expect": {
+            "lines": [
+              {
+                "openUrl": "https://oda.com/no/search/products/?q=Bl%C3%A5b%C3%A6r",
+                "id": "q1"
+              }
+            ]
+          }
+        },
+        {
+          "op": "matched",
+          "entryId": "q1",
+          "candidates": [
+            {
+              "id": "1",
+              "name": "Blåbær",
+              "ean": "7038010009457",
+              "url": "https://oda.com/no/products/9269-blabaer/"
+            }
+          ],
+          "expect": {
+            "lines": [
+              {
+                "selected": "1",
+                "openUrl": "https://oda.com/no/products/9269-blabaer/",
+                "id": "q1"
+              }
+            ]
           }
         }
       ]

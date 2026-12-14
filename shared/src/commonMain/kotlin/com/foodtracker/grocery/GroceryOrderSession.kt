@@ -17,8 +17,12 @@ data class GroceryOrderLine(
     val selectedCandidate: GroceryProductCandidate?
         get() = candidates.getOrNull(selectedCandidateIndex)
 
+    /** The page "Open" goes to. A selected product: the shop's page for its EAN where the shop
+     *  has one ([GroceryProvider.productUrl]; the catalog's link can point at another product
+     *  there), else the catalog's link. No product: the search fallback, else a search for the
+     *  line's query (the list's own name unless the person searched again). */
     fun openUrl(provider: GroceryProvider): String =
-        selectedCandidate?.url
+        selectedCandidate?.let { provider.productUrl(it.ean) ?: it.url }
             ?: (outcome as? GroceryMatchOutcome.SearchFallback)?.searchUrl
             ?: provider.searchUrl(searchQuery)
 

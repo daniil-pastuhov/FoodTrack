@@ -100,8 +100,12 @@ public struct GroceryOrderLine: Equatable {
         return list.indices.contains(selectedCandidateIndex) ? list[selectedCandidateIndex] : nil
     }
 
+    /// The page "Open" goes to. A selected product: the shop's page for its EAN where the shop has
+    /// one (`GroceryProvider.productUrl`; the catalog's link can point at another product there),
+    /// else the catalog's link. No product: the search fallback, else a search for the line's
+    /// query (the list's own name unless the person searched again). Kotlin's `openUrl`.
     public func openUrl(_ provider: GroceryProvider) -> String {
-        if let url = selectedCandidate?.url { return url }
+        if let candidate = selectedCandidate { return provider.productUrl(candidate.ean) ?? candidate.url }
         if case .searchFallback(let url) = outcome { return url }
         return provider.searchUrl(searchQuery)
     }

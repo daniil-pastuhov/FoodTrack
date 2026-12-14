@@ -19,6 +19,34 @@ public struct GroceryProvider: Equatable, Identifiable {
     public let kassalChainCode: String
     public let baseUrl: String
     public let searchUrlTemplate: String
+    /// The product page by its EAN (`{ean}`), only where the shop's site is known to open one that
+    /// way; nil where it isn't (the catalog's own link is used there).
+    public var productUrlTemplate: String? = nil
+
+    /// The product page for `ean` when this shop has a `productUrlTemplate` and `ean` is a valid
+    /// EAN-13 or EAN-8 (check digit included); nil otherwise.
+    public func productUrl(_ ean: String?) -> String? {
+        guard let template = productUrlTemplate, let code = GroceryProvider.storeEan(ean) else { return nil }
+        return template.replacingOccurrences(of: "{ean}", with: code)
+    }
+
+    /// `raw` trimmed (Kotlin's `trim()`) when it is a valid EAN-13 or EAN-8: only ASCII digits and
+    /// the GS1 check digit right (weights 3 and 1 from the right, the check digit excluded); nil
+    /// otherwise. Kotlin `groceryStoreEanOf`.
+    static func storeEan(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let code = Array(raw.unicodeScalars.drop(while: isKotlinWhitespace).reversed().drop(while: isKotlinWhitespace).reversed())
+        guard code.count == 8 || code.count == 13,
+              code.allSatisfy({ $0.value >= 0x30 && $0.value <= 0x39 }) else { return nil }
+        let digits = code.map { Int($0.value) - 0x30 }
+        var sum = 0
+        for i in 0..<(digits.count - 1) {
+            let digit = digits[digits.count - 2 - i]
+            sum += i % 2 == 0 ? digit * 3 : digit
+        }
+        guard (10 - sum % 10) % 10 == digits[digits.count - 1] else { return nil }
+        return String(String.UnicodeScalarView(code))
+    }
 
     /// The store's web search for `query`: whitespace collapsed (`collapseWhitespace`), UTF-8
     /// percent-encoded except `A-Z a-z 0-9 - _ . ~`; the store's front page when nothing is left.
@@ -89,7 +117,10 @@ public enum GroceryProviderRegistry {
         displayName: "Meny",
         kassalChainCode: "MENY_NO",
         baseUrl: "https://meny.no",
-        searchUrlTemplate: "https://meny.no/sok?q={query}"
+        // meny.no's search reads only `query`; `expanded=products` opens the products tab, as its
+        // own search box does. A product page opens by its EAN: /varer/p-<ean>.
+        searchUrlTemplate: "https://meny.no/sok?query={query}&expanded=products",
+        productUrlTemplate: "https://meny.no/varer/p-{ean}"
     )
 
     public static let odaNo = GroceryProvider(
@@ -98,6 +129,7 @@ public enum GroceryProviderRegistry {
         displayName: "Oda",
         kassalChainCode: "ODA_NO",
         baseUrl: "https://oda.com",
+        // Oda's product pages are by its own ids, not the EAN: no product template.
         searchUrlTemplate: "https://oda.com/no/search/products/?q={query}"
     )
 

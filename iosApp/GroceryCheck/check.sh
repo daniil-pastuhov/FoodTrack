@@ -1,6 +1,6 @@
 #!/bin/sh
 # Checks the iOS port of grocery ordering (Grocery/GroceryProvider.swift: the chains, country and
-# chain resolution, store search links; Grocery/GroceryOrderSession.swift: ranking candidates with
+# chain resolution, store search links, product links by EAN; Grocery/GroceryOrderSession.swift: ranking candidates with
 # NameSimilarity, NOK amounts, the order session's transitions; Grocery/GroceryPlan.swift: "Where to
 # buy it") against the shared tables Android's GroceryProvidersFixtureTest and GroceryPlanFixtureTest run:
 #   iosApp/GroceryCheck/check.sh

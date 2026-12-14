@@ -459,7 +459,9 @@ final class GroceryOrderModel: ObservableObject, Identifiable {
             let candidate = GroceryProductCandidate(
                 id: entry.id, name: productName, brand: known?.product?.brand, ean: known?.product?.ean,
                 imageUrl: known?.product?.imageUrl, priceNok: price?.priceNok, unitPriceLabel: price?.unitPriceLabel,
-                url: price?.url ?? provider.searchUrl(productName)
+                // Open prefers the EAN's page (GroceryOrderLine.openUrl); without a page, a search
+                // for the list's own name, not the catalog's.
+                url: price?.url ?? provider.searchUrl(entry.productName)
             )
             return GroceryOrderLine(entry: entry, outcome: .matched([candidate]))
         }
@@ -661,7 +663,7 @@ final class GroceryDemoCatalog: GroceryCatalog {
                 key: entry.key,
                 product: GroceryPricedProduct(name: product.name, brand: product.brand, ean: product.ean),
                 prices: offeredChains.compactMap { chain in
-                    product.prices[chain].map { GroceryChainPrice(chain: chain, priceNok: $0, url: chain == "MENY_NO" ? "https://meny.no/varer/\(product.ean)" : nil) }
+                    product.prices[chain].map { GroceryChainPrice(chain: chain, priceNok: $0, url: chain == "MENY_NO" ? "https://meny.no/varer/p-\(product.ean)" : nil) }
                 }
             )
         })
@@ -673,14 +675,14 @@ final class GroceryDemoCatalog: GroceryCatalog {
         guard let product = Self.product(for: name, ean: ean) else { return [] }
         let base = GroceryProductCandidate(
             id: product.ean, name: product.name, brand: product.brand, ean: product.ean,
-            priceNok: product.prices[chainCode], url: "https://meny.no/varer/\(product.ean)"
+            priceNok: product.prices[chainCode], url: "https://meny.no/varer/p-\(product.ean)"
         )
         if product.ean == "7038010009457" {
             return [
                 base,
-                GroceryProductCandidate(id: "y2", name: "Yoghurt Skogsbær 1 kg", brand: "Tine", ean: "7038010009464", priceNok: 44.9, url: "https://meny.no/varer/y2"),
-                GroceryProductCandidate(id: "y3", name: "Gresk yoghurt skogsbær 500 g", brand: "Q", ean: "7038010009471", priceNok: 32.9, url: "https://meny.no/varer/y3"),
-                GroceryProductCandidate(id: "y4", name: "Skogsbær yoghurt laktosefri 4×125 g", brand: "Q", ean: "7038010009488", priceNok: 27.5, url: "https://meny.no/varer/y4"),
+                GroceryProductCandidate(id: "y2", name: "Yoghurt Skogsbær 1 kg", brand: "Tine", ean: "7038010009464", priceNok: 44.9, url: "https://meny.no/varer/p-7038010009464"),
+                GroceryProductCandidate(id: "y3", name: "Gresk yoghurt skogsbær 500 g", brand: "Q", ean: "7038010009471", priceNok: 32.9, url: "https://meny.no/varer/p-7038010009471"),
+                GroceryProductCandidate(id: "y4", name: "Skogsbær yoghurt laktosefri 4×125 g", brand: "Q", ean: "7038010009488", priceNok: 27.5, url: "https://meny.no/varer/p-7038010009488"),
             ]
         }
         return [base]

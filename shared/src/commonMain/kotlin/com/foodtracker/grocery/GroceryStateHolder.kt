@@ -400,7 +400,9 @@ class GroceryStateHolder(
                             imageUrl = product.imageUrl,
                             priceNok = price?.priceNok,
                             unitPriceLabel = price?.unitPriceLabel,
-                            url = price?.url ?: shop.searchUrl(product.name)
+                            // Open prefers the EAN's page (GroceryOrderLine.openUrl); without a
+                            // page, a search for the list's own name, not the catalog's.
+                            url = price?.url ?: shop.searchUrl(entry.productName)
                         )
                     )
                 )
