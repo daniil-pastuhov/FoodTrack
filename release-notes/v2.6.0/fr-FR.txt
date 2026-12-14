@@ -1,0 +1,4 @@
+• Nouvelle carte Courses dans les Réglages : choisissez pays et supermarché en ligne (pour l'instant Meny et Oda en Norvège).
+• Commandez en ligne depuis la liste de courses : chaque article s'ouvre dans la recherche du magasin, puis retirez d'un coup ce qui est commandé, avec Annuler.
+• Poids ou volume facultatif (g, kg, ml, L) près de la quantité : mémorisé par produit, utilisé dans les recettes.
+• Les images des recettes montrent le plat dans une assiette ou un bol et non dans une poêle.
