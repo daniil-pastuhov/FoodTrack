@@ -24,7 +24,7 @@ import kotlin.test.fail
 /**
  * The grocery ordering rules against the shared table, shared/src/androidHostTest/fixtures/
  * grocery_providers.json: the provider registry, country and provider resolution, store search
- * links, candidate ranking, NOK formatting and the order session's transitions. The iOS port runs
+ * links, product links by EAN, candidate ranking, NOK formatting and the order session's transitions. The iOS port runs
  * the same table (iosApp/GroceryCheck/check.sh).
  */
 class GroceryProvidersFixtureTest {
@@ -76,6 +76,15 @@ class GroceryProvidersFixtureTest {
             assertEquals(row.str("kassalChainCode"), provider.kassalChainCode)
             assertEquals(row.str("baseUrl"), provider.baseUrl)
             assertEquals(row.str("searchUrlTemplate"), provider.searchUrlTemplate)
+            assertEquals(row.strOrNull("productUrlTemplate"), provider.productUrlTemplate)
+        }
+    }
+
+    @Test
+    fun productUrls() {
+        for (case in cases("productUrls")) {
+            val provider = GroceryProviderRegistry.providerById(case.str("providerId")) ?: fail("no provider in $case")
+            assertEquals(case.strOrNull("expected"), provider.productUrl(case.strOrNull("ean")), "$case")
         }
     }
 

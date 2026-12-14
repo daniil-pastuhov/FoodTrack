@@ -32,7 +32,7 @@ class GroceryOrderTest {
         val client = FallbackGroceryCatalogClient
         assertFalse(client.isCatalogAvailable())
         assertEquals(
-            GroceryMatchOutcome.SearchFallback("https://meny.no/sok?q=Lettmelk"),
+            GroceryMatchOutcome.SearchFallback("https://meny.no/sok?query=Lettmelk&expanded=products"),
             client.lookupEntry(entry, GroceryProviderRegistry.MENY_NO)
         )
         assertEquals(
@@ -40,7 +40,7 @@ class GroceryOrderTest {
             client.lookupEntry(entry, GroceryProviderRegistry.ODA_NO, queryOverride = " Tine  melk ")
         )
         assertEquals(
-            GroceryMatchOutcome.SearchFallback("https://meny.no/sok?q=Lettmelk"),
+            GroceryMatchOutcome.SearchFallback("https://meny.no/sok?query=Lettmelk&expanded=products"),
             client.lookupEntry(entry, GroceryProviderRegistry.MENY_NO, queryOverride = "  ")
         )
     }
@@ -49,6 +49,6 @@ class GroceryOrderTest {
     fun aStaleSelectionIndexReadsAsNoSelection() {
         val line = GroceryOrderLine(entry = entry, outcome = GroceryMatchOutcome.Matched(emptyList()), selectedCandidateIndex = 3)
         assertEquals(null, line.selectedCandidate)
-        assertEquals("https://meny.no/sok?q=Lettmelk", line.openUrl(GroceryProviderRegistry.MENY_NO))
+        assertEquals("https://meny.no/sok?query=Lettmelk&expanded=products", line.openUrl(GroceryProviderRegistry.MENY_NO))
     }
 }

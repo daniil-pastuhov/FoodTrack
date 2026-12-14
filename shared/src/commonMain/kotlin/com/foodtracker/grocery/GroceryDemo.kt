@@ -36,7 +36,7 @@ object GroceryDemo {
     ) = GroceryPricedItem(
         key,
         GroceryMatchedProduct(product, brand, ean),
-        prices.map { (chain, nok) -> GroceryChainPrice(chain, nok, url = if (chain == "MENY_NO") "https://meny.no/varer/$ean" else null) }
+        prices.map { (chain, nok) -> GroceryChainPrice(chain, nok, url = if (chain == "MENY_NO") "https://meny.no/varer/p-$ean" else null) }
     )
 
     val priced: Map<String, GroceryPricedItem> = listOf(
@@ -50,10 +50,10 @@ object GroceryDemo {
     ).associateBy { it.key }
 
     val candidates = listOf(
-        GroceryProductCandidate("1", "Yoghurt Skogsbær 4×150 g", "Tine", "7038010009457", priceNok = 29.50, url = "https://meny.no/varer/7038010009457"),
-        GroceryProductCandidate("2", "Yoghurt Skogsbær 1 kg", "Tine", "7038010009464", priceNok = 44.90, url = "https://meny.no/varer/7038010009464"),
-        GroceryProductCandidate("3", "Gresk yoghurt skogsbær 500 g", "Q", "7041110000021", priceNok = 32.90, url = "https://meny.no/varer/7041110000021"),
-        GroceryProductCandidate("4", "Skogsbær yoghurt laktosefri 4×125 g", "Q", "7041110000038", priceNok = 27.50, url = "https://meny.no/varer/7041110000038")
+        GroceryProductCandidate("1", "Yoghurt Skogsbær 4×150 g", "Tine", "7038010009457", priceNok = 29.50, url = "https://meny.no/varer/p-7038010009457"),
+        GroceryProductCandidate("2", "Yoghurt Skogsbær 1 kg", "Tine", "7038010009464", priceNok = 44.90, url = "https://meny.no/varer/p-7038010009464"),
+        GroceryProductCandidate("3", "Gresk yoghurt skogsbær 500 g", "Q", "7041110000021", priceNok = 32.90, url = "https://meny.no/varer/p-7041110000021"),
+        GroceryProductCandidate("4", "Skogsbær yoghurt laktosefri 4×125 g", "Q", "7041110000038", priceNok = 27.50, url = "https://meny.no/varer/p-7041110000038")
     )
 
     /** Where to buy it, ready, at [myChains] and at most [maxShops] shops. */

@@ -18,8 +18,19 @@ data class GroceryProvider(
     val displayName: String,
     val kassalChainCode: String,
     val baseUrl: String,
-    val searchUrlTemplate: String
+    val searchUrlTemplate: String,
+    /** The product page by its EAN (`{ean}`), only where the shop's site is known to open one
+     *  that way; null where it isn't (the catalog's own link is used there). */
+    val productUrlTemplate: String? = null
 ) {
+    /** The product page for [ean] when this shop has a [productUrlTemplate] and [ean] is a valid
+     *  EAN-13 or EAN-8 (check digit included); null otherwise. */
+    fun productUrl(ean: String?): String? {
+        val template = productUrlTemplate ?: return null
+        val code = groceryStoreEanOf(ean) ?: return null
+        return template.replace("{ean}", code)
+    }
+
     /** Store web search URL for [query], used directly for non-testers or as a fallback when no
      *  catalog match is returned. */
     fun searchUrl(query: String): String {
@@ -40,7 +51,10 @@ object GroceryProviderRegistry {
         displayName = "Meny",
         kassalChainCode = "MENY_NO",
         baseUrl = "https://meny.no",
-        searchUrlTemplate = "https://meny.no/sok?q={query}"
+        // meny.no's search reads only `query`; `expanded=products` opens the products tab, as its
+        // own search box does. A product page opens by its EAN: /varer/p-<ean>.
+        searchUrlTemplate = "https://meny.no/sok?query={query}&expanded=products",
+        productUrlTemplate = "https://meny.no/varer/p-{ean}"
     )
 
     val ODA_NO = GroceryProvider(
@@ -49,6 +63,7 @@ object GroceryProviderRegistry {
         displayName = "Oda",
         kassalChainCode = "ODA_NO",
         baseUrl = "https://oda.com",
+        // Oda's product pages are by its own ids, not the EAN: no product template.
         searchUrlTemplate = "https://oda.com/no/search/products/?q={query}"
     )
 
@@ -79,6 +94,23 @@ object GroceryProviderRegistry {
         val saved = providerById(savedProviderId)?.takeIf { it.countryCode == country.code }
         return saved ?: providerById(country.defaultProviderId) ?: providersForCountry(country.code).firstOrNull()
     }
+}
+
+/**
+ * [raw] trimmed when it is a valid EAN-13 or EAN-8: only ASCII digits, and the GS1 check digit
+ * right (weights 3 and 1 from the right, the check digit excluded); null otherwise. iOS
+ * `GroceryProvider.storeEan`.
+ */
+fun groceryStoreEanOf(raw: String?): String? {
+    val code = raw?.trim() ?: return null
+    if (code.length != 8 && code.length != 13) return null
+    if (!code.all { it in '0'..'9' }) return null
+    var sum = 0
+    for (i in 0 until code.length - 1) {
+        val digit = code[code.length - 2 - i] - '0'
+        sum += if (i % 2 == 0) digit * 3 else digit
+    }
+    return code.takeIf { (10 - sum % 10) % 10 == code.last() - '0' }
 }
 
 /**

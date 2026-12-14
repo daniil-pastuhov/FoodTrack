@@ -43,11 +43,13 @@ private class FakeServer : GroceryServer {
     val searches = mutableListOf<Triple<String, String?, String?>>()
     val failures = ArrayDeque<GroceryCallError?>()
     var searchResult: GroceryResult<List<GroceryProductCandidate>> = GroceryResult.Ok(GroceryDemo.candidates)
+    var priceOverride: (GroceryPriceEntry) -> GroceryPricedItem? = { null }
 
     override suspend fun priceList(entries: List<GroceryPriceEntry>): GroceryResult<GroceryPriceReply> {
         priceCalls += entries
         failures.removeFirstOrNull()?.let { return GroceryResult.Failed(it) }
         val items = entries.map { e ->
+            priceOverride(e)?.let { return@map it }
             val demo = GroceryDemo.priced[e.key] ?: GroceryPricedItem(e.key, null, emptyList())
             if (e.ean == "7038010009464") {
                 GroceryPricedItem(e.key, GroceryMatchedProduct("Yoghurt Skogsbær 1 kg", "Tine", e.ean), listOf(GroceryChainPrice("MENY_NO", 44.90), GroceryChainPrice("JOKER_NO", 41.90)))
@@ -210,7 +212,7 @@ class GroceryStateHolderTest {
         holder.openOrderForList()
         val order = holder.uiState.value.order!!
         assertTrue(order.session.lines.all { it.outcome is GroceryMatchOutcome.SearchFallback })
-        assertEquals("https://meny.no/sok?q=Helmelk", holder.openOrderLine("helmelk"))
+        assertEquals("https://meny.no/sok?query=Helmelk&expanded=products", holder.openOrderLine("helmelk"))
         assertTrue(server.priceCalls.isEmpty() && server.searches.isEmpty())
     }
 
@@ -246,7 +248,7 @@ class GroceryStateHolderTest {
         assertEquals(24370L, groceryOre(order.session.estimatedTotalNok()!!))
         assertTrue(order.session.removableEntryIds().isEmpty())
 
-        assertEquals("https://meny.no/varer/7038010000065", holder.openOrderLine("helmelk"))
+        assertEquals("https://meny.no/varer/p-7038010000065", holder.openOrderLine("helmelk"))
         holder.openOrderLine("egg")
         assertEquals("norvegia", holder.uiState.value.order!!.session.nextUnopenedLine()?.entry?.id)
 
@@ -256,6 +258,27 @@ class GroceryStateHolderTest {
         assertNull(holder.uiState.value.order)
         holder.restoreRemoved(removed)
         assertEquals(removed, list.restored)
+    }
+
+    @Test
+    fun aShopsPartOpensTheEansPageElseASearchForTheListsOwnName() = run {
+        server.priceOverride = { e ->
+            when (e.key) {
+                // No EAN and no page at Meny: a search for what the person wrote, not the catalog's name.
+                "helmelk" -> GroceryPricedItem(e.key, GroceryMatchedProduct("Tine Lettmelk 1 l", "Tine", null), listOf(GroceryChainPrice("MENY_NO", 20.0)))
+                // An EAN and a stale page: the EAN's page.
+                "egg" -> GroceryPricedItem(e.key, GroceryMatchedProduct("Egg 12 stk", "Prior", "7039610000318"), listOf(GroceryChainPrice("MENY_NO", 70.0, url = "https://meny.no/varer/egg/stale-123")))
+                // No usable EAN, a page: the page.
+                "norvegia" -> GroceryPricedItem(e.key, GroceryMatchedProduct("Norvegia", "Tine", null), listOf(GroceryChainPrice("MENY_NO", 40.0, url = "https://meny.no/varer/ost/norvegia-456")))
+                else -> null
+            }
+        }
+        val holder = holder()
+        holder.openWhere()
+        holder.openOrderForChain("MENY_NO")
+        assertEquals("https://meny.no/sok?query=Helmelk&expanded=products", holder.openOrderLine("helmelk"))
+        assertEquals("https://meny.no/varer/p-7039610000318", holder.openOrderLine("egg"))
+        assertEquals("https://meny.no/varer/ost/norvegia-456", holder.openOrderLine("norvegia"))
     }
 
     @Test
@@ -270,7 +293,7 @@ class GroceryStateHolderTest {
         server.searchResult = GroceryResult.Failed(GroceryCallError.OFFLINE)
         holder.openOrderForList()
         assertTrue(holder.uiState.value.order!!.offline)
-        assertEquals("https://meny.no/sok?q=Kaffe", holder.openOrderLine("kaffe"))
+        assertEquals("https://meny.no/sok?query=Kaffe&expanded=products", holder.openOrderLine("kaffe"))
     }
 
     @Test
