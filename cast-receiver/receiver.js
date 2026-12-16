@@ -6,7 +6,10 @@ import { NAMESPACE, createReceiverCore, gestureOf, keyMove } from "./receiver-co
 /** The size the big screen is designed at, scaled to the screen as the second screen does. */
 const WIDTH = 960;
 const HEIGHT = 540;
-/** After every phone has gone without "stop", the end screen shows this long, then the app closes. */
+/**
+ * Once the end screen shows (every phone gone without "stop" and the recipe's AWAY_KEEP_MS over,
+ * or gone with nothing on the screen), it shows this long, then the app closes.
+ */
 export const ENDED_CLOSE_MS = 15000;
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -294,6 +297,101 @@ function canTouch(context, framework) {
   return (navigator.maxTouchPoints || 0) > 0;
 }
 
+/**
+ * Keeps the Cast device's screen on while [set] says so. disableIdleTimeout keeps the framework from
+ * closing a receiver with no media, but a Chromecast with Google TV still goes to its ambient
+ * screensaver about 10 minutes after a receiver starts unless media plays (reported on Google's
+ * issue tracker, 282046056: "regardless of the images being sent", "disableIdleTimeout=true ...
+ * makes no difference"; video playback does keep it awake). So, both best effort and silent where
+ * the device doesn't offer them: the Screen Wake Lock API (re-asked whenever the page is visible
+ * again, as the lock goes with visibility), and a muted, looping video of a tiny canvas drawn
+ * once a second (a MediaStream, so nothing is fetched and no media-src is needed), kept on screen
+ * in a corner at almost no opacity, since a playing visible video is what holds the device's
+ * screen lock while media plays. No audio, no media session: senders see no media.
+ */
+function screenKeeper() {
+  let want = false;
+  let sentinel = null;
+  let asking = false;
+  let video = null;
+  let canvas = null;
+  let frame = 0;
+
+  async function lock() {
+    const api = navigator.wakeLock;
+    if (!want || sentinel || asking || document.visibilityState !== "visible" || !api || typeof api.request !== "function") return;
+    asking = true;
+    try {
+      const got = await api.request("screen");
+      if (!want) { got.release().catch(() => {}); return; }
+      sentinel = got;
+      got.addEventListener("release", () => { if (sentinel === got) sentinel = null; });
+    } catch {
+      sentinel = null;
+    } finally {
+      asking = false;
+    }
+  }
+
+  function unlock() {
+    const held = sentinel;
+    sentinel = null;
+    if (held) held.release().catch(() => {});
+  }
+
+  function startVideo() {
+    if (video) return;
+    try {
+      canvas = document.createElement("canvas");
+      canvas.width = 2;
+      canvas.height = 2;
+      if (typeof canvas.captureStream !== "function") { canvas = null; return; }
+      const v = document.createElement("video");
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.setAttribute("aria-hidden", "true");
+      Object.assign(v.style, { position: "fixed", right: "0", bottom: "0", width: "2px", height: "2px", opacity: "0.01", pointerEvents: "none" });
+      draw();
+      v.srcObject = canvas.captureStream(1);
+      document.body.appendChild(v);
+      video = v;
+      const playing = v.play();
+      if (playing && typeof playing.catch === "function") playing.catch(() => {});
+    } catch {
+      stopVideo();
+    }
+  }
+
+  function draw() {
+    const g = canvas && canvas.getContext("2d");
+    if (!g) return;
+    frame = (frame + 1) % 2;
+    g.fillStyle = frame ? "#000" : "#010101";
+    g.fillRect(0, 0, 2, 2);
+  }
+
+  function stopVideo() {
+    if (video) {
+      try { const tracks = video.srcObject ? video.srcObject.getTracks() : []; for (const t of tracks) t.stop(); } catch { /* gone */ }
+      video.srcObject = null;
+      video.remove();
+    }
+    video = null;
+    canvas = null;
+  }
+
+  document.addEventListener("visibilitychange", () => { if (want) lock(); });
+
+  return {
+    /** Called every second with whether the screen should stay on. */
+    set(on) {
+      want = on === true;
+      if (want) { lock(); startVideo(); draw(); } else { unlock(); stopVideo(); }
+    },
+  };
+}
+
 /** On a Cast device: the custom channel, idle and disconnect handling, then start. */
 export function startOnCastDevice() {
   const framework = globalThis.cast && globalThis.cast.framework;
@@ -302,7 +400,10 @@ export function startOnCastDevice() {
   render(core.view());
   if (!framework) return; // Opened outside a Cast device: the waiting screen only.
   const context = framework.CastReceiverContext.getInstance();
+  const keeper = screenKeeper();
   let closing = null;
+  const closeSoon = () => { if (!closing) closing = setTimeout(() => context.stop(), ENDED_CLOSE_MS); };
+  const sendersNow = () => { try { return context.getSenders().length; } catch { return 0; } };
   const send = (senderId, message) => {
     try { context.sendCustomMessage(NAMESPACE, senderId, message); } catch { /* the sender has gone */ }
   };
@@ -334,15 +435,23 @@ export function startOnCastDevice() {
   context.addEventListener(framework.system.EventType.READY, decideTouch);
   context.addEventListener(framework.system.EventType.SENDER_CONNECTED, (event) => {
     if (closing) { clearTimeout(closing); closing = null; }
+    core.senderBack();
     send(event.senderId, core.hello());
   });
+  // A phone that goes without "stop" (its screen off, the app in the background, Wi-Fi lost) may
+  // come back: the recipe stays for AWAY_KEEP_MS, and a phone that reconnects resends the deck.
   context.addEventListener(framework.system.EventType.SENDER_DISCONNECTED, () => {
-    if (context.getSenders().length > 0) return;
-    core.end();
-    render(core.view());
-    if (!closing) closing = setTimeout(() => context.stop(), ENDED_CLOSE_MS);
+    if (sendersNow() > 0) return;
+    if (core.sendersGone()) {
+      render(core.view());
+      closeSoon();
+    }
   });
-  setInterval(() => { if (core.tick()) render(core.view()); }, 1000);
+  setInterval(() => {
+    if (core.tick()) render(core.view());
+    if (core.ended && sendersNow() === 0) closeSoon();
+    keeper.set(core.awake());
+  }, 1000);
   const options = new framework.CastReceiverOptions();
   // No media: "If true, prevents the receiver from being closed when it becomes idle ... should be
   // used only for non-media apps" (CastReceiverOptions reference). maxInactivity stays the default,

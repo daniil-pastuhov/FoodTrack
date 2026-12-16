@@ -73,7 +73,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import android.view.View
 import androidx.compose.ui.platform.LocalView
+import java.util.WeakHashMap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -200,9 +202,11 @@ private fun rememberGoogleCastAccess(): GoogleCastAccess {
 }
 
 /**
- * Shows [deck] on a big screen while asked to, and ends it cleanly: when the screen goes, the app
- * goes to the background, the recipe changes to one with nothing to show, or this leaves the
- * composition (the recipe left or deleted). Keeps the phone awake while showing.
+ * Shows [deck] on a big screen while asked to, and ends it cleanly: when the screen goes, the
+ * recipe changes to one with nothing to show, or this leaves the composition (the recipe left or
+ * deleted); a connected display also when the activity stops (the phone's screen off, the app in
+ * the background), while a Google Cast session goes on then and ends only on Stop, leaving the
+ * page or the session ending. Keeps the phone awake while the page is on screen ([KeepScreenOn]).
  *
  * Two ways, one button: a display the phone already drives (a cable, screen mirroring) wins and
  * starts at once, as before Google Cast; otherwise, where Google Cast is on
@@ -382,8 +386,18 @@ internal fun rememberRecipeCast(deck: CastDeck?, pictures: CastPictures, facts: 
     }
     LaunchedEffect(sender, show) { show?.let { sender?.update(it) } }
 
-    // Backgrounded: the big screen would show a recipe nobody is moving through.
     val stopAllNow by rememberUpdatedState(::stopAll)
+    // The activity stopped (the phone's screen off, another app): a display the phone drives can't
+    // be drawn on by a stopped activity, and the system turns it off with the phone's screen, so
+    // that showing ends. A Google Cast session goes on: the Cast device draws the recipe itself
+    // and the session lives in Play services; it ends on Stop, when the page is left, or when the
+    // session goes (CastLink.Idle).
+    val stopDisplayNow by rememberUpdatedState {
+        if (target == CastTarget.DISPLAY) {
+            target = null
+            page = null
+        }
+    }
     // Back from Settings (or anywhere): the permission may have changed; a grant turns the
     // refused chooser into a searching one.
     val recheck by rememberUpdatedState {
@@ -395,7 +409,7 @@ internal fun rememberRecipeCast(deck: CastDeck?, pictures: CastPictures, facts: 
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_STOP -> stopAllNow()
+                Lifecycle.Event.ON_STOP -> stopDisplayNow()
                 Lifecycle.Event.ON_RESUME -> recheck()
                 else -> Unit
             }
@@ -408,12 +422,9 @@ internal fun rememberRecipeCast(deck: CastDeck?, pictures: CastPictures, facts: 
         onDispose { stopAllNow() }
     }
 
-    val view = LocalView.current
+    // The phone stays awake on every recipe page, showing or not: people cook from it.
+    KeepScreenOn()
     val showing = shown != null
-    DisposableEffect(view, showing) {
-        if (showing) view.keepScreenOn = true
-        onDispose { if (showing) view.keepScreenOn = false }
-    }
 
     // The frame is snapshot state, so the big screen's own composition follows each change.
     val frame = remember { mutableStateOf<CastFrame?>(null) }
@@ -522,6 +533,32 @@ internal fun rememberRecipeCast(deck: CastDeck?, pictures: CastPictures, facts: 
         previous = { deck?.let { d -> page = castPreviousPage(shown ?: 0, d) } },
         deviceName = if (target == CastTarget.GOOGLE && shown != null) shownOn?.name else null
     )
+}
+
+/** Screens holding [KeepScreenOn] now, per root view (main thread only). */
+private val keepScreenOnHolders = WeakHashMap<View, Int>()
+
+/**
+ * Keeps the phone's screen on while this is in the composition and its window is shown (View.keepScreenOn:
+ * FLAG_KEEP_SCREEN_ON only while the view is visible). Counted per view, so two recipe pages
+ * crossing in a transition don't turn it off for each other.
+ */
+@Composable
+internal fun KeepScreenOn() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        keepScreenOnHolders[view] = (keepScreenOnHolders[view] ?: 0) + 1
+        view.keepScreenOn = true
+        onDispose {
+            val left = (keepScreenOnHolders[view] ?: 1) - 1
+            if (left > 0) {
+                keepScreenOnHolders[view] = left
+            } else {
+                keepScreenOnHolders.remove(view)
+                view.keepScreenOn = false
+            }
+        }
+    }
 }
 
 /** The texts a Cast device shows that are not the recipe's own, from the app's strings. */

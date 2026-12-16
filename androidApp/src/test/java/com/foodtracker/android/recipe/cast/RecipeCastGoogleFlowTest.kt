@@ -29,6 +29,12 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.Lifecycle
+import android.view.View
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalView
+import org.junit.Assert.assertFalse
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -301,5 +307,71 @@ class RecipeCastGoogleFlowTest {
         compose.waitForIdle()
         assertEquals(listOf("deck"), fake.sent.drop(first).map(::type))
         compose.onNodeWithText("On Living room TV").assertExists()
+    }
+
+    private fun showOnTv(fake: FakeBackend) {
+        page(fake)
+        compose.onNodeWithText("Show on the big screen").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Living room TV").performClick()
+        compose.waitForIdle()
+        fake.link.value = CastLink.Connected(tv, 1)
+        compose.waitForIdle()
+        compose.onNodeWithText("On Living room TV").assertExists()
+    }
+
+    @Test
+    fun theShowingGoesOnWhileThePhonesScreenIsOff() {
+        val fake = FakeBackend(listOf(tv))
+        showOnTv(fake)
+        // The screen turned off (or another app came up): the activity stops, the session stays.
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.waitForIdle()
+        assertEquals(0, fake.ends)
+        assertTrue(fake.sent.none { type(it) == "stop" })
+        // A drop while it was off, resumed by the framework: everything again, then back on screen.
+        fake.link.value = CastLink.Connecting(tv)
+        fake.link.value = CastLink.Connected(tv, 2)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        compose.onNodeWithText("On Living room TV").assertExists()
+        assertEquals("deck", type(fake.sent.last { type(it) != "page" }))
+        compose.onNodeWithText("Next").performClick()
+        compose.waitForIdle()
+        assertTrue(fake.sent.last().contains("\"page\":1"))
+    }
+
+    @Test
+    fun theSessionEndingWhileTheScreenIsOffEndsTheShowing() {
+        val fake = FakeBackend(listOf(tv))
+        showOnTv(fake)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        fake.link.value = CastLink.Idle
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        compose.onNodeWithText("On Living room TV").assertDoesNotExist()
+    }
+
+    @Test
+    fun theScreenStaysOnWhileARecipePageIsThere() {
+        GoogleCast.stateOverride = GoogleCastState.OFF
+        var view: View? = null
+        var pages by mutableStateOf(2)
+        compose.setContent {
+            LarderTheme {
+                view = LocalView.current
+                // Two pages at once, as in a transition: the first one going doesn't turn it off.
+                if (pages >= 1) rememberRecipeCast(deck, CastPictures(), emptyList())
+                if (pages >= 2) rememberRecipeCast(null, CastPictures(), emptyList())
+            }
+        }
+        compose.waitForIdle()
+        assertTrue(view!!.keepScreenOn)
+        pages = 1
+        compose.waitForIdle()
+        assertTrue(view!!.keepScreenOn)
+        pages = 0
+        compose.waitForIdle()
+        assertFalse(view!!.keepScreenOn)
     }
 }
