@@ -1,6 +1,7 @@
 import Foundation
 import GoogleCast
 import Network
+import UIKit
 
 // The Google Cast iOS sender SDK behind `RecipeCastLink` (RecipeCastDevices.swift), the one file
 // that imports it. Swift Package https://github.com/googlecast/google-cast-ios-sdk, product
@@ -46,6 +47,16 @@ final class GoogleCastLink: NSObject, RecipeCastLink, GCKDiscoveryManagerListene
     /// permission, but a Bonjour browse waits with kDNSServiceErr_PolicyDenied while it is refused
     /// (TN3179, "Understanding local network privacy").
     private var browser: NWBrowser?
+    /// The chooser asked for discovery (`startDiscovery`), apart from a resume's.
+    private var chooserDiscovering = false
+    /// The session asked for is suspended (the app in the background, the network gone) and may be
+    /// resumed; the showing goes on meanwhile.
+    private var suspended = false
+    /// Gives a suspended session up when it hasn't come back this long after the app is active again.
+    private var resumeGiveUp: Task<Void, Never>?
+    private var foreground: NSObjectProtocol?
+    /// How long a suspended session may take to come back once the app is active again.
+    static let resumeSeconds: Double = 20
 
     /// The SDK set up on first use (the first tap), then reused.
     static func make(appID: String) -> GoogleCastLink {
@@ -66,16 +77,21 @@ final class GoogleCastLink: NSObject, RecipeCastLink, GCKDiscoveryManagerListene
         super.init()
         context.discoveryManager.add(self)
         context.sessionManager.add(self)
+        foreground = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.becameActive() }
+        }
     }
 
     func startDiscovery() {
+        chooserDiscovering = true
         context.discoveryManager.startDiscovery()
         publishDevices()
         watchLocalNetwork()
     }
 
     func stopDiscovery() {
-        context.discoveryManager.stopDiscovery()
+        chooserDiscovering = false
+        if !suspended { context.discoveryManager.stopDiscovery() }
         browser?.cancel()
         browser = nil
     }
@@ -102,6 +118,7 @@ final class GoogleCastLink: NSObject, RecipeCastLink, GCKDiscoveryManagerListene
 
     func end() {
         wanted = nil
+        endSuspension()
         detachChannel()
         if context.sessionManager.currentSession != nil {
             context.sessionManager.endSessionAndStopCasting(true)
@@ -179,7 +196,14 @@ final class GoogleCastLink: NSObject, RecipeCastLink, GCKDiscoveryManagerListene
 
     func sessionManager(_ sessionManager: GCKSessionManager, didResumeCastSession session: GCKCastSession) {
         // Never asked for in this run: a session the SDK brought back by itself.
-        if wanted == nil { sessionManager.endSessionAndStopCasting(true) }
+        guard wanted != nil else {
+            sessionManager.endSessionAndStopCasting(true)
+            return
+        }
+        // Ours, back after a suspension: the channel reconnects (didConnect) and the session
+        // resends everything; the receiver kept the recipe up meanwhile.
+        endSuspension()
+        if channel == nil { attachChannel(to: session) } else if channel?.isConnected == true { channel?.onConnect?() }
     }
 
     func sessionManager(_ sessionManager: GCKSessionManager, didFailToStart session: GCKCastSession, withError error: Error) {
@@ -194,15 +218,41 @@ final class GoogleCastLink: NSObject, RecipeCastLink, GCKDiscoveryManagerListene
     }
 
     func sessionManager(_ sessionManager: GCKSessionManager, didSuspend session: GCKCastSession, with reason: GCKConnectionSuspendReason) {
-        // A session that drops (network, background) ends the showing, as the second screen does
-        // when its screen goes; the receiver closes itself 15 s later.
-        sessionGone()
-        sessionManager.endSessionAndStopCasting(true)
+        // The app went to the background (the phone locked: suspendSessionsWhenBackgrounded is
+        // on, as iOS suspends the app's sockets anyway) or the network dropped. The showing goes
+        // on: the receiver keeps the recipe up for a phone that comes back (AWAY_KEEP_MS), and the
+        // SDK resumes the session once it finds the device again, so discovery runs while it is
+        // suspended (it never starts by itself here). Not back within `resumeSeconds` of the app
+        // being active: given up.
+        guard wanted != nil else { return }
+        suspended = true
+        if UIApplication.shared.applicationState == .active { becameActive() }
+    }
+
+    private func becameActive() {
+        guard suspended, wanted != nil else { return }
+        context.discoveryManager.startDiscovery()
+        resumeGiveUp?.cancel()
+        resumeGiveUp = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.resumeSeconds))
+            guard !Task.isCancelled, let self, self.suspended else { return }
+            self.sessionGone()
+            self.context.sessionManager.endSessionAndStopCasting(true)
+        }
+    }
+
+    private func endSuspension() {
+        resumeGiveUp?.cancel()
+        resumeGiveUp = nil
+        guard suspended else { return }
+        suspended = false
+        if !chooserDiscovering { context.discoveryManager.stopDiscovery() }
     }
 
     private func sessionGone() {
         let had = wanted != nil
         wanted = nil
+        endSuspension()
         channel = nil
         if had { onEvent?(.ended) }
     }

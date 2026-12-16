@@ -17,6 +17,19 @@ export const PICTURE_WAIT_MS = 30000;
 /** Most steps a deck may announce. */
 export const STEPS_MAX = 500;
 
+/**
+ * Every phone gone without "stop" (its screen turned off, the app in the background, Wi-Fi lost):
+ * the recipe stays on the screen this long, so a phone that comes back finds it there (and
+ * resends the deck), then the end screen shows. PROTOCOL.md, "Lifecycle".
+ */
+export const AWAY_KEEP_MS = 30 * 60 * 1000;
+/**
+ * The screen is kept awake while a recipe shows and something happened (a message from a phone, a
+ * move on the screen) within this long; after that the device's own screensaver may take over, so
+ * a phone forgotten in the background doesn't keep a TV on for ever.
+ */
+export const KEEP_AWAKE_MS = 2 * 60 * 60 * 1000;
+
 /** A swipe: at least this far sideways (CSS pixels of the screen), clearly more sideways than up or down, and quick. */
 export const SWIPE_MIN_PX = 60;
 export const SWIPE_MAX_MS = 1000;
@@ -141,6 +154,10 @@ export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => 
   let lastNeed = null;
   /** The screen can be touched: it draws Previous and Next and the senders' touch hint. */
   let touch = false;
+  /** When every sender went (without "stop"), or null while one is connected. */
+  let awaySince = null;
+  /** The last message from a sender or move on the screen. */
+  let lastActivity = now();
 
   const pageMessage = () => ({ v: 1, t: "page", deck: deck.id, page });
 
@@ -217,6 +234,7 @@ export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => 
    */
   function move(delta) {
     if (screen !== "deck" || !deck || (delta !== 1 && delta !== -1)) return null;
+    lastActivity = now();
     const next = Math.min(Math.max(page + delta, 0), deck.steps.length);
     if (next === page) return null;
     page = next;
@@ -265,6 +283,8 @@ export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => 
   /** One message from a sender (parsed JSON); returns the messages to send back to it. */
   function handle(m) {
     if (!obj(m) || typeof m.t !== "string") return [];
+    lastActivity = now();
+    awaySince = null; // Only a connected sender sends.
     if (m.v !== 1) {
       // A deck this version can't read: drop what was shown and stay neutral.
       if (m.t === "deck") { clear(); screen = "unsupported"; }
@@ -281,20 +301,51 @@ export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => 
     }
   }
 
-  /** Pictures that stopped arriving are given up; true when the view changed. */
+  /**
+   * Pictures that stopped arriving are given up, and a recipe left [AWAY_KEEP_MS] with no phone
+   * makes way for the end screen; true when the view changed.
+   */
   function tick() {
     let changed = false;
     const t = now();
+    if (awaySince !== null && t - awaySince >= AWAY_KEEP_MS) {
+      awaySince = null;
+      end();
+      return true;
+    }
     for (const [id, p] of pictures) {
       if (p.state === "arriving" && t - p.at >= PICTURE_WAIT_MS) { giveUp(id); changed = true; }
     }
     return changed;
   }
 
-  /** Every sender has gone without "stop": the recipe goes, the end screen shows. */
+  /** The end screen: the recipe goes. */
   function end() {
     clear();
     screen = "ended";
+    awaySince = null;
+  }
+
+  /**
+   * Every sender has gone without "stop". A recipe on the screen stays for [AWAY_KEEP_MS] (the
+   * phone's screen off, the app in the background: it comes back and resends the deck); anything
+   * else ends at once. True when the end screen shows now.
+   */
+  function sendersGone() {
+    if (screen !== "deck" || !deck) { end(); return true; }
+    if (awaySince === null) awaySince = now();
+    return false;
+  }
+
+  /** A sender connected (again): the recipe is no longer waiting for one. */
+  function senderBack() {
+    awaySince = null;
+    lastActivity = now();
+  }
+
+  /** Whether the screen should be kept awake: a recipe shows and something happened lately. */
+  function awake() {
+    return screen === "deck" && deck !== null && now() - lastActivity < KEEP_AWAKE_MS;
   }
 
   /** What a sender is told when it connects. */
@@ -357,7 +408,9 @@ export function createReceiverCore({ makeUrl, revokeUrl = () => {}, now = () => 
   }
 
   return {
-    handle, tick, end, hello, view, move,
+    handle, tick, end, hello, view, move, sendersGone, senderBack, awake,
+    get ended() { return screen === "ended"; },
+    get away() { return awaySince !== null; },
     setTouch(value) { touch = value === true; },
     get deckId() { return deck ? deck.id : null; },
   };

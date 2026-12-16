@@ -29,6 +29,9 @@ nothing about the person.
 | `disableIdleTimeout`: "If true, prevents the receiver from being closed when it becomes idle after active playback stops. This property should be used only for non-media apps." | https://developers.google.com/cast/docs/reference/caf_receiver/cast.framework.CastReceiverOptions |
 | `maxInactivity`: "production Web Receiver applications should avoid setting maxInactivity and instead rely on the default value" (10 s, heartbeats) | core_features ("Idle timeout"), CastReceiverOptions |
 | `skipPlayersLoad`: "prevents the receiver from loading the MPL or Shaka player libraries" | CastReceiverOptions |
+| A Chromecast with Google TV goes back to ambient mode about 10 minutes after a receiver starts "regardless of the images being sent", and a custom receiver with `disableIdleTimeout=true` "makes no difference"; playing video keeps it awake (a report, not Google's documentation; confirm on a device) | https://issuetracker.google.com/issues/282046056, https://github.com/immich-app/immich/issues/33108 |
+| Screen Wake Lock API: `navigator.wakeLock.request("screen")`, released when the page is hidden, HTTPS only, may be refused | https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API |
+| iOS sender: sessions are suspended when the app goes to the background and resumed when it returns (`suspendSessionsWhenBackgrounded`, default YES); the session manager resumes once its device provider discovers the device again | GCKCastOptions, GCKSessionManager reference |
 | "Published Web Receiver apps must be hosted on TLS-capable servers" | https://developers.google.com/cast/docs/web_receiver/basic |
 | The framework script: `//www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js` | web_receiver/basic |
 
@@ -233,9 +236,19 @@ the window in the capture phase (before any element's own handler).
   is complete before any picture.
 - A step from a later `steps` message not there yet: its page without text.
 - Waiting (no deck yet, or after `stop`): a cast icon. A deck it can't read: the same. Every sender
-  gone without `stop`: a broken-link icon, the recipe gone, and the app closes itself after
-  15 s (`ENDED_CLOSE_MS`) unless a phone comes back. No words on these screens: the receiver has no
+  gone without `stop` (the phone's screen off, the app in the background, Wi-Fi lost): the recipe
+  stays as it was for 30 minutes (`AWAY_KEEP_MS`; touch and keys still move it), so a phone that
+  comes back finds it and resends the deck; then a broken-link icon, the recipe gone, and the app
+  closes itself after 15 s (`ENDED_CLOSE_MS`) unless a phone comes back. With nothing on the
+  screen, the broken-link icon comes at once. No words on these screens: the receiver has no
   translations.
+- Awake: while a recipe shows and a phone's message or a move on the screen came within the last
+  2 hours (`KEEP_AWAKE_MS`), the receiver keeps the device's screen on (`screenKeeper` in
+  `receiver.js`): the Screen Wake Lock API where the device has it, and a muted, looping,
+  almost transparent 2 px video of a canvas (a MediaStream: nothing fetched, no CSP change), because
+  `disableIdleTimeout` alone doesn't stop a Chromecast with Google TV's ambient mode (above). No
+  audio and no media session: senders see no media. After 2 hours with nothing happening, or at
+  the end screen, it lets go and the device's own screensaver may take over.
 
 Code: `receiver-core.js` (the rules, no DOM: node tests it with the fixture's messages,
 `node --test cast-receiver/test/`, CI job `functions`), `receiver.js` (drawing, with
@@ -264,10 +277,17 @@ would send the phones goes into the hidden `#demo-log` (`--dump-dom` in headless
 3. Previous / Next on the phone: `castPageMessage` with `castPreviousPage` / `castNextPage`; the
    receiver answers. On the screen (touch, keys): the receiver moves and sends `page` to every
    phone ("Moving between pages").
-4. Stop, the recipe left or deleted, the app going to the background (today's stop rules): the
-   sender sends `stop`, then ends the session and stops the receiver app.
-5. The phone vanishing without `stop` (Wi-Fi lost, app killed): the receiver shows its end screen
-   and closes itself 15 s later; a sender that reconnects within that time resends the deck.
+4. Stop, the recipe left or deleted: the sender sends `stop`, then ends the session and stops the
+   receiver app. The phone's screen turning off (on its own or with the power button) or the app
+   going to the background does **not** end it (changed 2026-12-16 on the owner's report that
+   showing stopped with the phone's screen): Android's session lives in Play services and goes
+   on; iOS's SDK suspends it and resumes it when the app is active again (the app runs discovery
+   for that while it is suspended, and gives up 20 s after coming back without it). A connected
+   screen (cable, mirroring) still ends then: a stopped activity / background scene can't draw it.
+5. The phone vanishing without `stop` (its screen off, the app in the background or killed, Wi-Fi
+   lost): the receiver keeps the recipe for 30 minutes (`AWAY_KEEP_MS`), then shows its end screen
+   and closes itself 15 s later; a sender that reconnects within either time resends the deck
+   (`ready` on connect, as in 2).
 
 ## For the Android and iOS agents (hand-off)
 
@@ -311,10 +331,12 @@ would send the phones goes into the hidden `#demo-log` (`--dump-dom` in headless
      to move between steps." (Android `recipe_cast_touch_hint` in every language, iOS its twin);
      `castDeckMessages` puts it in `labels.touchHint`. The receiver chooses which hint to show.
   5. Nothing else changes: no new button, Stop stays on the phone only.
-- Stop rules are today's: Stop, leaving or deleting the recipe, the app to the background, the
-  device going away end it, with no message. On stop: `castStopMessage`, then end the session
+- Stop rules (since 2026-12-16): Stop, leaving or deleting the recipe, the session ending or the
+  device going away end it, with no message; the app going to the background or the phone's
+  screen turning off don't (Lifecycle, 4). On stop: `castStopMessage`, then end the session
   stopping the receiver (Android `SessionManager.endCurrentSession(true)`, iOS
-  `GCKSessionManager.endSessionAndStopCasting(true)`). Keep the phone awake while showing.
+  `GCKSessionManager.endSessionAndStopCasting(true)`). Keep the phone awake on every recipe page
+  (showing or not).
 - Pictures are read off the main thread; downsizing uses `CAST_PICTURE_SIZES` (long edge, JPEG
   quality), never enlarging, metadata dropped (a fresh JPEG).
 - Ignore receiver messages you don't know (`castReceiverMessageOf` returns null).

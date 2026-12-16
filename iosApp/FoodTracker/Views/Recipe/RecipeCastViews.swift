@@ -44,10 +44,21 @@ final class RecipeCastController: ObservableObject {
     /// A screen the app may draw on is connected (its scene exists).
     @Published private(set) var screenConnected = false
     @Published private(set) var showing: RecipeCastShowing? {
-        didSet {
-            // The phone stays awake while it moves a recipe on the big screen.
-            UIApplication.shared.isIdleTimerDisabled = showing != nil
-        }
+        didSet { updateIdleTimer() }
+    }
+
+    /// The recipe pages on screen now (`RecipeCastHost`): the phone stays awake on every one,
+    /// showing or not, since people cook from it, and while it moves a recipe on the big screen.
+    private var awakePages: Set<UUID> = []
+
+    func keepAwake(_ page: UUID, _ on: Bool) {
+        if on { awakePages.insert(page) } else { awakePages.remove(page) }
+        updateIdleTimer()
+    }
+
+    private func updateIdleTimer() {
+        let awake = !awakePages.isEmpty || showing != nil
+        if UIApplication.shared.isIdleTimerDisabled != awake { UIApplication.shared.isIdleTimerDisabled = awake }
     }
 
     /// Debug demo (`-demoCastStep <n>`): the next recipe page opened while a screen is connected
@@ -597,7 +608,9 @@ struct RecipeCastBar: View {
 extension View {
     /// Offers showing [recipe] on a connected screen, and runs it while this page is open: the
     /// button and the step marking through the environment, the bar at the foot, and the end when
-    /// the page goes, the app goes to the background, the screen goes or the recipe can't be shown.
+    /// the page goes, the screen goes or the recipe can't be shown, and on a connected screen also
+    /// when the app goes to the background (a Google Cast showing goes on then). Keeps the phone
+    /// awake while the page is on screen.
     func recipeCast(owner: String, recipe: Recipe?, pictures: SavedRecipePictures? = nil, importPhoto: Data? = nil) -> some View {
         modifier(RecipeCastHost(owner: owner, recipe: recipe, pictures: pictures, importPhoto: importPhoto))
     }
@@ -614,6 +627,8 @@ private struct RecipeCastHost: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @AccessibilityFocusState private var barFocused: Bool
+    /// This page's hold on the idle timer (`RecipeCastController.keepAwake`).
+    @State private var awakeToken = UUID()
 
     /// The recipe as its page shows it: an own recipe's "at home" marks from the pantry now.
     private var deck: RecipeCast.Deck? {
@@ -679,8 +694,14 @@ private struct RecipeCastHost: ViewModifier {
                 cast.update(owner: owner, deck: deck, pictures: castPictures, facts: facts, dark: scheme == .dark)
             }
             .onChange(of: scenePhase) { _, phase in
-                // Backgrounded: the big screen would show a recipe nobody is moving through.
-                if phase == .background { cast.stop(owner: owner) }
+                // Backgrounded (the phone locked, another app): the connected screen's showing
+                // ends, as iOS stops drawing the app's scenes and a locked phone stops mirroring.
+                // A Google Cast showing goes on: the Cast device draws the recipe itself, the SDK
+                // suspends the session and resumes it on return (GoogleCastLink), and the receiver
+                // keeps the recipe up meanwhile (cast-receiver/PROTOCOL.md, "Lifecycle").
+                if phase == .background, cast.showing?.owner == owner, cast.showing?.device == nil {
+                    cast.stop(owner: owner)
+                }
             }
             .task(id: cast.screenConnected && deck != nil) {
                 if cast.screenConnected, deck != nil, let page = cast.demoStartPage {
@@ -703,7 +724,11 @@ private struct RecipeCastHost: ViewModifier {
                     RecipeCastChooserSheet(chooser: chooser, onChoose: cast.choose, onCancel: cast.closeChooser)
                 }
             }
-            .onDisappear { cast.stop(owner: owner) }
+            .onAppear { cast.keepAwake(awakeToken, true) }
+            .onDisappear {
+                cast.keepAwake(awakeToken, false)
+                cast.stop(owner: owner)
+            }
     }
 }
 

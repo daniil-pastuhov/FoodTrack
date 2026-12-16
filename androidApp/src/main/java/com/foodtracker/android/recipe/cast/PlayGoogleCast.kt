@@ -28,10 +28,17 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * - No media session and no media notification: [CastMediaOptions] with neither (left unset, the
  *   23.0.0 builder fills in a default with both, whatever its reference page says), and no
- *   reconnection service or saved-session resume: showing stops when the app goes to the
- *   background, so nothing of Cast runs then. That is why the manifest removes the framework's
- *   ReconnectionService and MediaIntentReceiver (its FOREGROUND_SERVICE stays: WorkManager
- *   already declares it).
+ *   reconnection service or saved-session resume. A session does go on while the app is in the
+ *   background or the phone's screen is off (the connection is Play services'; the recipe page
+ *   doesn't end it on ON_STOP), and a drop in that time is resumed by the framework when it can;
+ *   none of these is needed for that: the reconnection service is a foreground service that would
+ *   keep reconnecting after Wi-Fi comes back with the app gone, and a saved-session resume would
+ *   bring a session back into a later run that no recipe page asked for. That is why the
+ *   manifest removes the framework's ReconnectionService and MediaIntentReceiver (its
+ *   FOREGROUND_SERVICE stays: WorkManager already declares it). Nothing on the phone shows while
+ *   it runs in the background (no notification): the TV shows the recipe, and the receiver
+ *   lets its screen sleep two hours after the last move and leaves the recipe 30 minutes after
+ *   every phone has gone (cast-receiver/PROTOCOL.md, "Lifecycle").
  * - Ending the session stops our receiver app, so the TV leaves the recipe.
  * (developers.google.com/android/reference/com/google/android/gms/cast/framework/CastOptions.Builder)
  */

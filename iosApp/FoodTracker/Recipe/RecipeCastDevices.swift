@@ -24,7 +24,8 @@ enum RecipeCastLinkEvent: Equatable {
     case message(String)
     /// The session asked for could not be started.
     case failedToConnect
-    /// The session went: ended by the device or the system, suspended, or the device lost.
+    /// The session went: ended by the device or the system, the device lost, or a suspension
+    /// (the app in the background, the network gone) that didn't come back (GoogleCastLink).
     case ended
 }
 
@@ -330,7 +331,8 @@ final class RecipeCastDeviceSession {
         perform(output)
     }
 
-    /// Stop on the phone, the page left, the app in the background: "stop", then the session ends.
+    /// Stop on the phone, the page left: "stop", then the session ends. (The app in the background
+    /// doesn't stop a Cast device's showing: cast-receiver/PROTOCOL.md, "Lifecycle".)
     func stop() {
         if let sender, device != nil {
             for message in sender.stop() { link.send(message) }

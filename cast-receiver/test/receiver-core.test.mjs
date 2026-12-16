@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { createReceiverCore, gestureOf, keyMove, PICTURE_PART_CHARS, PICTURE_WAIT_MS, VERSIONS, NAMESPACE } from "../receiver-core.js";
+import { createReceiverCore, gestureOf, keyMove, PICTURE_PART_CHARS, PICTURE_WAIT_MS, VERSIONS, NAMESPACE, AWAY_KEEP_MS, KEEP_AWAKE_MS } from "../receiver-core.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(readFileSync(join(here, "../../shared/src/androidHostTest/fixtures/recipe_cast_wire.json"), "utf8"));
@@ -329,4 +329,81 @@ test("unknown fields and types are ignored", () => {
   assert.deepEqual(core.handle("not an object"), []);
   assert.deepEqual(core.handle({ v: 1, t: "deck", deck: "bad id!" }), []);
   assert.equal(core.view().text, deck.steps[4].text);
+});
+
+test("every phone gone: the recipe stays a while for a phone that comes back, then the end screen", () => {
+  const { core, advance } = harness();
+  const deck = deckCase("").expect;
+  for (const m of deck) core.handle(m);
+  assert.equal(core.sendersGone(), false);
+  assert.equal(core.away, true);
+  assert.notEqual(core.view().screen, "ended");
+  advance(AWAY_KEEP_MS - 1);
+  core.tick(); // (pictures still arriving are given up by now)
+  assert.equal(core.ended, false);
+  assert.notEqual(core.view().screen, "ended");
+  // The phone's screen comes back on: it reconnects and resends the deck.
+  core.senderBack();
+  assert.equal(core.away, false);
+  advance(AWAY_KEEP_MS * 2);
+  core.tick();
+  assert.equal(core.ended, false);
+  // Gone again, for good this time.
+  assert.equal(core.sendersGone(), false);
+  advance(AWAY_KEEP_MS);
+  assert.equal(core.tick(), true);
+  assert.equal(core.ended, true);
+  assert.equal(core.view().screen, "ended");
+});
+
+test("every phone gone with nothing on the screen: the end screen at once", () => {
+  const { core } = harness();
+  assert.equal(core.sendersGone(), true);
+  assert.equal(core.ended, true);
+  const { core: stopped } = harness();
+  for (const m of deckCase("").expect) stopped.handle(m);
+  stopped.handle({ v: 1, t: "stop" });
+  assert.equal(stopped.sendersGone(), true);
+});
+
+test("a message from a phone means it is back", () => {
+  const { core, advance } = harness();
+  const deck = deckCase("").expect;
+  for (const m of deck) core.handle(m);
+  core.sendersGone();
+  advance(1000);
+  core.handle({ v: 1, t: "page", deck: deck[0].deck, page: 0 });
+  assert.equal(core.away, false);
+  advance(AWAY_KEEP_MS);
+  core.tick();
+  assert.equal(core.ended, false);
+});
+
+test("the screen is kept awake while a recipe shows and something happened lately", () => {
+  const { core, advance } = harness();
+  assert.equal(core.awake(), false); // waiting
+  const deck = deckCase("").expect;
+  for (const m of deck) core.handle(m);
+  assert.equal(core.awake(), true);
+  advance(KEEP_AWAKE_MS - 1);
+  assert.equal(core.awake(), true);
+  advance(1);
+  assert.equal(core.awake(), false);
+  // A move on the screen, a phone's message or a phone coming back wakes it again.
+  core.setTouch(true);
+  if (deck[0].stepCount > 0) {
+    core.move(1);
+    assert.equal(core.awake(), true);
+  }
+  advance(KEEP_AWAKE_MS);
+  core.senderBack();
+  assert.equal(core.awake(), true);
+  // Away, the recipe still shows and the screen stays on; at the end screen it doesn't.
+  core.sendersGone();
+  assert.equal(core.awake(), true);
+  advance(AWAY_KEEP_MS);
+  core.tick();
+  assert.equal(core.awake(), false);
+  core.handle({ v: 1, t: "stop" });
+  assert.equal(core.awake(), false);
 });
