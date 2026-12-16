@@ -1,0 +1,1 @@
+• Une recette sur le grand écran reste affichée même quand l'écran de votre téléphone s'éteint, et le téléphone reste allumé tant qu'une recette est ouverte.

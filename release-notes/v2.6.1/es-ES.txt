@@ -1,0 +1,1 @@
+• La receta en la pantalla grande se sigue mostrando aunque se apague la pantalla del móvil, y el móvil no se bloquea mientras tienes una receta abierta.

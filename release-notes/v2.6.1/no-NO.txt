@@ -1,0 +1,1 @@
+• En oppskrift på storskjermen vises videre når skjermen på telefonen slår seg av, og telefonen holder seg våken mens en oppskrift er åpen.
