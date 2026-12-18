@@ -1,0 +1,1 @@
+• Showing a recipe on the big screen keeps going when your phone's screen turns off, and your phone stays awake while a recipe is open.
