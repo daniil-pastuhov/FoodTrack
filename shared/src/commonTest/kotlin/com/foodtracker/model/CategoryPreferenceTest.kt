@@ -10,6 +10,34 @@ import kotlin.test.assertTrue
 class CategoryPreferenceTest {
 
     @Test
+    fun testOtherStoredInAnyLanguageIsReadUnderItsFixedName() {
+        UNCATEGORIZED_DEFAULT_NAMES.forEach { name ->
+            val prefs = listOf(CategoryPreference(UNCATEGORIZED_ORIGIN, name)).withUncategorizedName()
+            assertEquals(listOf(UNCATEGORIZED_NAME), prefs.map { it.displayName })
+        }
+    }
+
+    @Test
+    fun testCategoriesMergedIntoOtherFollowItAndTheUsersOwnDoNot() {
+        val prefs = listOf(
+            CategoryPreference(UNCATEGORIZED_ORIGIN, "Sonstiges"),
+            CategoryPreference("en:misc", "Sonstiges"),
+            CategoryPreference("Sonstiges", "Sonstiges"),
+            CategoryPreference("a", "Annet")
+        )
+        assertEquals(
+            listOf(UNCATEGORIZED_NAME, UNCATEGORIZED_NAME, "Sonstiges", "Annet"),
+            prefs.withUncategorizedName().map { it.displayName }
+        )
+    }
+
+    @Test
+    fun testARenamedOtherIsLeftAlone() {
+        val prefs = listOf(CategoryPreference(UNCATEGORIZED_ORIGIN, "Rest"), CategoryPreference("en:misc", "Sonstiges"))
+        assertEquals(prefs, prefs.withUncategorizedName())
+    }
+
+    @Test
     fun testResolveCategoryDisplayNameReturnsNullForNullOrigin() {
         assertNull(resolveCategoryDisplayName(null, emptyList()))
     }

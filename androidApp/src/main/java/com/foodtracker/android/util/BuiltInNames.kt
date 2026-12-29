@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.foodtracker.android.R
 import com.foodtracker.model.CategoryPreference
 import com.foodtracker.model.DefaultStorageLocations
+import com.foodtracker.model.UNCATEGORIZED_NAME
 import com.foodtracker.recognition.FoodLabels
 
 /**
@@ -67,7 +68,10 @@ fun storageLocationRename(
  *  name, so a renamed built-in shows its new name and an untouched one follows the device's
  *  language, without the translation ever being written to the database. */
 fun categoryLabel(resources: Resources, name: String): String =
-    CATEGORY_STRINGS[name]?.let(resources::getString) ?: name
+    // Not in CATEGORY_STRINGS: it names the "Other" bucket, not a category an item can be stored
+    // under, so categoryForFieldText must not map its translation to it.
+    if (name == UNCATEGORIZED_NAME) resources.getString(R.string.shopping_list_uncategorized)
+    else CATEGORY_STRINGS[name]?.let(resources::getString) ?: name
 
 @Composable
 fun categoryLabel(name: String): String = categoryLabel(LocalContext.current.resources, name)

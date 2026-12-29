@@ -371,6 +371,7 @@ public enum L10n {
         case FoodLabels.categoryDrinks: return NSLocalizedString("category_builtin_drinks", comment: "")
         case FoodLabels.categorySweets: return NSLocalizedString("category_builtin_sweets", comment: "")
         case FoodLabels.categoryPantry: return NSLocalizedString("category_builtin_pantry", comment: "")
+        case UNCATEGORIZED_NAME: return shoppingListUncategorized
         default: return name
         }
     }

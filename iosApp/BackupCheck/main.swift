@@ -175,6 +175,24 @@ if case .success(let document) = BackupSerializer.decode(current) {
     print("FAIL a backup without amounts didn't read")
 }
 
+// The "Other" category's name, stored in the language the app had when it was first opened: read
+// under its fixed key, which is shown translated (outside the app a string is its own key).
+// Android: CategoryPreferenceTest, OtherCategoryLanguageTest.
+func category(_ origin: String, _ name: String) -> CategoryPreference { CategoryPreference(originName: origin, displayName: name) }
+expect(L10n.categoryName("Other"), "shopping_list_uncategorized", "Other is shown translated")
+for name in UNCATEGORIZED_DEFAULT_NAMES {
+    expect(withUncategorizedName([category("", name)]).map(\.displayName), ["Other"], "Other stored as \(name)")
+}
+expect(
+    withUncategorizedName([category("", "Sonstiges"), category("en:misc", "Sonstiges"), category("Sonstiges", "Sonstiges"), category("a", "Annet")])
+        .map(\.displayName),
+    ["Other", "Other", "Sonstiges", "Annet"],
+    "merged categories follow Other, the person's own don't"
+)
+let renamedOther = [category("", "Rest"), category("en:misc", "Sonstiges")]
+expect(withUncategorizedName(renamedOther), renamedOther, "a renamed Other is left alone")
+expect(categoryForFieldText("shopping_list_uncategorized", original: nil, withUncategorizedName([category("", "Sonstiges")])), "", "typing Other's name means no category")
+
 if failures > 0 {
     print("\(failures) failure(s)")
     exit(1)

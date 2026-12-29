@@ -29,6 +29,7 @@ import com.foodtracker.model.Staple
 import com.foodtracker.model.UNCATEGORIZED_ORIGIN
 import com.foodtracker.model.resolveCategoryDisplayName
 import com.foodtracker.model.resolveCategoryOrigin
+import com.foodtracker.model.withUncategorizedName
 import com.foodtracker.model.resolveShoppingSectionId
 import com.foodtracker.parser.GS1BarcodeParser
 import com.foodtracker.parser.ReceiptLine
@@ -220,8 +221,9 @@ class PantryStateHolder(
     /** The staples' own table. In memory by default, so fakes that don't care need not pass one. */
     private val stapleRepository: StapleRepository = InMemoryStapleRepository(),
     /** Localized label for the "Other" bucket (see [UNCATEGORIZED_ORIGIN]) - seeded as that
-     *  sentinel category's initial display name the first time it's registered, so it reads
-     *  correctly in the device's language rather than a hardcoded English default. */
+     *  sentinel category's initial display name the first time it's registered. Whatever language
+     *  it was stored in, it is read back under one fixed name (see [withUncategorizedName]), so
+     *  it follows a later change of the app's language. */
     private val uncategorizedLabel: String,
     private val openFoodFactsApi: OpenFoodFactsApi = OpenFoodFactsApi(),
     private val coroutineScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -489,7 +491,8 @@ class PantryStateHolder(
 
     private fun observeCategoryPreferences() {
         coroutineScope.launch {
-            categoryPreferenceRepository.getPreferencesFlow().collectLatest { preferences ->
+            categoryPreferenceRepository.getPreferencesFlow().collectLatest { stored ->
+                val preferences = stored.withUncategorizedName()
                 preferencesState.value = preferences
                 val rows = PantryDerivation.buildCategoryRows(preferences)
                 _uiState.update { it.copy(categoryPreferences = preferences, categoryRows = rows) }
@@ -1958,7 +1961,9 @@ class PantryStateHolder(
         val sanitized = days?.coerceIn(0, ShelfLife.MAX_LEARNABLE_DAYS)
         coroutineScope.launch {
             categoryPreferenceRepository.updateEntries(
-                prefs.filter { it.displayName == target.displayName && it.defaultShelfLifeDays != sanitized }
+                // All of them, changed or not: writing only some would leave merged categories
+                // stored under different names (see withUncategorizedName).
+                prefs.filter { it.displayName == target.displayName }
                     .map { it.copy(defaultShelfLifeDays = sanitized) }
             )
         }

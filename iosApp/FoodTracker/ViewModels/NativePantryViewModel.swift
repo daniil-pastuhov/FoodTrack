@@ -536,7 +536,20 @@ public class NativePantryViewModel: ObservableObject {
 
     private func loadCategoryPreferences() {
         let descriptor = FetchDescriptor<CategoryPreferenceRecord>(sortBy: [SortDescriptor(\.sortOrder)])
-        categoryPreferences = ((try? modelContext.fetch(descriptor)) ?? []).map { $0.asPreference }
+        categoryPreferences = withUncategorizedName(((try? modelContext.fetch(descriptor)) ?? []).map { $0.asPreference })
+    }
+
+    /// Brings the stored names in line with `categoryPreferences` (see `withUncategorizedName`)
+    /// before a change that groups records by their stored display name, so that what is one row
+    /// to the user is one group in the store too. Saved with the change that follows.
+    private func alignStoredCategoryNames() {
+        let nameByOrigin = Dictionary(
+            categoryPreferences.map { ($0.originName, $0.displayName) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for record in (try? modelContext.fetch(FetchDescriptor<CategoryPreferenceRecord>())) ?? [] {
+            if let name = nameByOrigin[record.originName], record.displayName != name { record.displayName = name }
+        }
     }
 
     /// Auto-registers any category in `origins` not already known, so it shows up in Settings
@@ -2011,6 +2024,7 @@ public class NativePantryViewModel: ObservableObject {
     public func renameCategory(_ originName: String, newDisplayName: String) {
         let trimmed = newDisplayName.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
+        alignStoredCategoryNames()
         
         let descriptor = FetchDescriptor<CategoryPreferenceRecord>(predicate: #Predicate { $0.originName == originName })
         guard let current = try? modelContext.fetch(descriptor).first else { return }
@@ -2034,6 +2048,7 @@ public class NativePantryViewModel: ObservableObject {
     /// hidden everywhere (filter chips, item badges, shopping list group headers) - products
     /// that have it simply show as uncategorized, per `resolveCategoryDisplayName`.
     public func setCategoryEnabled(_ originName: String, enabled: Bool) {
+        alignStoredCategoryNames()
         let descriptor = FetchDescriptor<CategoryPreferenceRecord>(predicate: #Predicate { $0.originName == originName })
         guard let target = try? modelContext.fetch(descriptor).first else { return }
         
@@ -2055,6 +2070,7 @@ public class NativePantryViewModel: ObservableObject {
     /// `setCategoryEnabled`, every origin sharing this category's display name is updated as a
     /// unit, since merged categories are a single row to the user.
     public func setCategoryDefaultShelfLife(_ originName: String, days: Int?) {
+        alignStoredCategoryNames()
         let descriptor = FetchDescriptor<CategoryPreferenceRecord>(predicate: #Predicate { $0.originName == originName })
         guard let target = try? modelContext.fetch(descriptor).first else { return }
 
@@ -2094,6 +2110,7 @@ public class NativePantryViewModel: ObservableObject {
     /// snapped back to its old place the next time the list was read. Renumbering has no such
     /// degenerate case, and it also repairs any ties already stored.
     public func reorderCategoryPreferences(_ orderedOrigins: [String]) {
+        alignStoredCategoryNames()
         guard let all = try? modelContext.fetch(FetchDescriptor<CategoryPreferenceRecord>()) else { return }
 
         // Rows are grouped by display name, so every origin merged onto one row moves as a unit.
