@@ -2120,8 +2120,9 @@ internal class RecipePaid(
         /** Already sent once with a refused item left out: a second refusal isn't retried. */
         retried: Boolean = false
     ): Sent {
-        // What it takes as asked, before a reply can bring new costs.
-        val cost = (snapshot.costs ?: RecipeCosts()).of(request.kind, request.courses, request.days, request.image)
+        // What a charged failure takes (the text's share, never the pictures'), before a reply can
+        // bring new costs.
+        val cost = (snapshot.costs ?: RecipeCosts()).of(request.kind, request.courses, request.days)
         val began = nowMillis()
         val deadline = began + when {
             request.kind == WireKind.MENU -> MENU_POLL_MILLIS

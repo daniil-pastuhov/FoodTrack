@@ -133,11 +133,11 @@ struct RecipeCosts: Codable, Equatable, Sendable {
         }
     }
 
-    /// What `request` takes, by its own kind, course count and days (absent: 3), and for a recipe
-    /// its picture level (absent: none; a level no longer priced reads as the plain recipe).
-    func cost(of request: GenerateRequest) -> Int {
-        if request.kind == .recipe, let image = request.image { return picture(image) ?? recipe }
-        return cost(of: request.kind, courses: request.courses ?? 2, days: request.days ?? MenuSet.defaultDays)
+    /// What a charged failure of `request` takes, by its own kind, course count and days (absent:
+    /// 3): the text's share only, since the server gives every picture share back when the text
+    /// fails (CONTRACT.md "Capability `acceptsRecipeImage`").
+    func takenWhenFailed(_ request: GenerateRequest) -> Int {
+        cost(of: request.kind, courses: request.courses ?? 2, days: request.days ?? MenuSet.defaultDays)
     }
 }
 

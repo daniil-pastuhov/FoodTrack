@@ -4125,6 +4125,32 @@ class RecipePaidTest {
     }
 
     @Test
+    fun aChargedFailureWithPicturesCountsOnlyTheTextsShare() = runUnconfined {
+        // The server gives every picture share back when the text fails (functions/CONTRACT.md).
+        for ((level, textPrice) in listOf(PictureLevel.DISH to 1, PictureLevel.STEPS to 1, PictureLevel.STEPS to 2)) {
+            withPicturesServer(8, level = level, costs = pictureCosts.copy(recipe = textPrice))
+            val holder = holder()
+            backend.generateReplies += ServerResult.Ok(GenerateReply(GenerateStatus.FAILED, balance = 8 - textPrice, charged = true))
+            holder.generateOnServer()
+            assertEquals(level, backend.generated.last().image)
+            assertEquals(RecipeEvent.ServerRefused(textPrice), holder.uiState.value.event)
+            assertEquals(8 - textPrice, holder.uiState.value.paid.balance)
+        }
+    }
+
+    @Test
+    fun anEarlierRequestWithPicturesThatFailedCountsOnlyTheTextsShare() = runUnconfined {
+        withPicturesServer(8, level = PictureLevel.STEPS)
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer()
+        backend.polls = ArrayDeque(listOf(ServerResult.Ok(GenerateReply(GenerateStatus.FAILED, balance = 7, charged = true))))
+        now += 60_000
+        holder.onAppResume()
+        assertEquals(PaidEvent.EarlierRefused(1), holder.uiState.value.paid.event)
+    }
+
+    @Test
     fun aRequestWithPicturesRefusedAsInvalidClearsTheFlagAndAsksAgain() = runUnconfined {
         withPicturesServer(5, level = PictureLevel.DISH)
         val holder = holder()

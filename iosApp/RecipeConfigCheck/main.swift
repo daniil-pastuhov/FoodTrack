@@ -307,14 +307,14 @@ expect(encoded.contains("\"days\""), false, "a 3-day request is the legacy shape
 expect(MenuSet.needsMenuDays(wire(2, 3, true)), false, "legacy request: a refusal keeps the flag")
 expect(MenuSet.needsMenuDays(wire(2, 1, true)), true, "days: a refusal clears the flag")
 expect(MenuSet.needsMenuDays(wire(1, 3, true)), true, "one course: a refusal clears the flag")
-expect(withSets.cost(of: wire(1, 1, true)), 1, "a request's cost by its days and courses")
-expect(withSets.cost(of: wire(3, 3, true)), 5, "a 3-day request's cost")
+expect(withSets.takenWhenFailed(wire(1, 1, true)), 1, "a request's cost by its days and courses")
+expect(withSets.takenWhenFailed(wire(3, 3, true)), 5, "a 3-day request's cost")
 // A request stored by the previous version (no days) still decodes, as 3 days.
 var storedRequest = try! JSONSerialization.jsonObject(with: try! JSONEncoder().encode(wire(2, 1, true))) as! [String: Any]
 storedRequest.removeValue(forKey: "days")
 let restored = try! JSONDecoder().decode(GenerateRequest.self, from: try! JSONSerialization.data(withJSONObject: storedRequest))
 expect(restored.days, nil, "an old stored request")
-expect(olderServer.cost(of: restored), 4, "priced as 3 days")
+expect(olderServer.takenWhenFailed(restored), 4, "priced as 3 days")
 
 // A menu saved before menu sets (three days, no new fields) still loads.
 let oldMenu = #"{"days":[{"date":"2026-11-01","uses":[],"courses":[]},{"date":"2026-11-02","uses":[],"courses":[]},{"date":"2026-11-03","uses":[],"courses":[]}]}"#
@@ -1122,11 +1122,12 @@ expect(pCached, pricedCosts, "costs: the cached table keeps the picture prices")
 let pBase = GenerateRequest(requestId: "r", kind: .recipe, config: WireRecipeConfig.make(RecipeConfig(), takesMultiChoice: false)!, ingredients: [WireIngredient(name: "Pasta")], allergens: [], today: "2026-11-17")
 var pDishReq = pBase; pDishReq.image = .dish
 var pStepsReq = pBase; pStepsReq.image = .steps
-expect(pricedCosts.cost(of: pBase), 1, "cost: a plain recipe")
-expect(pricedCosts.cost(of: pDishReq), 2, "cost: with the dish")
-expect(pricedCosts.cost(of: pStepsReq), 3, "cost: with the steps")
+expect(pricedCosts.takenWhenFailed(pBase), 1, "charged failure: a plain recipe")
+expect(pricedCosts.takenWhenFailed(pDishReq), 1, "charged failure: with the dish, the text's share only")
+expect(pricedCosts.takenWhenFailed(pStepsReq), 1, "charged failure: with the steps, the text's share only")
+expect(RecipeCosts(recipe: 2, menu2: 4, menu3: 5, recipeImage: 3, recipeImageSteps: 4).takenWhenFailed(pStepsReq), 2, "charged failure: the table's own recipe price")
 var pMenuReq = pBase; pMenuReq.kind = .menu; pMenuReq.courses = 2
-expect(pricedCosts.cost(of: pMenuReq), 4, "cost: a menu never has pictures")
+expect(pricedCosts.takenWhenFailed(pMenuReq), 4, "charged failure: a menu, its whole price")
 let pPlainJSON = String(decoding: try! JSONEncoder().encode(pBase), as: UTF8.self)
 expect(pPlainJSON.contains("image"), false, "request: no image key without pictures")
 expect(String(decoding: try! JSONEncoder().encode(pDishReq), as: UTF8.self).contains(#""image":"dish""#), true, "request: image dish")

@@ -1597,7 +1597,7 @@ final class RecipeViewModel: ObservableObject {
         }
         let kind = kind ?? wire.kind
         guard var failure = Self.failure(
-            for: serverError, kind: kind, takenIfCharged: credits.costs.cost(of: wire), days: wire.days ?? MenuSet.defaultDays
+            for: serverError, kind: kind, takenIfCharged: credits.costs.takenWhenFailed(wire), days: wire.days ?? MenuSet.defaultDays
         ) else { return }
         if retriesFresh, case .serverFailed = failure { failure = .serverFailed(kind, sameRequest: false) }
         // An App Check refusal: Try again while the route stays; once refusals in a row have
@@ -1608,7 +1608,7 @@ final class RecipeViewModel: ObservableObject {
 
     /// The snackbar a failed `generateRecipe` call raises, or nil where a lasting condition's
     /// callout (or the pack sheet, for INSUFFICIENT_CREDITS) says it instead. `takenIfCharged` is
-    /// what the request takes, for an unknown refusal that says it was charged.
+    /// what a charged failure of the request takes, for an unknown refusal that says it was charged.
     /// `days`: the menu's day count, for NOT_ENOUGH_ITEMS' wording.
     static func failure(for error: RecipeServerError, kind: RecipeKind, takenIfCharged: Int, days: Int = MenuSet.defaultDays) -> RecipeFailure? {
         switch error {
@@ -1695,7 +1695,7 @@ final class RecipeViewModel: ObservableObject {
         case .failed:
             return .failure(
                 response.charged
-                    ? .serverRefused(kind, taken: costs.cost(of: wire))
+                    ? .serverRefused(kind, taken: costs.takenWhenFailed(wire))
                     : .serverFailed(kind, sameRequest: false)
             )
         }
