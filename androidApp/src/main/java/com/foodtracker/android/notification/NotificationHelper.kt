@@ -168,7 +168,7 @@ object NotificationHelper {
             )
 
     /** [fireIfPast] false skips a reminder whose time has gone by instead of firing it now, for
-     *  [restoreReminders], which must not repeat a reminder already shown. */
+     *  [restoreReminders] and [rescheduleAll], which must not repeat a reminder already shown. */
     fun scheduleNotification(context: Context, item: PantryItem, fireIfPast: Boolean = true) {
         val notificationSettings = AndroidSettingsRepository(context).getSettings().notifications
         if (!wantsIndividualReminder(notificationSettings, item)) {
@@ -331,13 +331,14 @@ object NotificationHelper {
     }
 
     /**
-     * Cancels every item's pending alarm and, for still-active items, re-schedules it against
-     * the current settings. Used after a notification-settings change (enabled/lead time/time of
-     * day) so already-added items pick up the new configuration without per-field diffing.
+     * Moves every item's pending alarm to where the current settings put it, or cancels it when
+     * they no longer want one. Used after a notification-settings change (enabled/lead time/time
+     * of day) so already-added items pick up the new configuration without per-field diffing.
+     * Quiet: an item whose reminder time under the new settings has gone by isn't reminded about
+     * now, and keeps the alarm it has (its old reminder or a snooze), so it isn't lost either.
      */
     fun rescheduleAll(context: Context, items: List<PantryItem>) {
-        items.forEach { cancelNotification(context, it.id) }
-        items.forEach { scheduleNotification(context, it) }
+        items.forEach { scheduleNotification(context, it, fireIfPast = false) }
     }
 
     /**

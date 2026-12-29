@@ -103,7 +103,9 @@ public class IOSNotificationManager: NSObject, UNUserNotificationCenterDelegate 
         scheduleDigestNotification(items: items)
     }
 
-    public func scheduleNotification(for item: PantryItem) {
+    /// `fireIfPast` false skips a reminder whose time has gone by instead of firing it now, for a
+    /// settings change, which must not repeat a reminder already shown.
+    public func scheduleNotification(for item: PantryItem, fireIfPast: Bool = true) {
         let notificationSettings = SettingsStore.shared.settings.notifications
         guard Self.wantsIndividualReminder(notificationSettings, notificationsEnabled: item.notificationsEnabled) else {
             // Also clears a request scheduled before the reminder was switched off - for the
@@ -133,6 +135,7 @@ public class IOSNotificationManager: NSObject, UNUserNotificationCenterDelegate 
             trigger = UNCalendarNotificationTrigger(dateMatching: triggerComponents, repeats: false)
             daysRemainingAtTrigger = Self.days(from: triggerDate, to: item.expiryDate) ?? item.daysRemaining
         } else {
+            guard fireIfPast else { return }
             trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
             daysRemainingAtTrigger = item.daysRemaining
         }
@@ -218,12 +221,21 @@ public class IOSNotificationManager: NSObject, UNUserNotificationCenterDelegate 
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
     }
 
-    /// Cancels every item's pending notification and re-schedules it against the current
-    /// settings. Used after a notification-settings change (enabled/lead time/time of day)
-    /// so already-added items pick up the new configuration.
-    public func rescheduleAll(items: [PantryItem]) {
+    /// Cancels every item's pending notification and schedules it afresh, firing at once those
+    /// whose time has gone by. For when notifications have just been allowed.
+    private func rescheduleAll(items: [PantryItem]) {
         items.forEach { cancelNotification(for: $0.id) }
         items.forEach { scheduleNotification(for: $0) }
+    }
+
+    /// Moves every item's pending notification to where the current settings put it, or cancels
+    /// it when they no longer want one. Used after a notification-settings change (enabled/lead
+    /// time/time of day) so already-added items pick up the new configuration. Quiet: an item
+    /// whose reminder time under the new settings has gone by isn't reminded about now, and keeps
+    /// the request it has (its old reminder or a snooze). Mirrors Android's
+    /// `NotificationHelper.rescheduleAll`.
+    public func rescheduleAfterSettingsChange(items: [PantryItem]) {
+        items.forEach { scheduleNotification(for: $0, fireIfPast: false) }
     }
 
     /// How far ahead the digest looks, and how many items it names before collapsing the rest

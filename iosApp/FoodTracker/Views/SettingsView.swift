@@ -571,7 +571,7 @@ public struct SettingsView: View {
     }
 
     private func rescheduleNotifications() {
-        IOSNotificationManager.shared.rescheduleAll(items: viewModel.items)
+        IOSNotificationManager.shared.rescheduleAfterSettingsChange(items: viewModel.items)
         IOSNotificationManager.shared.scheduleDigestNotification(items: viewModel.items)
     }
 
