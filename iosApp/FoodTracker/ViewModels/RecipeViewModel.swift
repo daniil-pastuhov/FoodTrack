@@ -2125,10 +2125,9 @@ final class RecipeViewModel: ObservableObject {
         savedStore.save(entry)
         saved = savedStore.all()
         ownStructure = nil
-        if draft != nil {
-            ownImportDraft = nil
-            clearImportTray()
-        }
+        if draft != nil { ownImportDraft = nil }
+        // Written down from an import's photos, or typed in instead: they are done with.
+        if existing == nil, path.contains(.importReview) { clearImportTray() }
         return entry.id
     }
 

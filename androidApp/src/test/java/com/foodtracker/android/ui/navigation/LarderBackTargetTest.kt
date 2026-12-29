@@ -13,8 +13,9 @@ class LarderBackTargetTest {
         staplesReturn: LarderRoute = LarderRoute.Settings,
         formReturn: LarderRoute = LarderRoute.Recipe,
         settingsReturn: LarderRoute = LarderRoute.Recipe,
-        ownReturn: LarderRoute = LarderRoute.Recipe
-    ) = larderBackTarget(route, scanReturn, recipeReturn, staplesReturn, formReturn, settingsReturn, ownReturn)
+        ownReturn: LarderRoute = LarderRoute.Recipe,
+        importHasPhotos: Boolean = false
+    ) = larderBackTarget(route, scanReturn, recipeReturn, staplesReturn, formReturn, settingsReturn, ownReturn, importHasPhotos)
 
     @Test
     fun rootsLeaveBackToTheSystem() {
@@ -66,7 +67,9 @@ class LarderBackTargetTest {
     @Test
     fun importFromPhotosStepsBack() {
         assertEquals(LarderRoute.Recipe, target(LarderRoute.RecipeImportCamera))
-        assertEquals(LarderRoute.RecipeImportCamera, target(LarderRoute.RecipeImport))
+        // With photos in the tray, the camera goes back to them.
+        assertEquals(LarderRoute.RecipeImport, target(LarderRoute.RecipeImportCamera, importHasPhotos = true))
+        assertEquals(LarderRoute.Recipe, target(LarderRoute.RecipeImport, importHasPhotos = true))
         assertEquals(LarderRoute.RecipeImport, target(LarderRoute.RecipeImportCheck))
         // "Write it down from the text found": back to the photos.
         assertEquals(LarderRoute.RecipeImport, target(LarderRoute.OwnRecipe(prefill = "Leek pie"), ownReturn = LarderRoute.RecipeImport))

@@ -1037,7 +1037,17 @@ class RecipeStateHolder(
         updateOptions { it.copy(importTranslate = translate) }
     }
 
-    /** The import was left or finished: the tray's photos go, the language choice stays. */
+    /** "Import from photos" chosen: photos from an import that was left wait until they are sent or
+     *  discarded; with none a new import starts from an empty tray (one being read on our server
+     *  goes on). Returns whether photos wait, to show them rather than the camera. */
+    fun openImport(): Boolean {
+        val state = _uiState.value
+        if (state.importTray.photos.isNotEmpty()) return true
+        if (!state.isImporting) clearImport()
+        return false
+    }
+
+    /** The import is finished or starts afresh: the tray's photos go, the language choice stays. */
     fun clearImport() {
         importJob?.cancel()
         importJob = null

@@ -58,10 +58,11 @@ extension RecipeViewModel {
     // MARK: The tray
 
     /// "Import from photos" from the New recipe sheet or the nothing-saved choices: a fresh tray
-    /// (unless an import is on its way, which the screen then shows) with the camera over it.
+    /// with the camera over it, unless an import is on its way or photos wait from one that was
+    /// left (until they are sent or discarded), which the screen then shows. Android: `openImport`.
     func openImport() {
         showsNewRecipe = false
-        if !isImporting {
+        if !isImporting, importTray.photos.isEmpty {
             clearImportTray()
             importTray.translate = options.importTranslate
             showsImportCamera = true

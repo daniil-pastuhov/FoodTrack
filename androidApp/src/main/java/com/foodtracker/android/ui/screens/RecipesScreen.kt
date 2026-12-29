@@ -245,6 +245,14 @@ fun RecipesScreen(
     // Selection has its own bar at the foot, where the pill would be.
     ShellChromeEffect(hideNav = selecting)
 
+    val choose: (NewRecipeChoice) -> Unit = { choice ->
+        stateHolder.dismissNewRecipe()
+        // A new wish starts empty, with nothing ticked.
+        if (choice == NewRecipeChoice.Wish) stateHolder.startWish()
+        val photosWait = choice == NewRecipeChoice.Import && stateHolder.openImport()
+        navigator.navigate(if (photosWait) LarderRoute.RecipeImport else choice.route)
+    }
+
     RecipesContent(
         state = state,
         rows = saved,
@@ -274,14 +282,7 @@ fun RecipesScreen(
             onCreate = stateHolder::openNewRecipe,
             onBuy = stateHolder::openPacks,
             onOpenSettings = { navigator.navigate(LarderRoute.RecipeSettings) },
-            onChoice = { choice ->
-                stateHolder.dismissNewRecipe()
-                // A new import starts from an empty tray (one being read on our server goes on).
-                if (choice == NewRecipeChoice.Import && !stateHolder.uiState.value.isImporting) stateHolder.clearImport()
-                // A new wish starts empty, with nothing ticked.
-                if (choice == NewRecipeChoice.Wish) stateHolder.startWish()
-                navigator.navigate(choice.route)
-            }
+            onChoice = choose
         )
     )
 
@@ -289,14 +290,7 @@ fun RecipesScreen(
         NewRecipeSheet(
             onDismiss = stateHolder::dismissNewRecipe,
             importEntry = state.importEntry,
-            onChoice = { choice ->
-                stateHolder.dismissNewRecipe()
-                // A new import starts from an empty tray (one being read on our server goes on).
-                if (choice == NewRecipeChoice.Import && !stateHolder.uiState.value.isImporting) stateHolder.clearImport()
-                // A new wish starts empty, with nothing ticked.
-                if (choice == NewRecipeChoice.Wish) stateHolder.startWish()
-                navigator.navigate(choice.route)
-            }
+            onChoice = choose
         )
     }
 

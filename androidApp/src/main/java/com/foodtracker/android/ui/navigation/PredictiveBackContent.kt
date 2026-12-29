@@ -179,7 +179,9 @@ fun larderBackTarget(
     /** The Recipes tab, the form or "Describe what you want", whichever opened Recipe settings. */
     recipeSettingsReturn: LarderRoute = LarderRoute.Recipe,
     /** The Recipes tab, or the own recipe's page when Edit opened the editor. */
-    ownRecipeReturn: LarderRoute = LarderRoute.Recipe
+    ownRecipeReturn: LarderRoute = LarderRoute.Recipe,
+    /** Whether the import's tray holds photos: Back from its camera then shows them. */
+    importHasPhotos: Boolean = false
 ): LarderRoute? =
     when (route) {
         is LarderRoute.Scanner, is LarderRoute.AddItem -> scanReturn
@@ -191,8 +193,9 @@ fun larderBackTarget(
         is LarderRoute.MenuDish -> LarderRoute.RecipeResult(route.savedId, route.justWritten)
         LarderRoute.RecipeForm -> formReturn
         LarderRoute.RecipeWish -> LarderRoute.Recipe
-        LarderRoute.RecipeImportCamera -> LarderRoute.Recipe
-        LarderRoute.RecipeImport -> LarderRoute.RecipeImportCamera
+        // As on iOS: the camera is over the review, and out of the import with nothing taken.
+        LarderRoute.RecipeImportCamera -> if (importHasPhotos) LarderRoute.RecipeImport else LarderRoute.Recipe
+        LarderRoute.RecipeImport -> LarderRoute.Recipe
         LarderRoute.RecipeImportCheck -> LarderRoute.RecipeImport
         is LarderRoute.OwnRecipe -> ownRecipeReturn
         LarderRoute.RecipeSettings -> recipeSettingsReturn
