@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -25,6 +26,7 @@ import com.foodtracker.android.ui.theme.LarderRadius
 import com.foodtracker.recipe.WelcomeHint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -597,7 +599,8 @@ private fun RecipeForm(
  * A wide window: the items on the left, the form and its actions on the right. Each column
  * scrolls on its own, and the right one keeps its button group at its foot, clear of the
  * floating pill ([bottom]) even at rest; a two-column form is too tall for one scroll to leave
- * its last button uncovered.
+ * its last button uncovered. Where the group would leave the form too little room (a low window,
+ * large text: [actionsStayAtFoot]) it scrolls with the form instead, as on a phone.
  */
 @Composable
 private fun ExpandedRecipeForm(state: RecipeUiState, bottom: Dp, actions: RecipeTabActions, onAddOthers: () -> Unit) {
@@ -622,23 +625,45 @@ private fun ExpandedRecipeForm(state: RecipeUiState, bottom: Dp, actions: Recipe
                     RecipeCallouts(state, actions)
                     CookWith(state, actions.onToggle, onAddOthers)
                 }
-                Column(modifier = Modifier.weight(1f).fillMaxHeight().padding(bottom = bottom)) {
-                    // Lined up with the first row, under the "Cook with" label.
+                BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    val density = LocalDensity.current
+                    var actionsHeight by remember { mutableStateOf(0.dp) }
+                    val atFoot = actionsStayAtFoot(maxHeight - bottom, actionsHeight, density.fontScale)
+                    val formScroll = rememberScrollState()
+                    val paneScroll = rememberScrollState()
                     Column(
                         modifier = Modifier
-                            .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState())
-                            .padding(top = LarderSpace.s8, bottom = LarderSpace.s2),
-                        verticalArrangement = Arrangement.spacedBy(LarderSpace.s4)
+                            .fillMaxSize()
+                            .then(if (atFoot) Modifier else Modifier.verticalScroll(paneScroll))
+                            .padding(bottom = bottom)
                     ) {
-                        QuickForm(state, actions)
+                        // Lined up with the first row, under the "Cook with" label.
+                        Column(
+                            modifier = Modifier
+                                .then(if (atFoot) Modifier.weight(1f, fill = false).verticalScroll(formScroll) else Modifier)
+                                .padding(top = LarderSpace.s8, bottom = LarderSpace.s2),
+                            verticalArrangement = Arrangement.spacedBy(LarderSpace.s4)
+                        ) {
+                            QuickForm(state, actions)
+                        }
+                        Column(modifier = Modifier.onSizeChanged { actionsHeight = with(density) { it.height.toDp() } }) {
+                            RouteActions(state, actions)
+                        }
                     }
-                    RouteActions(state, actions)
                 }
             }
         }
     }
 }
+
+/** The least of the form, at normal text size, that must stay in view above a group of actions
+ *  kept at the foot of the wide form's right column. */
+private val MinFormAboveActions = 160.dp
+
+/** Whether the wide form's actions can stay at the foot of a column [paneHeight] high (clear of the
+ *  pill) and still leave the form above them enough room to be read and scrolled. */
+internal fun actionsStayAtFoot(paneHeight: Dp, actionsHeight: Dp, fontScale: Float): Boolean =
+    paneHeight - actionsHeight >= MinFormAboveActions * fontScale
 
 /** Recipe or Menu set, only with the paid route. */
 @Composable
@@ -1502,3 +1527,10 @@ internal fun RecipeTabPicturesWritingPreview() = RecipeTabPreview(picturesState(
 @Preview(widthDp = 820, heightDp = 1180)
 @Composable
 internal fun RecipeTabTabletPreview() = RecipeTabPreview(previewState(OnDeviceAvailability.AVAILABLE, paid = previewPaid(12)))
+
+/** A low, wide window with large text: the actions scroll with the form instead of covering it. */
+@Preview(widthDp = 1280, heightDp = 800, fontScale = 2f)
+@Composable
+internal fun RecipeTabTabletLargeTextPreview() = RecipeTabPreview(
+    previewState(OnDeviceAvailability.AVAILABLE, paid = previewPaid(0).copy(packsOffered = true, welcomeOffer = 3))
+)
