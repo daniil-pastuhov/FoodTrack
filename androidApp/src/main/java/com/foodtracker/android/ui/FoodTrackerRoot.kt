@@ -33,6 +33,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +71,7 @@ import com.foodtracker.android.ui.navigation.LocalLarderNavigator
 import com.foodtracker.android.ui.navigation.LocalLarderSnackbars
 import com.foodtracker.android.ui.navigation.LocalReviewPrompter
 import com.foodtracker.android.ui.navigation.PredictiveBackContent
+import com.foodtracker.android.ui.navigation.ReturnScreenSaver
 import com.foodtracker.android.ui.navigation.larderBackTarget
 import com.foodtracker.android.ui.navigation.route
 import com.foodtracker.android.ui.navigation.tab
@@ -285,7 +287,14 @@ fun FoodTrackerRoot(
             // completed — SCANNER and ADD_EDIT are reachable from both the Dashboard
             // and the Shopping List screen, so a hardcoded Dashboard destination would
             // strand a shopping-list-originated scan on the wrong screen.
-            var scanReturnScreen by remember { mutableStateOf<LarderRoute>(LarderRoute.Home) }
+            var scanReturnScreen by rememberSaveable(stateSaver = ReturnScreenSaver) { mutableStateOf<LarderRoute>(LarderRoute.Home) }
+            // Which opening of the add/edit form this is. Its saved fields are kept under this
+            // number, so a form restored with the activity finds its own, and fields saved for a
+            // form that didn't come back never turn up in the next one opened.
+            var formOpening by rememberSaveable { mutableIntStateOf(0) }
+            LaunchedEffect(currentScreen is LarderRoute.AddItem) {
+                if (currentScreen !is LarderRoute.AddItem) formOpening++
+            }
             // Holds a generic shopping-list scan's ranked candidates while the "Did you
             // mean?" dialog is up; non-null triggers that dialog as an overlay.
             var pendingShoppingListMatch by remember { mutableStateOf<PendingShoppingListMatch?>(null) }
@@ -803,6 +812,9 @@ fun FoodTrackerRoot(
                             backTarget = backTarget,
                             onBack = onSystemBack,
                             modifier = Modifier.fillMaxSize(),
+                            // A screen's saved state is found again by this key, also in a new
+                            // process, where a route's hash can differ but its text doesn't.
+                            contentKey = { it.toString() },
                             transitionSpec = {
                                 // A short cross-fade between tabs; to or from a pushed screen, a cut.
                                 if (initialState.tab != null && targetState.tab != null) {
@@ -1066,40 +1078,54 @@ fun FoodTrackerRoot(
                                 is LarderRoute.AddItem -> {
                                     val prefill = (route.mode as? AddItemMode.Prefilled)?.prefill
                                     val editingId = (route.mode as? AddItemMode.Edit)?.itemId
-                                    val editingItem = remember(editingId) {
+                                    // Restored in a new process, the form is there before the pantry is.
+                                    val pantryLoading by remember(stateHolder) {
+                                        stateHolder.uiState.map { it.isLoading }.distinctUntilChanged()
+                                    }.collectAsStateWithLifecycle(stateHolder.uiState.value.isLoading)
+                                    val editingItem = remember(editingId, pantryLoading) {
                                         stateHolder.uiState.value.items.find { it.id == editingId }
                                     }
-                                    AddEditItemScreen(
-                                        stateHolder = stateHolder,
-                                        initialItem = editingItem,
-                                        prefillBarcode = prefill?.barcode,
-                                        prefillName = prefill?.name,
-                                        prefillBrand = prefill?.brand,
-                                        prefillImageUrl = prefill?.imageUrl,
-                                        prefillExpiryDate = prefill?.expiryDate,
-                                        prefillCategory = prefill?.category,
-                                        prefillSuggestion = prefill?.suggestion,
-                                        settings = settings,
-                                        onNavigateBack = {
-                                            // Cancelling out of Add/Edit must clear any pending
-                                            // shopping-list-entry match (set by beginScanForShoppingListEntry
-                                            // when this screen was reached directly from a shopping
-                                            // list row, or via the scanner completing one) — otherwise
-                                            // it lingers and the next unrelated saveItem call deletes
-                                            // that entry as a side effect.
-                                            stateHolder.clearScanState()
-                                            scanningShoppingListEntry = null
-                                            currentScreen = scanReturnScreen
-                                        },
-                                        onSaveItem = { item ->
-                                            com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, item)
-                                            // The form shows the amount field: what it held is remembered.
-                                            stateHolder.saveItem(item, amountChosen = true)
-                                            scanningShoppingListEntry = null
-                                            currentScreen = scanReturnScreen
-                                        },
-                                        onDuplicateMerged = onDuplicateMerged
-                                    )
+                                    val opening = remember { formOpening }
+                                    if (pantryLoading) {
+                                        // Blank for a moment, like the first screen.
+                                    } else if (editingId != null && editingItem == null) {
+                                        // Gone from the pantry since: nothing to edit.
+                                        LaunchedEffect(Unit) { currentScreen = LarderRoute.Home }
+                                    } else {
+                                        key(opening) {
+                                            AddEditItemScreen(
+                                                stateHolder = stateHolder,
+                                                initialItem = editingItem,
+                                                prefillBarcode = prefill?.barcode,
+                                                prefillName = prefill?.name,
+                                                prefillBrand = prefill?.brand,
+                                                prefillImageUrl = prefill?.imageUrl,
+                                                prefillExpiryDate = prefill?.expiryDate,
+                                                prefillCategory = prefill?.category,
+                                                prefillSuggestion = prefill?.suggestion,
+                                                settings = settings,
+                                                onNavigateBack = {
+                                                    // Cancelling out of Add/Edit must clear any pending
+                                                    // shopping-list-entry match (set by beginScanForShoppingListEntry
+                                                    // when this screen was reached directly from a shopping
+                                                    // list row, or via the scanner completing one) — otherwise
+                                                    // it lingers and the next unrelated saveItem call deletes
+                                                    // that entry as a side effect.
+                                                    stateHolder.clearScanState()
+                                                    scanningShoppingListEntry = null
+                                                    currentScreen = scanReturnScreen
+                                                },
+                                                onSaveItem = { item ->
+                                                    com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, item)
+                                                    // The form shows the amount field: what it held is remembered.
+                                                    stateHolder.saveItem(item, amountChosen = true)
+                                                    scanningShoppingListEntry = null
+                                                    currentScreen = scanReturnScreen
+                                                },
+                                                onDuplicateMerged = onDuplicateMerged
+                                            )
+                                        }
+                                    }
                                 }
 
                                 LarderRoute.Categories -> {

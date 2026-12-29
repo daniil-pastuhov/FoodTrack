@@ -1,8 +1,11 @@
 package com.foodtracker.android.ui.navigation
 
+import android.os.Bundle
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.foodtracker.android.camera.CameraScanMode
 import com.foodtracker.android.ui.design.LarderTab
+import com.foodtracker.model.ShelfLifeSource
 import com.foodtracker.model.ShelfLifeSuggestion
 import com.foodtracker.review.ReviewPrompter
 import kotlinx.datetime.LocalDate
@@ -78,6 +81,57 @@ data class ItemPrefill(
     /** Expiry to start from when the scan had no date of its own: the shelf life this barcode
      *  was last given, or its category's default. */
     val suggestion: ShelfLifeSuggestion? = null
+)
+
+/** The form's route for the activity's saved state, the only one kept there; [addItemRouteOf]
+ *  reads it back. */
+fun LarderRoute.AddItem.toBundle(): Bundle = Bundle().also { bundle ->
+    when (mode) {
+        AddItemMode.New -> Unit
+        is AddItemMode.Edit -> bundle.putString("itemId", mode.itemId)
+        is AddItemMode.Prefilled -> bundle.putBundle("prefill", Bundle().apply {
+            putString("barcode", mode.prefill.barcode)
+            putString("name", mode.prefill.name)
+            putString("brand", mode.prefill.brand)
+            putString("imageUrl", mode.prefill.imageUrl)
+            putString("expiryDate", mode.prefill.expiryDate?.toString())
+            putString("category", mode.prefill.category)
+            putString("suggestion", mode.prefill.suggestion?.toSavedText())
+        })
+    }
+}
+
+fun addItemRouteOf(bundle: Bundle): LarderRoute.AddItem {
+    bundle.getString("itemId")?.let { return LarderRoute.AddItem(AddItemMode.Edit(it)) }
+    val prefill = bundle.getBundle("prefill") ?: return LarderRoute.AddItem()
+    return LarderRoute.AddItem(
+        AddItemMode.Prefilled(
+            ItemPrefill(
+                barcode = prefill.getString("barcode"),
+                name = prefill.getString("name"),
+                brand = prefill.getString("brand"),
+                imageUrl = prefill.getString("imageUrl"),
+                expiryDate = prefill.getString("expiryDate")?.let(LocalDate::parse),
+                category = prefill.getString("category"),
+                suggestion = prefill.getString("suggestion")?.let(::savedSuggestionOf)
+            )
+        )
+    )
+}
+
+internal fun ShelfLifeSuggestion.toSavedText(): String = "$date $source ${days ?: ""}"
+
+internal fun savedSuggestionOf(text: String): ShelfLifeSuggestion? {
+    val (date, source, days) = text.split(" ")
+    return ShelfLifeSource.entries.firstOrNull { it.name == source }
+        ?.let { ShelfLifeSuggestion(LocalDate.parse(date), it, days.toIntOrNull()) }
+}
+
+/** Where the scanner and the form go back to, after the activity is recreated: the tab they were
+ *  opened from, or Home for a screen that may not be there any more. */
+internal val ReturnScreenSaver = Saver<LarderRoute, String>(
+    save = { (it.tab ?: LarderTab.Home).name },
+    restore = { saved -> LarderTab.entries.firstOrNull { it.name == saved }?.route }
 )
 
 /** The tab this route belongs to, or null for a pushed or modal route. */

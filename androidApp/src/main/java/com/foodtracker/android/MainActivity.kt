@@ -12,6 +12,8 @@ import androidx.core.content.ContextCompat
 import com.foodtracker.android.ui.FoodTrackerRoot
 import com.foodtracker.android.ui.navigation.AddItemMode
 import com.foodtracker.android.ui.navigation.LarderRoute
+import com.foodtracker.android.ui.navigation.addItemRouteOf
+import com.foodtracker.android.ui.navigation.toBundle
 import com.foodtracker.backup.RestoreMode
 import com.foodtracker.android.notification.NotificationHelper
 import com.foodtracker.repository.PantryRepository
@@ -83,6 +85,11 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             if (isDebuggable()) loadDemoFromIntent(intent)
             applyScreenFromIntent(intent)
+        } else {
+            // Only the add/edit form comes back: it can hold a lot of typing, and can always be shown
+            // again. Everything else starts from Home.
+            savedInstanceState.getBundle(STATE_ADD_ITEM)?.let { currentScreenState.value = addItemRouteOf(it) }
+            savedInstanceState.getString(STATE_SHOPPING_ENTRY)?.let(stateHolder::beginScanForShoppingListEntry)
         }
         // Set again on every first launch: a force-stop clears the reminder alarms as well as a
         // reboot.
@@ -717,6 +724,15 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    /** The form's fields save themselves (AddEditItemScreen); this keeps the form itself open, and
+     *  the shopping list entry it is filling in. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val form = currentScreenState.value as? LarderRoute.AddItem ?: return
+        outState.putBundle(STATE_ADD_ITEM, form.toBundle())
+        outState.putString(STATE_SHOPPING_ENTRY, stateHolder.uiState.value.scanningShoppingListEntryId)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -889,6 +905,8 @@ class MainActivity : ComponentActivity() {
          *  a plain intent would reach the running instance via onNewIntent and leave it on
          *  whatever screen it was showing, rather than on the dashboard the tap implies. */
         const val EXTRA_OPEN_DASHBOARD = "com.foodtracker.android.EXTRA_OPEN_DASHBOARD"
+        private const val STATE_ADD_ITEM = "add_item_route"
+        private const val STATE_SHOPPING_ENTRY = "add_item_shopping_entry"
         const val EXTRA_SHORTCUT = "com.foodtracker.android.EXTRA_SHORTCUT"
 
         /** Pantry item ids the digest notification's "Recipe ideas" action opens the Recipe tab

@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -151,19 +152,21 @@ fun AddEditItemScreen(
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
-    var name by remember {
+    // What was typed or scanned here is saved with the activity, so it is still there when the system
+    // recreates it (the app killed in the background, a new font size or language).
+    var name by rememberSaveable {
         mutableStateOf(initialItem?.name ?: prefillName ?: "")
     }
-    var brand by remember {
+    var brand by rememberSaveable {
         mutableStateOf(initialItem?.brand ?: prefillBrand ?: "")
     }
-    var barcode by remember {
+    var barcode by rememberSaveable {
         mutableStateOf(initialItem?.barcode ?: prefillBarcode ?: "")
     }
-    var imageUrl by remember {
+    var imageUrl by rememberSaveable {
         mutableStateOf(initialItem?.imageUrl ?: prefillImageUrl)
     }
-    var expiryDate by remember {
+    var expiryDate by rememberSaveable(stateSaver = DateSaver) {
         mutableStateOf(
             initialItem?.expiryDate
                 ?: prefillExpiryDate
@@ -172,16 +175,16 @@ fun AddEditItemScreen(
         )
     }
     // Set by Save with no name, so the field says why nothing happened.
-    var nameMissing by remember { mutableStateOf(false) }
+    var nameMissing by rememberSaveable { mutableStateOf(false) }
     val nameFocus = remember { FocusRequester() }
     // The caption explaining where a suggested date came from is shown only until the user
     // touches the date - once they've picked one themselves, saying "same as last time" would
     // be describing a value that is no longer on screen. Editing an existing item never counts
     // as a suggestion in the first place.
-    var dateWasEdited by remember { mutableStateOf(false) }
+    var dateWasEdited by rememberSaveable { mutableStateOf(false) }
     // A suggestion produced by the embedded scan overlay below, which supersedes whatever this
     // screen was opened with.
-    var overlaySuggestion by remember { mutableStateOf<ShelfLifeSuggestion?>(null) }
+    var overlaySuggestion by rememberSaveable(stateSaver = SuggestionSaver) { mutableStateOf<ShelfLifeSuggestion?>(null) }
     val activeSuggestion = when {
         // Editing an existing item: the date shown is the item's own, not a guess.
         initialItem != null -> null
@@ -191,46 +194,53 @@ fun AddEditItemScreen(
         prefillExpiryDate != null -> null
         else -> prefillSuggestion?.takeIf { it.isInformative }
     }
-    var storageLocation by remember {
+    var storageLocation by rememberSaveable {
         mutableStateOf(initialItem?.storageLocation ?: settings.storageLocationForNewItem())
     }
-    var storageLocationPicked by remember { mutableStateOf(false) }
+    var storageLocationPicked by rememberSaveable { mutableStateOf(false) }
     // The barcode the form was opened with, or the one last scanned from the overlay below.
     // Not the barcode text field itself: typing in it shouldn't move the location per keystroke.
-    var scannedBarcodeForLocation by remember { mutableStateOf(prefillBarcode) }
+    var scannedBarcodeForLocation by rememberSaveable { mutableStateOf(prefillBarcode) }
     val appContext = LocalContext.current
     val labelOf: (String) -> String = remember(appContext) { { categoryLabel(appContext.resources, it) } }
     // The field shows display names; this is the stored category whatever is in the field stands
     // for, so saving it unchanged keeps that exact category (see categoryForFieldText).
-    var categorySource by remember { mutableStateOf(initialItem?.category ?: prefillCategory) }
-    var category by remember {
+    var categorySource by rememberSaveable { mutableStateOf(initialItem?.category ?: prefillCategory) }
+    // How [categorySource] reads in the field, and the language that was in.
+    var categoryWord by rememberSaveable {
         mutableStateOf(
             categorySource?.let { categoryFieldText(it, state.categoryPreferences, labelOf) } ?: ""
         )
     }
-    var quantity by remember {
+    var category by rememberSaveable { mutableStateOf(categoryWord) }
+    fun showCategory(stored: String) {
+        categorySource = stored
+        categoryWord = categoryFieldText(stored, state.categoryPreferences, labelOf)
+        category = categoryWord
+    }
+    var quantity by rememberSaveable {
         mutableStateOf(initialItem?.quantity ?: 1)
     }
     // The optional weight or volume: the number as typed and its unit, an amount only with both.
     // A new item starts from what was last chosen for the product (by barcode, else by name)
     // until the person touches either; an edited item shows its own.
     val decimalSeparator = amountDecimalSeparator(LocalConfiguration.current.locales[0])
-    var amountNumber by remember {
+    var amountNumber by rememberSaveable {
         mutableStateOf(initialItem?.itemAmount?.number(decimalSeparator) ?: "")
     }
-    var amountUnit by remember { mutableStateOf(initialItem?.itemAmount?.unit) }
-    var amountTouched by remember { mutableStateOf(false) }
+    var amountUnit by rememberSaveable(stateSaver = AmountUnitSaver) { mutableStateOf(initialItem?.itemAmount?.unit) }
+    var amountTouched by rememberSaveable { mutableStateOf(false) }
     // Set by Save with a number but no unit, so the field says why nothing happened.
-    var amountUnitMissing by remember { mutableStateOf(false) }
+    var amountUnitMissing by rememberSaveable { mutableStateOf(false) }
     val amountView = remember { BringIntoViewRequester() }
     var amountLookedUp by remember { mutableStateOf(false) }
-    var notes by remember {
+    var notes by rememberSaveable {
         mutableStateOf(initialItem?.notes ?: "")
     }
-    var essential by remember {
+    var essential by rememberSaveable {
         mutableStateOf(initialItem?.essential ?: true)
     }
-    var notificationsEnabled by remember {
+    var notificationsEnabled by rememberSaveable {
         mutableStateOf(initialItem?.notificationsEnabled ?: true)
     }
 
@@ -240,9 +250,22 @@ fun AddEditItemScreen(
     )
     // The form as it opened: what a scan or an edit brought in isn't a change until it's touched,
     // so Back leaves such a form without asking.
-    var openedFields by remember { mutableStateOf(fields) }
+    var openedFields by rememberSaveable(stateSaver = AddItemFieldsSaver) { mutableStateOf(fields) }
     val hasChanges = fields != openedFields
     var showDiscard by remember { mutableStateOf(false) }
+
+    // Recreated in another language, the category's own word follows it; saved as it was, the old
+    // language's word would become a new category.
+    val language = LocalConfiguration.current.locales[0].toLanguageTag()
+    var formLanguage by rememberSaveable { mutableStateOf(language) }
+    LaunchedEffect(language) {
+        if (formLanguage == language) return@LaunchedEffect
+        formLanguage = language
+        val word = categorySource?.let { categoryFieldText(it, state.categoryPreferences, labelOf) } ?: return@LaunchedEffect
+        if (openedFields.category == categoryWord) openedFields = openedFields.copy(category = word)
+        if (category == categoryWord) category = word
+        categoryWord = word
+    }
 
     // A scanned product the user has stored before goes back where it was put last time; the
     // last-used/default location above only stands for products the app hasn't seen stored.
@@ -288,15 +311,15 @@ fun AddEditItemScreen(
     // The product on this form, kept here because the scan state it came from doesn't last: the
     // scan overlay below starts from a clean slate, and the allergen warning stays for as long
     // as the product does.
-    var product by remember { mutableStateOf(scannedProductFor(barcode, state.scannedProduct)) }
-    var allergens by remember {
+    var product by rememberSaveable(stateSaver = ProductSaver) { mutableStateOf(scannedProductFor(barcode, state.scannedProduct)) }
+    var allergens by rememberSaveable {
         mutableStateOf(if (product != null) state.allergenWarnings else emptyList())
     }
 
     // The scanner offers its own photo suggestions and hands a tapped one over as the name, so
     // this form only finishes the job when Continue left it before the classifier was done. The
     // classifier stops with the scanner, hence classifying again here.
-    var photoToIdentify by remember {
+    var photoToIdentify by rememberSaveable {
         mutableStateOf(imageUrl.takeIf { state.isLabelingPhoto && name.isBlank() })
     }
     var photoSuggestions by remember { mutableStateOf(emptyList<FoodLabelSuggestion>()) }
@@ -309,8 +332,11 @@ fun AddEditItemScreen(
     // Embedded scan flow: reuses ScannerScreen as a full-screen overlay on top of this form
     // instead of navigating away, so fields already typed here (quantity, notes, storage
     // location, essential) survive a scan rather than being lost to a fresh screen instance.
-    var showScanner by remember { mutableStateOf(false) }
-    var scannerMode by remember { mutableStateOf(CameraScanMode.BARCODE) }
+    var showScanner by rememberSaveable { mutableStateOf(false) }
+    var scannerMode by rememberSaveable(stateSaver = ScanModeSaver) { mutableStateOf(CameraScanMode.BARCODE) }
+    // Already open as the form appears only when the activity was recreated under it: the scan
+    // starts afresh, without what the old one had read.
+    LaunchedEffect(Unit) { if (showScanner) stateHolder.clearScanResults() }
 
     fun openScanner(mode: CameraScanMode) {
         // Not clearScanState: a shopping list entry this form is filling in outlives the scan.
@@ -522,8 +548,7 @@ fun AddEditItemScreen(
                         // per-category default shelf life apply to an item with no barcode to
                         // remember one against.
                         if (category.isBlank()) {
-                            categorySource = suggestion.category
-                            category = categoryFieldText(suggestion.category, state.categoryPreferences, labelOf)
+                            showCategory(suggestion.category)
                         }
                         focusManager.clearFocus()
                     }
@@ -713,8 +738,7 @@ fun AddEditItemScreen(
                 scannedImageUrl?.let { imageUrl = it }
                 // A photo suggestion's category is a guess, so it leaves an existing one alone.
                 if (scannedCategory != null && (scannedBarcode != null || category.isBlank())) {
-                    categorySource = scannedCategory
-                    category = categoryFieldText(scannedCategory, state.categoryPreferences, labelOf)
+                    showCategory(scannedCategory)
                 }
                 // A date read off the packaging wins; otherwise fall back to what this barcode
                 // (or its category) suggests. Either way this is the scan's answer rather than
