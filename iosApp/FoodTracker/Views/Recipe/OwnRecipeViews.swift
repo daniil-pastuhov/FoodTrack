@@ -19,13 +19,16 @@ struct OwnRecipeEditorView: View {
     @State private var text = ""
     @State private var edits = OwnIngredientEdits()
     @State private var adding = ""
-    @State private var loaded = false
+    /// The draft as `load` filled it in, to tell whether Back would throw anything away. Nil until
+    /// then, so the prefill itself is not an edit.
+    @State private var initial: Draft?
     @State private var tidying = false
     @State private var tidyFailed = false
     @State private var tidyTask: Task<Void, Never>?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var found: [String] { IngredientFinder.find(text) }
+    private var draft: Draft { Draft(name: name, meal: meal, text: text, edits: edits) }
     private var canSave: Bool { OwnRecipeText.canSave(name: name, text: text) }
 
     var body: some View {
@@ -74,6 +77,7 @@ struct OwnRecipeEditorView: View {
             }
         }
         .shellChromeEffect(hideNav: true)
+        .confirmsDiscardOnBack(initial != nil && draft != initial)
         .onAppear(perform: load)
         .onDisappear {
             // Left for good (not for "Check the result"): a tidy still running is stopped.
@@ -187,8 +191,7 @@ struct OwnRecipeEditorView: View {
     // MARK: Actions
 
     private func load() {
-        guard !loaded else { return }
-        loaded = true
+        guard initial == nil else { return }
         if let recipe = editing?.recipe {
             name = recipe.title
             meal = recipe.meal
@@ -213,6 +216,7 @@ struct OwnRecipeEditorView: View {
             model.demoOwnDraft = nil
         }
         #endif
+        initial = draft
     }
 
     private func addTyped() {
@@ -249,6 +253,50 @@ struct OwnRecipeEditorView: View {
         guard canSave else { return }
         let id = model.saveOwnRecipe(id: editing?.id, name: name, meal: meal, text: text, edits: edits)
         model.openSavedOwnRecipe(id, edited: editing != nil)
+    }
+
+    /// What the person typed and chose. Android: `OwnDraft`.
+    private struct Draft: Equatable {
+        var name: String
+        var meal: RecipeMealType?
+        var text: String
+        var edits: OwnIngredientEdits
+    }
+}
+
+extension View {
+    /// On a pushed page: while `changed`, Back asks "Discard changes?" instead of dropping what was
+    /// typed. The bar's own Back can't be held back, so one of the app's takes its place; the swipe
+    /// from the edge is off with it. Unchanged, the page keeps the system's Back.
+    func confirmsDiscardOnBack(_ changed: Bool) -> some View {
+        modifier(DiscardConfirmation(changed: changed))
+    }
+}
+
+private struct DiscardConfirmation: ViewModifier {
+    let changed: Bool
+
+    @State private var asking = false
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content
+            .navigationBarBackButtonHidden(changed)
+            .toolbar {
+                if changed {
+                    ToolbarItem(placement: .topBarLeading) {
+                        LarderIconButton(.chevronLeft, label: L10n.backButton, color: LarderColor.primary) { asking = true }
+                    }
+                }
+            }
+            .larderDialog(
+                L10n.discardChangesTitle,
+                isPresented: $asking,
+                actions: [
+                    .cancel(L10n.discardChangesKeep),
+                    .destructive(L10n.discardChangesConfirm) { dismiss() }
+                ]
+            )
     }
 }
 

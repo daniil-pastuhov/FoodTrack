@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +44,7 @@ import com.foodtracker.android.R
 import com.foodtracker.android.ui.design.EmptyState
 import com.foodtracker.android.ui.design.LarderCallout
 import com.foodtracker.android.ui.design.LarderCalloutKind
+import com.foodtracker.android.ui.design.LarderDialog
 import com.foodtracker.android.ui.design.LarderDivider
 import com.foodtracker.android.ui.design.LarderGroup
 import com.foodtracker.android.ui.design.LarderIcon
@@ -243,12 +245,16 @@ fun RecipeResultScreen(
         pictures = CastPictures(dish = documentPictures.dish ?: importPhoto ?: ownPhoto, dishMadeByAi = documentPictures.dish != null, steps = documentPictures.steps),
         facts = recipe?.let { castFacts(context.resources, it) } ?: emptyList()
     )
+    // A note typed and not saved: Back, the system's or the bar's, asks before dropping it.
+    var noteUnsaved by remember(savedId) { mutableStateOf(false) }
+    var confirmDiscard by remember { mutableStateOf(false) }
+    BackHandler(enabled = noteUnsaved) { confirmDiscard = true }
     Scaffold(
         bottomBar = { cast.page?.let { CastControlBar(it, cast.lastPage, cast.previous, cast.next, cast.stop, deviceName = cast.deviceName) } },
         topBar = {
             LarderTopBar(
                 title = stringResource(if (menu != null) R.string.recipe_menu_bar_title else R.string.recipe_result_title),
-                onBack = onBack,
+                onBack = { if (noteUnsaved) confirmDiscard = true else onBack() },
                 actions = {
                     if (saved != null && recipe?.source?.isPersons == true) {
                         LarderIconButton(
@@ -309,7 +315,7 @@ fun RecipeResultScreen(
                         },
                         // Every saved single recipe takes a note (RecipeNotes.kt).
                         note = if (photosOf != null) {
-                            { RecipeNoteHost(stateHolder, state, savedId, photosOf) }
+                            { RecipeNoteHost(stateHolder, state, savedId, photosOf, onUnsavedChange = { noteUnsaved = it }) }
                         } else {
                             null
                         }
@@ -322,6 +328,19 @@ fun RecipeResultScreen(
         }
     }
     ReportHost(stateHolder, state, savedId)
+    if (confirmDiscard) {
+        LarderDialog(
+            title = stringResource(R.string.discard_changes_title),
+            confirmLabel = stringResource(R.string.discard_changes_confirm),
+            onConfirm = {
+                confirmDiscard = false
+                onBack()
+            },
+            onDismissRequest = { confirmDiscard = false },
+            dismissLabel = stringResource(R.string.discard_changes_keep),
+            destructive = true
+        )
+    }
 }
 
 /** One dish of a saved menu, in the recipe's own layout; its day and course in the bar. */
