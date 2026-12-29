@@ -205,7 +205,7 @@ struct RecipeView: View {
         }
         .larderSheet(isPresented: $model.showsPicturesSheet, fitsContent: true) {
             RecipePicturesSheet(
-                choice: model.pictureChoice,
+                choice: model.picturesSheetChoice,
                 costs: credits.costs,
                 balance: credits.balance ?? 0,
                 onChoose: { level in
@@ -1009,6 +1009,15 @@ extension RecipeView {
                     focusesOnAppear: model.wishDraft.isEmpty
                 )
                 wishCookingWith(ticked)
+                // Pictures as remembered, drawn as on the form; only while the server writes this.
+                let pictures = model.wishPictureChoice
+                if pictures.shown {
+                    RecipeFormCard {
+                        RecipePicturesRow(choice: pictures, costs: credits.costs, balance: credits.balance ?? 0) {
+                            model.showsPicturesSheet = true
+                        }
+                    }
+                }
                 wishActionGroup
             }
             .padding(.horizontal, LarderSpace.s4)

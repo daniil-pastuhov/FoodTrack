@@ -257,7 +257,7 @@ final class RecipeViewModel: ObservableObject {
     /// it is left: it shows its stored past-date warning; any other opening works it out live
     /// (`Recipe.withLivePastDate`). Android: `LarderRoute.RecipeResult.justWritten`.
     @Published var justArrivedId: String?
-    /// The Pictures sheet, from the form's Pictures row.
+    /// The Pictures sheet, from the Pictures row of the form or of "Describe what you want".
     @Published var showsPicturesSheet = false
     /// "New recipe": Create a new recipe's sheet of choices.
     @Published var showsNewRecipe = false
@@ -1052,6 +1052,10 @@ final class RecipeViewModel: ObservableObject {
     }
 
     var wishServerCost: Int { credits.costs.picture(wishPictureChoice.sent) ?? recipeCost }
+
+    /// What the Pictures sheet offers: the choice of the screen it was opened from. The form's own
+    /// can be empty while the wish screen's is not (the form left in menu mode).
+    var picturesSheetChoice: RecipePictureChoice { path.last == .wish ? wishPictureChoice : pictureChoice }
 
     func setMenuCourses(_ courses: Int) {
         menuCourses = MenuSet.courseChoices.contains(courses) ? courses : 2
