@@ -327,10 +327,9 @@ public struct AddEditItemView: View {
                     icon: .triangleAlert,
                     title: L10n.allergenWarning(allergens.joined(separator: ", ")),
                     message: L10n.scanAllergenNote,
-                    actionTitle: L10n.addSeeDetails
-                ) {
-                    showProductDetail = true
-                }
+                    actionTitle: L10n.addSeeDetails,
+                    action: { showProductDetail = true }
+                )
             }
 
             // Only when there is something to show: Open Food Facts is crowd-sourced, so plenty

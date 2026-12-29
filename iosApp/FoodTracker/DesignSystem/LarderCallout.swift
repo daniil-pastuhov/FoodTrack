@@ -51,6 +51,8 @@ struct LarderCallout: View {
     private let action: (() -> Void)?
     private let onDismiss: (() -> Void)?
 
+    /// `onDismiss` has no default, and the init below leaves it out: with both closures optional in
+    /// one init, Swift 5 gives an unlabelled trailing closure to `onDismiss`, not `action`.
     init(
         _ kind: Kind,
         icon: LarderIconName? = nil,
@@ -59,7 +61,7 @@ struct LarderCallout: View {
         links: [Link] = [],
         actionTitle: String? = nil,
         action: (() -> Void)? = nil,
-        onDismiss: (() -> Void)? = nil
+        onDismiss: (() -> Void)?
     ) {
         self.kind = kind
         self.icon = icon
@@ -69,6 +71,21 @@ struct LarderCallout: View {
         self.actionTitle = actionTitle
         self.action = action
         self.onDismiss = onDismiss
+    }
+
+    init(
+        _ kind: Kind,
+        icon: LarderIconName? = nil,
+        title: String? = nil,
+        message: String? = nil,
+        links: [Link] = [],
+        actionTitle: String? = nil,
+        action: (() -> Void)? = nil
+    ) {
+        self.init(
+            kind, icon: icon, title: title, message: message, links: links,
+            actionTitle: actionTitle, action: action, onDismiss: nil
+        )
     }
 
     var body: some View {

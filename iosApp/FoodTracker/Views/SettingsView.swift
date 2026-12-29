@@ -405,10 +405,11 @@ public struct SettingsView: View {
                         title: L10n.settingsNotificationsBlockedTitle,
                         message: L10n.remindersNotAskedMessage,
                         // Neutral: it leads to the system prompt (App Review 5.1.1(iv)).
-                        actionTitle: L10n.continueButton
-                    ) {
-                        Task { await IOSNotificationManager.shared.requestAuthorization(thenSchedule: viewModel.items) }
-                    }
+                        actionTitle: L10n.continueButton,
+                        action: {
+                            Task { await IOSNotificationManager.shared.requestAuthorization(thenSchedule: viewModel.items) }
+                        }
+                    )
                 }
                 if notificationsDenied {
                     LarderCallout(
@@ -416,12 +417,13 @@ public struct SettingsView: View {
                         icon: .bellOff,
                         title: L10n.settingsNotificationsBlockedTitle,
                         message: L10n.settingsNotificationsBlocked,
-                        actionTitle: L10n.settingsNotificationsOpenSettings
-                    ) {
-                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                            UIApplication.shared.open(url)
+                        actionTitle: L10n.settingsNotificationsOpenSettings,
+                        action: {
+                            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                                UIApplication.shared.open(url)
+                            }
                         }
-                    }
+                    )
                 }
 
                 controlLabel(L10n.settingsReminderStyleLabel)
