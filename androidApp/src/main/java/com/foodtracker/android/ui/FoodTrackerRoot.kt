@@ -274,6 +274,16 @@ fun FoodTrackerRoot(
                     else -> settingsState.removeState(LarderRoute.Settings.toString())
                 }
             }
+            // The same for the Recipe form, while a screen opened from it (More options, the taste
+            // profile, Staples, the recipe it wrote) is showing.
+            val recipeFormState = rememberSaveableStateHolder()
+            LaunchedEffect(currentScreen) {
+                when (currentScreen) {
+                    LarderRoute.RecipeForm, LarderRoute.RecipeSettings, LarderRoute.TasteProfile, LarderRoute.Staples,
+                    is LarderRoute.RecipeResult, is LarderRoute.MenuDish -> Unit
+                    else -> recipeFormState.removeState(LarderRoute.RecipeForm.toString())
+                }
+            }
             // Set when the scanner was launched from a specific shopping list row,
             // so a product-not-found result can still prefill the name/category the
             // user already typed there, instead of leaving Add/Edit blank.
@@ -864,11 +874,13 @@ fun FoodTrackerRoot(
                                 }
                                 // Pushed from the Recipes tab: no pill, so only the system bar to clear.
                                 LarderRoute.RecipeForm -> {
-                                    RecipeScreen(
-                                        stateHolder = recipeStateHolder,
-                                        bottomOverlayClearance = navBarInset + LarderSpace.s4,
-                                        onBack = { currentScreen = formReturn }
-                                    )
+                                    recipeFormState.SaveableStateProvider(LarderRoute.RecipeForm.toString()) {
+                                        RecipeScreen(
+                                            stateHolder = recipeStateHolder,
+                                            bottomOverlayClearance = navBarInset + LarderSpace.s4,
+                                            onBack = { currentScreen = formReturn }
+                                        )
+                                    }
                                 }
                                 LarderRoute.RecipeWish -> {
                                     RecipeWishScreen(

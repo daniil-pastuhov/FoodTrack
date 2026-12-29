@@ -44,9 +44,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -464,6 +467,17 @@ internal fun RecipeTabContent(
     val expanded = isExpanded()
     var showingOthers by remember { mutableStateOf(false) }
     val paid = state.paid
+    // Keeps the form where it was scrolled while the writing screen takes its place.
+    val formState = rememberSaveableStateHolder()
+    // Raised to open the form from its top: a server write that ends in a lasting condition (no
+    // connection, busy, paused) is told only by the callout there, with no snackbar.
+    var formOpening by rememberSaveable { mutableIntStateOf(0) }
+    val writingOnServer = paid.writing != null
+    var wasWritingOnServer by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(writingOnServer) {
+        if (wasWritingOnServer && !writingOnServer && paid.issue != null) formOpening++
+        wasWritingOnServer = writingOnServer
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -520,13 +534,15 @@ internal fun RecipeTabContent(
                     ),
                     bottom = bottomOverlayClearance
                 )
-                else -> RecipeForm(
-                    state = state,
-                    expanded = expanded,
-                    bottom = bottomOverlayClearance,
-                    actions = actions,
-                    onAddOthers = { showingOthers = true }
-                )
+                else -> formState.SaveableStateProvider(formOpening) {
+                    RecipeForm(
+                        state = state,
+                        expanded = expanded,
+                        bottom = bottomOverlayClearance,
+                        actions = actions,
+                        onAddOthers = { showingOthers = true }
+                    )
+                }
             }
         }
 

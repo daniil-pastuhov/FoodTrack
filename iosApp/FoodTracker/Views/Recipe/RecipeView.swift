@@ -239,20 +239,35 @@ struct RecipeView: View {
                     }
                 }
                 .padding(.bottom, shellClearance)
-            } else if model.phase == .writingOnDevice {
-                VStack(spacing: 0) {
-                    header
-                    writingOnDevice
-                }
-                .padding(.bottom, shellClearance)
-            } else if case .writingOnServer(let kind) = model.phase {
-                VStack(spacing: 0) {
-                    header
-                    writingOnServer(kind)
-                }
-                .padding(.bottom, shellClearance)
             } else {
-                form
+                ZStack(alignment: .top) {
+                    // Hidden rather than removed while writing, so it comes back where it was scrolled.
+                    ScrollViewReader { scroll in
+                        form
+                            .opacity(isWriting ? 0 : 1)
+                            .accessibilityHidden(isWriting)
+                            // No connection or paused raises no snackbar (`RecipeViewModel.failure(for:)`),
+                            // only the callout at the form's top, so that is shown instead.
+                            .onChange(of: model.phase) { old, new in
+                                guard case .writingOnServer = old, new == .idle,
+                                      credits.showsOffline || (paid && credits.serverPaused) else { return }
+                                scroll.scrollTo(Self.formTop, anchor: .top)
+                            }
+                    }
+                    if model.phase == .writingOnDevice {
+                        VStack(spacing: 0) {
+                            header
+                            writingOnDevice
+                        }
+                        .padding(.bottom, shellClearance)
+                    } else if case .writingOnServer(let kind) = model.phase {
+                        VStack(spacing: 0) {
+                            header
+                            writingOnServer(kind)
+                        }
+                        .padding(.bottom, shellClearance)
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -269,10 +284,12 @@ struct RecipeView: View {
         }
     }
 
+    private static let formTop = "recipeFormTop"
+
     private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                header
+                header.id(Self.formTop)
                 VStack(alignment: .leading, spacing: LarderSpace.s4) {
                     if paid {
                         LarderSegmented(selection: $model.mode, options: [RecipeMode.recipe, .menu], fill: true) {
