@@ -682,6 +682,8 @@ public struct AddEditItemView: View {
     }
 
     private func save(_ scroller: ScrollViewProxy) {
+        // Both are marked at once; the form goes to the first one.
+        amountUnitMissing = amountNeedsUnit
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else {
             nameMissing = true
             nameFocused = true
@@ -689,7 +691,6 @@ public struct AddEditItemView: View {
             return
         }
         if amountNeedsUnit {
-            amountUnitMissing = true
             amountFocused = false
             withAnimation { scroller.scrollTo(Self.amountFieldID, anchor: .center) }
             return

@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -37,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -219,6 +222,7 @@ fun AddEditItemScreen(
     var amountTouched by remember { mutableStateOf(false) }
     // Set by Save with a number but no unit, so the field says why nothing happened.
     var amountUnitMissing by remember { mutableStateOf(false) }
+    val amountView = remember { BringIntoViewRequester() }
     var amountLookedUp by remember { mutableStateOf(false) }
     var notes by remember {
         mutableStateOf(initialItem?.notes ?: "")
@@ -324,16 +328,29 @@ fun AddEditItemScreen(
         if (hasChanges) showDiscard = true else onNavigateBack()
     }
 
+    // Two frames on: the error under the field is laid out, and the field's own scroll to its
+    // cursor, which a move of focus starts and which would cancel this one, has begun.
+    fun scrollOnceLaidOut(scroll: suspend () -> Unit) {
+        scope.launch {
+            repeat(2) { withFrameNanos {} }
+            scroll()
+        }
+    }
+
     fun saveItem() {
+        // A number without a unit isn't an amount: ask for the unit rather than drop the number.
+        // Marked together with a missing name; the form goes to the first one.
+        amountUnitMissing = parseAmountNumber(amountNumber) != null && amountUnit == null
         if (name.isBlank()) {
             nameMissing = true
             nameFocus.requestFocus()
-            scope.launch { scrollState.animateScrollTo(0) }
+            scrollOnceLaidOut { scrollState.animateScrollTo(0) }
             return
         }
-        // A number without a unit isn't an amount: ask for the unit rather than drop the number.
-        if (parseAmountNumber(amountNumber) != null && amountUnit == null) {
-            amountUnitMissing = true
+        if (amountUnitMissing) {
+            // What is needed next is a tap on a unit, not the keyboard.
+            focusManager.clearFocus()
+            scrollOnceLaidOut { amountView.bringIntoView() }
             return
         }
         val item = PantryItem(
@@ -636,7 +653,8 @@ fun AddEditItemScreen(
                     amountUnit = it
                     amountTouched = true
                     amountUnitMissing = false
-                }
+                },
+                modifier = Modifier.bringIntoViewRequester(amountView)
             )
 
             LarderTextField(
@@ -996,10 +1014,11 @@ private fun ItemAmountField(
     unit: AmountUnit?,
     unitMissing: Boolean,
     onNumberChange: (String) -> Unit,
-    onUnitChange: (AmountUnit?) -> Unit
+    onUnitChange: (AmountUnit?) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         LarderTextField(
             value = number,
             onValueChange = { if (isAmountNumberInput(it)) onNumberChange(it) },
