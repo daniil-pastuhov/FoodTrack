@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -261,6 +262,16 @@ fun FoodTrackerRoot(
             // and back — the Dashboard composable itself is torn down and rebuilt by
             // the `when` below, which would otherwise reset scroll position on return.
             val dashboardListState = rememberLazyListState()
+            // Keeps Settings where it was (its scroll, its section when expanded) while a screen
+            // opened from it is showing. Leaving it for anywhere else forgets that, so the tab
+            // opens afresh from the top.
+            val settingsState = rememberSaveableStateHolder()
+            LaunchedEffect(currentScreen) {
+                when (currentScreen) {
+                    LarderRoute.Settings, LarderRoute.Categories, LarderRoute.Staples, LarderRoute.Help -> Unit
+                    else -> settingsState.removeState(LarderRoute.Settings.toString())
+                }
+            }
             // Set when the scanner was launched from a specific shopping list row,
             // so a product-not-found result can still prefill the name/category the
             // user already typed there, instead of leaving Add/Edit blank.
@@ -925,47 +936,49 @@ fun FoodTrackerRoot(
                                     }
                                 }
                                 LarderRoute.Settings -> {
-                                    SettingsScreen(
-                                        settings = settings,
-                                        onSave = { newSettings ->
-                                            val notificationsChanged = newSettings.notifications != settings.notifications
-                                            stateHolder.updateSettings(newSettings)
-                                            if (notificationsChanged) {
-                                                com.foodtracker.android.notification.NotificationHelper.rescheduleAll(
-                                                    context,
-                                                    stateHolder.uiState.value.items
-                                                )
-                                                com.foodtracker.android.notification.NotificationHelper.scheduleDigest(
-                                                    context,
-                                                    newSettings.notifications
-                                                )
-                                            }
-                                        },
-                                        onClearAllData = {
-                                            stateHolder.uiState.value.items.forEach { item ->
-                                                com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, item.id)
-                                            }
-                                            stateHolder.clearAllData()
-                                            recipeStateHolder.clearAll()
-                                            currentScreen = LarderRoute.Home
-                                        },
-                                        onManageCategories = { currentScreen = LarderRoute.Categories },
-                                        onManageStaples = {
-                                            staplesReturn = LarderRoute.Settings
-                                            currentScreen = LarderRoute.Staples
-                                        },
-                                        stapleCount = stapleCount,
-                                        onOpenHelp = { currentScreen = LarderRoute.Help },
-                                        groceryAccess = groceryAccess,
-                                        deviceRegion = deviceRegion,
-                                        onExportBackup = onExportBackup,
-                                        pantryItemCount = { stateHolder.uiState.value.items.size },
-                                        onImportBackup = onImportBackup,
-                                        backupFileName = BackupSerializer.suggestedFileName(
-                                            DateUtils.today().toString()
-                                        ),
-                                        bottomOverlayClearance = clearance.content
-                                    )
+                                    settingsState.SaveableStateProvider(LarderRoute.Settings.toString()) {
+                                        SettingsScreen(
+                                            settings = settings,
+                                            onSave = { newSettings ->
+                                                val notificationsChanged = newSettings.notifications != settings.notifications
+                                                stateHolder.updateSettings(newSettings)
+                                                if (notificationsChanged) {
+                                                    com.foodtracker.android.notification.NotificationHelper.rescheduleAll(
+                                                        context,
+                                                        stateHolder.uiState.value.items
+                                                    )
+                                                    com.foodtracker.android.notification.NotificationHelper.scheduleDigest(
+                                                        context,
+                                                        newSettings.notifications
+                                                    )
+                                                }
+                                            },
+                                            onClearAllData = {
+                                                stateHolder.uiState.value.items.forEach { item ->
+                                                    com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, item.id)
+                                                }
+                                                stateHolder.clearAllData()
+                                                recipeStateHolder.clearAll()
+                                                currentScreen = LarderRoute.Home
+                                            },
+                                            onManageCategories = { currentScreen = LarderRoute.Categories },
+                                            onManageStaples = {
+                                                staplesReturn = LarderRoute.Settings
+                                                currentScreen = LarderRoute.Staples
+                                            },
+                                            stapleCount = stapleCount,
+                                            onOpenHelp = { currentScreen = LarderRoute.Help },
+                                            groceryAccess = groceryAccess,
+                                            deviceRegion = deviceRegion,
+                                            onExportBackup = onExportBackup,
+                                            pantryItemCount = { stateHolder.uiState.value.items.size },
+                                            onImportBackup = onImportBackup,
+                                            backupFileName = BackupSerializer.suggestedFileName(
+                                                DateUtils.today().toString()
+                                            ),
+                                            bottomOverlayClearance = clearance.content
+                                        )
+                                    }
                                 }
                                 is LarderRoute.Scanner -> {
                                     ScannerScreen(
