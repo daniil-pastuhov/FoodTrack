@@ -104,8 +104,16 @@ enum HomeSummary {
 
     /// Which product the right-hand pane shows: the one picked, while it is still listed, else the
     /// first row. Nothing is picked for you while searching, and selecting leaves the pane blank.
-    static func paneItem(pickedID: String?, sections: [HomeSection], searching: Bool, selecting: Bool) -> PantryItem? {
-        if selecting { return nil }
+    /// So does a picked product that has left the pantry (`pickedGone`): another one in its place
+    /// would put its Use one and Delete under a finger still tapping. Undo brings it back.
+    static func paneItem(
+        pickedID: String?,
+        sections: [HomeSection],
+        searching: Bool,
+        selecting: Bool,
+        pickedGone: Bool
+    ) -> PantryItem? {
+        if selecting || pickedGone { return nil }
         let rows = sections.flatMap(\.items)
         if let pickedID, let picked = rows.first(where: { $0.id == pickedID }) { return picked }
         return searching ? nil : rows.first

@@ -139,14 +139,17 @@ internal fun homeLedeText(resources: Resources, lede: HomeLede): String? = when 
 /**
  * Which product the right-hand pane shows: the one picked, while it is still in the list, else the
  * first row. Nothing is picked for you while searching, and selecting always leaves the pane blank.
+ * So does a picked product that has left the pantry ([pickedGone]): another one in its place would
+ * put its Use one and Delete under a finger still tapping. Undo brings it back into the pane.
  */
 internal fun homePaneItemId(
     pickedId: String?,
     sections: List<HomeSection>,
     searching: Boolean,
-    selecting: Boolean
+    selecting: Boolean,
+    pickedGone: Boolean
 ): String? {
-    if (selecting) return null
+    if (selecting || pickedGone) return null
     if (pickedId != null && sections.any { section -> section.rows.any { it.id == pickedId } }) return pickedId
     if (searching) return null
     return sections.firstOrNull()?.rows?.firstOrNull()?.id
@@ -254,7 +257,10 @@ fun PantryDashboardScreen(
     LaunchedEffect(headerCollapses) { if (headerCollapses) headerOffsetPx = 0f }
 
     val twoPane = expanded && loaded && !pantryEmpty
-    val paneItemId = homePaneItemId(pickedItemId, sections, searching, selecting)
+    val pickedGone = remember(state.items, pickedItemId) {
+        pickedItemId != null && state.items.none { it.id == pickedItemId }
+    }
+    val paneItemId = homePaneItemId(pickedItemId, sections, searching, selecting, pickedGone)
 
     Row(
         modifier = modifier

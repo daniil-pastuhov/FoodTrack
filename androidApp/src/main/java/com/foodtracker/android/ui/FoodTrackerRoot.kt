@@ -716,6 +716,14 @@ fun FoodTrackerRoot(
                 onMoveToShoppingList = onMoveToShoppingListHandler,
                 onDelete = onDeleteItemHandler
             )
+            // In Home's pane, acting on the product shown picks it, so when the action removes it
+            // the pane goes blank even if it was only there as the first row.
+            val paneActions = ProductDetailActions(
+                onUseOne = { homePaneItemId = it.id; productDetailActions.onUseOne(it) },
+                onEdit = { homePaneItemId = it.id; productDetailActions.onEdit(it) },
+                onMoveToShoppingList = { homePaneItemId = it; productDetailActions.onMoveToShoppingList(it) },
+                onDelete = { homePaneItemId = it; productDetailActions.onDelete(it) }
+            )
             val onCheckOffShoppingListEntryHandler: (String) -> Unit = { id ->
                 stateHolder.deleteShoppingListEntry(id) { removedEntry ->
                     showUndoRemovalSnackbar(removedEntry.productName, false) {
@@ -816,7 +824,7 @@ fun FoodTrackerRoot(
                                             ProductDetailPane(
                                                 stateHolder = stateHolder,
                                                 itemId = itemId,
-                                                actions = productDetailActions,
+                                                actions = paneActions,
                                                 bottomClearance = clearance.content
                                             )
                                         },

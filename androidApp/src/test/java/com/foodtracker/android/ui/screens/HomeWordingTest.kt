@@ -87,20 +87,28 @@ class HomeWordingTest {
 
     @Test
     fun testPaneFallsBackToTheFirstRow() {
-        assertEquals("a", homePaneItemId(null, sections, searching = false, selecting = false))
-        assertEquals("a", homePaneItemId("gone", sections, searching = false, selecting = false))
+        assertEquals("a", homePaneItemId(null, sections, searching = false, selecting = false, pickedGone = false))
+        assertEquals("a", homePaneItemId("filteredOut", sections, searching = false, selecting = false, pickedGone = false))
+    }
+
+    // Use one or Delete in the pane: the next row must not land under the same finger.
+    @Test
+    fun testPaneIsBlankOnceThePickedItemHasLeftThePantry() {
+        assertNull(homePaneItemId("used", sections, searching = false, selecting = false, pickedGone = true))
+        // Undo: back in the pantry, back in the pane.
+        assertEquals("a", homePaneItemId("a", sections, searching = false, selecting = false, pickedGone = false))
     }
 
     @Test
     fun testPaneKeepsThePickedRowWhileItIsListed() {
-        assertEquals("b", homePaneItemId("b", sections, searching = false, selecting = false))
-        assertEquals("b", homePaneItemId("b", sections, searching = true, selecting = false))
+        assertEquals("b", homePaneItemId("b", sections, searching = false, selecting = false, pickedGone = false))
+        assertEquals("b", homePaneItemId("b", sections, searching = true, selecting = false, pickedGone = false))
     }
 
     @Test
     fun testPaneIsBlankWhileSelectingAndUntilAResultIsPicked() {
-        assertNull(homePaneItemId("b", sections, searching = false, selecting = true))
-        assertNull(homePaneItemId(null, sections, searching = true, selecting = false))
-        assertNull(homePaneItemId("gone", sections, searching = true, selecting = false))
+        assertNull(homePaneItemId("b", sections, searching = false, selecting = true, pickedGone = false))
+        assertNull(homePaneItemId(null, sections, searching = true, selecting = false, pickedGone = false))
+        assertNull(homePaneItemId("filteredOut", sections, searching = true, selecting = false, pickedGone = false))
     }
 }

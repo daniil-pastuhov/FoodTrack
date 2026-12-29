@@ -266,7 +266,12 @@ struct RootTabView: View {
                     onGetRecipeIdeas: { apply(.recipeIdeas(itemIds: $0)) },
                     showsHeaderScan: barsInSideStrip
                 ) { item in
-                    productDetail(item, actions: productDetailActions(item) { $0() })
+                    productDetail(item, actions: productDetailActions(item) { action in
+                        // Acting on the product shown picks it, so when the action removes it the
+                        // pane goes blank even if it was only there as the first row.
+                        homePaneItemID = item.id
+                        action()
+                    })
                 }
                 .transition(.opacity)
             case .recipe:
