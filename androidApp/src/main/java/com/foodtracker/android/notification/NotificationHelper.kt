@@ -185,7 +185,14 @@ object NotificationHelper {
             leadDays = notificationSettings.leadDays,
             hour = notificationSettings.hour,
             minute = notificationSettings.minute
-        ) ?: return
+        )
+        if (payload == null) {
+            // Past its date, so nothing to schedule. An alarm set for the date it had before would
+            // otherwise still fire. A restore or a settings change changed no date: what is
+            // pending then is a snooze, which stays.
+            if (fireIfPast) cancelNotification(context, item.id)
+            return
+        }
         // Past its own day, the calculator moves a reminder to today so a late addition still
         // gets one. A restore must not: that reminder has been shown already, and re-arming it
         // would show it again every morning until the date.

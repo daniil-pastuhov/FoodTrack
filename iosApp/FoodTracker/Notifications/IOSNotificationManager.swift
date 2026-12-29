@@ -115,7 +115,12 @@ public class IOSNotificationManager: NSObject, UNUserNotificationCenterDelegate 
         }
 
         // If the item already expired before today, do not schedule
-        guard item.daysRemaining >= 0 else { return }
+        guard item.daysRemaining >= 0 else {
+            // A request set for the date it had before would otherwise still fire. A settings
+            // change changed no date: what is pending then is a snooze, which stays.
+            if fireIfPast { cancelNotification(for: item.id) }
+            return
+        }
 
         let calendar = Calendar.current
         guard let reminderDay = calendar.date(byAdding: .day, value: -notificationSettings.leadDays, to: item.expiryDate) else { return }

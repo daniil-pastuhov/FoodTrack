@@ -88,6 +88,27 @@ class NotificationGatingTest {
     }
 
     @Test
+    fun movingTheDateIntoThePastCancelsThePendingReminder() {
+        saveNotifications(NotificationSettings())
+        val cheese = item("cheese", daysOut = 9)
+        NotificationHelper.scheduleNotification(context, cheese)
+        assertEquals(1, scheduledAlarmCount())
+
+        NotificationHelper.scheduleNotification(context, cheese.copy(expiryDate = item("past", daysOut = -1).expiryDate))
+        assertEquals(0, scheduledAlarmCount())
+    }
+
+    @Test
+    fun aSnoozedReminderPastItsDateSurvivesASettingsChange() {
+        saveNotifications(NotificationSettings())
+        val cheese = item("cheese", daysOut = -1)
+        armPendingReminder(cheese)
+
+        NotificationHelper.rescheduleAll(context, listOf(cheese))
+        assertEquals(1, scheduledAlarmCount())
+    }
+
+    @Test
     fun turningIndividualAlertsOffCancelsEveryPendingReminder() {
         saveNotifications(NotificationSettings())
         val items = listOf(item("a", daysOut = 3), item("b", daysOut = 6))
