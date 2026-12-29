@@ -743,7 +743,11 @@ class MainActivity : ComponentActivity() {
             currentScreenState.value = LarderRoute.Home
             return
         }
-        when (intent.getStringExtra(EXTRA_SHORTCUT)) {
+        val shortcut = intent.getStringExtra(EXTRA_SHORTCUT)
+        // A new scan or form takes the place of the one open, and must not inherit the shopping list
+        // entry that one was filling in. FoodTrackerRoot does the same when the form just goes.
+        if (shortcut == SHORTCUT_SCAN || shortcut == SHORTCUT_ADD_ITEM) stateHolder.clearScanState()
+        when (shortcut) {
             SHORTCUT_SCAN -> currentScreenState.value = LarderRoute.Scanner()
             SHORTCUT_ADD_ITEM -> currentScreenState.value = LarderRoute.AddItem()
             SHORTCUT_SHOPPING_LIST -> currentScreenState.value = LarderRoute.Shopping

@@ -1583,8 +1583,8 @@ public class NativePantryViewModel: ObservableObject {
     /// `deleteItem` removes a whole item, except an essential item is also re-added to the
     /// shopping list here (a plain `deleteItem` never does that).
     /// `onItemRemoved` fires only when that full removal happens, receiving the item's state
-    /// just before removal (quantity 1) and whether it was re-added to the shopping list, so
-    /// callers can offer an undo that reverses both (see `restoreItem`).
+    /// just before removal (quantity 1) and whether that added a shopping-list entry (false when
+    /// one was there already), so callers can offer an undo that reverses both (see `restoreItem`).
     ///
     /// Counts from the stored row, not `items`: a widget or notification may have used one
     /// since the list was last read, and saving the cached count would undo that.
@@ -1597,10 +1597,9 @@ public class NativePantryViewModel: ObservableObject {
         }
         if item.quantity <= 1 {
             removeItemRecord(id) { removed in
-                if removed.essential {
-                    self.addShoppingListEntryIfAbsent(name: removed.name, barcode: removed.barcode, category: removed.category)
-                }
-                onItemRemoved?(removed, removed.essential)
+                let added = removed.essential
+                    && self.addShoppingListEntryIfAbsent(name: removed.name, barcode: removed.barcode, category: removed.category)
+                onItemRemoved?(removed, added)
             }
         } else {
             var updated = item
@@ -1612,13 +1611,13 @@ public class NativePantryViewModel: ObservableObject {
     /// Explicit "move to shopping list" action (the Home screen's leading swipe action): removes
     /// the item from the pantry and adds it to the shopping list unconditionally, regardless of
     /// its `essential` flag — unlike `decrementQuantity`, this is a deliberate user choice rather
-    /// than an automatic essential-item safeguard. `onItemRemoved` fires with `true` for the
-    /// shopping-list flag so an undo (see `restoreItem`) reverses both the pantry removal and
-    /// the shopping-list add.
+    /// than an automatic essential-item safeguard. `onItemRemoved` says whether an entry was added
+    /// (false when it was on the list already), so an undo (see `restoreItem`) reverses the
+    /// pantry removal and only an add this made.
     public func moveToShoppingList(_ id: String, onItemRemoved: ((PantryItem, Bool) -> Void)? = nil) {
         removeItemRecord(id) { removed in
-            self.addShoppingListEntryIfAbsent(name: removed.name, barcode: removed.barcode, category: removed.category)
-            onItemRemoved?(removed, true)
+            let added = self.addShoppingListEntryIfAbsent(name: removed.name, barcode: removed.barcode, category: removed.category)
+            onItemRemoved?(removed, added)
         }
     }
 
@@ -1870,13 +1869,16 @@ public class NativePantryViewModel: ObservableObject {
         }
     }
 
-    private func addShoppingListEntryIfAbsent(name: String, barcode: String?, category: String?, sectionId: String? = nil) {
+    /// Returns whether it added one (false when it was on the list already).
+    @discardableResult
+    private func addShoppingListEntryIfAbsent(name: String, barcode: String?, category: String?, sectionId: String? = nil) -> Bool {
         // Shared with the widget and notification paths: back to the product's last dragged
         // position and section (when that section still exists), an explicit `sectionId` winning.
         guard PantryDirectActions.insertShoppingEntryIfAbsent(
             name: name, barcode: barcode, category: category, sectionId: sectionId, in: modelContext
-        ) else { return }
+        ) else { return false }
         loadShoppingList()
+        return true
     }
 
     /// Called after a drag-and-drop completes. `sectionId` is the section the entry was dropped

@@ -1391,6 +1391,10 @@ class PantryStateHolder(
         val categorized = item.copy(
             category = resolveCategoryOrigin(item.category, _uiState.value.categoryPreferences)
         )
+        // Taken now, not once the save gets that far: the form is gone by then, and leaving it
+        // drops the entry it was filling in (see [clearScanState]).
+        val scanEntryId = _uiState.value.scanningShoppingListEntryId
+        _uiState.update { it.copy(scanningShoppingListEntryId = null) }
         coroutineScope.launch {
             val isNewItem = repository.getItem(item.id) == null
             // Nobody chose an amount for a new item saved from elsewhere: it takes the product's.
@@ -1423,7 +1427,6 @@ class PantryStateHolder(
                 if (amountChosen) localProductRepository.recordLastAmount(barcode, amountMemoryText(resolvedItem.itemAmount))
             }
             if (isNewItem) {
-                val scanEntryId = _uiState.value.scanningShoppingListEntryId
                 if (scanEntryId != null) {
                     shoppingListRepository.deleteEntry(scanEntryId)
                 } else if (resolvedItem.barcode != null) {
@@ -1494,11 +1497,15 @@ class PantryStateHolder(
      *  [deleteItem] removes a whole item, except an essential item is also re-added to the
      *  shopping list here (a plain [deleteItem] never does that).
      *  [onItemRemoved] fires only when that full removal happens, receiving the item's state
-     *  just before removal (quantity 1), so callers that mirror side effects onto a removed
+     *  just before removal (quantity 1) and whether the removal added a shopping-list entry for
+     *  it (false when it was there already), so callers that mirror side effects onto a removed
      *  item (e.g. cancelling its scheduled notification) know not to do so for a plain
      *  decrement that leaves the item in place, and can offer an undo (see [restoreItem]). */
-    fun decrementQuantity(id: String, onItemRemoved: (PantryItem) -> Unit = {}) {
-        coroutineScope.launch { decrementQuantityNow(id, onItemRemoved) }
+    fun decrementQuantity(id: String, onItemRemoved: (PantryItem, addedToShoppingList: Boolean) -> Unit = { _, _ -> }) {
+        coroutineScope.launch {
+            val done = decrementQuantityNow(id) ?: return@launch
+            if (done.removed) onItemRemoved(done.item, done.addedToShoppingList)
+        }
     }
 
     /** What [decrementQuantityNow] did to [item] (its state before): [removed] when that was its
@@ -1512,8 +1519,8 @@ class PantryStateHolder(
     )
 
     /** [decrementQuantity] on the caller's coroutine, saying what it did; null when [id] is no
-     *  longer in the pantry. [onItemRemoved] runs at the same point, after the delete and before
-     *  the shopping-list add. Used by the assistant actions, which answer only once it is done. */
+     *  longer in the pantry. [onItemRemoved] runs after the delete and before the shopping-list
+     *  add. Used by the assistant actions, which answer only once it is done. */
     suspend fun decrementQuantityNow(id: String, onItemRemoved: (PantryItem) -> Unit = {}): Decremented? {
         val item = repository.getItem(id) ?: return null
         return if (item.quantity <= 1) {
@@ -1555,25 +1562,26 @@ class PantryStateHolder(
      *  removes the item from the pantry and adds it to the shopping list unconditionally,
      *  regardless of its [PantryItem.essential] flag — unlike [decrementQuantity], this is a
      *  deliberate user choice rather than an automatic essential-item safeguard.
-     *  [onItemRemoved] receives the removed item's last known state, so callers can offer an
-     *  undo (see [restoreItem], passing removedFromShoppingList = true). */
-    fun moveToShoppingList(id: String, onItemRemoved: (PantryItem) -> Unit = {}) {
+     *  [onItemRemoved] receives the removed item's last known state and whether an entry was
+     *  added for it (false when it was on the list already), so callers can offer an undo (see
+     *  [restoreItem]). */
+    fun moveToShoppingList(id: String, onItemRemoved: (PantryItem, addedToShoppingList: Boolean) -> Unit = { _, _ -> }) {
         coroutineScope.launch {
             val item = repository.getItem(id)
             repository.deleteItem(id)
             if (item != null) {
-                addToShoppingListIfAbsent(item.name, item.barcode, item.category)
-                onItemRemoved(item)
+                val added = addToShoppingListIfAbsent(item.name, item.barcode, item.category)
+                onItemRemoved(item, added)
             }
         }
     }
 
     /** Reverses a [deleteItem]/[decrementQuantity] removal by putting [item] straight back
      *  (its id is preserved, so this is an upsert onto the same row rather than a new item).
-     *  Pass [removedFromShoppingList] = true only when reversing a [decrementQuantity] full
-     *  removal that added a shopping-list entry for it (i.e. the removed item was essential),
-     *  so that entry is undone too; a plain [deleteItem] never added one, so leave it false
-     *  there. */
+     *  Pass [removedFromShoppingList] = true only when the removal being reversed added a
+     *  shopping-list entry for it (as [decrementQuantity] and [moveToShoppingList] report), so
+     *  that entry is undone too; an entry that was there before is the person's own and stays. A
+     *  plain [deleteItem] never added one, so leave it false there. */
     fun restoreItem(item: PantryItem, removedFromShoppingList: Boolean = false) {
         coroutineScope.launch {
             repository.saveItem(item)

@@ -309,6 +309,18 @@ fun FoodTrackerRoot(
                 }
             }
 
+            // The shopping list entry being filled in belongs to the scanner and form it was opened
+            // for: whichever way those go (a widget or shortcut included), it goes with them, or the
+            // next unrelated new item would take it off the list. The "Did you mean?" dialog still
+            // needs the scan's result for the form it opens.
+            LaunchedEffect(currentScreen) {
+                val screen = currentScreen
+                if (screen !is LarderRoute.Scanner && screen !is LarderRoute.AddItem && pendingShoppingListMatch == null) {
+                    stateHolder.clearScanState()
+                    scanningShoppingListEntry = null
+                }
+            }
+
             LaunchedEffect(Unit) {
                 com.foodtracker.android.notification.NotificationHelper.scheduleDigest(
                     context,
@@ -626,10 +638,10 @@ fun FoodTrackerRoot(
                 }
             }
             val onDecrementQuantityHandler: (String) -> Unit = { id ->
-                stateHolder.decrementQuantity(id) { removedItem ->
+                stateHolder.decrementQuantity(id) { removedItem, addedToShoppingList ->
                     com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, removedItem.id)
-                    showUndoRemovalSnackbar(removedItem.name, removedItem.essential) {
-                        stateHolder.restoreItem(removedItem, removedFromShoppingList = removedItem.essential)
+                    showUndoRemovalSnackbar(removedItem.name, addedToShoppingList) {
+                        stateHolder.restoreItem(removedItem, removedFromShoppingList = addedToShoppingList)
                         com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
                     }
                 }
@@ -642,9 +654,9 @@ fun FoodTrackerRoot(
                 reviewPrompter?.onUsedOne(item.daysRemaining(stateHolder.uiState.value.today))
                 if (item.quantity <= 1) {
                     // Same removal as the stepper's minus, but this was a use, so it says "used".
-                    stateHolder.decrementQuantity(item.id) { removedItem ->
+                    stateHolder.decrementQuantity(item.id) { removedItem, addedToShoppingList ->
                         com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, removedItem.id)
-                        val messageRes = if (removedItem.essential) {
+                        val messageRes = if (addedToShoppingList) {
                             R.string.item_added_to_shopping_list_snackbar
                         } else {
                             R.string.item_used_snackbar
@@ -653,7 +665,7 @@ fun FoodTrackerRoot(
                             context.getString(messageRes, removedItem.name),
                             context.getString(R.string.undo_action)
                         ) {
-                            stateHolder.restoreItem(removedItem, removedFromShoppingList = removedItem.essential)
+                            stateHolder.restoreItem(removedItem, removedFromShoppingList = addedToShoppingList)
                             com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
                         }
                     }
@@ -666,10 +678,10 @@ fun FoodTrackerRoot(
                 }
             }
             val onMoveToShoppingListHandler: (String) -> Unit = { id ->
-                stateHolder.moveToShoppingList(id) { removedItem ->
+                stateHolder.moveToShoppingList(id) { removedItem, addedToShoppingList ->
                     com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, removedItem.id)
-                    showUndoRemovalSnackbar(removedItem.name, true) {
-                        stateHolder.restoreItem(removedItem, removedFromShoppingList = true)
+                    showUndoRemovalSnackbar(removedItem.name, addedToShoppingList) {
+                        stateHolder.restoreItem(removedItem, removedFromShoppingList = addedToShoppingList)
                         com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
                     }
                 }

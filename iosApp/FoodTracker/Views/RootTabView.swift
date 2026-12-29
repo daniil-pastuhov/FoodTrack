@@ -209,6 +209,12 @@ struct RootTabView: View {
         .onChange(of: showOnboarding) { _, shown in
             if shown { ReviewPrompter.shared.onboardingShown() }
         }
+        // A link or quick action can take the shopping list away with its add form or scanner still
+        // up, and their `onDismiss` doesn't run then. The entry they were filling in goes with
+        // them, or the next unrelated new item would take it off the list.
+        .onChange(of: selectedTab) { old, _ in
+            if old == .shopping { viewModel.clearScanState() }
+        }
         .onChange(of: router.route) { _, route in
             guard let route else { return }
             // First run finishes before anything else opens; a tab link waits for it.

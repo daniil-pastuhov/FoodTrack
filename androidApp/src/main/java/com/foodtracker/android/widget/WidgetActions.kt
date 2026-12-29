@@ -33,7 +33,7 @@ class ConsumeItemAction : ActionCallback, KoinComponent {
 
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val itemId = parameters[widgetTargetIdKey] ?: return
-        stateHolder.decrementQuantity(itemId) { removedItem ->
+        stateHolder.decrementQuantity(itemId) { removedItem, _ ->
             NotificationHelper.cancelNotification(context, removedItem.id)
         }
     }
