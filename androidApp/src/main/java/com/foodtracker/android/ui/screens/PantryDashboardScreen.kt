@@ -94,6 +94,7 @@ import com.foodtracker.android.ui.navigation.LocalLarderNavigator
 import com.foodtracker.android.ui.theme.LarderSize
 import com.foodtracker.android.ui.theme.LarderSpace
 import com.foodtracker.android.util.categoryLabel
+import com.foodtracker.android.util.daysRemainingLabel
 import com.foodtracker.android.util.storageLocationLabel
 import com.foodtracker.model.PantryItem
 import com.foodtracker.model.SortOption
@@ -106,6 +107,7 @@ import com.foodtracker.viewmodel.PantryStateHolder
 import com.foodtracker.viewmodel.PantryUiState
 import com.foodtracker.viewmodel.StatusFilter
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.isoDayNumber
 import kotlin.math.roundToInt
 
@@ -118,6 +120,16 @@ internal fun ledeNumber(resources: Resources, count: Int): String {
     return words.getOrNull(count - 1) ?: count.toString()
 }
 
+/** "on Friday", or "in 7 days" a week ahead, where the weekday is today's. */
+private fun nextUpDay(resources: Resources, lede: HomeLede.NextUp): String {
+    if (lede.daysRemaining >= DayOfWeek.entries.size) {
+        val locale = resources.configuration.locales[0]
+        return daysRemainingLabel(resources, lede.daysRemaining).replaceFirstChar { it.lowercase(locale) }
+    }
+    // The weekday carries its preposition because Russian changes both: "в среду", "во вторник".
+    return resources.getStringArray(R.array.lede_on_weekday)[lede.date.dayOfWeek.isoDayNumber - 1]
+}
+
 /** Words the sentence at the top of Home, or null when there isn't one. */
 internal fun homeLedeText(resources: Resources, lede: HomeLede): String? = when (lede) {
     HomeLede.None -> null
@@ -127,12 +139,7 @@ internal fun homeLedeText(resources: Resources, lede: HomeLede): String? = when 
     is HomeLede.PastDate -> resources.getQuantityString(
         R.plurals.lede_past_date, lede.count, ledeNumber(resources, lede.count)
     )
-    // The weekday carries its preposition because Russian changes both: "в среду", "во вторник".
-    is HomeLede.NextUp -> resources.getString(
-        R.string.lede_next_up,
-        lede.name,
-        resources.getStringArray(R.array.lede_on_weekday)[lede.date.dayOfWeek.isoDayNumber - 1]
-    )
+    is HomeLede.NextUp -> resources.getString(R.string.lede_next_up, lede.name, nextUpDay(resources, lede))
     HomeLede.NothingThisWeek -> resources.getString(R.string.lede_nothing_this_week)
 }
 

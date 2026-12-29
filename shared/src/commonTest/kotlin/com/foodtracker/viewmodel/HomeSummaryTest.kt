@@ -45,18 +45,18 @@ class HomeSummaryTest {
     @Test
     fun testNextUpNamesTheSoonestItemWithinTheWeek() {
         val lede = HomeSummary.lede(listOf(row(30), row(5, "Salmon"), row(2, "Milk")))
-        assertEquals(HomeLede.NextUp("Milk", dated(2)), lede)
+        assertEquals(HomeLede.NextUp("Milk", dated(2), 2), lede)
     }
 
     @Test
     fun testNextUpBreaksADateTieByName() {
         val lede = HomeSummary.lede(listOf(row(3, "Yoghurt"), row(3, "Apples")))
-        assertEquals(HomeLede.NextUp("Apples", dated(3)), lede)
+        assertEquals(HomeLede.NextUp("Apples", dated(3), 3), lede)
     }
 
     @Test
     fun testTheWeekEndsAfterSevenDays() {
-        assertEquals(HomeLede.NextUp("Last", dated(7)), HomeSummary.lede(listOf(row(7, "Last"))))
+        assertEquals(HomeLede.NextUp("Last", dated(7), 7), HomeSummary.lede(listOf(row(7, "Last"))))
         assertEquals(HomeLede.NothingThisWeek, HomeSummary.lede(listOf(row(8))))
     }
 

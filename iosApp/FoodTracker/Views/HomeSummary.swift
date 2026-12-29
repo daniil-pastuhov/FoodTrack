@@ -7,7 +7,8 @@ enum HomeLede: Equatable {
     /// The count includes past-date items, because they want using as much as today's.
     case useByTomorrow(Int)
     case pastDate(Int)
-    case nextUp(name: String, date: Date)
+    /// The days are there because a week ahead the date has today's weekday, which would read as today.
+    case nextUp(name: String, date: Date, daysRemaining: Int)
     case nothingThisWeek
 
     var text: String? {
@@ -15,7 +16,11 @@ enum HomeLede: Equatable {
         case .none: return nil
         case .useByTomorrow(let count): return L10n.ledeUseByTomorrow(count)
         case .pastDate(let count): return L10n.ledePastDate(count)
-        case .nextUp(let name, let date):
+        case .nextUp(let name, let date, let daysRemaining):
+            if daysRemaining >= 7 {
+                let distance = L10n.daysRemaining(daysRemaining)
+                return L10n.ledeNextUp(name, distance.prefix(1).lowercased() + distance.dropFirst())
+            }
             // Calendar's weekday starts at Sunday = 1.
             let weekday = Calendar.current.component(.weekday, from: date)
             return L10n.ledeNextUp(name, L10n.ledeOnWeekday((weekday + 5) % 7 + 1))
@@ -68,7 +73,7 @@ enum HomeSummary {
             .filter { $0.daysRemaining <= weekLastDay }
             .min { ($0.daysRemaining, $0.name.lowercased()) < ($1.daysRemaining, $1.name.lowercased()) }
         guard let next else { return .nothingThisWeek }
-        return .nextUp(name: next.name, date: next.expiryDate)
+        return .nextUp(name: next.name, date: next.expiryDate, daysRemaining: next.daysRemaining)
     }
 
     /// Groups already sorted items for display. The date sections belong to the expiry sort, and

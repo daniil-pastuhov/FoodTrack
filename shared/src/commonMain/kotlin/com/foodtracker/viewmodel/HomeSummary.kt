@@ -10,7 +10,8 @@ sealed interface HomeLede {
     /** [count] includes past-date items, because they want using as much as today's. */
     data class UseByTomorrow(val count: Int) : HomeLede
     data class PastDate(val count: Int) : HomeLede
-    data class NextUp(val name: String, val date: LocalDate) : HomeLede
+    /** [daysRemaining] is there because a week ahead [date] has today's weekday, which would read as today. */
+    data class NextUp(val name: String, val date: LocalDate, val daysRemaining: Int) : HomeLede
     data object NothingThisWeek : HomeLede
 }
 
@@ -52,7 +53,7 @@ object HomeSummary {
             .filter { it.daysRemaining <= WEEK_LAST_DAY }
             .minWithOrNull(compareBy<PantryRow> { it.daysRemaining }.thenBy { it.sortName })
             ?: return HomeLede.NothingThisWeek
-        return HomeLede.NextUp(next.item.name, next.item.expiryDate)
+        return HomeLede.NextUp(next.item.name, next.item.expiryDate, next.daysRemaining)
     }
 
     /**
