@@ -13,6 +13,10 @@ struct RecipeNoteSection: View {
     @Environment(\.showSnackbar) private var showSnackbar
     @State private var editing = false
     @State private var draft = ""
+    /// The editor was just opened and the keyboard hasn't come up for it yet.
+    @State private var awaitsKeyboard = false
+
+    private static let editorID = "recipeNoteEditor"
 
     private var recipe: Recipe? { model.savedRecipe(id: id)?.recipe }
     private var note: String? { recipe?.note }
@@ -22,7 +26,18 @@ struct RecipeNoteSection: View {
         VStack(alignment: .leading, spacing: LarderSpace.s3) {
             SectionHeader(L10n.recipeNoteHeader)
             if editing {
-                editor
+                ScrollViewReader { scroller in
+                    editor
+                        // A little past the buttons, so they don't end up flush with the keyboard.
+                        .background { Color.clear.id(Self.editorID).padding(.bottom, -LarderSpace.s3) }
+                        // The system scrolls only the field clear of the keyboard, which leaves Save
+                        // and Cancel behind it. Once per opening: after that the scroll is the person's.
+                        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                            guard awaitsKeyboard else { return }
+                            awaitsKeyboard = false
+                            withAnimation { scroller.scrollTo(Self.editorID, anchor: .bottom) }
+                        }
+                }
             } else if let note {
                 Text(note)
                     .larderFont(.body)
@@ -139,6 +154,7 @@ struct RecipeNoteSection: View {
 
     private func startEditing() {
         draft = note ?? ""
+        awaitsKeyboard = true
         editing = true
     }
 
