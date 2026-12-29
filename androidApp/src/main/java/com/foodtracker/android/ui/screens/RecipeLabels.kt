@@ -39,6 +39,7 @@ import com.foodtracker.recipe.toggledChoice
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -253,13 +254,7 @@ internal fun TimeControl(minMinutes: Int?, maxMinutes: Int?, onChange: (min: Int
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
-        val colors = SliderDefaults.colors(
-            thumbColor = MaterialTheme.colorScheme.primary,
-            activeTrackColor = MaterialTheme.colorScheme.primary,
-            inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            activeTickColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.5f),
-            inactiveTickColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-        )
+        val colors = timeSliderColors()
         val startInteraction = remember { MutableInteractionSource() }
         val endInteraction = remember { MutableInteractionSource() }
         RangeSlider(
@@ -299,6 +294,19 @@ internal fun TimeControl(minMinutes: Int?, maxMinutes: Int?, onChange: (min: Int
         }
     }
 }
+
+/**
+ * The track outside the chosen range is the design's outline-variant, not a surface container,
+ * which is the card's own colour in light. iOS: `RecipeRangeSlider`.
+ */
+@Composable
+internal fun timeSliderColors(): SliderColors = SliderDefaults.colors(
+    thumbColor = MaterialTheme.colorScheme.primary,
+    activeTrackColor = MaterialTheme.colorScheme.primary,
+    inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant,
+    activeTickColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.5f),
+    inactiveTickColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+)
 
 /** The time range as text: "Any", "Up to 30 min", "At least 40 min", "30 min", "20–45 min". */
 fun recipeTimeRangeLabel(resources: Resources, minMinutes: Int?, maxMinutes: Int?): String = when {
