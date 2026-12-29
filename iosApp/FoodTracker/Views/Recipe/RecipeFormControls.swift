@@ -183,7 +183,7 @@ struct RecipeRangeSlider: View {
         let highX = track.x(high)
         return ZStack(alignment: .topLeading) {
             Capsule()
-                .fill(LarderColor.surfaceContainerHigh)
+                .fill(LarderColor.outlineVariant)
                 .frame(width: track.width, height: 4)
                 .position(x: track.inset + track.width / 2, y: centerY)
             Capsule()

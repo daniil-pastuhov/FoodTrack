@@ -99,6 +99,7 @@ public struct AddEditItemView: View {
     @State private var amountUnitMissing = false
     @FocusState private var amountFocused: Bool
     @State private var notes: String = ""
+    @FocusState private var notesFocused: Bool
     @State private var essential: Bool = true
     @State private var notificationsEnabled: Bool = true
     // Embedded scan flow: presents ScannerSheetView on top of this form instead of navigating
@@ -391,13 +392,20 @@ public struct AddEditItemView: View {
 
             amountField
 
-            LarderTextField(
-                L10n.homeNotesLabel,
-                text: $notes,
-                placeholder: L10n.notesFieldPlaceholder,
-                axis: .vertical
-            )
-            .lineLimit(3...4)
+            // The container rather than `LarderTextField`, so the line limit reaches only the
+            // input: on the whole field it makes the label reserve three lines instead.
+            LarderFieldContainer(L10n.homeNotesLabel, isFocused: notesFocused) {
+                TextField(
+                    L10n.homeNotesLabel,
+                    text: $notes,
+                    prompt: Text(L10n.notesFieldPlaceholder).foregroundStyle(LarderColor.onSurfaceVariant),
+                    axis: .vertical
+                )
+                .lineLimit(3...4)
+                .larderFont(.body)
+                .focused($notesFocused)
+                .padding(.vertical, LarderSpace.s3)
+            }
 
             LarderGroup {
                 LarderSwitch(L10n.essentialItemLabel, subtitle: L10n.essentialItemDescription, isOn: $essential)

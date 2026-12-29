@@ -55,6 +55,8 @@ struct ShoppingListView: View {
     var body: some View {
         NavigationStack {
             content
+                // Inside the stack, which draws the system background over one set outside it.
+                .background(LarderColor.background.ignoresSafeArea())
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(isPresented: $showWhere) {
                     if let whereModel {
@@ -64,7 +66,6 @@ struct ShoppingListView: View {
         }
             .animation(.easeInOut(duration: 0.2), value: suggestions)
             .animation(.easeInOut(duration: 0.25), value: viewModel.shoppingList.isEmpty)
-            .background(LarderColor.background.ignoresSafeArea())
             .larderSheet(item: $sheet) { route in
                 sheetContent(route)
             }

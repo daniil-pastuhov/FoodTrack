@@ -40,7 +40,8 @@ struct RecipesView: View {
             } else {
                 List {
                     if !isSelecting {
-                        plainRow { header }
+                        // The header pads itself.
+                        plainRow(inset: 0) { header }
                         plainRow { createButton }
                         if !suggestions.isEmpty { plainRow { suggestionsSection(suggestions, vertical: dynamicTypeSize.isAccessibilitySize) } }
                     }
@@ -102,7 +103,6 @@ struct RecipesView: View {
         LedeHeader(L10n.recipesTitle, brand: L10n.appName) {
             RecipeSettingsButton(model: model)
         }
-        .padding(.horizontal, isExpanded ? LarderSpace.s4 : 0)
     }
 
     private var createButton: some View {
@@ -114,7 +114,8 @@ struct RecipesView: View {
     private var emptyPage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: LarderSpace.s4) {
-                header
+                // It pads itself, so it takes back the page's.
+                header.padding(.horizontal, -LarderSpace.s4)
                 Text(L10n.recipeNewTitle)
                     .larderFont(.title)
                     .foregroundStyle(LarderColor.onBackground)
@@ -274,9 +275,9 @@ struct RecipesView: View {
         }
     }
 
-    private func plainRow<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    private func plainRow<Content: View>(inset: CGFloat = LarderSpace.s4, @ViewBuilder content: () -> Content) -> some View {
         content()
-            .listRowInsets(EdgeInsets(top: 0, leading: LarderSpace.s4, bottom: 0, trailing: LarderSpace.s4))
+            .listRowInsets(EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
     }
