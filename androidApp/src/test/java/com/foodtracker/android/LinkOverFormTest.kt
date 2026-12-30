@@ -1,5 +1,6 @@
 package com.foodtracker.android
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -20,6 +21,7 @@ import com.foodtracker.android.perf.FakeShoppingListRepository
 import com.foodtracker.android.perf.FakeShoppingSectionRepository
 import com.foodtracker.android.perf.FakeStapleRepository
 import com.foodtracker.model.AppSettings
+import com.foodtracker.model.ShoppingListEntry
 import com.foodtracker.recipe.NoRecipeAccount
 import com.foodtracker.recipe.NotAvailableRecipeBackend
 import com.foodtracker.recipe.NotAvailableRecipeStore
@@ -38,6 +40,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -49,6 +52,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
@@ -68,10 +72,10 @@ class LinkOverFormTest {
     private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
     // Not an ActivityScenario: it knows its activity by the intent, which onNewIntent replaces.
     private lateinit var activity: ActivityController<MainActivity>
+    private val shopping = FakeShoppingListRepository()
 
     @Before
     fun openTheAddForm() {
-        val shopping = FakeShoppingListRepository()
         val pantry = FakePantryRepository()
         startKoin {
             androidContext(context)
@@ -180,6 +184,26 @@ class LinkOverFormTest {
         restoreWith(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
         compose.onNodeWithText(QUESTION).assertDoesNotExist()
         compose.onNodeWithText(SHOPPING_EMPTY).assertExists()
+    }
+
+    @Test
+    fun scanningAfterAShoppingEntrysFormStartsFromNothing() {
+        // The camera refused earlier: the scanner offers "Type it in" at once.
+        shadowOf(context.packageManager).setShouldShowRequestPermissionRationale(Manifest.permission.CAMERA, true)
+        shopping.entriesFlow.value = listOf(
+            ShoppingListEntry(id = "e", productName = "Oat milk", addedDate = LocalDate(2026, 12, 1))
+        )
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText("Oat milk").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(SAVE, substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Oat milk").assertExists()
+
+        send(shortcut(MainActivity.SHORTCUT_SCAN))
+        compose.onNodeWithText("Type it in").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(SAVE, substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Oat milk").assertDoesNotExist()
     }
 
     @Test

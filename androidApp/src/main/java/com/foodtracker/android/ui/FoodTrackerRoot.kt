@@ -355,6 +355,9 @@ fun FoodTrackerRoot(
                     stateHolder.clearScanState()
                     scanningShoppingListEntry = null
                 }
+                // Only the entry's own form is opened with it: on the scanner it is left over from
+                // a form that a shortcut has replaced.
+                if (screen is LarderRoute.Scanner) scanningShoppingListEntry = null
             }
 
             LaunchedEffect(Unit) {
