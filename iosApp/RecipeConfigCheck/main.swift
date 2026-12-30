@@ -1379,6 +1379,11 @@ expect(IngredientFinder.cleaned("  Baby   spinach "), "Baby spinach", "finder: a
 expect(IngredientFinder.cleaned("   "), nil, "finder: nothing typed")
 expect(OwnRecipeText.canSave(name: " ", text: "x"), false, "own: a name is needed")
 expect(OwnRecipeText.canSave(name: "x", text: "y"), true, "own: name and text")
+// The text's counter, in code points as the cap is (Android: OwnRecipeScreen's `counter`).
+expect(OwnRecipeText.counter(String(repeating: "a", count: 8_999)), nil, "own: no counter under 9,000")
+expect(OwnRecipeText.counter(String(repeating: "a", count: 9_000)), "9000 / 10000", "own: the counter from 9,000")
+expect(OwnRecipeText.counter(RecipeLibrary.cut(String(repeating: "a", count: 11_400), max: OwnRecipeText.maxText)), "10000 / 10000", "own: a long paste reads as full")
+expect(OwnRecipeText.counter(String(repeating: "e\u{301}", count: 4_500)), "9000 / 10000", "own: code points are counted, not characters")
 // The payload: Android's shape, "own": {text, ingredients, removed, added, tidied}.
 let lMade = OwnRecipeText.recipe(name: "  Gran's   pie ", meal: .any, text: " - 2 leeks\n- cream\n", edits: OwnIngredientEdits(removed: ["Cream"], added: ["Bacon"]))
 expect(lMade.title, "Gran's pie", "own: the name tidied")

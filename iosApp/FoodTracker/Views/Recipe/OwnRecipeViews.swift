@@ -45,6 +45,7 @@ struct OwnRecipeEditorView: View {
                     L10n.ownRecipeText,
                     text: Binding(get: { text }, set: { text = RecipeLibrary.cut($0, max: OwnRecipeText.maxText) }),
                     placeholder: L10n.ownRecipeTextPlaceholder,
+                    count: OwnRecipeText.counter(text),
                     axis: .vertical,
                     // Room for a recipe from the start (Android: minLines = 8), growing with the text.
                     minLines: 8

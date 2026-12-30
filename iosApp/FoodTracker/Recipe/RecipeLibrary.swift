@@ -286,6 +286,14 @@ extension OwnRecipeText {
     static let maxName = 80
     static let maxText = 10_000
     static let maxTidyText = 4_000
+    /// The text's counter shows from this many code points on. Android: `OWN_TEXT_COUNTER_FROM`.
+    static let counterFrom = 9_000
+
+    /// "9120 / 10000" under the text near the cap, in code points as the cap is; nil otherwise.
+    static func counter(_ text: String) -> String? {
+        let count = text.unicodeScalars.count
+        return count >= counterFrom ? "\(count) / \(maxText)" : nil
+    }
 
     /// `canSaveOwnRecipe`: a name and some text.
     static func canSave(name: String, text: String) -> Bool {
