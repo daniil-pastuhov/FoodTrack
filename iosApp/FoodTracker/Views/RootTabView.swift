@@ -159,7 +159,7 @@ struct RootTabView: View {
                 }
             )
         }
-        .larderSheet(item: $productDetailItem, onDismiss: {
+        .larderSheet(item: $productDetailItem, fitsContent: true, onDismiss: {
             afterProductDetail?()
             afterProductDetail = nil
         }) { item in

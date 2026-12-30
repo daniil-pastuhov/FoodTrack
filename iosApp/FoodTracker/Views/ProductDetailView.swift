@@ -23,17 +23,33 @@ struct PantryProductDetail: View {
     var onClose: (() -> Void)? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var factsHeight: CGFloat = 0
+    @State private var contentHeight: CGFloat = 0
+    @State private var pinnedHeight: CGFloat = 0
 
     private var isPane: Bool { onClose == nil }
     private var actionsScroll: Bool { dynamicTypeSize.isAccessibilitySize }
+
+    /// The height the sheet opens at, so that no fact is cut: all of a plain item, its notes
+    /// included, or down to the end of the facts when a product's nutrition follows them, which
+    /// would fill the screen (not where the actions scroll too: nothing would hint at them below
+    /// the facts). The rest scrolls. 0 until measured.
+    private var openingHeight: CGFloat {
+        guard factsHeight > 0, contentHeight > 0, pinnedHeight > 0 || actionsScroll else { return 0 }
+        let shown = nutrition.isEmpty || actionsScroll ? contentHeight : factsHeight + 2 * LarderSpace.s4
+        return shown + (actionsScroll ? 0 : pinnedHeight)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: LarderSpace.s4) {
-                    header
-                    AllergenCallout(warnings: warnings)
-                    facts
+                    VStack(alignment: .leading, spacing: LarderSpace.s4) {
+                        header
+                        AllergenCallout(warnings: warnings)
+                        facts
+                    }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { factsHeight = $0 }
                     NutritionSections(nutrition: nutrition, warnings: warnings)
                     if let notes = item.notes, !notes.isEmpty {
                         DetailSection(L10n.homeNotesLabel) { DetailBody(notes) }
@@ -56,17 +72,22 @@ struct PantryProductDetail: View {
                 }
                 .padding(LarderSpace.s4)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
             }
             // Home's pane on wide windows starts at the top of the screen.
             .clipsBelowStatusBar()
             if !actionsScroll {
-                LarderDivider()
-                buttons
-                    .padding(.horizontal, LarderSpace.s4)
-                    .padding(.top, LarderSpace.s3)
-                    .padding(.bottom, isPane ? 0 : LarderSpace.s4)
+                VStack(spacing: 0) {
+                    LarderDivider()
+                    buttons
+                        .padding(.horizontal, LarderSpace.s4)
+                        .padding(.top, LarderSpace.s3)
+                        .padding(.bottom, isPane ? 0 : LarderSpace.s4)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pinnedHeight = $0 }
             }
         }
+        .larderSheetContentHeight(openingHeight)
     }
 
     private var header: some View {
