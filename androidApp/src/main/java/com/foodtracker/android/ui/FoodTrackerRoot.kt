@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foodtracker.android.R
 import com.foodtracker.android.camera.CameraScanMode
+import com.foodtracker.android.notification.restoreBackupWithReminders
 import com.foodtracker.android.ui.components.ProductDetailActions
 import com.foodtracker.android.ui.components.ProductDetailPane
 import com.foodtracker.android.ui.components.ProductDetailRoute
@@ -589,23 +590,26 @@ fun FoodTrackerRoot(
                         snackbarHostState.showSnackbar(context.getString(R.string.backup_import_malformed))
                         return@launch
                     }
-                    stateHolder.restoreBackup(raw, mode) { result, summary ->
-                        snackbarScope.launch {
-                            val message = when {
-                                result is BackupReadResult.Malformed ->
-                                    context.getString(R.string.backup_import_malformed)
-                                result is BackupReadResult.UnsupportedVersion ->
-                                    context.getString(R.string.backup_import_unsupported)
-                                summary.isEmpty -> context.getString(R.string.backup_import_empty)
-                                else -> context.resources.getQuantityString(
-                                    R.plurals.backup_import_success,
-                                    summary.itemsRestored,
-                                    summary.itemsRestored
-                                )
-                            }
-                            snackbarHostState.showSnackbar(message)
-                        }
+                    val (result, summary) = restoreBackupWithReminders(
+                        context.applicationContext,
+                        stateHolder,
+                        org.koin.java.KoinJavaComponent.get(com.foodtracker.repository.PantryRepository::class.java),
+                        raw,
+                        mode
+                    )
+                    val message = when {
+                        result is BackupReadResult.Malformed ->
+                            context.getString(R.string.backup_import_malformed)
+                        result is BackupReadResult.UnsupportedVersion ->
+                            context.getString(R.string.backup_import_unsupported)
+                        summary.isEmpty -> context.getString(R.string.backup_import_empty)
+                        else -> context.resources.getQuantityString(
+                            R.plurals.backup_import_success,
+                            summary.itemsRestored,
+                            summary.itemsRestored
+                        )
                     }
+                    snackbarHostState.showSnackbar(message)
                 }
             }
 

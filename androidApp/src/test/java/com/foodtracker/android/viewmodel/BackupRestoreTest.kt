@@ -25,6 +25,8 @@ import com.foodtracker.viewmodel.PantryStateHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
@@ -46,7 +48,8 @@ class BackupRestoreTest {
         entries: List<ShoppingListEntry> = emptyList(),
         categories: List<CategoryPreference> = emptyList(),
         settings: AppSettings = AppSettings(),
-        staples: List<Staple> = emptyList()
+        staples: List<Staple> = emptyList(),
+        dispatcher: TestDispatcher = UnconfinedTestDispatcher()
     ) {
         val pantry = FakePantryRepository(items)
         val stapleRepo = FakeStapleRepository(staples)
@@ -54,7 +57,7 @@ class BackupRestoreTest {
         val localProducts = FakeLocalProductRepository()
         val names = FakeProductNameRepository()
         val settingsRepository = FakeSettingsRepository(settings)
-        val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val stateHolder = PantryStateHolder(
             repository = pantry,
             settingsRepository = settingsRepository,
@@ -224,6 +227,28 @@ class BackupRestoreTest {
             val (_, summary) = target.restore(json, RestoreMode.REPLACE)
             assertEquals(9, target.stateHolder.uiState.value.settings.expiringSoonDays)
             assertTrue(summary.settingsRestored)
+        } finally {
+            target.close()
+        }
+    }
+
+    @Test
+    fun testReplacedSettingsAreStoredByTheTimeTheRestoreReports() {
+        // The reminders set right after a restore read the stored settings. The scope runs one
+        // task at a time, so what stores every other settings change hasn't had its turn yet.
+        val source = Fixture(items = listOf(item("a", "Milk")), settings = AppSettings(expiringSoonDays = 9))
+        val json = try { source.exportJson() } finally { source.close() }
+
+        val dispatcher = StandardTestDispatcher()
+        val target = Fixture(settings = AppSettings(expiringSoonDays = 2), dispatcher = dispatcher)
+        try {
+            dispatcher.scheduler.runCurrent()
+            var stored: Int? = null
+            target.stateHolder.restoreBackup(json, RestoreMode.REPLACE) { _, _ ->
+                stored = target.settingsRepository.getSettings().expiringSoonDays
+            }
+            dispatcher.scheduler.runCurrent()
+            assertEquals(9, stored)
         } finally {
             target.close()
         }

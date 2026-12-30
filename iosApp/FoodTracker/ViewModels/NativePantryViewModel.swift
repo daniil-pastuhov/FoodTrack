@@ -2221,6 +2221,8 @@ public class NativePantryViewModel: ObservableObject {
             try? modelContext.delete(model: ProductNameRecord.self)
             try? modelContext.delete(model: StapleRecord.self)
             try? modelContext.save()
+            // The replaced items' reminders would still fire.
+            IOSNotificationManager.shared.cancelAll()
         }
 
         // Category preferences go back first: items and shopping entries reference categories by
@@ -2242,11 +2244,11 @@ public class NativePantryViewModel: ObservableObject {
         }
 
         let existingItemIds = Set(((try? modelContext.fetch(FetchDescriptor<PantryItemRecord>())) ?? []).map { $0.id })
-        var itemsRestored = 0
+        var restoredItems: [PantryItem] = []
         for item in document.items {
             if mode == .merge && existingItemIds.contains(item.id) { continue }
             modelContext.insert(PantryItemRecord(from: item))
-            itemsRestored += 1
+            restoredItems.append(item)
         }
 
         // Sections before entries, so no restored entry points at a missing section. On a merge
@@ -2327,11 +2329,14 @@ public class NativePantryViewModel: ObservableObject {
         loadShoppingList()
         loadKnownProductNames()
         loadStaples()
+        // After the settings above, which they are scheduled by. One whose time has passed isn't
+        // fired now: a backup would otherwise send a burst of them.
+        restoredItems.forEach { IOSNotificationManager.shared.scheduleNotification(for: $0, fireIfPast: false) }
         IOSNotificationManager.shared.scheduleDigestNotification(items: items)
         WidgetCenter.shared.reloadAllTimelines()
 
         return (result, RestoreSummary(
-            itemsRestored: itemsRestored,
+            itemsRestored: restoredItems.count,
             shoppingEntriesRestored: entriesRestored,
             productsRestored: document.products.count,
             categoriesRestored: document.categoryPreferences.count,

@@ -708,6 +708,9 @@ class PantryStateHolder(
             // Someone restoring a backup is past first run, even if the backup is older than
             // onboarding or the pantry in it is empty.
             updateSettings(document.settings.copy(onboardingCompleted = true))
+            // Stored before this returns, not whenever the collector gets to it: the reminders set
+            // right after a restore read the stored settings.
+            settingsRepository.saveSettings(settingsState.value)
         }
 
         return RestoreSummary(
