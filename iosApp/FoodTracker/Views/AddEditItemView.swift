@@ -21,6 +21,8 @@ public struct AddEditItemView: View {
     var prefillImageUrl: String?
     var prefillDate: Date?
     var prefillCategory: String?
+    /// How many a *new* item starts with: the quantity of the shopping list entry it fills in.
+    var prefillQuantity: Int
     /// Expiry to start a *new* item from when the scan produced no date of its own, plus where
     /// it came from so the form can say so - see `ShelfLifeSuggestion`.
     var prefillSuggestion: ShelfLifeSuggestion?
@@ -185,6 +187,7 @@ public struct AddEditItemView: View {
         prefillImageUrl: String? = nil,
         prefillDate: Date? = nil,
         prefillCategory: String? = nil,
+        prefillQuantity: Int = 1,
         prefillSuggestion: ShelfLifeSuggestion? = nil,
         onDuplicateMerged: @escaping (PantryItem) -> Void = { _ in }
     ) {
@@ -196,6 +199,7 @@ public struct AddEditItemView: View {
         self.prefillImageUrl = prefillImageUrl
         self.prefillDate = prefillDate
         self.prefillCategory = prefillCategory
+        self.prefillQuantity = prefillQuantity
         self.prefillSuggestion = prefillSuggestion
         self.onDuplicateMerged = onDuplicateMerged
     }
@@ -773,6 +777,7 @@ public struct AddEditItemView: View {
             storageLocation = viewModel.storageLocationForNewItem(barcode: prefillBarcode)
             categorySource = prefillCategory
             category = prefillCategory.map { categoryFieldText($0, viewModel.categoryPreferences) } ?? ""
+            quantity = min(max(prefillQuantity, 1), maxItemQuantity)
             if let date = prefillDate {
                 expiryDate = date
             } else if let suggested = prefillSuggestion?.date {

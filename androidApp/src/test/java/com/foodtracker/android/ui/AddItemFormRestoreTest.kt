@@ -38,6 +38,7 @@ import com.foodtracker.model.AppSettings
 import com.foodtracker.model.PantryItem
 import com.foodtracker.model.ShelfLifeSource
 import com.foodtracker.model.ShelfLifeSuggestion
+import com.foodtracker.model.ShoppingListEntry
 import com.foodtracker.recipe.OnDeviceAvailability
 import com.foodtracker.recipe.OnDeviceRecipeModel
 import com.foodtracker.recipe.RecipeStateHolder
@@ -91,6 +92,7 @@ class AddItemFormRestoreTest {
     private val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
     private val restoration = StateRestorationTester(compose)
     private val stored = FakePantryRepository()
+    private val shopping = FakeShoppingListRepository()
 
     // One process: read as the root is composed, replaced for the next one.
     private var screen = mutableStateOf<LarderRoute>(LarderRoute.Home)
@@ -156,6 +158,40 @@ class AddItemFormRestoreTest {
     }
 
     @Test
+    fun aShoppingEntryBringsItsQuantity() {
+        shopping.entriesFlow.value = listOf(bananas)
+        show(LarderRoute.Shopping)
+        tap("Bananas")
+        restoreInNewProcess()
+        // As MainActivity does for the entry the form was filling in.
+        pantry.beginScanForShoppingListEntry(bananas.id)
+        save()
+        assertEquals(listOf("Bananas" to 12), stored.itemsFlow.value.map { it.name to it.quantity })
+        assertEquals(emptyList<ShoppingListEntry>(), shopping.entriesFlow.value)
+    }
+
+    @Test
+    fun aShoppingEntrysQuantityIsNotAChange() {
+        shopping.entriesFlow.value = listOf(bananas)
+        show(LarderRoute.Shopping)
+        tap("Bananas")
+        back()
+        compose.onAllNodesWithText("Discard changes?").assertCountEquals(0)
+        assertEquals(LarderRoute.Shopping, screen.value)
+        assertEquals(listOf(bananas), shopping.entriesFlow.value)
+    }
+
+    @Test
+    fun aShoppingEntrysQuantityStaysWithinTheForms() {
+        // An imported list can ask for up to 999.
+        shopping.entriesFlow.value = listOf(bananas.copy(quantity = 150))
+        show(LarderRoute.Shopping)
+        tap("Bananas")
+        save()
+        assertEquals(listOf(99), stored.itemsFlow.value.map { it.quantity })
+    }
+
+    @Test
     fun anItemGoneFromThePantryFallsBackToHome() {
         stored.itemsFlow.value = listOf(milk)
         show(LarderRoute.AddItem(AddItemMode.Edit(milk.id)))
@@ -191,7 +227,7 @@ class AddItemFormRestoreTest {
     fun theRouteSurvivesTheSavedState() {
         val day = LocalDate(2026, 12, 29)
         val full = ItemPrefill(
-            "7038010000", "Milk", "Tine", "file:///a b.jpg", day, "Dairy",
+            "7038010000", "Milk", "Tine", "file:///a b.jpg", day, "Dairy", 12,
             ShelfLifeSuggestion(day, ShelfLifeSource.REMEMBERED, 14)
         )
         listOf(
@@ -209,6 +245,8 @@ class AddItemFormRestoreTest {
             storageLocation = "Fridge", category = "Dairy", quantity = 2, amount = "400 ml"
         )
     }
+
+    private val bananas = ShoppingListEntry("b", "Bananas", quantity = 12, addedDate = LocalDate(2026, 12, 1))
 
     private fun show(route: LarderRoute) {
         startProcess(stored)
@@ -265,7 +303,6 @@ class AddItemFormRestoreTest {
     }
 
     private fun pantryOf(repository: PantryRepository): PantryStateHolder {
-        val shopping = FakeShoppingListRepository()
         return PantryStateHolder(
             repository = repository,
             settingsRepository = FakeSettingsRepository(AppSettings(onboardingCompleted = true)),

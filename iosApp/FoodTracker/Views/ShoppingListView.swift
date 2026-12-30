@@ -22,6 +22,8 @@ struct ShoppingListView: View {
     @State private var prefillImageUrl: String?
     @State private var prefillDate: Date?
     @State private var prefillCategory: String?
+    /// The quantity of the list entry the form fills in, or 1 when it fills in none.
+    @State private var prefillQuantity: Int = 1
     /// Expiry to start a new item from when the scan produced no date of its own - the
     /// shelf life this barcode was last given, or its category's default.
     @State private var prefillSuggestion: ShelfLifeSuggestion?
@@ -164,6 +166,7 @@ struct ShoppingListView: View {
                             prefillImageUrl = imageUrl
                             prefillDate = date
                             prefillCategory = category ?? entry.category
+                            prefillQuantity = entry.quantity
                             prefillSuggestion = suggestion
                             showAddEdit = true
                         case .suggestions(let candidates):
@@ -183,6 +186,7 @@ struct ShoppingListView: View {
                             prefillImageUrl = imageUrl
                             prefillDate = date
                             prefillCategory = category
+                            prefillQuantity = 1
                             prefillSuggestion = suggestion
                             showAddEdit = true
                         }
@@ -193,6 +197,7 @@ struct ShoppingListView: View {
                         prefillImageUrl = imageUrl
                         prefillDate = date
                         prefillCategory = category ?? scanningEntry?.category
+                        prefillQuantity = scanningEntry?.quantity ?? 1
                         prefillSuggestion = suggestion
                         showAddEdit = true
                     }
@@ -210,6 +215,7 @@ struct ShoppingListView: View {
                     prefillImageUrl: prefillImageUrl,
                     prefillDate: prefillDate,
                     prefillCategory: prefillCategory,
+                    prefillQuantity: prefillQuantity,
                     prefillSuggestion: prefillSuggestion,
                     onDuplicateMerged: { updated in
                         importResult = L10n.duplicateAdded(updated.name, updated.quantity)
@@ -519,6 +525,7 @@ struct ShoppingListView: View {
                 prefillImageUrl = pendingMatchImageUrl
                 prefillDate = pendingMatchDate
                 prefillCategory = pendingMatchCategory ?? candidate.category
+                prefillQuantity = candidate.quantity
                 prefillSuggestion = pendingMatchSuggestion
                 showAddEdit = true
             }
@@ -530,6 +537,7 @@ struct ShoppingListView: View {
             prefillImageUrl = pendingMatchImageUrl
             prefillDate = pendingMatchDate
             prefillCategory = pendingMatchCategory
+            prefillQuantity = 1
             prefillSuggestion = pendingMatchSuggestion
             showAddEdit = true
         })
@@ -585,6 +593,7 @@ struct ShoppingListView: View {
         prefillImageUrl = nil
         prefillDate = nil
         prefillCategory = entry.category
+        prefillQuantity = entry.quantity
         showAddEdit = true
     }
 

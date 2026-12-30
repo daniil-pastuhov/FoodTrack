@@ -414,6 +414,7 @@ fun FoodTrackerRoot(
                         imageUrl = null,
                         expiryDate = null,
                         category = entry.category,
+                        quantity = entry.quantity,
                         suggestion = null
                     )
                 )
@@ -1050,6 +1051,7 @@ fun FoodTrackerRoot(
                                                                 imageUrl = imageUrl,
                                                                 expiryDate = expiryDate,
                                                                 category = category ?: result.entry.category,
+                                                                quantity = result.entry.quantity,
                                                                 suggestion = suggestedExpiry
                                                             )
                                                         )
@@ -1091,6 +1093,7 @@ fun FoodTrackerRoot(
                                                         imageUrl = imageUrl,
                                                         expiryDate = expiryDate,
                                                         category = category ?: fallbackEntry?.category,
+                                                        quantity = fallbackEntry?.quantity ?: 1,
                                                         suggestion = suggestedExpiry
                                                     )
                                                 )
@@ -1129,6 +1132,7 @@ fun FoodTrackerRoot(
                                                 prefillImageUrl = prefill?.imageUrl,
                                                 prefillExpiryDate = prefill?.expiryDate,
                                                 prefillCategory = prefill?.category,
+                                                prefillQuantity = prefill?.quantity ?: 1,
                                                 prefillSuggestion = prefill?.suggestion,
                                                 settings = settings,
                                                 onNavigateBack = {
@@ -1314,6 +1318,7 @@ fun FoodTrackerRoot(
                                     imageUrl = pending.imageUrl,
                                     expiryDate = pending.expiryDate,
                                     category = pending.category ?: chosen.category,
+                                    quantity = chosen.quantity,
                                     suggestion = pending.suggestedExpiry
                                 )
                             )

@@ -107,6 +107,7 @@ import com.foodtracker.android.util.storageLocationLabel
 import com.foodtracker.model.AmountUnit
 import com.foodtracker.model.AppSettings
 import com.foodtracker.model.ItemAmount
+import com.foodtracker.model.MAX_ITEM_QUANTITY
 import com.foodtracker.model.isAmountNumberInput
 import com.foodtracker.model.parseAmountNumber
 import com.foodtracker.model.ExpiryStatus
@@ -137,6 +138,8 @@ fun AddEditItemScreen(
     prefillImageUrl: String?,
     prefillExpiryDate: LocalDate?,
     prefillCategory: String?,
+    /** How many a *new* item starts with: the quantity of the shopping list entry it fills in. */
+    prefillQuantity: Int = 1,
     /** Expiry to start a *new* item from when the scan produced no date of its own, plus where
      *  it came from so the form can say so - see [ShelfLifeSuggestion]. */
     prefillSuggestion: ShelfLifeSuggestion?,
@@ -224,7 +227,7 @@ fun AddEditItemScreen(
         category = categoryWord
     }
     var quantity by rememberSaveable {
-        mutableStateOf(initialItem?.quantity ?: 1)
+        mutableStateOf(initialItem?.quantity ?: prefillQuantity.coerceIn(1, MAX_ITEM_QUANTITY))
     }
     // The optional weight or volume: the number as typed and its unit, an amount only with both.
     // A new item starts from what was last chosen for the product (by barcode, else by name)

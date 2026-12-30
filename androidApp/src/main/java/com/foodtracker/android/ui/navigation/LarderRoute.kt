@@ -78,6 +78,8 @@ data class ItemPrefill(
     val imageUrl: String? = null,
     val expiryDate: LocalDate? = null,
     val category: String? = null,
+    /** How many to start from: a shopping list entry's quantity, or 1. */
+    val quantity: Int = 1,
     /** Expiry to start from when the scan had no date of its own: the shelf life this barcode
      *  was last given, or its category's default. */
     val suggestion: ShelfLifeSuggestion? = null
@@ -96,6 +98,7 @@ fun LarderRoute.AddItem.toBundle(): Bundle = Bundle().also { bundle ->
             putString("imageUrl", mode.prefill.imageUrl)
             putString("expiryDate", mode.prefill.expiryDate?.toString())
             putString("category", mode.prefill.category)
+            putInt("quantity", mode.prefill.quantity)
             putString("suggestion", mode.prefill.suggestion?.toSavedText())
         })
     }
@@ -113,6 +116,7 @@ fun addItemRouteOf(bundle: Bundle): LarderRoute.AddItem {
                 imageUrl = prefill.getString("imageUrl"),
                 expiryDate = prefill.getString("expiryDate")?.let(LocalDate::parse),
                 category = prefill.getString("category"),
+                quantity = prefill.getInt("quantity", 1),
                 suggestion = prefill.getString("suggestion")?.let(::savedSuggestionOf)
             )
         )
