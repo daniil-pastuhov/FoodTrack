@@ -37,6 +37,8 @@ public enum BackupReadResult {
     case malformed
     /// Written by a newer version of the app than this one.
     case unsupportedVersion(Int)
+    /// Read, but writing it to the store failed: nothing was changed.
+    case notRestored
 }
 
 /// A full export of everything the app stores locally.

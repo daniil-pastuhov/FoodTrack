@@ -589,6 +589,11 @@ fun FoodTrackerRoot(
                         raw,
                         mode
                     )
+                    if (result is BackupReadResult.NotRestored) {
+                        // Nothing was changed. No string says so yet, so nothing is claimed either.
+                        android.util.Log.w("Backup", "Restore failed", result.cause)
+                        return@launch
+                    }
                     val message = when {
                         result is BackupReadResult.Malformed ->
                             context.getString(R.string.backup_import_malformed)

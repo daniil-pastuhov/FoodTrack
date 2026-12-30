@@ -1,4 +1,6 @@
 import Foundation
+import SQLite3
+import SwiftData
 
 // Stub: the real one lives in NativePantryViewModel.swift, which needs UIKit.
 func stripLanguagePrefix(_ raw: String) -> String { raw }
@@ -222,6 +224,121 @@ expect(
 let renamedOther = [category("", "Rest"), category("en:misc", "Sonstiges")]
 expect(withUncategorizedName(renamedOther), renamedOther, "a renamed Other is left alone")
 expect(categoryForFieldText("shopping_list_uncategorized", original: nil, withUncategorizedName([category("", "Sonstiges")])), "", "typing Other's name means no category")
+
+// A restore is all or nothing (`BackupRestore`), on a real store in a temporary file.
+// Android: RestoreTransactionTest.
+final class Device {
+    let url = FileManager.default.temporaryDirectory.appendingPathComponent("restore-\(UUID().uuidString).store")
+    let container: ModelContainer
+    let context: ModelContext
+
+    init() throws {
+        let schema = Schema([
+            PantryItemRecord.self, ShoppingListEntryRecord.self, ProductNameRecord.self, LocalProductRecord.self,
+            CategoryPreferenceRecord.self, ShoppingSectionRecord.self, StapleRecord.self,
+        ])
+        container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+        context = ModelContext(container)
+        for (id, name) in [("a", "Milk"), ("b", "Kefir")] { context.insert(PantryItemRecord(from: Device.item(id, name))) }
+        context.insert(ShoppingListEntryRecord(from: Device.entry("s1", "Bread")))
+        context.insert(ShoppingSectionRecord(from: ShoppingSection(id: "dairy", name: "Dairy", sortOrder: 1)))
+        context.insert(CategoryPreferenceRecord(from: CategoryPreference(originName: "Dairy", displayName: "Meieri")))
+        context.insert(LocalProductRecord(barcode: "111", name: "Milk"))
+        context.insert(ProductNameRecord(normalizedName: "milk", displayName: "Milk", lastUsedAt: Date(), sortOrder: 7))
+        context.insert(StapleRecord(from: Staple(id: "salt", name: "Salt", presetId: "salt", addedAtEpochMillis: 1)))
+        try context.save()
+    }
+
+    static func item(_ id: String, _ name: String) -> PantryItem {
+        PantryItem(id: id, name: name, expiryDate: Date(timeIntervalSince1970: 1_900_000_000), storageLocation: "Fridge")
+    }
+    static func entry(_ id: String, _ name: String) -> ShoppingListEntry {
+        ShoppingListEntry(id: id, productName: name, addedDate: Date(timeIntervalSince1970: 1_890_000_000))
+    }
+
+    /// Every stored row, read through `context` (default: a fresh one, so what is in the store).
+    func rows(in given: ModelContext? = nil) -> [String] {
+        let context = given ?? ModelContext(container)
+        func all<T: PersistentModel>(_ type: T.Type, _ text: (T) -> String) -> [String] {
+            ((try? context.fetch(FetchDescriptor<T>())) ?? []).map(text).sorted()
+        }
+        return all(PantryItemRecord.self) { "item \($0.id)=\($0.name)" }
+            + all(ShoppingListEntryRecord.self) { "entry \($0.id)=\($0.productName)" }
+            + all(ShoppingSectionRecord.self) { "section \($0.id)" }
+            + all(CategoryPreferenceRecord.self) { "category \($0.displayName)" }
+            + all(LocalProductRecord.self) { "product \($0.barcode)=\($0.name)" }
+            + all(ProductNameRecord.self) { "name \($0.displayName) \($0.sortOrder ?? 0)" }
+            + all(StapleRecord.self) { "staple \($0.id)" }
+    }
+
+    /// Makes any new row in `table` an SQLite error, half way through a save. (Not RAISE: Core
+    /// Data takes a constraint error for a unique conflict and carries on.)
+    func refuse(_ table: String) {
+        var database: OpaquePointer?
+        sqlite3_open(url.path, &database)
+        let made = sqlite3_exec(
+            database,
+            "CREATE TRIGGER refuse BEFORE INSERT ON \(table) BEGIN SELECT abs(-9223372036854775807 - 1); END", nil, nil, nil
+        )
+        expect(made, SQLITE_OK, "trigger on \(table)")
+        sqlite3_close(database)
+    }
+}
+
+let replacement = BackupDocument(
+    // "a" and "Milk" are on the device too.
+    items: [Device.item("a", "Cod"), Device.item("c", "Eel")],
+    shoppingList: [Device.entry("s2", "Tea")],
+    shoppingSections: [ShoppingSection(id: "bakery", name: "Bakery", sortOrder: 1)],
+    categoryPreferences: [CategoryPreference(originName: "Fish", displayName: "Fish")],
+    products: [CachedProduct(barcode: "222", name: "Eel")],
+    knownProductNames: ["Milk", "Eel"],
+    staples: [Staple(id: "oil", name: "Oil", presetId: nil, addedAtEpochMillis: 1)]
+)
+for mode in [RestoreMode.replace, .merge] {
+    for table in ["ZPANTRYITEMRECORD", "ZSHOPPINGLISTENTRYRECORD", "ZPRODUCTNAMERECORD", "ZSTAPLERECORD"] {
+        let device = try! Device()
+        let before = device.rows()
+        expect(before.count, 8, "the device's rows")
+        device.refuse(table)
+        do {
+            _ = try BackupRestore.write(replacement, mode: mode, in: device.context)
+            failures += 1
+            print("FAIL a \(mode) refused at \(table) said it went through")
+        } catch {}
+        expect(device.rows(), before, "a \(mode) refused at \(table) leaves the store as it was")
+        expect(device.rows(in: device.context), before, "and the context")
+    }
+}
+do {
+    let device = try! Device()
+    let written = try! BackupRestore.write(replacement, mode: .replace, in: device.context)
+    let expected = [
+        "item a=Cod", "item c=Eel", "entry s2=Tea", "section bakery", "category Fish", "product 222=Eel",
+        "name Eel 0.0", "name Milk 0.0", "staple oil",
+    ]
+    expect(device.rows(), expected, "a replace leaves exactly the backup")
+    expect(device.rows(in: device.context), expected, "also in the context")
+    expect(written.items.map(\.id), ["a", "c"], "the restored items")
+    expect(written.summary.itemsRestored, 2, "their count")
+    // Again: every id is there already.
+    _ = try! BackupRestore.write(replacement, mode: .replace, in: device.context)
+    expect(device.rows(), expected, "the same replace twice")
+}
+do {
+    let device = try! Device()
+    let written = try! BackupRestore.write(replacement, mode: .merge, in: device.context)
+    expect(written.summary.itemsRestored, 1, "a merge counts what it added")
+    expect(
+        device.rows(),
+        [
+            "item a=Milk", "item b=Kefir", "item c=Eel", "entry s1=Bread", "entry s2=Tea", "section bakery", "section dairy",
+            "category Fish", "category Meieri", "product 111=Milk", "product 222=Eel", "name Eel 0.0", "name Milk 7.0",
+            "staple oil", "staple salt",
+        ],
+        "a merge keeps what is there"
+    )
+}
 
 if failures > 0 {
     print("\(failures) failure(s)")

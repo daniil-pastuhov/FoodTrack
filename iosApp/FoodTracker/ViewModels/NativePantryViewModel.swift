@@ -2204,6 +2204,8 @@ public class NativePantryViewModel: ObservableObject {
     /// `.replace` clears local data first and also restores the backup's settings; merge
     /// deliberately leaves settings alone, since those are the settings of the device the user is
     /// holding rather than of the file they are importing.
+    ///
+    /// All or nothing (`BackupRestore`): on an error everything is left as it was (`.notRestored`).
     public func restoreBackup(_ raw: String, mode: RestoreMode) -> (BackupReadResult, RestoreSummary) {
         let result = BackupSerializer.decode(raw)
         guard case .success(let document) = result else {
@@ -2212,115 +2214,22 @@ public class NativePantryViewModel: ObservableObject {
         // Said to have nothing to restore, so Replace must not clear anything for it either.
         guard !document.isEmpty else { return (result, RestoreSummary()) }
 
-        if mode == .replace {
-            try? modelContext.delete(model: PantryItemRecord.self)
-            try? modelContext.delete(model: ShoppingListEntryRecord.self)
-            try? modelContext.delete(model: ShoppingSectionRecord.self)
-            try? modelContext.delete(model: LocalProductRecord.self)
-            try? modelContext.delete(model: CategoryPreferenceRecord.self)
-            try? modelContext.delete(model: ProductNameRecord.self)
-            try? modelContext.delete(model: StapleRecord.self)
-            try? modelContext.save()
-            // The replaced items' reminders would still fire.
-            IOSNotificationManager.shared.cancelAll()
+        let summary: RestoreSummary
+        let restoredItems: [PantryItem]
+        do {
+            (summary, restoredItems) = try BackupRestore.write(document, mode: mode, in: modelContext)
+        } catch {
+            return (.notRestored, RestoreSummary())
         }
 
-        // Category preferences go back first: items and shopping entries reference categories by
-        // origin, and restoring those first would auto-register each origin with a default
-        // display name that the backup's own (possibly renamed) version would then overwrite.
-        let existingPreferences = (try? modelContext.fetch(FetchDescriptor<CategoryPreferenceRecord>())) ?? []
-        var preferenceByOrigin = Dictionary(
-            existingPreferences.map { ($0.originName, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        for preference in document.categoryPreferences {
-            if let existing = preferenceByOrigin[preference.originName] {
-                existing.update(from: preference)
-            } else {
-                let record = CategoryPreferenceRecord(from: preference)
-                modelContext.insert(record)
-                preferenceByOrigin[preference.originName] = record
-            }
-        }
-
-        let existingItemIds = Set(((try? modelContext.fetch(FetchDescriptor<PantryItemRecord>())) ?? []).map { $0.id })
-        var restoredItems: [PantryItem] = []
-        for item in document.items {
-            if mode == .merge && existingItemIds.contains(item.id) { continue }
-            modelContext.insert(PantryItemRecord(from: item))
-            restoredItems.append(item)
-        }
-
-        // Sections before entries, so no restored entry points at a missing section. On a merge
-        // a section that already exists keeps this device's name, order and collapse state.
-        let existingSectionIds = Set(((try? modelContext.fetch(FetchDescriptor<ShoppingSectionRecord>())) ?? []).map { $0.id })
-        var sectionsRestored = 0
-        for section in document.shoppingSections where !section.isDefault && !existingSectionIds.contains(section.id) {
-            modelContext.insert(ShoppingSectionRecord(from: section))
-            sectionsRestored += 1
-        }
-
-        let existingEntryIds = Set(((try? modelContext.fetch(FetchDescriptor<ShoppingListEntryRecord>())) ?? []).map { $0.id })
-        var entriesRestored = 0
-        for entry in document.shoppingList {
-            if mode == .merge && existingEntryIds.contains(entry.id) { continue }
-            modelContext.insert(ShoppingListEntryRecord(from: entry))
-            entriesRestored += 1
-        }
-
-        let existingProducts = (try? modelContext.fetch(FetchDescriptor<LocalProductRecord>())) ?? []
-        var productByBarcode = Dictionary(
-            existingProducts.map { ($0.barcode, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        for product in document.products {
-            let barcode = product.barcode.trimmingCharacters(in: .whitespaces)
-            guard !barcode.isEmpty else { continue }
-            if let existing = productByBarcode[barcode] {
-                existing.name = product.name
-                existing.brand = product.brand
-                existing.imageUrl = product.imageUrl
-                existing.category = product.category
-                existing.shelfLifeDays = product.shelfLifeDays
-                existing.storageLocation = product.storageLocation
-                existing.lastAmount = product.lastAmount
-                existing.apply(product.nutrition)
-            } else {
-                let record = LocalProductRecord(
-                    barcode: barcode,
-                    name: product.name,
-                    brand: product.brand,
-                    imageUrl: product.imageUrl,
-                    category: product.category,
-                    shelfLifeDays: product.shelfLifeDays,
-                    storageLocation: product.storageLocation,
-                    nutrition: product.nutrition,
-                    lastAmount: product.lastAmount
-                )
-                modelContext.insert(record)
-                productByBarcode[barcode] = record
-            }
-        }
-
-        // Replace: the backup's staples, at most 20. Merge: only those not already a staple
-        // (by any of their names), up to 20 in all.
-        let existingStaples = ((try? modelContext.fetch(FetchDescriptor<StapleRecord>())) ?? []).map(\.asStaple)
-        let staplesToAdd = mode == .replace
-            ? Staples.toRestore(replacing: document.staples)
-            : Staples.toRestore(merging: document.staples, into: existingStaples)
-        for staple in staplesToAdd { modelContext.insert(StapleRecord(from: staple)) }
-
-        try? modelContext.save()
-
-        for name in document.knownProductNames {
-            recordProductName(name)
-        }
-
+        // Only once the database part is in: the settings, and the replaced items' reminders,
+        // which would still fire.
         if mode == .replace {
             // Backups don't carry this flag, and someone restoring has no use for a first run.
             var settings = document.settings
             settings.onboardingCompleted = true
             SettingsStore.shared.save(settings)
+            IOSNotificationManager.shared.cancelAll()
         }
 
         loadCategoryPreferences()
@@ -2335,16 +2244,7 @@ public class NativePantryViewModel: ObservableObject {
         IOSNotificationManager.shared.scheduleDigestNotification(items: items)
         WidgetCenter.shared.reloadAllTimelines()
 
-        return (result, RestoreSummary(
-            itemsRestored: restoredItems.count,
-            shoppingEntriesRestored: entriesRestored,
-            productsRestored: document.products.count,
-            categoriesRestored: document.categoryPreferences.count,
-            staplesRestored: staplesToAdd.count,
-            sectionsRestored: sectionsRestored,
-            namesRestored: document.knownProductNames.count,
-            settingsRestored: mode == .replace
-        ))
+        return (result, summary)
     }
 
     public func clearAllData() {

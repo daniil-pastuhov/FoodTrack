@@ -53,6 +53,7 @@ import com.foodtracker.staples.mayRestore
 import com.foodtracker.staples.ordered
 import com.foodtracker.staples.stapleKey
 import com.foodtracker.util.DateUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -72,6 +73,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -237,7 +240,11 @@ class PantryStateHolder(
     private val todayProvider: () -> LocalDate = DateUtils::today,
     /** A clock that only moves forward, in milliseconds, for Batch mode's date window (see
      *  [BatchDateWindow]). Injectable so a test can let the window run out without waiting. */
-    private val nowMillis: () -> Long = ::monotonicMillis
+    private val nowMillis: () -> Long = ::monotonicMillis,
+    /** Runs a block of repository writes as one database transaction: all of them, or none when
+     *  it throws. Plain by default, for fakes; the app passes Room's (AppModule). Inside it, only
+     *  suspend calls: a flow collected there would wait for the transaction itself. */
+    private val databaseTransaction: suspend (block: suspend () -> Unit) -> Unit = { block -> block() }
 ) {
     // Read once. getSettings() is a synchronous SharedPreferences read plus a JSON decode, and
     // it happens while the DI graph is being built — i.e. on the main thread during startup.
@@ -257,6 +264,9 @@ class PantryStateHolder(
     /** Category preferences, shared by the pantry derivation and the shopping list derivation so
      *  the underlying Room query runs once rather than once per consumer. */
     private val preferencesState = MutableStateFlow(emptyList<CategoryPreference>())
+
+    /** Held by a restore's database part and by [registerCategories], taken before the transaction. */
+    private val restoreOrRegister = Mutex()
 
     /** The date the pantry is derived against. An input to [basePantry] like any other, so when
      *  the day rolls over every "expires in N days" label and status is rebuilt.
@@ -340,7 +350,9 @@ class PantryStateHolder(
             }
                 .flowOn(computationContext)
                 .collect { (base, filter, filtered) ->
-                    registerCategories(base.items.mapNotNull { it.category })
+                    registerCategories(base.items.mapNotNull { it.category }) {
+                        repository.getItemsFlow().first().mapNotNull { it.category }
+                    }
                     // Before isLoading drops below, so needsOnboarding can't flash true for
                     // someone upgrading with a full pantry.
                     if (base.items.isNotEmpty()) completeOnboarding()
@@ -417,7 +429,9 @@ class PantryStateHolder(
                     // Categories still register from here: the shopping list no longer groups
                     // by them, but an entry's category is carried into the pantry on purchase,
                     // so Settings should know it as soon as it is seen.
-                    registerCategories(entries.mapNotNull { it.category })
+                    registerCategories(entries.mapNotNull { it.category }) {
+                        shoppingListRepository.getEntriesFlow().first().mapNotNull { it.category }
+                    }
                     _uiState.update {
                         it.copy(shoppingList = entries, shoppingRows = rows, shoppingSections = sections)
                     }
@@ -503,18 +517,27 @@ class PantryStateHolder(
     /** Auto-registers any category in [origins] not already known, so it shows up in Settings
      *  (see CategorySettingsScreen) the first time a product carrying it is scanned or added,
      *  without requiring the user to configure anything up front. Origins already known (per the
-     *  latest [PantryUiState.categoryPreferences]) are skipped without a DB write. */
-    private suspend fun registerCategories(origins: List<String>) {
+     *  latest [PantryUiState.categoryPreferences]) are skipped without a DB write.
+     *
+     *  [stored] reads the origins as they are now: a Replace restore changes the rows and the
+     *  preferences in one commit, so [origins] may still be the old rows' when the preferences
+     *  are already the backup's, and would bring the old categories back. */
+    private suspend fun registerCategories(origins: List<String>, stored: suspend () -> List<String>) {
         // Read from preferencesState rather than _uiState: it is written first in
         // observeCategoryPreferences, so it can't lag behind the preferences this derivation
         // just ran with and cause a redundant re-registration.
         val known = preferencesState.value.map { it.originName }.toSet()
-        val newOrigins = origins.distinct().filterNot { it in known }
-        if (newOrigins.isEmpty()) return
-        var nextSortOrder = (categoryPreferenceRepository.getMaxSortOrder() ?: -1.0) + 1.0
-        newOrigins.forEach { origin ->
-            categoryPreferenceRepository.registerIfAbsent(origin, nextSortOrder)
-            nextSortOrder += 1.0
+        val unknownOrigins = origins.distinct().filterNot { it in known }
+        if (unknownOrigins.isEmpty()) return
+        // No restore between the check and the write.
+        restoreOrRegister.withLock {
+            val newOrigins = unknownOrigins intersect stored().toSet()
+            if (newOrigins.isEmpty()) return
+            var nextSortOrder = (categoryPreferenceRepository.getMaxSortOrder() ?: -1.0) + 1.0
+            newOrigins.forEach { origin ->
+                categoryPreferenceRepository.registerIfAbsent(origin, nextSortOrder)
+                nextSortOrder += 1.0
+            }
         }
     }
 
@@ -637,6 +660,9 @@ class PantryStateHolder(
      * [RestoreMode.REPLACE] clears local data first and also restores the backup's settings;
      * merge deliberately leaves settings alone, since those are the settings of the device the
      * user is holding rather than of the file they are importing.
+     *
+     * All or nothing: a write that fails, or the app being killed half way, leaves everything as
+     * it was ([BackupReadResult.NotRestored]).
      */
     fun restoreBackup(
         raw: String,
@@ -654,11 +680,50 @@ class PantryStateHolder(
             return
         }
         coroutineScope.launch {
-            onComplete(result, applyRestore(result.document, mode))
+            val summary = try {
+                applyRestore(result.document, mode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onComplete(BackupReadResult.NotRestored(e), RestoreSummary())
+                return@launch
+            }
+            onComplete(result, summary)
         }
     }
 
     private suspend fun applyRestore(document: BackupDocument, mode: RestoreMode): RestoreSummary {
+        // What a merge leaves alone, read before the transaction (see [databaseTransaction]).
+        val merging = mode == RestoreMode.MERGE
+        val existingItemIds =
+            if (merging) repository.getItemsFlow().first().mapTo(HashSet()) { it.id } else emptySet()
+        val existingEntryIds =
+            if (merging) shoppingListRepository.getEntriesFlow().first().mapTo(HashSet()) { it.id } else emptySet()
+
+        var summary = RestoreSummary()
+        restoreOrRegister.withLock {
+            databaseTransaction { summary = writeRestore(document, mode, existingItemIds, existingEntryIds) }
+        }
+
+        if (mode == RestoreMode.REPLACE) {
+            // Not in the database, so only once that part is in.
+            // Someone restoring a backup is past first run, even if the backup is older than
+            // onboarding or the pantry in it is empty.
+            updateSettings(document.settings.copy(onboardingCompleted = true))
+            // Stored before this returns, not whenever the collector gets to it: the reminders set
+            // right after a restore read the stored settings.
+            settingsRepository.saveSettings(settingsState.value)
+        }
+        return summary
+    }
+
+    /** The database part of a restore, run in one [databaseTransaction]. */
+    private suspend fun writeRestore(
+        document: BackupDocument,
+        mode: RestoreMode,
+        existingItemIds: Set<String>,
+        existingEntryIds: Set<String>
+    ): RestoreSummary {
         if (mode == RestoreMode.REPLACE) {
             repository.clearAll()
             shoppingListRepository.clearAll()
@@ -683,18 +748,16 @@ class PantryStateHolder(
             document.shoppingSections.filter { !it.isDefault && (mode == RestoreMode.REPLACE || it.id !in existingSectionIds) }
         shoppingSectionRepository.upsertAll(sections)
 
-        val existingItemIds = repository.getItemsFlow().first().mapTo(HashSet()) { it.id }
         var itemsRestored = 0
         document.items.forEach { item ->
-            if (mode == RestoreMode.MERGE && item.id in existingItemIds) return@forEach
+            if (item.id in existingItemIds) return@forEach
             repository.saveItem(item)
             itemsRestored++
         }
 
-        val existingEntryIds = shoppingListRepository.getEntriesFlow().first().mapTo(HashSet()) { it.id }
         var entriesRestored = 0
         document.shoppingList.forEach { entry ->
-            if (mode == RestoreMode.MERGE && entry.id in existingEntryIds) return@forEach
+            if (entry.id in existingEntryIds) return@forEach
             shoppingListRepository.addEntry(entry)
             entriesRestored++
         }
@@ -703,15 +766,6 @@ class PantryStateHolder(
 
         localProductRepository.saveAll(document.products)
         document.knownProductNames.forEach { productNameRepository.recordName(it) }
-
-        if (mode == RestoreMode.REPLACE) {
-            // Someone restoring a backup is past first run, even if the backup is older than
-            // onboarding or the pantry in it is empty.
-            updateSettings(document.settings.copy(onboardingCompleted = true))
-            // Stored before this returns, not whenever the collector gets to it: the reminders set
-            // right after a restore read the stored settings.
-            settingsRepository.saveSettings(settingsState.value)
-        }
 
         return RestoreSummary(
             itemsRestored = itemsRestored,

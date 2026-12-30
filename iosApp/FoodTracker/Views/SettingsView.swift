@@ -990,6 +990,9 @@ public struct SettingsView: View {
             showSnackbar(L10n.backupImportMalformed)
         case .unsupportedVersion:
             showSnackbar(L10n.backupImportUnsupported)
+        case .notRestored:
+            // Nothing was changed. No string says so yet, so nothing is claimed either.
+            break
         case .success:
             showSnackbar(summary.isEmpty ? L10n.backupImportEmpty : L10n.backupImportSuccess(summary.itemsRestored))
         }

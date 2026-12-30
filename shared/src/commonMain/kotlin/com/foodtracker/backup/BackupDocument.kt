@@ -101,6 +101,9 @@ sealed interface BackupReadResult {
 
     /** Written by a newer version of the app than this one. */
     data class UnsupportedVersion(val version: Int) : BackupReadResult
+
+    /** Read, but writing it to the database failed: nothing was changed. */
+    data class NotRestored(val cause: Exception) : BackupReadResult
 }
 
 /**
