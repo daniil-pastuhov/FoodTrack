@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -291,7 +293,8 @@ fun RecipeResultScreen(
         },
         modifier = Modifier.fillMaxSize()
     ) { padding ->
-        Box(modifier = Modifier.padding(padding)) {
+        // Ends at the keyboard while a note is typed; the bars' own insets are not counted twice.
+        Box(modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
             when {
                 recipe != null -> {
                     PictureNoticeLifetime(stateHolder, savedId)

@@ -29,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -188,6 +190,9 @@ internal fun ColumnScope.RecipeNoteSection(
     when {
         editing -> {
             val focusRequester = remember { FocusRequester() }
+            // Save and Cancel, so that the keyboard doesn't open over them.
+            val density = LocalDensity.current
+            var buttonsHeight by remember { mutableStateOf(0.dp) }
             LaunchedEffect(Unit) { if (focusEditor) focusRequester.requestFocus() }
             LarderTextField(
                 value = draft,
@@ -198,9 +203,13 @@ internal fun ColumnScope.RecipeNoteSection(
                 singleLine = false,
                 minLines = 3,
                 counter = recipeNoteCounter(draft),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                belowInView = LarderSpace.s3 + buttonsHeight + LarderSpace.s2
             )
-            Row(Modifier.padding(top = LarderSpace.s3), horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2)) {
+            Row(
+                Modifier.padding(top = LarderSpace.s3).onSizeChanged { buttonsHeight = with(density) { it.height.toDp() } },
+                horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2)
+            ) {
                 LarderButton(stringResource(R.string.recipe_note_save), onSave, Modifier.weight(1f))
                 LarderButton(stringResource(R.string.recipe_cancel), onCancel, Modifier.weight(1f), style = LarderButtonStyle.Outline)
             }

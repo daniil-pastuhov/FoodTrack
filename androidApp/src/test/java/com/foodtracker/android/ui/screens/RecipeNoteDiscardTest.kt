@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -113,6 +114,37 @@ class RecipeNoteDiscardTest {
         barBack()
         assertEquals(1, left)
         assertEquals("Less salt", saved.rows.value.single().recipe!!.note)
+    }
+
+    /** Opened by a tap, the editor is whole above the keyboard: the caret, Save and Cancel. */
+    @Test
+    @Config(qualifiers = "en-rGB-w393dp-h851dp-normal-long-notround-any-440dpi-keyshidden-nonav")
+    fun openedTheEditorIsAboveTheKeyboard() = assertEditorAboveKeyboard(note = null, button = "Add a note")
+
+    @Test
+    @Config(qualifiers = "en-rGB-w393dp-h851dp-normal-long-notround-any-440dpi-keyshidden-nonav")
+    fun aLongNotesEndIsAboveTheKeyboard() = assertEditorAboveKeyboard(note = "Less salt next time. ".repeat(40).trim(), button = "Edit note")
+
+    /** No room for both on a phone on its side: the caret's line stays in view. */
+    @Test
+    @Config(qualifiers = "en-rGB-w851dp-h393dp-normal-long-notround-any-440dpi-keyshidden-nonav")
+    fun onItsSideTheCaretIsAboveTheKeyboard() {
+        open(note = "Less salt next time. ".repeat(40).trim())
+        compose.onNodeWithText("Edit note").performScrollTo().performClick()
+        compose.showKeyboard()
+        compose.onNode(hasSetTextAction()).assertCaretAboveKeyboard(compose)
+    }
+
+    private fun assertEditorAboveKeyboard(note: String?, button: String) {
+        open(note)
+        compose.onNodeWithText(button).performScrollTo().performClick()
+        compose.showKeyboard()
+        compose.onNode(hasSetTextAction()).assertCaretAboveKeyboard(compose)
+        listOf("Save note", "Cancel").forEach {
+            val button = compose.onNodeWithText(it).fetchSemanticsNode()
+            val bottom = button.positionInRoot.y + button.size.height
+            assertTrue("$it ends at $bottom, keyboard from ${compose.keyboardTop()}", bottom <= compose.keyboardTop() + 1f)
+        }
     }
 
     private fun open(note: String?) {
