@@ -594,6 +594,7 @@ struct ShoppingListView: View {
         prefillDate = nil
         prefillCategory = entry.category
         prefillQuantity = entry.quantity
+        prefillSuggestion = nil
         showAddEdit = true
     }
 
