@@ -353,6 +353,10 @@ extension RecipeViewModel {
     /// person has moved on from, never opened over the photos on the screen, which stay.
     private func settleImport(_ pending: PendingImport, _ response: GenerateResponse, cost: Int, interactive: Bool, opens: Bool) async {
         let staged = importPhotos.staged(requestId: pending.requestId, count: pending.photos)
+        // Compared before the staged copies go: the very photos just read, asked the same way.
+        let tray = importTray
+        let sameTray = !tray.photos.isEmpty && tray.device == nil
+            && sameImport(pending, photos: tray.photos, language: config.resolvedLanguage.rawValue, translate: tray.translate)
         credits.storage.pendingImport = nil
         importPhotos.unstage(requestId: pending.requestId)
         importProgress = nil
@@ -388,8 +392,8 @@ extension RecipeViewModel {
             thumbnail: thumbnail.map { _ in RecipePictureSize(width: RecipePictureThumbnail.edge, height: RecipePictureThumbnail.edge) }
         )
         let entry = SavedRecipe(content: .recipe(recipe), thumbnail: thumbnail)
-        // The tray goes with the import it was sent as.
-        if opens, importTray.photos.count == pending.photos { clearImportTray() }
+        // The tray goes with the import it was sent as, or Read would pay for the same photos again.
+        if sameTray, importTray.photos == tray.photos { clearImportTray() }
         let shown = opens && writingScreenOnScreen && path.last == .importReview
         savedStore.save(entry)
         reloadSaved()

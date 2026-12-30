@@ -5332,6 +5332,7 @@ class RecipePaidTest {
         assertEquals(listOf(sampleRecipe.title), saved.rows.value.map { it.title })
         assertEquals(PaidEvent.EarlierSaved(menu = false), after.paid.event, "the delivered one is announced")
         assertEquals(1, after.options.unreadSaved.size, "and waits as unread")
+        assertNull(after.event, "and not called a failure")
         assertNull(after.paid.writing)
     }
 
@@ -5440,6 +5441,57 @@ class RecipePaidTest {
         holder.generateOnServer()
         assertEquals(1, backend.generated.size)
         assertNull(holder.uiState.value.paid.writing)
+    }
+
+    @Test
+    fun aRecoveredImportTakesItsPhotosWithItSoReadCantPayAgain() = runUnconfined {
+        val holder = heldImport()
+        now += 10 * 60_000L
+        backend.polls!! += importDone(3)
+        holder.onAppResume()
+        assertEquals(1, saved.rows.value.size)
+        assertTrue(holder.uiState.value.importTray.photos.isEmpty())
+        backend.importReplies += importDone(1)
+        holder.importOnServer()
+        assertEquals(1, backend.imported.size)
+    }
+
+    @Test
+    fun aRecoveredImportLeavesOtherPhotosInReview() = runUnconfined {
+        val holder = heldImport()
+        holder.addPhoto('3')
+        now += 10 * 60_000L
+        backend.polls!! += importDone(3)
+        holder.onAppResume()
+        assertEquals(1, saved.rows.value.size)
+        assertEquals(3, holder.uiState.value.importTray.photos.size)
+    }
+
+    @Test
+    fun aTapThatWaitedForARecoveryThatTookNothingIsToldItFailed() = runUnconfined {
+        val holder = heldForm()
+        now += 10 * 60_000L
+        backend.polls!! += ServerResult.Ok(GenerateReply(GenerateStatus.IN_PROGRESS, balance = 4))
+        backend.polls!! += ServerResult.Ok(GenerateReply(GenerateStatus.FAILED, balance = 5, charged = false))
+        var tapped = false
+        onWait = { if (!tapped) { tapped = true; it?.generateOnServer() } }
+        holder.onAppResume()
+        assertEquals(1, backend.generated.size)
+        assertEquals(RecipeEvent.ServerFailed, holder.uiState.value.event)
+        assertNull(holder.uiState.value.paid.writing)
+    }
+
+    @Test
+    fun aTapThatWaitedForARecoveryThatTookASparkIsToldOnlyThat() = runUnconfined {
+        val holder = heldForm()
+        now += 10 * 60_000L
+        backend.polls!! += ServerResult.Ok(GenerateReply(GenerateStatus.IN_PROGRESS, balance = 4))
+        backend.polls!! += ServerResult.Ok(GenerateReply(GenerateStatus.FAILED, balance = 4, charged = true))
+        var tapped = false
+        onWait = { if (!tapped) { tapped = true; it?.generateOnServer() } }
+        holder.onAppResume()
+        assertEquals(PaidEvent.EarlierRefused(1), holder.uiState.value.paid.event)
+        assertNull(holder.uiState.value.event)
     }
 
     @Test

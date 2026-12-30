@@ -1775,6 +1775,10 @@ internal class RecipePaid(
             request.ingredients.any { it.name == name && it.expiresOn == row.item.expiryDate.toString() }
         }.mapTo(LinkedHashSet()) { it.id }
 
+    /** The last request a recovery said something about ([PaidEvent.EarlierSaved] or
+     *  [PaidEvent.EarlierRefused]), for a tap that waited for it ([generate]). */
+    private var announcedId: String? = null
+
     /** Whether the person can still be said to ask for a held request ([askNow]). */
     private enum class AskNow { SAME, CHANGED }
 
@@ -1844,8 +1848,9 @@ internal class RecipePaid(
                 val held = held()
                 if (atTap != null && held?.requestId != atTap.requestId) {
                     // Settled while this waited, and announced (PaidEvent.EarlierSaved): never paid
-                    // for a second time.
-                    updatePaid { it.copy(writing = null, serverBusy = false) }
+                    // for a second time. One that came to nothing, and took nothing, is said here.
+                    val silent = announcedId != atTap.requestId
+                    state.update { it.copy(event = if (silent) RecipeEvent.ServerFailed else it.event, paid = it.paid.copy(writing = null, serverBusy = false)) }
                     return@withLock
                 }
                 val goesOn = held?.takeIf { heldGoesOn(it, askedHere(it), ask, fresh) }
@@ -2212,6 +2217,10 @@ internal class RecipePaid(
                             .withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages, reply.acceptsWishWithoutItems)
                     when (reply.status) {
                         GenerateStatus.DONE -> {
+                            // Compared before the staged copies go: photos still in review that were just
+                            // read go with a recovered import too, or Read would pay for them again.
+                            val tray = state.value.importTray
+                            val sameTray = tray.photos.isNotEmpty() && tray.device == null && trayStillAsks(pending, tray)
                             val saved = savedFromImport(pending, reply)
                             persist { applied(it, settled = true) }
                             runCatching { importPhotos.unstage(pending.requestId) }
@@ -2220,7 +2229,7 @@ internal class RecipePaid(
                                 return Sent.SETTLED
                             }
                             savedRecipeRepository.save(saved)
-                            if (interactive) onImported()
+                            if (interactive || (sameTray && state.value.importTray == tray)) onImported()
                             val shown = interactive && isOnScreen()
                             if (!shown) markUnread(saved.id)
                             updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
@@ -2525,6 +2534,7 @@ internal class RecipePaid(
                                     )
                                 }
                             } else {
+                                announcedId = request.requestId
                                 updatePaid { it.copy(event = PaidEvent.EarlierSaved(menu)) }
                             }
                             return Sent.SETTLED
@@ -2545,7 +2555,10 @@ internal class RecipePaid(
                         GenerateStatus.FAILED -> {
                             persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages, reply.acceptsWishWithoutItems) }
                             updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
-                            if (!interactive && reply.charged) updatePaid { it.copy(event = PaidEvent.EarlierRefused(cost)) }
+                            if (!interactive && reply.charged) {
+                                announcedId = request.requestId
+                                updatePaid { it.copy(event = PaidEvent.EarlierRefused(cost)) }
+                            }
                             finish(interactive, if (reply.charged) RecipeEvent.ServerRefused(cost) else RecipeEvent.ServerFailed)
                             return Sent.SETTLED
                         }
