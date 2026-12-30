@@ -74,4 +74,17 @@ class LarderBackTargetTest {
         // "Write it down from the text found": back to the photos.
         assertEquals(LarderRoute.RecipeImport, target(LarderRoute.OwnRecipe(prefill = "Leek pie"), ownReturn = LarderRoute.RecipeImport))
     }
+
+    @Test
+    fun theScreensUnderOneAreTheWayBackFromIt() {
+        assertEquals(
+            setOf(LarderRoute.TasteProfile, LarderRoute.RecipeSettings, LarderRoute.RecipeForm, LarderRoute.Recipe, LarderRoute.Home),
+            screensUnder(LarderRoute.TasteProfile) { target(it, settingsReturn = LarderRoute.RecipeForm) }
+        )
+        // Two screens that go back to each other end it rather than looping.
+        assertEquals(
+            setOf(LarderRoute.RecipeForm, LarderRoute.RecipeSettings),
+            screensUnder(LarderRoute.RecipeForm) { target(it, formReturn = LarderRoute.RecipeSettings, settingsReturn = LarderRoute.RecipeForm) }
+        )
+    }
 }

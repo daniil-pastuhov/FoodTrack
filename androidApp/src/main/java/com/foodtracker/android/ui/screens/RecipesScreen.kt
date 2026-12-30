@@ -32,7 +32,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -228,8 +227,9 @@ fun RecipesScreen(
     }
     val saved = remember(tabRows, query, resources) { searchSaved(tabRows, query) { savedRecipeTitle(resources, it) } }
     val savedIds = remember(saved) { saved.map { it.id } }
-    var selecting by rememberSaveable { mutableStateOf(false) }
-    var picked by rememberSaveable(stateSaver = SelectionSaver) { mutableStateOf(emptySet()) }
+    // Not saveable, unlike the search and the tab: Back to this screen never comes back selecting.
+    var selecting by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(emptySet<String>()) }
     // Only ids still listed: one deleted elsewhere (its own page, an Undo elsewhere) drops out.
     val selected = if (state.savedLoaded) SavedSelection.pruned(picked, savedIds) else picked
     LaunchedEffect(savedIds, state.savedLoaded) {
@@ -631,9 +631,6 @@ private fun ChoiceCard(icon: LarderIcons, title: String, line: androidx.compose.
         LarderIcon(LarderIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
-/** The selected ids, kept across rotation and process death as a plain list. */
-private val SelectionSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
 
 /** The saved recipes' tabs, one chip each, scrolling sideways when they don't fit: All, the meals
  *  saved, Your own, Menus. Shown only while there is more than All ([showsSavedTabs]). */
