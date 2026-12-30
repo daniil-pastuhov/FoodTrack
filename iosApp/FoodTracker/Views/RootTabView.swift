@@ -218,7 +218,12 @@ struct RootTabView: View {
         .onChange(of: router.route) { _, route in
             guard let route else { return }
             // First run finishes before anything else opens; a tab link waits for it.
-            if !showOnboarding { apply(route) } else { holdUntilOnboarded(route) }
+            // A form with unsaved changes asks about them before a link takes it away.
+            if showOnboarding {
+                holdUntilOnboarded(route)
+            } else if let route = router.heldLink.open(route) {
+                apply(route)
+            }
             router.route = nil
         }
         .onChange(of: viewModel.homeConfirmation) { _, confirmation in

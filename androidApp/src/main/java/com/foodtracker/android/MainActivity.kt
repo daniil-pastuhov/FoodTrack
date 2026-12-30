@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import com.foodtracker.android.ui.FoodTrackerRoot
 import com.foodtracker.android.ui.navigation.AddItemMode
+import com.foodtracker.android.ui.navigation.HeldLink
 import com.foodtracker.android.ui.navigation.LarderRoute
 import com.foodtracker.android.ui.navigation.addItemRouteOf
 import com.foodtracker.android.ui.navigation.toBundle
@@ -72,6 +73,9 @@ class MainActivity : ComponentActivity() {
     // not just on a cold start.
     private val currentScreenState = mutableStateOf<LarderRoute>(LarderRoute.Home)
 
+    /** Where an intent waits while the add/edit form asks about its unsaved changes. */
+    private val heldLink = HeldLink()
+
     /** Debug demo launches only: the own-recipe editor's draft (`demoRoute ownRecipe`). */
     private val ownRecipeDemoState = mutableStateOf<com.foodtracker.android.ui.screens.OwnRecipeDemo?>(null)
 
@@ -88,7 +92,11 @@ class MainActivity : ComponentActivity() {
         } else {
             // Only the add/edit form comes back: it can hold a lot of typing, and can always be shown
             // again. Everything else starts from Home.
-            savedInstanceState.getBundle(STATE_ADD_ITEM)?.let { currentScreenState.value = addItemRouteOf(it) }
+            savedInstanceState.getBundle(STATE_ADD_ITEM)?.let {
+                currentScreenState.value = addItemRouteOf(it)
+                // A tap that brought the app back arrives before the form is on screen again.
+                heldLink.formRestored()
+            }
             savedInstanceState.getString(STATE_SHOPPING_ENTRY)?.let(stateHolder::beginScanForShoppingListEntry)
         }
         // Set again on every first launch: a force-stop clears the reminder alarms as well as a
@@ -108,7 +116,8 @@ class MainActivity : ComponentActivity() {
                 reviewPrompter = reviewPrompter,
                 currentScreenState = currentScreenState,
                 ownRecipeDemo = ownRecipeDemoState.value,
-                groceryStateHolder = groceryStateHolder
+                groceryStateHolder = groceryStateHolder,
+                heldLink = heldLink
             )
         }
     }
@@ -736,7 +745,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        applyScreenFromIntent(intent)
+        // Any other intent only brings the app forward, and has nothing to ask about.
+        if (SCREEN_EXTRAS.any(intent::hasExtra)) heldLink.open { applyScreenFromIntent(intent) }
     }
 
     /**
@@ -912,6 +922,11 @@ class MainActivity : ComponentActivity() {
         /** Pantry item ids the digest notification's "Recipe ideas" action opens the Recipe tab
          *  with. See [openRecipeFromIntent]. */
         const val EXTRA_RECIPE_FOR_IDS = "com.foodtracker.android.EXTRA_RECIPE_FOR_IDS"
+
+        /** Every extra [applyScreenFromIntent] goes by. */
+        private val SCREEN_EXTRAS =
+            listOf(EXTRA_OPEN_SHOPPING_LIST, EXTRA_OPEN_DASHBOARD, EXTRA_SHORTCUT, EXTRA_RECIPE_FOR_IDS)
+
         const val SHORTCUT_SCAN = "scan"
         const val SHORTCUT_ADD_ITEM = "add_item"
         const val SHORTCUT_SHOPPING_LIST = "shopping_list"

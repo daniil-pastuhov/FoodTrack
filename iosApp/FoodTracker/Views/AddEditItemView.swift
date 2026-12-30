@@ -12,6 +12,7 @@ public struct AddEditItemView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var viewModel: NativePantryViewModel
     @ObservedObject private var settingsStore = SettingsStore.shared
+    @ObservedObject private var router = AppRouter.shared
 
     var editingItem: PantryItem?
     var prefillBarcode: String?
@@ -246,13 +247,13 @@ public struct AddEditItemView: View {
                 photoSuggestions = suggestions
                 photoToIdentify = nil
             }
-            .larderDatePicker(isPresented: $showDatePicker, date: $expiryDate, title: L10n.expiryPickerLabel)
+            .larderDatePicker(isPresented: $showDatePicker, date: $expiryDate, title: L10n.expiryPickerLabel, onDismiss: askAboutLink)
             .larderDialog(
                 L10n.discardChangesTitle,
                 isPresented: $showDiscardConfirmation,
                 message: editingItem.map { L10n.discardEditMessage($0.name) } ?? L10n.discardNewMessage,
                 actions: [
-                    .cancel(L10n.discardChangesKeep),
+                    .cancel(L10n.discardChangesKeep) { router.heldLink.keepEditing() },
                     .destructive(L10n.discardChangesConfirm) { dismiss() }
                 ]
             )
@@ -280,7 +281,7 @@ public struct AddEditItemView: View {
                     .cancel(L10n.duplicateDialogSeparate) { viewModel.dismissDuplicate() }
                 ]
             )
-            .sheet(isPresented: $showProductDetail) {
+            .sheet(isPresented: $showProductDetail, onDismiss: askAboutLink) {
                 if let product {
                     ProductDetailView(
                         productName: name.isEmpty ? product.name : name,
@@ -291,7 +292,7 @@ public struct AddEditItemView: View {
             }
             // Full screen like the main scanner: its dark camera UI and bottom mode bar are drawn
             // for that, and a sheet's swipe-down would compete with the camera.
-            .fullScreenCover(isPresented: $showScanner) {
+            .fullScreenCover(isPresented: $showScanner, onDismiss: askAboutLink) {
                 ScannerSheetView(
                     viewModel: viewModel,
                     showManualEntryShortcut: false,
@@ -312,6 +313,12 @@ public struct AddEditItemView: View {
         // A swipe down would otherwise drop everything typed or scanned without asking; with
         // it blocked, Cancel is the way out, and it confirms first.
         .interactiveDismissDisabled(hasUnsavedChanges)
+        .onChange(of: hasUnsavedChanges, initial: true) { _, unsaved in
+            router.heldLink.formHasChanges = unsaved
+        }
+        .onChange(of: router.heldLink.waiting) { askAboutLink() }
+        // The link goes on only now: what it opens can't be presented while this still is.
+        .onDisappear { router.formClosed() }
     }
 
     private var form: some View {
@@ -715,6 +722,19 @@ public struct AddEditItemView: View {
             showDiscardConfirmation = true
         } else {
             dismiss()
+        }
+    }
+
+    /// A link is waiting (`HeldLink`): asks the same question as Cancel. What is open over the form
+    /// closes first, since the question can't show from underneath it.
+    private func askAboutLink() {
+        guard router.heldLink.waiting != nil else { return }
+        if showScanner || showProductDetail || showDatePicker {
+            showScanner = false
+            showProductDetail = false
+            showDatePicker = false
+        } else {
+            showDiscardConfirmation = true
         }
     }
 

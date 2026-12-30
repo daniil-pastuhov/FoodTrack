@@ -33,7 +33,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,6 +92,7 @@ import com.foodtracker.android.ui.design.LarderThumbSize
 import com.foodtracker.android.ui.design.LarderTopBar
 import com.foodtracker.android.ui.design.StatusChip
 import com.foodtracker.android.ui.design.categoryIcon
+import com.foodtracker.android.ui.navigation.HeldLink
 import com.foodtracker.android.ui.theme.LarderRadius
 import com.foodtracker.android.ui.theme.LarderSize
 import com.foodtracker.android.ui.theme.LarderSpace
@@ -143,6 +146,8 @@ fun AddEditItemScreen(
     /** Called instead of a save when the user chose to add a unit to an item they already have,
      *  so the host can report it and leave this screen. */
     onDuplicateMerged: (PantryItem) -> Unit = {},
+    /** Where a link from outside waits while this form has changes, for the question below. */
+    heldLink: HeldLink = remember { HeldLink() },
     modifier: Modifier = Modifier,
     /** The day the form counts from. Only the screenshot check passes one, to pin the date. */
     today: LocalDate = remember { DateUtils.today() }
@@ -253,6 +258,8 @@ fun AddEditItemScreen(
     var openedFields by rememberSaveable(stateSaver = AddItemFieldsSaver) { mutableStateOf(fields) }
     val hasChanges = fields != openedFields
     var showDiscard by remember { mutableStateOf(false) }
+    SideEffect { heldLink.formShown(hasChanges) }
+    DisposableEffect(heldLink) { onDispose { heldLink.formClosed() } }
 
     // Recreated in another language, the category's own word follows it; saved as it was, the old
     // language's word would become a new category.
@@ -417,7 +424,7 @@ fun AddEditItemScreen(
         )
     }
 
-    if (showDiscard) {
+    if (showDiscard || (heldLink.isWaiting && hasChanges)) {
         LarderDialog(
             title = stringResource(R.string.discard_changes_title),
             text = if (initialItem != null) {
@@ -431,7 +438,10 @@ fun AddEditItemScreen(
                 onNavigateBack()
             },
             dismissLabel = stringResource(R.string.discard_changes_keep),
-            onDismissRequest = { showDiscard = false },
+            onDismissRequest = {
+                showDiscard = false
+                heldLink.keepEditing()
+            },
             // A tap outside must not settle this; Back means keep editing.
             dismissOnClickOutside = false,
             destructive = true

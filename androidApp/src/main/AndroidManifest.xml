@@ -81,6 +81,16 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- The launcher shortcuts' target. In a task of its own (the empty affinity), because the
+             launcher clears the task a shortcut opens in; the system starts it for the launcher,
+             so it needn't be exported. -->
+        <activity
+            android:name=".ShortcutActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
         <receiver
             android:name=".notification.ExpiryNotificationReceiver"
             android:exported="false" />

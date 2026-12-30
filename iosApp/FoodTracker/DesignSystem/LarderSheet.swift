@@ -139,9 +139,10 @@ extension View {
     func larderDatePicker(
         isPresented: Binding<Bool>,
         date: Binding<Date>,
-        title: String
+        title: String,
+        onDismiss: (() -> Void)? = nil
     ) -> some View {
-        larderSheet(isPresented: isPresented, detents: [.height(320)]) {
+        larderSheet(isPresented: isPresented, detents: [.height(320)], onDismiss: onDismiss) {
             LarderDatePickerSheet(title: title, date: date)
         }
     }

@@ -63,6 +63,7 @@ import com.foodtracker.android.ui.design.ShellChrome
 import com.foodtracker.android.ui.design.isExpanded
 import com.foodtracker.android.ui.design.shellClearance
 import com.foodtracker.android.ui.navigation.AddItemMode
+import com.foodtracker.android.ui.navigation.HeldLink
 import com.foodtracker.android.ui.navigation.ItemPrefill
 import com.foodtracker.android.ui.navigation.LarderNavigator
 import com.foodtracker.android.ui.navigation.LarderRoute
@@ -182,7 +183,9 @@ fun FoodTrackerRoot(
     /** Debug demo launches only: the own-recipe editor's starting draft. */
     ownRecipeDemo: com.foodtracker.android.ui.screens.OwnRecipeDemo? = null,
     /** Where to buy it and ordering online; null in previews and tests (no Shopping card). */
-    groceryStateHolder: com.foodtracker.grocery.GroceryStateHolder? = null
+    groceryStateHolder: com.foodtracker.grocery.GroceryStateHolder? = null,
+    /** Where a link from outside waits for the add/edit form; see [HeldLink]. */
+    heldLink: HeldLink = remember { HeldLink() }
 ) {
     val context = LocalContext.current
     // Collect only the slices this root scope actually reads, rather than the whole
@@ -1104,7 +1107,10 @@ fun FoodTrackerRoot(
                                         // Blank for a moment, like the first screen.
                                     } else if (editingId != null && editingItem == null) {
                                         // Gone from the pantry since: nothing to edit.
-                                        LaunchedEffect(Unit) { currentScreen = LarderRoute.Home }
+                                        LaunchedEffect(Unit) {
+                                            currentScreen = LarderRoute.Home
+                                            heldLink.formClosed()
+                                        }
                                     } else {
                                         key(opening) {
                                             AddEditItemScreen(
@@ -1136,7 +1142,8 @@ fun FoodTrackerRoot(
                                                     scanningShoppingListEntry = null
                                                     currentScreen = scanReturnScreen
                                                 },
-                                                onDuplicateMerged = onDuplicateMerged
+                                                onDuplicateMerged = onDuplicateMerged,
+                                                heldLink = heldLink
                                             )
                                         }
                                     }

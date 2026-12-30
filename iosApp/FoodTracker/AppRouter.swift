@@ -91,7 +91,15 @@ public final class AppRouter: ObservableObject {
     /// replayed once `RootTabView` appears.
     public var pendingLaunchRoute: AppRoute?
 
+    /// Where a route waits while the add/edit form asks about its unsaved changes.
+    @Published var heldLink = HeldLink<AppRoute>()
+
     private init() {}
+
+    /// The add/edit form has gone: a link it held up goes on.
+    func formClosed() {
+        if let held = heldLink.formClosed() { route = held }
+    }
 
     public func navigate(to route: AppRoute) {
         self.route = route
@@ -107,6 +115,34 @@ public final class AppRouter: ObservableObject {
         self.route = route
     }
 }
+
+// MARK: - HeldLink
+/// A link into the app (a URL, a quick action, a notification action) that comes while the add/edit
+/// form holds unsaved changes. It waits here while the form asks "Discard changes?": Keep editing
+/// drops it, and once the form has gone it goes on. The same rule as Android's `HeldLink`; checked
+/// by iosApp/HeldLinkCheck/check.sh.
+struct HeldLink<Route> {
+    /// Whether the open form holds something leaving it would throw away; false with none open.
+    var formHasChanges = false
+    /// The link the form has to ask about.
+    private(set) var waiting: Route?
+
+    /// The route to go to now, or nil when it waits for the form. The latest link wins.
+    mutating func open(_ route: Route) -> Route? {
+        guard formHasChanges else { return route }
+        waiting = route
+        return nil
+    }
+
+    mutating func keepEditing() { waiting = nil }
+
+    /// Returns the link that was waiting, to go to now.
+    mutating func formClosed() -> Route? {
+        defer { self = HeldLink() }
+        return waiting
+    }
+}
+// MARK: - End HeldLink
 
 /// Delivers home-screen quick actions into `AppRouter`.
 ///

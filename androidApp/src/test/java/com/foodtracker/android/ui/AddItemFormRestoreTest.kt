@@ -29,6 +29,7 @@ import com.foodtracker.android.perf.FakeShoppingSectionRepository
 import com.foodtracker.android.perf.FakeStapleRepository
 import com.foodtracker.android.settings.AndroidRecipeConfigRepository
 import com.foodtracker.android.ui.navigation.AddItemMode
+import com.foodtracker.android.ui.navigation.HeldLink
 import com.foodtracker.android.ui.navigation.ItemPrefill
 import com.foodtracker.android.ui.navigation.LarderRoute
 import com.foodtracker.android.ui.navigation.addItemRouteOf
@@ -93,6 +94,7 @@ class AddItemFormRestoreTest {
 
     // One process: read as the root is composed, replaced for the next one.
     private var screen = mutableStateOf<LarderRoute>(LarderRoute.Home)
+    private var link = HeldLink()
     private lateinit var pantry: PantryStateHolder
     private lateinit var recipes: RecipeStateHolder
 
@@ -163,6 +165,19 @@ class AddItemFormRestoreTest {
     }
 
     @Test
+    fun aLinkWaitingForAFormThatCannotComeBackGoesOn() {
+        stored.itemsFlow.value = listOf(milk)
+        show(LarderRoute.AddItem(AddItemMode.Edit(milk.id)))
+        stored.itemsFlow.value = emptyList()
+        link = HeldLink().apply {
+            formRestored()
+            open { screen.value = LarderRoute.Shopping }
+        }
+        restoreInNewProcess()
+        assertEquals(LarderRoute.Shopping, screen.value)
+    }
+
+    @Test
     fun aFormThatDidNotComeBackNeverFillsTheNextOne() {
         show(LarderRoute.AddItem())
         type("Product name *", "Oat milk")
@@ -197,7 +212,7 @@ class AddItemFormRestoreTest {
 
     private fun show(route: LarderRoute) {
         startProcess(stored)
-        restoration.setContent { FoodTrackerRoot(pantry, recipes, currentScreenState = screen) }
+        restoration.setContent { FoodTrackerRoot(pantry, recipes, currentScreenState = screen, heldLink = link) }
         compose.waitForIdle()
         open(route)
     }
