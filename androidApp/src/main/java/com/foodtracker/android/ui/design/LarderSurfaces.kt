@@ -35,12 +35,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
@@ -61,6 +63,50 @@ internal fun LarderPreview(content: @Composable ColumnScope.() -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(LarderSpace.s3),
                 content = content
             )
+        }
+    }
+}
+
+/**
+ * [lead] with [trail] at its end, or [trail] under it when the two don't fit side by side: when
+ * [lead] would have to break inside a word or, with [leadOnOneLine], take a second line. For a
+ * row's middle, given its width (`Modifier.weight(1f)`).
+ */
+@Composable
+internal fun LarderBesideOrBelow(
+    lead: @Composable () -> Unit,
+    trail: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    gap: Dp = LarderSpace.s3,
+    leadOnOneLine: Boolean = false
+) {
+    Layout(contents = listOf(lead, trail), modifier = modifier) { (leads, trails), constraints ->
+        val leadPart = leads.single()
+        val trailPart = trails.single()
+        val width = constraints.maxWidth
+        val gapPx = gap.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val leadNeeds = if (leadOnOneLine) {
+            leadPart.maxIntrinsicWidth(Constraints.Infinity)
+        } else {
+            leadPart.minIntrinsicWidth(Constraints.Infinity)
+        }
+        if (leadNeeds + gapPx + trailPart.maxIntrinsicWidth(Constraints.Infinity) <= width) {
+            val end = trailPart.measure(loose)
+            val leadWidth = (width - gapPx - end.width).coerceAtLeast(0)
+            val start = leadPart.measure(loose.copy(minWidth = leadWidth, maxWidth = leadWidth))
+            val height = maxOf(start.height, end.height, constraints.minHeight)
+            layout(width, height) {
+                start.placeRelative(0, Alignment.CenterVertically.align(start.height, height))
+                end.placeRelative(width - end.width, Alignment.CenterVertically.align(end.height, height))
+            }
+        } else {
+            val top = leadPart.measure(loose)
+            val bottom = trailPart.measure(loose)
+            layout(width, maxOf(top.height + bottom.height, constraints.minHeight)) {
+                top.placeRelative(0, 0)
+                bottom.placeRelative(0, top.height)
+            }
         }
     }
 }

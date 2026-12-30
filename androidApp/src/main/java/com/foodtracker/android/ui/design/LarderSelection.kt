@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -44,16 +45,20 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foodtracker.android.R
@@ -61,6 +66,7 @@ import com.foodtracker.android.ui.theme.LarderSize
 import com.foodtracker.android.ui.theme.LarderSpace
 import com.foodtracker.android.ui.theme.LarderTheme
 import com.foodtracker.model.MAX_ITEM_QUANTITY
+import kotlin.math.ceil
 
 /** Lines digits up, for counts and quantities. Merge into a text style. */
 internal val LarderTabularNumbers = TextStyle(fontFeatureSettings = "tnum")
@@ -270,7 +276,8 @@ fun LarderStepper(
     }
 }
 
-/** One choice out of a few. 40dp to look at and 48dp to tap, so it takes 48dp of height. */
+/** One choice out of a few. 40dp to look at and 48dp to tap, so it takes 48dp of height. The
+ *  options go under each other when side by side a label would break inside a word. */
 @Composable
 fun <T> LarderSegmented(
     options: List<T>,
@@ -282,10 +289,39 @@ fun <T> LarderSegmented(
      *  of what's left, so a long label such as "По продуктам" stays on one line. */
     fill: Boolean = false
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val outline = scheme.outline
+    val labels = options.map { label(it) }
+    val style = MaterialTheme.typography.labelLarge
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = modifier, propagateMinConstraints = true) {
+        val stacked = constraints.hasBoundedWidth && with(density) {
+            val padding = LarderSpace.s4.roundToPx() * 2
+            val texts = labels.map { measurer.measure(it, style).multiParagraph }
+            segmentsBreakWords(
+                ideal = texts.map { ceil(it.maxIntrinsicWidth).toInt() + padding },
+                words = texts.map { ceil(it.minIntrinsicWidth).toInt() + padding },
+                available = constraints.maxWidth
+            )
+        }
+        if (stacked) {
+            StackedSegments(options, labels, selected, onSelect)
+        } else {
+            SegmentRow(options, labels, selected, onSelect, fill)
+        }
+    }
+}
+
+@Composable
+private fun <T> SegmentRow(
+    options: List<T>,
+    labels: List<String>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    fill: Boolean
+) {
+    val outline = MaterialTheme.colorScheme.outline
     Layout(
-        modifier = modifier
+        modifier = Modifier
             .then(if (fill) Modifier.fillMaxWidth() else Modifier)
             .drawBehind {
                 val inset = LarderSpace.s1.toPx()
@@ -300,33 +336,18 @@ fun <T> LarderSegmented(
             }
             .selectableGroup(),
         content = {
-        options.forEachIndexed { index, option ->
-            val isSelected = option == selected
-            val startPercent = if (index == 0) 50 else 0
-            val endPercent = if (index == options.lastIndex) 50 else 0
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .heightIn(min = LarderSize.touch)
-                    .selectable(
-                        selected = isSelected,
-                        role = Role.RadioButton,
-                        onClick = { onSelect(option) }
-                    )
-                    .padding(vertical = LarderSpace.s1)
-                    .clip(RoundedCornerShape(startPercent, endPercent, endPercent, startPercent))
-                    .background(if (isSelected) scheme.primaryContainer else Color.Transparent)
-                    .padding(horizontal = LarderSpace.s4),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = label(option),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) scheme.onPrimaryContainer else scheme.onSurface,
-                    textAlign = TextAlign.Center
+            options.forEachIndexed { index, option ->
+                val startPercent = if (index == 0) 50 else 0
+                val endPercent = if (index == options.lastIndex) 50 else 0
+                Segment(
+                    label = labels[index],
+                    selected = option == selected,
+                    onClick = { onSelect(option) },
+                    shape = RoundedCornerShape(startPercent, endPercent, endPercent, startPercent),
+                    modifier = Modifier.fillMaxHeight(),
+                    inset = LarderSpace.s1
                 )
             }
-        }
         }
     ) { measurables, constraints ->
         val ideal = measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }
@@ -342,6 +363,67 @@ fun <T> LarderSegmented(
         }
     }
 }
+
+/** The segments under each other in one outline, for a large font on a narrow screen. */
+@Composable
+private fun <T> StackedSegments(options: List<T>, labels: List<String>, selected: T, onSelect: (T) -> Unit) {
+    val radius = LarderSize.touch / 2
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(radius))
+            .selectableGroup()
+    ) {
+        options.forEachIndexed { index, option ->
+            val top = if (index == 0) radius else 0.dp
+            val bottom = if (index == options.lastIndex) radius else 0.dp
+            Segment(
+                label = labels[index],
+                selected = option == selected,
+                onClick = { onSelect(option) },
+                shape = RoundedCornerShape(top, top, bottom, bottom),
+                modifier = Modifier.fillMaxWidth(),
+                inset = 0.dp
+            )
+        }
+    }
+}
+
+/** [inset] is the part of the tap target above and below what's drawn. */
+@Composable
+private fun Segment(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    shape: Shape,
+    inset: Dp,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .heightIn(min = LarderSize.touch)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = inset)
+            .clip(shape)
+            .background(if (selected) scheme.primaryContainer else Color.Transparent)
+            .padding(horizontal = LarderSpace.s4),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/** Whether side by side in [available] some segment would be narrower than its longest word:
+ *  [ideal] are the segments' widths on one line, [words] with only the longest word. */
+internal fun segmentsBreakWords(ideal: List<Int>, words: List<Int>, available: Int): Boolean =
+    ideal.sum() > available &&
+        segmentWidths(ideal, available, fill = false).zip(words).any { (width, word) -> width < word }
 
 /** Segment widths from their labels' [ideal] widths. With [fill], the spare width up to
  *  [available] is shared equally; when there isn't enough, each shrinks in proportion. */

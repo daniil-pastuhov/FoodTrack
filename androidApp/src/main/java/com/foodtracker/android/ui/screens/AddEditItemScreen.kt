@@ -51,6 +51,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -58,6 +59,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,6 +69,7 @@ import com.foodtracker.android.R
 import com.foodtracker.android.camera.CameraScanMode
 import com.foodtracker.android.camera.ProductImageLabeler
 import com.foodtracker.android.ui.components.ProductDetailSheet
+import com.foodtracker.android.ui.design.LarderBesideOrBelow
 import com.foodtracker.android.ui.design.LarderButton
 import com.foodtracker.android.ui.design.LarderButtonStyle
 import com.foodtracker.android.ui.design.LarderCallout
@@ -960,13 +963,19 @@ private fun AddItemDateCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LarderIcon(LarderIcons.CalendarDays, contentDescription = null, tint = scheme.primary)
-                Text(
-                    text = formatLocalDate(date),
-                    style = MaterialTheme.typography.titleLarge.merge(LarderTabularNumbers),
-                    color = scheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                LarderBesideOrBelow(
+                    modifier = Modifier.weight(1f),
+                    gap = LarderSpace.s2,
+                    leadOnOneLine = LocalDensity.current.fontScale >= 1.5f,
+                    lead = {
+                        Text(
+                            text = formatLocalDate(date),
+                            style = MaterialTheme.typography.titleLarge.merge(LarderTabularNumbers),
+                            color = scheme.onSurface
+                        )
+                    },
+                    trail = { StatusChip(status = status, text = statusText) }
                 )
-                StatusChip(status = status, text = statusText)
             }
             caption?.let {
                 AddItemDateNote(it, LarderIcons.Sparkles, scheme.primary, scheme.onSurfaceVariant)
@@ -1113,6 +1122,16 @@ internal fun AddItemDateCardPreview() = LarderPreview {
         LocalDate(2062, 11, 24), today, 13169, ExpiryStatus.FRESH, null,
         "This date is over 10 years away. Check the year.", {}, {}, {}
     )
+}
+
+/** The largest text and display size: the status goes under the date. */
+@Preview(locale = "de", widthDp = 336, heightDp = 1000, fontScale = 2f)
+@Preview(locale = "ru", widthDp = 336, heightDp = 1000, fontScale = 2f)
+@Composable
+internal fun AddItemDateCardLargestTextPreview() = LarderPreview {
+    val today = LocalDate(2026, 12, 29)
+    AddItemDateCard(LocalDate(2027, 1, 5), today, 7, ExpiryStatus.FRESH, null, null, {}, {}, {})
+    AddItemDateCard(LocalDate(2026, 12, 28), today, -1, ExpiryStatus.EXPIRED, null, null, {}, {}, {})
 }
 
 @PreviewLightDark
