@@ -22,7 +22,7 @@ struct RecipeResultView: View {
     private var justWritten: Bool { model == nil || (entry != nil && model?.justArrivedId == entry?.id) }
 
     private func shown(_ recipe: Recipe) -> Recipe {
-        justWritten ? recipe : recipe.withLivePastDate(shopping.homeItems, staples: shopping.stapleNames)
+        recipe.withShownPastDate(justWritten: justWritten, shopping.homeItems, staples: shopping.stapleNames)
     }
 
     private func shown(_ menu: RecipeMenu) -> RecipeMenu {

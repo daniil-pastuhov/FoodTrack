@@ -719,6 +719,13 @@ extension Recipe {
         recipe.pastDate = RecipeLibrary.livePastDate(self, pantry: pantry, name: \.name, daysLeft: \.daysLeft, staples: staples)
         return recipe
     }
+
+    /// The recipe as its page shows it: one that has just arrived warns as it was written, any
+    /// other live. The person's own and an imported one had no ticked items to store a warning
+    /// from, so theirs is live at once. Android: `RecipeResultScreen`.
+    func withShownPastDate(justWritten: Bool, _ pantry: [RecipeLibrary.HomeItem], staples: [String]) -> Recipe {
+        justWritten && !isOwn && !isImported ? self : withLivePastDate(pantry, staples: staples)
+    }
 }
 
 extension RecipeMenuDay {

@@ -210,13 +210,16 @@ fun RecipeResultScreen(
     onEditOwn: (String) -> Unit = {},
     /** Shown right after it was written: the warning it was written with. Opened later (from the
      *  list, a suggestion, after a relaunch), the past-date warning is worked out live from the
-     *  pantry ([withLivePastDate]). */
+     *  pantry ([withLivePastDate]); so is an own or imported recipe's at once, having had no ticked
+     *  items to store one from. */
     justWritten: Boolean = false
 ) {
     val state by stateHolder.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val saved = state.saved.firstOrNull { it.id == savedId }
-    val stored = saved?.recipe?.let { if (justWritten) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames) }
+    val stored = saved?.recipe?.let {
+        if (justWritten && !it.source.isPersons) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames)
+    }
     // The person's own: which ingredients are at home is worked out live from the pantry.
     val ownAtHome = remember(stored, state.homeItems, state.stapleMatchNames) {
         stored?.takeIf { it.source.isPersons }?.let { recipeAtHome(it, state.homeItems, state.stapleMatchNames) }

@@ -237,9 +237,9 @@ fun Recipe.withOwnPantryMarks(items: List<HomeItem>, stapleNames: Collection<Str
  * the pantry items past their date today ([HomeItem.daysRemaining] below zero) that [recipe] uses,
  * by its index names ([recipeIndexNames]: the ingredients, or an own recipe's "Ingredients found")
  * matched as the suggestions match ([namesMatch]); staples and water never count. Most days over
- * first, then by folded name; each pantry name once. A result that has just arrived shows its
- * stored [Recipe.pastDate] instead, which stays in the payload untouched. iOS:
- * `RecipeLibrary.livePastDate`.
+ * first, then by folded name; each pantry name once. A written result that has just arrived shows
+ * its stored [Recipe.pastDate] instead, which stays in the payload untouched; an own or imported one
+ * is live at once. iOS: `RecipeLibrary.livePastDate`.
  */
 fun livePastDate(recipe: Recipe, items: List<HomeItem>, stapleNames: Collection<String> = emptyList()): List<PastDateItem> {
     val past = items.filter { it.daysRemaining < 0 }

@@ -1338,6 +1338,14 @@ if let data = FileManager.default.contents(atPath: fixturePath),
             recipe.pastDate = ((r["storedPastDate"] as? [[Any]]) ?? []).map { PastDateItem(name: $0[0] as! String, daysOver: $0[1] as! Int) }
             expect(pairs(recipe.withLivePastDate(items, staples: staples).pastDate), expected(r["expected"]), "fixture livePastDate: \(r["name"]!)")
         }
+        // Just arrived: the stored warning on a written one; an own or imported one has none stored.
+        let milk = [RecipeLibrary.HomeItem(name: "Milk", daysLeft: -1)]
+        var written = lRecipe("x", ["milk"])
+        written.pastDate = [PastDateItem(name: "Ham", daysOver: 2)]
+        expect(pairs(written.withShownPastDate(justWritten: true, milk, staples: []).pastDate), ["Ham 2"], "just written: the stored warning")
+        expect(pairs(written.withShownPastDate(justWritten: false, milk, staples: []).pastDate), ["Milk 1"], "opened later: live")
+        expect(pairs(lRecipe("x", ["milk"], source: .imported).withShownPastDate(justWritten: true, milk, staples: []).pastDate), ["Milk 1"], "just imported: live")
+        expect(pairs(lOwn("x", found: ["milk"]).withShownPastDate(justWritten: true, milk, staples: []).pastDate), ["Milk 1"], "own just saved: live")
         if let m = s["menu"] as? [String: Any] {
             let courses: [RecipeCourse] = [.main, .starter, .dessert]
             let menu = RecipeMenu(days: (m["days"] as! [[[String]]]).enumerated().map { index, dishes in
