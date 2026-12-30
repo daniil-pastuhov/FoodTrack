@@ -18,11 +18,14 @@ public struct RestoreSummary: Equatable {
     public var productsRestored = 0
     public var categoriesRestored = 0
     public var staplesRestored = 0
+    public var sectionsRestored = 0
+    public var namesRestored = 0
     public var settingsRestored = false
 
     public var isEmpty: Bool {
         itemsRestored == 0 && shoppingEntriesRestored == 0 &&
-        productsRestored == 0 && categoriesRestored == 0 && staplesRestored == 0
+        productsRestored == 0 && categoriesRestored == 0 && staplesRestored == 0 &&
+        sectionsRestored == 0 && namesRestored == 0
     }
 }
 
@@ -58,6 +61,8 @@ public struct BackupDocument: Codable, Equatable {
     public static let currentVersion = 1
 
     public var version: Int
+    /// The key that says the file is ours: every version of both apps has written it, and with
+    /// everything else optional any JSON object would otherwise read as an empty backup.
     public var exportedAtEpochMillis: Int64
     public var items: [PantryItem]
     public var shoppingList: [ShoppingListEntry]
@@ -111,7 +116,7 @@ public struct BackupDocument: Codable, Equatable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         version = try container.decodeIfPresent(Int.self, forKey: .version) ?? BackupDocument.currentVersion
-        exportedAtEpochMillis = try container.decodeIfPresent(Int64.self, forKey: .exportedAtEpochMillis) ?? 0
+        exportedAtEpochMillis = try container.decode(Int64.self, forKey: .exportedAtEpochMillis)
         items = (try container.decodeIfPresent([WireItem].self, forKey: .items) ?? []).map { $0.asPantryItem }
         shoppingList = (try container.decodeIfPresent([WireEntry].self, forKey: .shoppingList) ?? []).map { $0.asEntry }
         shoppingSections = try container.decodeIfPresent([ShoppingSection].self, forKey: .shoppingSections) ?? []

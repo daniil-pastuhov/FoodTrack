@@ -240,7 +240,7 @@ class LarderContractStateTest {
     fun testReplacingFromABackupCountsAsDoneEvenWhenTheBackupPredatesOnboarding() {
         val fixture = Fixture()
         val backup = BackupSerializer.encode(
-            BackupDocument(settings = AppSettings(onboardingCompleted = false))
+            BackupDocument(knownProductNames = listOf("Milk"), settings = AppSettings(onboardingCompleted = false))
         )
 
         fixture.stateHolder.restoreBackup(backup, RestoreMode.REPLACE) { _, _ -> }

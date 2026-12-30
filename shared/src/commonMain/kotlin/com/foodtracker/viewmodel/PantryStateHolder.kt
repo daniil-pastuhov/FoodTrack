@@ -648,6 +648,11 @@ class PantryStateHolder(
             onComplete(result, RestoreSummary())
             return
         }
+        // Said to have nothing to restore, so Replace must not clear anything for it either.
+        if (result.document.isEmpty) {
+            onComplete(result, RestoreSummary())
+            return
+        }
         coroutineScope.launch {
             onComplete(result, applyRestore(result.document, mode))
         }
@@ -674,9 +679,9 @@ class PantryStateHolder(
         // merge a section that already exists keeps the device's own name, order and collapse
         // state - the user may have rearranged it since the backup was taken.
         val existingSectionIds = shoppingSectionRepository.getAll().mapTo(HashSet()) { it.id }
-        shoppingSectionRepository.upsertAll(
+        val sections =
             document.shoppingSections.filter { !it.isDefault && (mode == RestoreMode.REPLACE || it.id !in existingSectionIds) }
-        )
+        shoppingSectionRepository.upsertAll(sections)
 
         val existingItemIds = repository.getItemsFlow().first().mapTo(HashSet()) { it.id }
         var itemsRestored = 0
@@ -711,7 +716,9 @@ class PantryStateHolder(
             productsRestored = document.products.size,
             categoriesRestored = document.categoryPreferences.size,
             settingsRestored = mode == RestoreMode.REPLACE,
-            staplesRestored = staplesRestored
+            staplesRestored = staplesRestored,
+            sectionsRestored = sections.size,
+            namesRestored = document.knownProductNames.size
         )
     }
 

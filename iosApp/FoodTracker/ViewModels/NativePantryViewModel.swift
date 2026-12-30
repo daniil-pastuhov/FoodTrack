@@ -2209,6 +2209,8 @@ public class NativePantryViewModel: ObservableObject {
         guard case .success(let document) = result else {
             return (result, RestoreSummary())
         }
+        // Said to have nothing to restore, so Replace must not clear anything for it either.
+        guard !document.isEmpty else { return (result, RestoreSummary()) }
 
         if mode == .replace {
             try? modelContext.delete(model: PantryItemRecord.self)
@@ -2250,8 +2252,10 @@ public class NativePantryViewModel: ObservableObject {
         // Sections before entries, so no restored entry points at a missing section. On a merge
         // a section that already exists keeps this device's name, order and collapse state.
         let existingSectionIds = Set(((try? modelContext.fetch(FetchDescriptor<ShoppingSectionRecord>())) ?? []).map { $0.id })
+        var sectionsRestored = 0
         for section in document.shoppingSections where !section.isDefault && !existingSectionIds.contains(section.id) {
             modelContext.insert(ShoppingSectionRecord(from: section))
+            sectionsRestored += 1
         }
 
         let existingEntryIds = Set(((try? modelContext.fetch(FetchDescriptor<ShoppingListEntryRecord>())) ?? []).map { $0.id })
@@ -2332,6 +2336,8 @@ public class NativePantryViewModel: ObservableObject {
             productsRestored: document.products.count,
             categoriesRestored: document.categoryPreferences.count,
             staplesRestored: staplesToAdd.count,
+            sectionsRestored: sectionsRestored,
+            namesRestored: document.knownProductNames.count,
             settingsRestored: mode == .replace
         ))
     }

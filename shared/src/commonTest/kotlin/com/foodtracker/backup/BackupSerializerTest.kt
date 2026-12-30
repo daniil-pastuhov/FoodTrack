@@ -104,6 +104,31 @@ class BackupSerializerTest {
     }
 
     @Test
+    fun jsonThatIsNotABackupIsMalformed() {
+        // Every version of both apps has written "exportedAtEpochMillis"; without it the file is
+        // someone else's, whatever else it holds.
+        listOf(
+            "{}",
+            """{"hello":"world"}""",
+            """{"version":1}""",
+            """{"version":1,"items":[],"settings":{}}""",
+            """{"exportedAtEpochMillis":null}""",
+            """{"exportedAtEpochMillis":"yesterday"}""",
+            "[]"
+        ).forEach { assertIs<BackupReadResult.Malformed>(BackupSerializer.decode(it), it) }
+    }
+
+    @Test
+    fun aBackupFromTheFirstVersionWithBackupsStillReads() {
+        // The keys 1.2.1 wrote, and only those.
+        val first = """{"version":1,"exportedAtEpochMillis":1758600000000,"items":[],"shoppingList":[],
+            "categoryPreferences":[],"products":[],"knownProductNames":["Milk"],"settings":{"expiringSoonDays":5}}"""
+        val decoded = assertIs<BackupReadResult.Success>(BackupSerializer.decode(first)).document
+        assertEquals(listOf("Milk"), decoded.knownProductNames)
+        assertEquals(5, decoded.settings.expiringSoonDays)
+    }
+
+    @Test
     fun aNewerBackupIsRefusedRatherThanPartiallyRead() {
         // Reading it with fields we don't understand would restore a subset and call it a
         // success, which is the one outcome worse than refusing.
@@ -157,6 +182,8 @@ class BackupSerializerTest {
     fun aRestoreSummaryKnowsWhenNothingHappened() {
         assertTrue(RestoreSummary().isEmpty)
         assertFalse(RestoreSummary(itemsRestored = 1).isEmpty)
+        assertFalse(RestoreSummary(sectionsRestored = 1).isEmpty)
+        assertFalse(RestoreSummary(namesRestored = 1).isEmpty)
         // settingsRestored alone is not "something restored" - replacing settings with identical
         // ones would otherwise report success on an empty file.
         assertTrue(RestoreSummary(settingsRestored = true).isEmpty)
@@ -190,7 +217,7 @@ class BackupSerializerTest {
 
     @Test
     fun aStapleWithoutPresetIdReadsAsAnOwnEntry() {
-        val raw = """{"version":1,"staples":[{"id":"a","name":"Honey","addedAtEpochMillis":5}]}"""
+        val raw = """{"version":1,"exportedAtEpochMillis":0,"staples":[{"id":"a","name":"Honey","addedAtEpochMillis":5}]}"""
         val decoded = assertIs<BackupReadResult.Success>(BackupSerializer.decode(raw)).document
         assertEquals(listOf(com.foodtracker.model.Staple("a", "Honey", null, 5)), decoded.staples)
     }
@@ -201,7 +228,7 @@ class BackupSerializerTest {
         val decoded = assertIs<BackupReadResult.Success>(BackupSerializer.decode(BackupSerializer.encode(withChains))).document
         assertEquals(listOf("MENY_NO", "KIWI"), decoded.settings.groceryChains)
 
-        val older = """{"version":1,"settings":{"groceryCountryCode":"NO"}}"""
+        val older = """{"version":1,"exportedAtEpochMillis":0,"settings":{"groceryCountryCode":"NO"}}"""
         val olderDecoded = assertIs<BackupReadResult.Success>(BackupSerializer.decode(older)).document
         assertEquals(null, olderDecoded.settings.groceryChains)
     }

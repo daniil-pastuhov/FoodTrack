@@ -5,10 +5,10 @@
 # shop" feature's `stores` and `storeRemindersEnabled` restores its pantry, shopping list and
 # other settings, and a new backup no longer writes those keys; items' `amount` and products'
 # `lastAmount` are carried both ways, absent or null reading as none; the "Other" category's name
-# stored in any app language reads as the built-in one. Compiles BackupDocument.swift and
-# the models it reads (with a stub of the view model's stripLanguagePrefix) outside the Xcode
-# project and runs main.swift. Needs only the Xcode toolchain; not run by CI, so run it after
-# touching BackupDocument or AppSettings.
+# stored in any app language reads as the built-in one; JSON that isn't a backup is
+# refused. Compiles BackupDocument.swift and the models it reads (with a stub of the view
+# model's stripLanguagePrefix) outside the Xcode project and runs main.swift. Needs only the
+# Xcode toolchain; not run by CI, so run it after touching BackupDocument or AppSettings.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 app=$(cd "$here/../FoodTracker" && pwd)

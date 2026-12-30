@@ -175,6 +175,36 @@ if case .success(let document) = BackupSerializer.decode(current) {
     print("FAIL a backup without amounts didn't read")
 }
 
+// Only a file with "exportedAtEpochMillis", which every version of both apps has written, is ours:
+// any other JSON is refused, so Replace never clears anything for it. Android: BackupSerializerTest.
+for foreign in [
+    "{}", #"{"hello":"world"}"#, #"{"version":1}"#, #"{"version":1,"items":[],"settings":{}}"#,
+    #"{"exportedAtEpochMillis":null}"#, #"{"exportedAtEpochMillis":"yesterday"}"#, "[]", "not a backup",
+] {
+    if case .malformed = BackupSerializer.decode(foreign) { continue }
+    failures += 1
+    print("FAIL \(foreign) read as a backup")
+}
+// The keys the first version with backups (1.2.1) wrote, and only those.
+var first = object(current.data(using: .utf8)!)
+for key in ["shoppingSections", "staples"] { first[key] = nil }
+if case .success(let document) = BackupSerializer.decode(String(decoding: json(first), as: UTF8.self)) {
+    expect(document.items.map(\.name), ["Yoghurt"], "a backup from the first version reads")
+} else {
+    failures += 1
+    print("FAIL a backup from the first version didn't read")
+}
+// A backup of nothing is still ours, and is known to be empty before anything is cleared.
+if case .success(let document) = BackupSerializer.decode(BackupSerializer.encode(BackupDocument())) {
+    expect(document.isEmpty, true, "an empty backup is empty")
+    expect(RestoreSummary().isEmpty, true, "nothing restored")
+    expect(RestoreSummary(sectionsRestored: 1).isEmpty, false, "sections alone are something restored")
+    expect(RestoreSummary(namesRestored: 1).isEmpty, false, "names alone are something restored")
+} else {
+    failures += 1
+    print("FAIL an empty backup didn't read")
+}
+
 // The "Other" category's name, stored in the language the app had when it was first opened: read
 // under its fixed key, which is shown translated (outside the app a string is its own key).
 // Android: CategoryPreferenceTest, OtherCategoryLanguageTest.
