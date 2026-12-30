@@ -202,7 +202,7 @@ fun RecipeScreen(
             onCourses = stateHolder::setCourses,
             onDays = stateHolder::setDays,
             onGenerateServer = stateHolder::generateOnServer,
-            onRetryServer = stateHolder::retryServer,
+            onRetryServer = { stateHolder.retryServer() },
             onRetryPurchases = stateHolder::retryPurchases,
             onBuy = stateHolder::openPacks,
             onGenerateOnDevice = stateHolder::generateOnDevice,
@@ -367,7 +367,9 @@ internal fun RecipeEventEffect(
                 if (!onImportScreen || !event.problem.isCallout) {
                     val (title, body) = importProblemText(resources, event.problem)
                     val text = listOfNotNull(title, body).joinToString(". ")
-                    if (event.problem.canRetry) snackbars.show(text, tryAgain) { stateHolder.importOnServer() } else snackbars.show(text, null, null)
+                    // Tried again only from the import's own screen: elsewhere the photos it would
+                    // send, and pay for, aren't in view.
+                    if (event.problem.canRetry && onImportScreen) snackbars.show(text, tryAgain) { stateHolder.importOnServer() } else snackbars.show(text, null, null)
                 }
             }
             is RecipeEvent.ServerRefused -> {

@@ -418,7 +418,7 @@ struct RecipeView: View {
                 actionTitle: L10n.settingsTryAgain,
                 action: {
                     if model.hasInterruptedServerWrite {
-                        model.resumeServerWrite()
+                        model.retryServerWrite(from: pantry.items, staples: pantry.stapleRows)
                     } else {
                         Task { await credits.refreshBalance() }
                     }
@@ -473,7 +473,7 @@ struct RecipeView: View {
         case .serverFailed(let kind, let sameRequest):
             showSnackbar(L10n.recipeServerFailed(kind), actionTitle: L10n.settingsTryAgain) {
                 if sameRequest {
-                    model.resumeServerWrite()
+                    model.retryServerWrite(from: pantry.items, staples: pantry.stapleRows)
                 } else {
                     if model.lastWish == nil { model.mode = kind == .menu ? .menu : .recipe }
                     model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish, ticks: model.lastWishTicks(in: pantry.items))
@@ -541,7 +541,7 @@ struct RecipeView: View {
         case .importFailed(let problem):
             let text = L10n.importProblem(problem)
             let message = [text.title, text.body].compactMap { $0 }.joined(separator: ". ")
-            if problem.canRetry {
+            if problem.canRetry, model.canRetryImport {
                 showSnackbar(message, actionTitle: L10n.settingsTryAgain) { model.retryImport() }
             } else {
                 showSnackbar(message)

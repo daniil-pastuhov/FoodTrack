@@ -100,7 +100,14 @@ extension RecipeViewModel {
 
     func removeImportPhoto(at index: Int) {
         guard importTray.photos.indices.contains(index), !isImporting else { return }
-        importPhotos.discard(importTray.photos[index])
+        let photo = importTray.photos[index]
+        // An import held with this photo loses its staged copy, so nothing can upload it later, in
+        // this run or the next. It stays held: the server may have read it already.
+        if let held = credits.storage.pendingImport,
+           ImportRules.removalWithholds(staged: importPhotos.staged(requestId: held.requestId, count: held.photos), removed: importPhotos.read(photo)) {
+            importPhotos.unstage(requestId: held.requestId)
+        }
+        importPhotos.discard(photo)
         importTray.photos = ImportBatch.remove(importTray.photos, at: index)
         importTray.problem = nil
         importTray.device = nil
@@ -132,7 +139,8 @@ extension RecipeViewModel {
     func importOnServer() {
         guard let terms = importTerms, !isImporting, phase == .idle, !credits.serverPaused,
               ImportBatch.canRead(count: importTray.photos.count, cap: terms.maxImages) else { return }
-        guard (credits.balance ?? 0) >= terms.cost else {
+        // With something held, how that went is asked first: its own sparks may be the ones missing.
+        guard (credits.balance ?? 0) >= terms.cost || credits.storage.pendingGeneration != nil || credits.storage.pendingImport != nil else {
             if credits.canBuy { showsBuySheet = true }
             return
         }
@@ -158,9 +166,32 @@ extension RecipeViewModel {
                 // this one: the server would answer BUSY to a new one meanwhile anyway (Android
                 // `RecipePaid.importRecipe`).
                 await self.settleHeldServerWrite()
+                guard credits.storage.pendingGeneration == nil else {
+                    // Still on the server, or no answer: kept, and nothing sent past it.
+                    self.importProgress = nil
+                    if !credits.showsOffline, self.failure == nil { self.showImportProblem(ImportProblem(failure: .failed)) }
+                    return
+                }
                 if let held = credits.storage.pendingImport {
-                    await self.runImport(held, start: false, interactive: false)
+                    // These very photos, sent before and not answered: the same request goes on.
+                    if self.sameImport(held, photos: photos, language: language, translate: translate) {
+                        await self.runImport(held, start: false, interactive: true)
+                        return
+                    }
+                    // Other photos: asked about, never sent; kept, and these held back, while the
+                    // server can't say how it went.
+                    await self.runImport(held, start: false, interactive: false, mayStart: false)
+                    guard credits.storage.pendingImport == nil else {
+                        self.importProgress = nil
+                        if !credits.showsOffline, self.failure == nil { self.showImportProblem(ImportProblem(failure: .failed)) }
+                        return
+                    }
                     self.importProgress = ImportProgress(photos: photos.count, sending: true)
+                }
+                guard (credits.balance ?? 0) >= terms.cost else {
+                    self.importProgress = nil
+                    if credits.canBuy { self.showsBuySheet = true }
+                    return
                 }
                 let requestId = UUID().uuidString
                 do {
@@ -182,9 +213,29 @@ extension RecipeViewModel {
         }
     }
 
-    /// A held import asked after: at launch, and "Try again".
+    /// Whether `pending` was sent with exactly these photos, in this order, asked the same way.
+    private func sameImport(_ pending: PendingImport, photos: [ImportPhoto], language: String, translate: Bool) -> Bool {
+        ImportRules.sameImport(
+            pending, staged: importPhotos.staged(requestId: pending.requestId, count: pending.photos),
+            photos: photos.map(importPhotos.read), language: language, translate: translate
+        )
+    }
+
+    /// "Try again": the held import asked after while the photos on the screen are the ones it was
+    /// sent with (or there are none, the screen left); otherwise the photos on the screen, as a new
+    /// import that asks about the held one first (`importOnServer`). Away from the import's own
+    /// screen the held import is only asked about, and a tray left behind starts nothing. Android:
+    /// `RecipePaid.retryImport`.
     func retryImport() {
-        if let held = credits.storage.pendingImport {
+        guard importOnScreen else {
+            guard let held = credits.storage.pendingImport, !isImporting else { return }
+            importProgress = ImportProgress(photos: held.photos)
+            importTask = queueServerWork { [weak self] in await self?.runHeldImport(held, interactive: true, mayStart: false) }
+            return
+        }
+        if let held = credits.storage.pendingImport,
+           importTray.photos.isEmpty
+            || sameImport(held, photos: importTray.photos, language: config.resolvedLanguage.rawValue, translate: importTray.translate) {
             guard !isImporting else { return }
             importProgress = ImportProgress(photos: held.photos)
             importTask = queueServerWork { [weak self] in await self?.runHeldImport(held, interactive: true) }
@@ -192,6 +243,11 @@ extension RecipeViewModel {
             importOnServer()
         }
     }
+
+    private var importOnScreen: Bool { path.last == .importReview || path.last == .importCheck }
+
+    /// Whether a "Try again" said anywhere has something to do (`retryImport`).
+    var canRetryImport: Bool { importOnScreen || credits.storage.pendingImport != nil }
 
     /// At launch: tray files from an earlier run swept, and an import a closed app interrupted
     /// asked after quietly (its result saved unread, or said in a snackbar).
@@ -204,20 +260,22 @@ extension RecipeViewModel {
     }
 
     /// `held` asked after once the work queued before it has ended, unless that settled it.
-    private func runHeldImport(_ held: PendingImport, interactive: Bool) async {
+    private func runHeldImport(_ held: PendingImport, interactive: Bool, mayStart: Bool = true) async {
         guard credits.storage.pendingImport?.requestId == held.requestId else {
             importProgress = nil
             return
         }
-        await runImport(held, start: false, interactive: interactive)
+        await runImport(held, start: false, interactive: interactive, mayStart: mayStart)
     }
 
     /// Sends `pending` (`start`) or asks after it until it settles, then saves or says what
     /// happened. A resend under the same id only from the staged photos, only when the server
-    /// says it never got it. `interactive`: started from the screen now (not a recovery).
-    func runImport(_ pending: PendingImport, start: Bool, interactive: Bool) async {
+    /// says it never got it, and never without `mayStart` (the person's photos are others now: its
+    /// result is saved unread). `interactive`: started from the screen now (not a recovery).
+    func runImport(_ pending: PendingImport, start: Bool, interactive: Bool, mayStart: Bool = true) async {
         let backend = credits.backend
-        let deadline = Date().addingTimeInterval(Self.importPollSeconds)
+        let began = Date()
+        let deadline = began.addingTimeInterval(Self.importPollSeconds)
         var send = start
         var mayBeHeld = !start
         var busyAnswers = 0
@@ -230,17 +288,25 @@ extension RecipeViewModel {
                         throw RecipeServerError.unknownRequest
                     }
                     let request = ImportPhotoStore.request(requestId: pending.requestId, photos: photos, language: pending.language, translate: pending.translate)
-                    response = try await backend.importRecipe(request)
+                    response = try await sending(pending.requestId, again: !start) { try await backend.importRecipe(request) }
                 } else {
                     do {
+                        askedOnly = true
                         response = try await backend.generation(requestId: pending.requestId)
                     } catch let error as RecipeServerError where error.fallsBackToGenerate {
                         // Never got it: sent again from the same staged photos, under the same id.
-                        guard importPhotos.staged(requestId: pending.requestId, count: pending.photos) != nil else {
-                            throw RecipeServerError.unknownRequest
+                        guard mayStart, importPhotos.staged(requestId: pending.requestId, count: pending.photos) != nil else {
+                            // Unknown so soon after it was sent: it may still be arriving, and be
+                            // charged then. Asked again until it can't be, before it is let go.
+                            if error == .unknownRequest, isOnItsWay(pending.requestId, began: began) {
+                                try await Task.sleep(for: RecipeWire.onItsWayPoll)
+                                continue
+                            }
+                            // One it can't be asked about stays held: what the server has isn't known.
+                            throw error == .callableMissing ? RecipeServerError.server : RecipeServerError.unknownRequest
                         }
                         send = true
-                        mayBeHeld = false
+                        mayBeHeld = isOnItsWay(pending.requestId, began: began)
                         continue
                     }
                 }
@@ -277,14 +343,15 @@ extension RecipeViewModel {
                 if Task.isCancelled { importProgress = nil; return }
                 continue
             }
-            await settleImport(pending, response, cost: cost, interactive: interactive)
+            await settleImport(pending, response, cost: cost, interactive: interactive, opens: mayStart)
             return
         }
     }
 
     /// DONE or FAILED: the recipe saved (shown when the import's screen is on screen, else unread),
-    /// or the problem said; the held import and its photos let go either way.
-    private func settleImport(_ pending: PendingImport, _ response: GenerateResponse, cost: Int, interactive: Bool) async {
+    /// or the problem said; the held import and its photos let go either way. `opens` false: one the
+    /// person has moved on from, never opened over the photos on the screen, which stay.
+    private func settleImport(_ pending: PendingImport, _ response: GenerateResponse, cost: Int, interactive: Bool, opens: Bool) async {
         let staged = importPhotos.staged(requestId: pending.requestId, count: pending.photos)
         credits.storage.pendingImport = nil
         importPhotos.unstage(requestId: pending.requestId)
@@ -294,7 +361,7 @@ extension RecipeViewModel {
             let problem = ImportRules.problem(reason: response.reason?.value, unread: unread, charged: response.charged, cost: cost)
             if !interactive && response.charged {
                 failure = .earlierRefused(taken: problem.taken)
-            } else {
+            } else if opens || interactive {
                 showImportProblem(problem)
             }
             return
@@ -322,8 +389,8 @@ extension RecipeViewModel {
         )
         let entry = SavedRecipe(content: .recipe(recipe), thumbnail: thumbnail)
         // The tray goes with the import it was sent as.
-        if importTray.photos.count == pending.photos { clearImportTray() }
-        let shown = writingScreenOnScreen && path.last == .importReview
+        if opens, importTray.photos.count == pending.photos { clearImportTray() }
+        let shown = opens && writingScreenOnScreen && path.last == .importReview
         savedStore.save(entry)
         reloadSaved()
         updateOptions { $0.unreadSaved = RecipeUnread.afterSave($0.unreadSaved, id: entry.id, shown: shown) }
@@ -344,7 +411,7 @@ extension RecipeViewModel {
     private func endImport(_ pending: PendingImport, error: RecipeServerError, interactive: Bool) {
         importProgress = nil
         credits.note(error)
-        let keeps = error == .offline || error == .server || error == .appCheckReplayed
+        let keeps = error != .unknownRequest && RecipeWire.staysHeld(after: error, askedOnly: askedOnly)
         if !keeps {
             credits.storage.pendingImport = nil
             importPhotos.unstage(requestId: pending.requestId)

@@ -241,6 +241,24 @@ enum ImportRules {
     static let defaultMaxImages = 6
     /// `MAX_IMPORT_IMAGES_LIMIT`: the most the server may ever allow (1 to 8).
     static let maxImagesLimit = 8
+
+    // MARK: A held import and the photos on the screen
+
+    /// Whether `pending`, whose `staged` photos are what was sent (nil: gone), asks for the same as
+    /// `photos` now: the same bytes in the same order, language and translation. Android:
+    /// `RecipePaid.sameImport`.
+    static func sameImport(_ pending: PendingImport, staged: [Data]?, photos: [Data?], language: String, translate: Bool) -> Bool {
+        guard pending.language == language, pending.translate == translate, let staged, staged.count == photos.count else { return false }
+        return zip(staged, photos).allSatisfy { $0 == $1 }
+    }
+
+    /// Whether removing `removed` (nil: its file can't be read) takes the staged copies of a held
+    /// import with it. Not a photo that wasn't sent; unsure counts as sent. Android: `RecipePaid.importPhotoRemoved`.
+    static func removalWithholds(staged: [Data]?, removed: Data?) -> Bool {
+        guard let staged, let removed else { return true }
+        return staged.contains(removed)
+    }
+
     /// `IMPORT_MAX_EDGE`: the longer side of a photo as it is sent, in pixels.
     static let maxEdge = 2048
     /// `IMPORT_MAX_PHOTO_BYTES`, `IMPORT_MAX_TOTAL_BYTES`: one photo, and all of them, at most.

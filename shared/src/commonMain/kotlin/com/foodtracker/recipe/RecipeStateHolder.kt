@@ -152,6 +152,9 @@ sealed interface RecipeEvent {
     data class ImportFailed(val problem: ImportProblem) : RecipeEvent
 }
 
+/** The screen a Try again was tapped on: what it shows is what is sent ([RecipePaid.retry]). */
+enum class ServerAsk { FORM, WISH, IMPORT }
+
 /** A way to get a recipe from the form, each one its own button: a tap on one never falls back
  *  to another, so a free route never spends a recipe. */
 enum class RecipeAction {
@@ -1017,9 +1020,16 @@ class RecipeStateHolder(
     }
 
     fun removeImportPhoto(index: Int) {
+        // Not while they are being sent: what goes is what was on the screen.
+        if (_uiState.value.paid.importing != null) return
         val photo = _uiState.value.importTray.photos.getOrNull(index) ?: return
+        // Before its file goes: an import still held must not upload it later.
+        val withheld = paid.importPhotoRemoved(photo)
         _uiState.update { it.copy(importTray = it.importTray.copy(photos = ImportBatch.remove(it.importTray.photos, index), device = null, problem = null)) }
-        discardImportPhotos(listOf(photo))
+        coroutineScope.launch {
+            withheld.join()
+            runCatching { importPhotos.discard(listOf(photo.id)) }
+        }
     }
 
     /** Moves the photo at [index] one place earlier ([up]) or later. */
@@ -1277,9 +1287,9 @@ class RecipeStateHolder(
         return saved.id
     }
 
-    /** The offline callout's Try again: sends the unanswered request again with its own id, or
-     *  asks for the count. */
-    fun retryServer() = paid.retry()
+    /** The offline callout's Try again on [screen]: sends the unanswered request again with its own
+     *  id, or what is on the screen now when that changed since, or asks for the count. */
+    fun retryServer(screen: ServerAsk = ServerAsk.FORM) = paid.retry(screen)
 
     // --- Pictures (RecipePictures.kt) --------------------------------------------------------
 

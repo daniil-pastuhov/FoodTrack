@@ -188,7 +188,9 @@ private class FakeImportPhotoStore : ImportPhotoStore {
         staged[requestId] = photos
         return true
     }
-    override suspend fun staged(requestId: String): List<ByteArray>? = staged[requestId]
+    /** What a read of the staged photos waits for once it has them; null for nothing. */
+    var onStaged: () -> CompletableDeferred<Unit>? = { null }
+    override suspend fun staged(requestId: String): List<ByteArray>? = staged[requestId].also { onStaged()?.await() }
     override suspend fun unstage(requestId: String) {
         staged.remove(requestId)
     }
@@ -776,16 +778,17 @@ class RecipePaidTest {
     @Test
     fun aNewAskSettlesTheHeldOneFirst() = runUnconfined {
         withBalance(5)
+        backend.polls = ArrayDeque()
         val holder = holder()
         backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
         holder.generateOnServer()
         holder.updateConfig { it.copy(servings = 4) }
 
-        backend.generateReplies += done(4)
+        backend.polls!! += done(4)
         backend.generateReplies += done(3, sampleRecipe.copy(title = "Second"))
         holder.generateOnServer()
-        assertEquals(listOf("req0", "req0", "req1"), backend.generated.map { it.requestId })
-        assertEquals(backend.generated[0], backend.generated[1], "a held id is only ever sent with the inputs it was first sent with")
+        assertEquals(listOf("req0", "req1"), backend.generated.map { it.requestId })
+        assertEquals(listOf("req0"), backend.polled, "asked about, never sent again")
         assertEquals(4, backend.generated.last().config.servings)
         assertEquals(2, saved.rows.value.size)
         assertEquals(3, holder.uiState.value.paid.balance)
@@ -1487,6 +1490,7 @@ class RecipePaidTest {
         holder.generateOnServer()
         holder.consumeEvent()
 
+        now += ON_ITS_WAY_MILLIS
         backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
         backend.generateReplies += ServerResult.Err(ServerError.USER_DAILY_LIMIT)
         holder.retryServer()
@@ -2010,7 +2014,7 @@ class RecipePaidTest {
     }
 
     @Test
-    fun anEarlierRequestTooBusyToBeTakenIsDroppedAndTheNewOneNotSent() = runUnconfined {
+    fun anEarlierRequestTheServerNeverGotIsLetGoAndOnlyTheNewOneSent() = runUnconfined {
         withBalance(5)
         backend.polls = ArrayDeque()
         val holder = holder()
@@ -2018,13 +2022,15 @@ class RecipePaidTest {
         holder.generateOnServer()
         holder.updateConfig { it.copy(servings = 4) }
 
+        now += ON_ITS_WAY_MILLIS
         backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
-        repeat(100) { backend.generateReplies += ServerResult.Err(ServerError.OVERLOADED) }
+        backend.generateReplies += done(4)
         holder.generateOnServer()
-        assertTrue(backend.generated.all { it.requestId == "req0" }, "the new ask isn't sent behind a busy server")
-        assertNull(paidRepository.get().pendingGeneration, "the old ask, never taken, is dropped")
-        assertEquals(RecipeEvent.ServerFailedLater, holder.uiState.value.event)
-        assertNull(holder.uiState.value.paid.writing)
+        assertEquals(listOf("req0", "req1"), backend.generated.map { it.requestId }, "the old ask is never started beside the new one")
+        assertEquals(4, backend.generated.last().config.servings)
+        assertNull(paidRepository.get().pendingGeneration)
+        assertEquals(1, saved.rows.value.size)
+        assertIs<RecipeEvent.Written>(holder.uiState.value.event)
     }
 
     @Test
@@ -2081,12 +2087,13 @@ class RecipePaidTest {
     @Test
     fun anEarlierRequestThatFailedAndWasChargedIsAnnounced() = runUnconfined {
         withBalance(5)
+        backend.polls = ArrayDeque()
         val holder = holder()
         backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
         holder.generateOnServer()
         holder.updateConfig { it.copy(servings = 4) }
 
-        backend.generateReplies += ServerResult.Ok(GenerateReply(GenerateStatus.FAILED, balance = 4, charged = true))
+        backend.polls!! += ServerResult.Ok(GenerateReply(GenerateStatus.FAILED, balance = 4, charged = true))
         backend.generateReplies += done(3)
         holder.generateOnServer()
         assertEquals(PaidEvent.EarlierRefused(1), holder.uiState.value.paid.event)
@@ -2257,14 +2264,17 @@ class RecipePaidTest {
     fun aNameRefusedWhileSettlingAnEarlierRequestIsLeftOutOfTheNewOne() = runUnconfined {
         withBalance(5)
         paidRepository = InMemoryRecipePaidRepository(RecipePaidSnapshot(allergenConsent = agreed, balance = 5, pendingGeneration = heldBread(), pendingSinceMillis = now))
-        // The recovery on opening the tab can't reach the server; Generate then settles the
-        // earlier request first, and that is where Bread is refused.
-        backend.polls = ArrayDeque(listOf(ServerResult.Err(ServerError.OFFLINE), ServerResult.Err(ServerError.UNKNOWN_REQUEST)))
+        // The recovery on opening the tab sends it, as the server never got it; Generate waits for
+        // that to settle, and that is where Bread is refused.
+        backend.polls = ArrayDeque(listOf(ServerResult.Err(ServerError.UNKNOWN_REQUEST)))
         backend.generateReplies += refusedIngredient(0)
         backend.generateReplies += done(4)
+        val gate = CompletableDeferred<Unit>()
+        backend.generateGate = gate
         val holder = holder()
-        assertTrue(backend.generated.isEmpty())
+        assertEquals(1, backend.generated.size)
         holder.generateOnServer()
+        gate.complete(Unit)
 
         assertEquals(2, backend.generated.size)
         assertEquals(listOf("Spinach", "Greek yoghurt 2%"), backend.generated[1].ingredients.map { it.name })
@@ -3314,7 +3324,7 @@ class RecipePaidTest {
                 balance = 5,
                 pendingGeneration = GenerateRequest(
                     "held", WireKind.MENU, courses = 2, config = WireConfig(language = "en"),
-                    ingredients = listOf(WireIngredient("Bread", "2026-11-03", 1)), allergens = emptyList(), today = "2026-11-04"
+                    ingredients = listOf(WireIngredient("Bread", "2026-11-03", 1)), allergens = listOf("peanuts"), allergenConsent = true, today = "2026-11-04"
                 ),
                 pendingSinceMillis = now
             )
@@ -3419,14 +3429,23 @@ class RecipePaidTest {
     @Test
     fun aHeldGenerationIsSentAgainWithTheProfileItWasAskedWith() = runUnconfined {
         withTasteServer(5, takes = true)
+        backend.polls = ArrayDeque(listOf(ServerResult.Err(ServerError.UNKNOWN_REQUEST), ServerResult.Err(ServerError.UNKNOWN_REQUEST)))
         val holder = holder()
         backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
         holder.generateOnServer()
         assertEquals(someTaste.answers, paidRepository.get().pendingGeneration?.taste, "kept as sent")
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.retryServer()
+        assertEquals(backend.generated[0], backend.generated[1], "same id, same inputs")
+
+        // The profile cleared since: what goes now is a new request without it.
+        now += ON_ITS_WAY_MILLIS
         holder.saveTaste(TasteProfile())
         backend.generateReplies += done(4)
         holder.retryServer()
-        assertEquals(backend.generated[0], backend.generated[1], "same id, same inputs, whatever changed meanwhile")
+        assertEquals(3, backend.generated.size)
+        assertNull(backend.generated.last().taste)
+        assertTrue(backend.generated.last().requestId != backend.generated[0].requestId)
     }
 
     @Test
@@ -3900,7 +3919,6 @@ class RecipePaidTest {
         backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
         holder.generateOnServer()
         assertEquals(listOf("Salt"), paidRepository.get().pendingGeneration?.staples)
-        pantry.value = pantry.value.copy(staples = emptyList())
         backend.generateReplies += done(4)
         holder.retryServer()
         assertEquals(backend.generated[0], backend.generated[1], "same id, same inputs")
@@ -4430,12 +4448,13 @@ class RecipePaidTest {
     fun aKeptWishRequestIsAskedAboutWithTheSameWish() = runUnconfined {
         withWishServer(5, takes = true)
         val holder = wishHolder()
+        holder.setWish("something warm")
         backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
         holder.generateOnServer("something warm")
         val held = paidRepository.get().pendingGeneration
         assertEquals("something warm", held?.wish)
         backend.generateReplies += done(4)
-        holder.retryServer()
+        holder.retryServer(ServerAsk.WISH)
         assertEquals(held?.requestId, backend.generated.last().requestId)
         assertEquals("something warm", backend.generated.last().wish)
     }
@@ -4633,15 +4652,387 @@ class RecipePaidTest {
     fun aHeldNoItemsWishIsAskedAboutUnchanged() = runUnconfined {
         withWishServer(5, takes = true, withoutItems = true)
         val holder = holder()
+        holder.setWish("something warm")
         backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
         holder.generateOnServer("something warm")
         val held = paidRepository.get().pendingGeneration
         assertTrue(held!!.ingredients.isEmpty())
-        holder.toggleWishItem("milk")
         backend.generateReplies += done(4)
-        holder.retryServer()
+        holder.retryServer(ServerAsk.WISH)
         assertEquals(held.requestId, backend.generated.last().requestId)
         assertTrue(backend.generated.last().ingredients.isEmpty())
+    }
+
+    // --- Try again after a change ------------------------------------------------------------------
+
+    /** A request held after "No connection", with a server that knows `getGeneration`. */
+    private fun TestScope.heldForm(balance: Int = 5): RecipeStateHolder {
+        withBalance(balance)
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer()
+        assertEquals(ServerIssue.OFFLINE, holder.uiState.value.paid.issue)
+        // Long enough ago that the server's "never got it" is final.
+        now += ON_ITS_WAY_MILLIS
+        return holder
+    }
+
+    @Test
+    fun tryAgainAfterTheTicksChangedSendsTheTicksOnTheScreenAndNeverTheOldOnes() = runUnconfined {
+        val holder = heldForm()
+        val old = backend.generated.single()
+        val untick = holder.uiState.value.selectedIds.first()
+        val gone = holder.uiState.value.rows.first { it.id == untick }.item.name
+        holder.toggleItem(untick)
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += done(4)
+        holder.retryServer()
+
+        assertEquals(listOf(old.requestId), backend.polled, "asked about first, free")
+        assertEquals(2, backend.generated.size, "the old one is not started")
+        val sent = backend.generated.last()
+        assertTrue(sent.requestId != old.requestId)
+        assertFalse(gone in sent.ingredients.map { it.name })
+        assertIs<RecipeEvent.Written>(holder.uiState.value.event)
+        assertNull(paidRepository.get().pendingGeneration)
+        assertNull(holder.uiState.value.paid.issue)
+    }
+
+    @Test
+    fun aChangedFormsHeldRequestThatWasWrittenIsSavedAsRecoveredBeforeTheNewOne() = runUnconfined {
+        val holder = heldForm()
+        holder.updateConfig { it.copy(servings = 4) }
+        backend.polls!! += done(4)
+        backend.generateReplies += done(3, sampleRecipe.copy(title = "Second"))
+        holder.retryServer()
+
+        assertEquals(2, backend.generated.size)
+        assertEquals(4, backend.generated.last().config.servings)
+        assertEquals(2, saved.rows.value.size, "paid for, so it is kept")
+        assertEquals(PaidEvent.EarlierSaved(menu = false), holder.uiState.value.paid.event)
+        assertEquals(3, holder.uiState.value.paid.balance)
+    }
+
+    @Test
+    fun aChangedFormStillOfflineKeepsTheHeldRequest() = runUnconfined {
+        val holder = heldForm()
+        holder.updateConfig { it.copy(servings = 4) }
+        backend.polls!! += ServerResult.Err(ServerError.OFFLINE)
+        holder.retryServer()
+
+        assertEquals(1, backend.generated.size, "nothing new past one that may be on the server")
+        assertEquals("req0", paidRepository.get().pendingGeneration?.requestId)
+        assertEquals(ServerIssue.OFFLINE, holder.uiState.value.paid.issue)
+        assertNull(holder.uiState.value.paid.writing)
+    }
+
+    @Test
+    fun aFormChangedAndChangedBackGoesOnWithTheSameRequest() = runUnconfined {
+        val holder = heldForm()
+        val servings = holder.uiState.value.config.servings
+        holder.updateConfig { it.copy(servings = servings + 2) }
+        holder.updateConfig { it.copy(servings = servings) }
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += done(4)
+        holder.retryServer()
+        assertEquals(backend.generated[0], backend.generated[1])
+    }
+
+    @Test
+    fun picturesAskedForAreNotAChangeWhileOffline() = runUnconfined {
+        val costs = RecipeCosts(recipeImage = 2)
+        withBalance(5)
+        paidRepository = InMemoryRecipePaidRepository(RecipePaidSnapshot(allergenConsent = agreed, balance = 5, costs = costs, serverTakesRecipeImage = true))
+        backend.balanceCosts = costs
+        backend.balanceImage = true
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        holder.setPictureLevel(PictureLevel.DISH)
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer()
+        assertEquals(PictureLevel.DISH, backend.generated.single().image)
+        backend.polls!! += done(3)
+        holder.retryServer()
+        assertEquals(1, backend.generated.size, "the same request, asked about")
+        assertEquals(1, saved.rows.value.size)
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun withNothingTickedAnyMoreTryAgainOnlyAsksAboutTheHeldRequest() = runUnconfined {
+        val holder = heldForm()
+        holder.uiState.value.selectedIds.toList().forEach(holder::toggleItem)
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        holder.retryServer()
+        assertEquals(1, backend.generated.size)
+        assertNull(paidRepository.get().pendingGeneration)
+        assertNull(holder.uiState.value.paid.issue)
+        assertNull(holder.uiState.value.paid.writing)
+    }
+
+    @Test
+    fun aRecoveryNeverStartsWhatTheFormNoLongerAsksFor() = runUnconfined {
+        val holder = heldForm()
+        holder.updateConfig { it.copy(servings = 4) }
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        now += 10 * 60_000L
+        holder.onAppResume()
+        assertEquals(listOf("req0"), backend.polled)
+        assertEquals(1, backend.generated.size)
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun tryAgainAfterTheWishOrItsTicksChangedSendsWhatTheScreenShows() = runUnconfined {
+        withWishServer(5, takes = true, withoutItems = true)
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        holder.setWish("something warm")
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer("something warm")
+        holder.toggleWishItem("milk")
+        holder.setWish("something cold")
+        now += ON_ITS_WAY_MILLIS
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += done(4)
+        holder.retryServer(ServerAsk.WISH)
+        assertEquals(2, backend.generated.size)
+        assertEquals("something cold", backend.generated.last().wish)
+        assertEquals(listOf("Milk"), backend.generated.last().ingredients.map { it.name })
+        assertTrue(backend.generated[0].requestId != backend.generated[1].requestId)
+    }
+
+    @Test
+    fun tryAgainOnTheWishScreenSendsTheWishNotTheFormsHeldRequest() = runUnconfined {
+        withWishServer(5, takes = true, withoutItems = true)
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer()
+        holder.startWish()
+        holder.setWish("something warm")
+        now += ON_ITS_WAY_MILLIS
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += done(4)
+        holder.retryServer(ServerAsk.WISH)
+        assertEquals(2, backend.generated.size)
+        assertEquals("something warm", backend.generated.last().wish)
+    }
+
+    /** The app back in front with something held: no answer about that, but the balance as it is now. */
+    private fun RecipeStateHolder.balanceNow(balance: Int) {
+        backend.balance = ServerResult.Ok(balance)
+        backend.polls = ArrayDeque(listOf(ServerResult.Err(ServerError.OFFLINE)))
+        now += 10 * 60_000L
+        onAppResume()
+        backend.polls = ArrayDeque()
+        assertEquals(balance, uiState.value.paid.balance)
+    }
+
+    /** The held request's own sparks are set aside on the server, which a balance asked for meanwhile
+     *  shows: with them the pictures that could be sent now go too. */
+    private fun TestScope.heldWithPictures(): RecipeStateHolder {
+        val costs = RecipeCosts(recipeImage = 2, recipeImageSteps = 3)
+        withBalance(3)
+        paidRepository = InMemoryRecipePaidRepository(RecipePaidSnapshot(allergenConsent = agreed, balance = 3, costs = costs, serverTakesRecipeImage = true))
+        backend.balanceCosts = costs
+        backend.balanceImage = true
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        holder.setPictureLevel(PictureLevel.STEPS)
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer()
+        assertEquals(PictureLevel.STEPS, backend.generated.single().image)
+        now += ON_ITS_WAY_MILLIS
+        return holder
+    }
+
+    @Test
+    fun aBalanceLoweredByTheHeldRequestIsNoChangeOfTheForm() = runUnconfined {
+        val holder = heldWithPictures()
+        holder.balanceNow(1)
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += done(0)
+        holder.retryServer()
+        assertEquals(2, backend.generated.size)
+        assertEquals(backend.generated[0], backend.generated[1], "the same request, its pictures included")
+        assertNull(holder.uiState.value.paid.sheet)
+    }
+
+    @Test
+    fun generateWithABalanceLoweredByTheHeldRequestFetchesItAndPaysOnce() = runUnconfined {
+        val holder = heldWithPictures()
+        holder.balanceNow(0)
+        backend.polls!! += done(0)
+        holder.generateOnServer()
+        assertNull(holder.uiState.value.paid.sheet, "no packs offered for sparks the held request has taken")
+        assertEquals(1, backend.generated.size)
+        assertEquals(1, saved.rows.value.size)
+    }
+
+    @Test
+    fun withTooFewSparksTheHeldRequestIsAskedAboutBeforeThePacksOpen() = runUnconfined {
+        val holder = heldForm(balance = 1)
+        holder.balanceNow(0)
+        holder.updateConfig { it.copy(servings = 4) }
+        backend.polls!! += done(0)
+        holder.retryServer()
+        assertEquals(1, saved.rows.value.size, "what was paid for arrives first")
+        assertEquals(1, backend.generated.size)
+        assertTrue(holder.uiState.value.paid.sheet != null, "then the packs, for the new one")
+        assertNull(holder.uiState.value.paid.writing)
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun afterARelaunchTryAgainGoesOnWithTheHeldRequest() = runUnconfined {
+        withBalance(9)
+        backend.polls = ArrayDeque()
+        val before = holder()
+        before.setMode(RecipeMode.MENU)
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        before.generateOnServer()
+        val held = backend.generated.single()
+        assertEquals(WireKind.MENU, held.kind)
+
+        // The recovery at launch finds no connection; the form is back at its defaults.
+        backend.polls!! += ServerResult.Err(ServerError.OFFLINE)
+        val after = holder()
+        after.onAppResume()
+        assertEquals(RecipeMode.RECIPE, after.uiState.value.mode)
+        backend.polls!!.clear()
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        after.retryServer()
+        assertEquals(listOf(held, held), backend.generated, "nothing else asked for, nothing dropped")
+        assertEquals(held, paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun tryAgainOnTheFormSendsAHeldWishAsItWasAskedNotTheDraft() = runUnconfined {
+        withWishServer(5, takes = true, withoutItems = true)
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        holder.setWish("something warm")
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer("something warm")
+        now += ON_ITS_WAY_MILLIS
+        holder.setWish("something cold")
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += done(4)
+        holder.retryServer()
+        assertEquals(backend.generated[0], backend.generated[1])
+    }
+
+    @Test
+    fun aRequestJustSentIsAskedAboutAgainBeforeItIsLetGo() = runUnconfined {
+        val holder = heldForm()
+        now -= ON_ITS_WAY_MILLIS
+        holder.updateConfig { it.copy(servings = 4) }
+        // Still arriving at first: the server has its record a few seconds later.
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.polls!! += done(4)
+        backend.generateReplies += done(3, sampleRecipe.copy(title = "Second"))
+        var writing = 0
+        onWait = { if (it?.uiState?.value?.paid?.writing != null) writing++ }
+        holder.retryServer()
+        assertEquals(2, writing, "the writing screen stays while it waits")
+        assertEquals(2, saved.rows.value.size, "charged, so never lost")
+        assertEquals(2, backend.generated.size)
+    }
+
+    @Test
+    fun aRequestTheServerStillDoesntKnowAfterAMinuteIsLetGo() = runUnconfined {
+        val holder = heldForm()
+        now -= ON_ITS_WAY_MILLIS
+        holder.updateConfig { it.copy(servings = 4) }
+        repeat(20) { backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST) }
+        backend.generateReplies += done(4)
+        holder.retryServer()
+        assertEquals((ON_ITS_WAY_MILLIS / ON_ITS_WAY_POLL_MILLIS).toInt() + 1, backend.polled.size)
+        assertEquals(2, backend.generated.size)
+        assertEquals(1, saved.rows.value.size)
+    }
+
+    @Test
+    fun aRefusalWhileTheFirstSendMayStillArriveIsNotFinal() = runUnconfined {
+        val holder = heldForm()
+        now -= ON_ITS_WAY_MILLIS
+        // The lost send arrives between: its own sparks are the ones the second one is refused for.
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += ServerResult.Err(ServerError.INSUFFICIENT_CREDITS)
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.polls!! += done(0)
+        holder.retryServer()
+        assertEquals(1, saved.rows.value.size, "charged, so never lost")
+        assertNull(holder.uiState.value.paid.sheet)
+        assertEquals(setOf("req0"), backend.generated.map { it.requestId }.toSet())
+    }
+
+    @Test
+    fun aRefusalIsFinalOnceTheFirstSendCanNoLongerArrive() = runUnconfined {
+        val holder = heldForm()
+        now -= ON_ITS_WAY_MILLIS
+        repeat(20) { backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST) }
+        backend.generateReplies += ServerResult.Err(ServerError.USER_DAILY_LIMIT)
+        holder.retryServer()
+        assertEquals(RecipeEvent.ServerLimitToday, holder.uiState.value.event)
+        assertEquals(2, backend.generated.size, "refused once, not over and over")
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun aHeldRequestThatCantBeAskedAboutHoldsTheNewOneBack() = runUnconfined {
+        val holder = heldForm()
+        backend.polls = null
+        holder.updateConfig { it.copy(servings = 4) }
+        holder.retryServer()
+        assertEquals(1, backend.generated.size, "neither the old one started nor a new one sent past it")
+        assertEquals("req0", paidRepository.get().pendingGeneration?.requestId)
+        assertEquals(ServerIssue.OFFLINE, holder.uiState.value.paid.issue)
+    }
+
+    @Test
+    fun aRecoveryAlreadyWaitingDoesntStartWhatTheFormNoLongerAsksFor() = runUnconfined {
+        val holder = heldForm()
+        now += 10 * 60_000L
+        backend.polls!! += ServerResult.Err(ServerError.OVERLOADED)
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        onWait = { it?.updateConfig { config -> config.copy(servings = 4) } }
+        holder.onAppResume()
+        assertEquals(1, backend.generated.size)
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun aRequestSentAgainCountsFromThenAfterARelaunchToo() = runUnconfined {
+        val holder = heldForm()
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.retryServer()
+        assertEquals(now, paidRepository.get().pendingSinceMillis)
+
+        // Killed there; the next launch asks for something else at once.
+        backend.polls!! += ServerResult.Err(ServerError.OFFLINE)
+        val after = holder()
+        backend.polls!!.clear()
+        after.updateConfig { it.copy(servings = 4) }
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.polls!! += done(4)
+        backend.generateReplies += done(3, sampleRecipe.copy(title = "Second"))
+        after.generateOnServer()
+        assertEquals(2, saved.rows.value.size)
+        assertEquals(4, backend.generated.last().config.servings)
+    }
+
+    @Test
+    fun unknownIsNeverWaitedOutLongerThanAMinuteWhateverTheClockDid() {
+        assertTrue(mayStillArrive(sentAt = 1_000, began = 50_000, now = 60_000))
+        assertFalse(mayStillArrive(sentAt = 1_000, began = 50_000, now = 61_000))
+        assertFalse(mayStillArrive(sentAt = 9_000_000, began = 1_000, now = 61_000), "the clock set back")
+        assertFalse(mayStillArrive(sentAt = null, began = 0, now = 0), "every send answered")
     }
 
     // --- Import from photos ----------------------------------------------------------------------
@@ -4758,11 +5149,342 @@ class RecipePaidTest {
         holder.importOnServer()
         backend.polls = ArrayDeque(listOf(ServerResult.Err(ServerError.UNKNOWN_REQUEST)))
         backend.importReplies += importDone(3)
-        holder.retryServer()
+        holder.retryServer(ServerAsk.IMPORT)
         assertEquals(2, backend.imported.size)
         assertEquals(backend.imported[0].requestId, backend.imported[1].requestId)
         assertEquals(backend.imported[0].images, backend.imported[1].images, "the very same bytes, from the staged copy")
         assertEquals(1, saved.rows.value.size)
+    }
+
+    /** Two photos sent into "No connection", with a server that knows `getGeneration`. */
+    private fun TestScope.heldImport(): RecipeStateHolder {
+        withImportServer(5)
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        holder.withPhotos(2)
+        backend.importReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.importOnServer()
+        assertEquals(ServerIssue.OFFLINE, holder.uiState.value.paid.issue)
+        now += ON_ITS_WAY_MILLIS
+        return holder
+    }
+
+    private fun photoData(number: Char) = importBase64(byteArrayOf(number.code.toByte(), 1, 2))
+
+    private fun RecipeStateHolder.addPhoto(number: Char) {
+        importStore.tray["p$number"] = byteArrayOf(number.code.toByte(), 1, 2)
+        addImportPhotos(listOf(ImportPhoto("p$number", 100, 100, 3)))
+    }
+
+    @Test
+    fun tryAgainAfterThePhotosChangedSendsThePhotosOnTheScreen() = runUnconfined {
+        val holder = heldImport()
+        holder.removeImportPhoto(0)
+        holder.addPhoto('3')
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.importReplies += importDone(3)
+        holder.retryServer(ServerAsk.IMPORT)
+
+        assertEquals(listOf(backend.imported[0].requestId), backend.polled, "asked about first, free")
+        assertEquals(2, backend.imported.size, "the old batch is not sent again")
+        assertEquals(listOf(photoData('2'), photoData('3')), backend.imported.last().images.map { it.data })
+        assertTrue(backend.imported[0].requestId != backend.imported[1].requestId)
+        assertEquals(1, saved.rows.value.size)
+        assertNull(paidRepository.get().pendingImport)
+    }
+
+    @Test
+    fun aChangedBatchsHeldImportThatWasReadIsSavedAsRecovered() = runUnconfined {
+        val holder = heldImport()
+        holder.addPhoto('3')
+        backend.polls!! += importDone(3)
+        backend.importReplies += importDone(1)
+        holder.retryServer(ServerAsk.IMPORT)
+        assertEquals(2, saved.rows.value.size)
+        assertEquals(3, backend.imported.last().images.size)
+        assertEquals(1, holder.uiState.value.paid.balance)
+    }
+
+    @Test
+    fun aChangedBatchStillOfflineKeepsTheHeldImport() = runUnconfined {
+        val holder = heldImport()
+        val held = paidRepository.get().pendingImport
+        holder.addPhoto('3')
+        backend.polls!! += ServerResult.Err(ServerError.OFFLINE)
+        holder.retryServer(ServerAsk.IMPORT)
+        assertEquals(1, backend.imported.size)
+        assertEquals(held, paidRepository.get().pendingImport, "it may have been read: never lost")
+        assertEquals(ServerIssue.OFFLINE, holder.uiState.value.paid.issue)
+        assertNull(holder.uiState.value.paid.importing)
+        assertEquals(3, holder.uiState.value.importTray.photos.size)
+    }
+
+    @Test
+    fun tryAgainOnTheFormNeverSendsPhotosLeftBehind() = runUnconfined {
+        val holder = heldImport()
+        holder.addPhoto('3')
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        holder.retryServer()
+        assertEquals(1, backend.imported.size)
+        assertNull(paidRepository.get().pendingImport)
+        assertNull(holder.uiState.value.paid.importing)
+        assertEquals(3, holder.uiState.value.importTray.photos.size, "still there, for its own screen")
+    }
+
+    @Test
+    fun anImportJustSentIsAskedAboutAgainBeforeItIsLetGo() = runUnconfined {
+        val holder = heldImport()
+        now -= ON_ITS_WAY_MILLIS
+        holder.addPhoto('3')
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.polls!! += importDone(3)
+        backend.importReplies += importDone(1)
+        holder.retryServer(ServerAsk.IMPORT)
+        assertEquals(2, saved.rows.value.size)
+    }
+
+    @Test
+    fun withTooFewSparksTheHeldImportIsAskedAboutBeforeThePacksOpen() = runUnconfined {
+        val holder = heldImport()
+        holder.balanceNow(0)
+        holder.addPhoto('3')
+        backend.polls!! += importDone(0)
+        holder.retryServer(ServerAsk.IMPORT)
+        assertEquals(1, backend.imported.size)
+        assertEquals(1, saved.rows.value.size)
+        assertTrue(holder.uiState.value.paid.sheet != null)
+        assertNull(holder.uiState.value.paid.importing)
+    }
+
+    @Test
+    fun readingPhotosNeverStartsAHeldRecipeEvenAnUnchangedOne() = runUnconfined {
+        withImportServer(5)
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer()
+        now += ON_ITS_WAY_MILLIS
+        holder.withPhotos(1)
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.importReplies += importDone(3)
+        holder.importOnServer()
+        assertEquals(1, backend.generated.size)
+        assertEquals(1, backend.imported.size)
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun aRemovedPhotoIsNeverUploadedByALaterLaunchEither() = runUnconfined {
+        val holder = heldImport()
+        holder.removeImportPhoto(0)
+        assertTrue(importStore.staged.isEmpty())
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        holder().onAppResume()
+        assertEquals(1, backend.imported.size)
+        assertNull(paidRepository.get().pendingImport)
+    }
+
+    @Test
+    fun aPhotoRemovedAsTheStagedOnesAreReadIsNeverUploaded() = runUnconfined {
+        val holder = heldImport()
+        // The tray left, so nothing is compared: the only read is the one that sends.
+        val before = holder.uiState.value.importTray.photos
+        assertEquals(2, before.size)
+        now += 10 * 60_000L
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        val gates = List(3) { CompletableDeferred<Unit>() }
+        var reads = 0
+        importStore.onStaged = { gates.getOrNull(reads++) }
+        holder.onAppResume()
+        // Let every read but the last before the send pass.
+        gates[0].complete(Unit)
+        gates[1].complete(Unit)
+        assertEquals(3, reads)
+        holder.removeImportPhoto(0)
+        gates[2].complete(Unit)
+        assertEquals(1, backend.imported.size, "read before it was removed, not sent after")
+    }
+
+    @Test
+    fun aHeldImportThatCantBeAskedAboutHoldsTheNewPhotosBack() = runUnconfined {
+        val holder = heldImport()
+        backend.polls = null
+        holder.addPhoto('3')
+        holder.retryServer(ServerAsk.IMPORT)
+        assertEquals(1, backend.imported.size)
+        assertEquals("req0", paidRepository.get().pendingImport?.requestId)
+        assertEquals(ServerIssue.OFFLINE, holder.uiState.value.paid.issue)
+    }
+
+    @Test
+    fun aTapWhileARecoveryFetchesTheSameRecipeIsNotPaidForTwice() = runUnconfined {
+        val holder = heldForm()
+        now += 10 * 60_000L
+        backend.polls!! += ServerResult.Ok(GenerateReply(GenerateStatus.IN_PROGRESS, balance = 4))
+        backend.polls!! += done(4)
+        backend.generateReplies += done(3, sampleRecipe.copy(title = "Second"))
+        var tapped = false
+        onWait = { if (!tapped) { tapped = true; it?.generateOnServer() } }
+        holder.onAppResume()
+        assertTrue(tapped)
+        assertEquals(1, backend.generated.size, "ids " + backend.generated.map { it.requestId })
+        val after = holder.uiState.value
+        assertEquals(listOf(sampleRecipe.title), saved.rows.value.map { it.title })
+        assertEquals(PaidEvent.EarlierSaved(menu = false), after.paid.event, "the delivered one is announced")
+        assertEquals(1, after.options.unreadSaved.size, "and waits as unread")
+        assertNull(after.paid.writing)
+    }
+
+    @Test
+    fun aTapForAnotherRecipeWhileARecoveryRunsIsStillSent() = runUnconfined {
+        val holder = heldForm()
+        now += 10 * 60_000L
+        backend.polls!! += ServerResult.Ok(GenerateReply(GenerateStatus.IN_PROGRESS, balance = 4))
+        backend.polls!! += done(4)
+        backend.generateReplies += done(3, sampleRecipe.copy(title = "Second"))
+        var tapped = false
+        onWait = { h ->
+            if (!tapped) {
+                tapped = true
+                h?.updateConfig { it.copy(servings = 4) }
+                h?.generateOnServer()
+            }
+        }
+        holder.onAppResume()
+        assertEquals(listOf("req0"), backend.polled.distinct())
+        assertEquals(2, backend.generated.size)
+        assertEquals(2, saved.rows.value.size)
+    }
+
+    @Test
+    fun aTapWhileARecoveryFetchesTheSamePhotosIsNotPaidForTwice() = runUnconfined {
+        val holder = heldImport()
+        now += 10 * 60_000L
+        backend.polls!! += ServerResult.Ok(GenerateReply(GenerateStatus.IN_PROGRESS, balance = 3, acceptsRecipeImport = JsonPrimitive(true)))
+        backend.polls!! += importDone(3)
+        backend.importReplies += importDone(1)
+        var tapped = false
+        onWait = { if (!tapped) { tapped = true; it?.importOnServer() } }
+        holder.onAppResume()
+        assertTrue(tapped)
+        assertEquals(1, backend.imported.size)
+        val after = holder.uiState.value
+        assertEquals(1, saved.rows.value.size)
+        assertEquals(PaidEvent.EarlierSaved(menu = false), after.paid.event, "the delivered one is announced")
+        assertNull(after.paid.importing)
+    }
+
+    // --- A held request's allergens ------------------------------------------------------------
+
+    @Test
+    fun aHeldRequestIsNotSentOnceItsAllergenIsOffTheListAfterARelaunch() = runUnconfined {
+        heldForm()
+        pantry.value = pantry.value.copy(settings = AppSettings(allergens = emptySet()))
+        now += 10 * 60_000L
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += done(4)
+        holder().onAppResume()
+        assertEquals(1, backend.generated.size, "sent " + backend.generated.map { it.allergens })
+        assertEquals(listOf("req0"), backend.polled)
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun aHeldRequestIsNotSentWithoutAnAllergenAddedSinceAfterARelaunch() = runUnconfined {
+        heldForm()
+        pantry.value = pantry.value.copy(settings = AppSettings(allergens = setOf("peanuts", "milk")))
+        // Answered late: the relaunch's own recovery and Try again both find it unknown.
+        backend.polls!! += ServerResult.Err(ServerError.OFFLINE)
+        backend.generateReplies += done(4)
+        val after = holder()
+        after.onAppResume()
+        backend.polls!!.clear()
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        after.retryServer()
+        assertEquals(1, backend.generated.size, "sent " + backend.generated.map { it.allergens })
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun aHeldRequestIsNotSentOnceTheConsentIsWithdrawn() = runUnconfined {
+        val holder = heldForm()
+        assertEquals(listOf("peanuts"), backend.generated.single().allergens)
+        holder.setAllergenConsent(false)
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += done(4)
+        holder.retryServer()
+        assertEquals(1, backend.generated.size, "sent " + backend.generated.map { it.allergens })
+        assertEquals(RecipeEvent.AllergenConsentDeclined, holder.uiState.value.event, "and the person is told why")
+        assertNull(holder.uiState.value.paid.writing)
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun aHeldRequestTheServerHasIsStillFetchedOnceTheConsentIsWithdrawn() = runUnconfined {
+        val holder = heldForm()
+        holder.setAllergenConsent(false)
+        backend.polls!! += done(4)
+        holder.retryServer()
+        assertEquals(1, backend.generated.size)
+        assertEquals(1, saved.rows.value.size, "charged, so never lost")
+    }
+
+    @Test
+    fun aRequestWaitingForABusyServerIsNotSentAgainOnceTheConsentIsWithdrawn() = runUnconfined {
+        withBalance(5)
+        backend.polls = ArrayDeque(listOf(ServerResult.Err(ServerError.UNKNOWN_REQUEST)))
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OVERLOADED)
+        backend.generateReplies += done(4)
+        onWait = { it?.setAllergenConsent(false) }
+        holder.generateOnServer()
+        assertEquals(1, backend.generated.size)
+        assertNull(holder.uiState.value.paid.writing)
+    }
+
+    @Test
+    fun aHeldImportIsNeverSentForTheNextAccount() = runUnconfined {
+        val holder = heldImport()
+        holder.signOut()
+        assertNull(paidRepository.get().pendingImport)
+    }
+
+    @Test
+    fun aPhotoAddedAndRemovedAgainLeavesTheHeldImportAsItWas() = runUnconfined {
+        val holder = heldImport()
+        holder.addPhoto('3')
+        holder.removeImportPhoto(2)
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.importReplies += importDone(3)
+        holder.retryServer(ServerAsk.IMPORT)
+        assertEquals(backend.imported[0], backend.imported[1])
+    }
+
+    @Test
+    fun readingTheSamePhotosAgainGoesOnWithTheHeldImportAndPaysOnce() = runUnconfined {
+        val holder = heldImport()
+        backend.polls!! += importDone(3)
+        holder.importOnServer()
+        assertEquals(1, backend.imported.size)
+        assertEquals(1, saved.rows.value.size)
+        assertEquals(3, holder.uiState.value.paid.balance)
+    }
+
+    @Test
+    fun tryAgainOnThePhotosNeverSendsAHeldRecipeInstead() = runUnconfined {
+        withImportServer(5)
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        holder.generateOnServer()
+        holder.updateConfig { it.copy(servings = 4) }
+        holder.withPhotos(1)
+        now += ON_ITS_WAY_MILLIS
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.importReplies += importDone(3)
+        holder.retryServer(ServerAsk.IMPORT)
+        assertEquals(1, backend.generated.size)
+        assertEquals(1, backend.imported.size)
     }
 
     @Test

@@ -54,6 +54,20 @@ fun allergenConsentAfterListChange(record: AllergenConsentRecord?, hasAllergens:
  *  built after consent), absent otherwise. */
 fun allergenConsentFlag(allergens: List<String>): Boolean? = if (allergens.isEmpty()) null else true
 
+/**
+ * Whether a request that carries [sent] as its allergens may still be sent, [now] being the list in
+ * Settings: only with the consent still given, and only while the two are the same allergens. One
+ * taken off the list is no longer sent; one added means a recipe written without it could be
+ * unsafe. Asked about otherwise (`getGeneration`, which carries no allergens). iOS:
+ * `AllergenConsent.stands`.
+ */
+fun allergensStand(sent: List<String>, now: List<String>, record: AllergenConsentRecord?, version: Int = ALLERGEN_CONSENT_VERSION): Boolean {
+    if (sent.isNotEmpty() && !allergenConsentGiven(record, version)) return false
+    // One that can't be sent as written is on no request: not the same list.
+    val current = now.filter { it.isNotBlank() }.map { cleanAllergenName(it)?.lowercase() ?: return false }
+    return sent.mapTo(HashSet()) { it.lowercase() } == current.toSet()
+}
+
 /** Whether Recipe settings shows sending allergens as on. */
 fun allergenConsentGiven(record: AllergenConsentRecord?, version: Int = ALLERGEN_CONSENT_VERSION): Boolean =
     record != null && record.agreed && record.version == version

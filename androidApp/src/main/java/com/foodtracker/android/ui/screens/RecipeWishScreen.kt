@@ -57,6 +57,7 @@ import com.foodtracker.recipe.PaidUiState
 import com.foodtracker.recipe.RecipeOptions
 import com.foodtracker.recipe.RecipeStateHolder
 import com.foodtracker.recipe.RecipeUiState
+import com.foodtracker.recipe.ServerAsk
 import com.foodtracker.recipe.wireWish
 import com.foodtracker.recipe.wishCounter
 import com.foodtracker.recipe.wishIdeaIndex
@@ -124,7 +125,7 @@ fun RecipeWishScreen(
         onToggleItem = stateHolder::toggleWishItem,
         actions = RecipeTabActions(
             onGenerateServer = { stateHolder.generateOnServer(tab.wish) },
-            onRetryServer = stateHolder::retryServer,
+            onRetryServer = { stateHolder.retryServer(ServerAsk.WISH) },
             onRetryPurchases = stateHolder::retryPurchases,
             onBuy = stateHolder::openPacks,
             onGenerateOnDevice = { stateHolder.generateOnDevice(tab.wish) },

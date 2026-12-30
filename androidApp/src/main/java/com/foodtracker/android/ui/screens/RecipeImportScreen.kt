@@ -121,6 +121,7 @@ import com.foodtracker.recipe.RecipeIngredient
 import com.foodtracker.recipe.RecipeSource
 import com.foodtracker.recipe.RecipeStateHolder
 import com.foodtracker.recipe.RecipeUiState
+import com.foodtracker.recipe.ServerAsk
 import com.foodtracker.recipe.ServerIssue
 import com.foodtracker.recipe.importCheckOffers
 import com.foodtracker.recipe.importFallbackTitle
@@ -525,7 +526,7 @@ fun RecipeImportScreen(
             },
             onBuy = stateHolder::openPacks,
             onWriteOwn = onWriteOwn,
-            onRetry = stateHolder::retryServer,
+            onRetry = { stateHolder.retryServer(ServerAsk.IMPORT) },
             onDismissProblem = { stateHolder.showImportProblem(null) }
         )
     )
