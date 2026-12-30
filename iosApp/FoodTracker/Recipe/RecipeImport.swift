@@ -382,9 +382,18 @@ enum ImportRules {
 
     /// `importAllergenMatches`: the person's allergens that an imported recipe's ingredients seem
     /// to contain: an allergen whose words are all in one ingredient's name, each allergen once, in
-    /// the order set. Loose on purpose and said so: nothing is refused or changed, only shown.
+    /// the order set. Loose on purpose and said so: nothing is refused or changed, only shown. An
+    /// import edited into the person's own text (`isOwnText`) has no ingredient rows: there it is
+    /// "Ingredients found" and the ingredient lines as written (`IngredientFinder.lines`, as a found
+    /// name leaves out parentheses and long lines), never the method.
     static func allergenMatches(_ recipe: Recipe, allergens: [String]) -> [String] {
-        let names = recipe.ingredients.map { RecipeLibrary.words($0.name) }.filter { !$0.isEmpty }
+        let written: [String]
+        if let own = recipe.own, recipe.isOwnText {
+            written = own.ingredients + IngredientFinder.lines(own.text)
+        } else {
+            written = recipe.ingredients.map(\.name)
+        }
+        let names = written.map { RecipeLibrary.words($0) }.filter { !$0.isEmpty }
         var seen = Set<String>()
         return allergens.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             .filter { seen.insert(RecipeLibrary.folded($0)).inserted }
@@ -394,6 +403,14 @@ enum ImportRules {
                     words.allSatisfy { word in ingredient.contains { RecipeLibrary.sameWord(word, $0) } }
                 }
             }
+    }
+
+    /// `importKeptOnEdit`: what an import keeps of where it came from once the person edits it
+    /// into their own, however often: that it was one, so the allergen callout stays, and its
+    /// thumbnail, if it has one. Nil for a recipe that never was an import.
+    static func keptOnEdit(_ recipe: Recipe) -> ImportedFrom? {
+        guard recipe.imported != nil || recipe.isImported else { return nil }
+        return ImportedFrom(thumbnail: recipe.imported?.thumbnail)
     }
 
     // MARK: The phone's read

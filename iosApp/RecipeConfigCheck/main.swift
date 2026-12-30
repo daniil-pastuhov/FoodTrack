@@ -1558,7 +1558,17 @@ if let data = FileManager.default.contents(atPath: importFixturePath),
             expect(recipe == nil, true, "import fixture parseRead \(i): refused")
         }
     }
-    for key in ["importActions", "importEntry", "maxImportImages", "unreadImages", "problemOfReply", "batch", "scaledSize", "photoBudget", "guessLanguage", "deviceReadsLanguage", "parseRead"] where list(key).isEmpty {
+    // With "text" the import after Edit: the person's own text, laid out when it also has "ingredients".
+    for o in list("allergenMatches") {
+        func names(_ key: String) -> [String] { o[key] as? [String] ?? [] }
+        let rows = lRecipe("Pie", names("ingredients"))
+        var recipe = rows
+        if let text = o["text"] as? String {
+            recipe = OwnRecipeText.recipe(name: "Pie", meal: nil, text: text, edits: OwnIngredientEdits(removed: names("removed"), added: names("added")), tidied: o["ingredients"] == nil ? nil : rows)
+        }
+        expect(ImportRules.allergenMatches(recipe, allergens: names("allergens")), names("out"), "import fixture allergenMatches: \(o["about"]!)")
+    }
+    for key in ["importActions", "importEntry", "maxImportImages", "unreadImages", "problemOfReply", "batch", "scaledSize", "photoBudget", "guessLanguage", "deviceReadsLanguage", "parseRead", "allergenMatches"] where list(key).isEmpty {
         expect(key, "", "import fixture: \(key) has cases")
     }
 } else {
@@ -1619,6 +1629,15 @@ expect(iSaved.imported?.translatedFrom, "de", "import: translated from")
 let iSneaky = try! JSONDecoder().decode(Recipe.self, from: Data(iJSON.utf8)).withoutLocalFields()
 expect(iSneaky.imported == nil && iSneaky.source == .server, true, "import: never from a reply")
 expect(iSaved.isPersons && !iSaved.isOwn, true, "import: the person's, not own")
+// Edited into the person's own, once and again: still known as an import's, for the allergen callout.
+expect(ImportRules.keptOnEdit(iSaved), ImportedFrom(thumbnail: RecipePictureSize(width: 256, height: 256)), "import: kept on edit")
+var iEdited = OwnRecipeText.recipe(name: "Pie", meal: nil, text: "Ingredients\n200 ml milk", edits: OwnIngredientEdits())
+expect(ImportRules.keptOnEdit(iEdited), nil, "import: never on one the person wrote")
+iEdited.imported = ImportedFrom()
+expect(ImportRules.keptOnEdit(iEdited), ImportedFrom(), "import: kept on a second edit, without a thumbnail")
+expect(try! JSONDecoder().decode(Recipe.self, from: JSONEncoder().encode(iEdited)).imported, ImportedFrom(), "import: the edited one's payload")
+let iOlder = try! JSONDecoder().decode(Recipe.self, from: Data(#"{"title":"x","source":"own","own":{"text":"200 ml milk","ingredients":["Milk"]},"imported":{"thumbnail":{"width":240,"height":240}}}"#.utf8))
+expect(ImportRules.allergenMatches(iOlder, allergens: ["milk"]), ["milk"], "import: one edited in an older version warns")
 expect(SavedList.tabs([SavedRecipe(content: .recipe(iSaved))]), [.all, .own], "import: under Your own")
 
 // "Show on the big screen" (RecipeCast.swift) against the shared table

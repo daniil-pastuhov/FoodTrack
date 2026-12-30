@@ -156,7 +156,7 @@ fun OwnRecipeScreen(
     BackHandler(enabled = reviewing || dirty, onBack = leave)
 
     fun save(tidied: Recipe?) {
-        stateHolder.saveOwnRecipe(savedId, name, meal, text, draft.edits, tidied)?.let(onSaved)
+        stateHolder.saveOwnRecipe(savedId, name, meal, text, draft.edits, tidied, fromImport = prefill != null)?.let(onSaved)
     }
 
     val ready = tidy as? OwnTidy.Ready

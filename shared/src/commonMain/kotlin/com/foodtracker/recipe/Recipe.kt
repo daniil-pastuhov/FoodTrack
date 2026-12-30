@@ -113,7 +113,8 @@ data class Recipe(
      *  one. Never read from a reply or a model's text ([withoutLocalFields]). */
     val own: OwnRecipeText? = null,
     /** Local only: set on recipes read from photos ([RecipeSource.IMPORTED]): how many photos, the
-     *  first one's thumbnail, the language. Never read from a reply ([withoutLocalFields]). */
+     *  first one's thumbnail, the language; on an import edited into the person's own only that it
+     *  was one and the thumbnail ([importKeptOnEdit]). Never read from a reply ([withoutLocalFields]). */
     val imported: ImportedFrom? = null,
     /** Local only: the person's own photos of this saved recipe, in the order added, at most
      *  [MAX_RECIPE_PHOTOS] ([RecipePhotos.kt]): files kept beside the saved row, never sent, never

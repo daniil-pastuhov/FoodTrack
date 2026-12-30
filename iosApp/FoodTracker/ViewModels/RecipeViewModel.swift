@@ -2109,11 +2109,14 @@ final class RecipeViewModel: ObservableObject {
         recipe.note = existing?.recipe?.note
         recipe.adjustedOnDevice = tidied?.adjustedOnDevice == true
         // From an import (edited, or written down from what was read): the person's own now,
-        // keeping the photo as its thumbnail. Android: `saveOwnRecipe` with `ImportedFrom(thumbnail)`.
+        // keeping that it was an import (the allergen callout) and the photo as its thumbnail.
+        // Android: `saveOwnRecipe` with `importKeptOnEdit` / `fromImport`.
         let draft = existing == nil ? ownImportDraft : nil
         let thumbnail = draft?.thumbnail
-        if let kept = existing?.recipe?.imported?.thumbnail ?? thumbnail.map({ _ in RecipePictureSize(width: RecipePictureThumbnail.edge, height: RecipePictureThumbnail.edge) }) {
-            recipe.imported = ImportedFrom(thumbnail: kept)
+        if existing != nil {
+            recipe.imported = existing?.recipe.flatMap(ImportRules.keptOnEdit)
+        } else if draft != nil {
+            recipe.imported = ImportedFrom(thumbnail: thumbnail.map { _ in RecipePictureSize(width: RecipePictureThumbnail.edge, height: RecipePictureThumbnail.edge) })
         }
         let entry = SavedRecipe(
             id: existing?.id ?? id ?? UUID().uuidString,

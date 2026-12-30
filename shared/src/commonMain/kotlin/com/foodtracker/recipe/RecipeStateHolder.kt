@@ -1248,15 +1248,17 @@ class RecipeStateHolder(
     /**
      * Saves the person's own recipe ([ownRecipeOf]) and returns its id: a new row, or [existingId]
      * changed in place (its date, favourite and place in the list kept). Never unread, never a
-     * "just written" moment, never sent anywhere.
+     * "just written" moment, never sent anywhere. [fromImport]: a new one written down from the
+     * text a read from photos found, which keeps the import's allergen callout.
      */
-    fun saveOwnRecipe(existingId: String?, name: String, meal: RecipeMealType?, text: String, edits: OwnIngredientEdits, tidied: Recipe?): String? {
+    fun saveOwnRecipe(existingId: String?, name: String, meal: RecipeMealType?, text: String, edits: OwnIngredientEdits, tidied: Recipe?, fromImport: Boolean = false): String? {
         if (!canSaveOwnRecipe(name, text)) return null
         val existing = existingId?.let(::savedRecipe)
-        // A recipe read from photos, edited here, becomes the person's own; its first photo stays
-        // its thumbnail.
+        // A recipe read from photos, edited here, becomes the person's own; that it was an
+        // import (the allergen callout) and its first photo, its thumbnail, stay.
         val recipe = ownRecipeOf(name, meal, text, edits, tidied).let { own ->
-            existing?.recipe?.imported?.thumbnail?.let { own.copy(imported = ImportedFrom(thumbnail = it)) } ?: own
+            val kept = if (existing == null) ImportedFrom().takeIf { fromImport } else existing.recipe?.let(::importKeptOnEdit)
+            own.copy(imported = kept)
         }.let { own ->
             // The person's photos stay with the recipe whatever is edited (RecipePhotos.kt).
             existing?.recipe?.photos?.takeIf { it.isNotEmpty() }?.let { own.copy(photos = it) } ?: own

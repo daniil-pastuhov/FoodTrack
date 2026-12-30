@@ -403,15 +403,29 @@ fun importHasBlankAmounts(recipe: Recipe): Boolean = recipe.imported != null && 
  * seem to contain: an allergen whose words are all in one ingredient's name ([nameWords],
  * [wordsMatch]), each allergen once, in the order set. Loose on purpose and said so ("Matching is
  * loose, so check the ingredients"): the recipe is the person's own, so nothing is refused or
- * changed, only shown. iOS: `ImportRules.allergenMatches`.
+ * changed, only shown. An import edited into the person's own text ([Recipe.isOwnText]) has no
+ * ingredient rows: there it is "Ingredients found" and the ingredient lines as written
+ * ([ownIngredientLines], as a found name leaves out parentheses and long lines), never the method.
+ * iOS: `ImportRules.allergenMatches`.
  */
 fun importAllergenMatches(recipe: Recipe, allergens: List<String>): List<String> {
-    val names = recipe.ingredients.map { nameWords(it.name) }.filter { it.isNotEmpty() }
+    val own = recipe.own
+    val written = if (own != null && recipe.isOwnText) own.ingredients + ownIngredientLines(own.text) else recipe.ingredients.map { it.name }
+    val names = written.map(::nameWords).filter { it.isNotEmpty() }
     return allergens.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy(::foldName).filter { allergen ->
         val words = nameWords(allergen)
         words.isNotEmpty() && names.any { ingredient -> words.all { w -> ingredient.any { wordsMatch(w, it) } } }
     }
 }
+
+/**
+ * What an import keeps of where it came from once the person edits it into their own
+ * ([RecipeStateHolder.saveOwnRecipe]), however often: that it was one, so the allergen callout stays,
+ * and its thumbnail, if it has one. Null for a recipe that never was an import. iOS:
+ * `ImportRules.keptOnEdit`.
+ */
+fun importKeptOnEdit(recipe: Recipe): ImportedFrom? =
+    if (recipe.imported == null && recipe.source != RecipeSource.IMPORTED) null else ImportedFrom(thumbnail = recipe.imported?.thumbnail)
 
 /** What "Check the result" (the device's read only) offers: Save, Edit, and our server's reader
  *  when it can read now ([serverCan]). */

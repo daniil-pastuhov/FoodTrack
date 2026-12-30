@@ -598,6 +598,16 @@ struct RecipeShoppingSheet: View {
     }
 }
 
+/// "Contains: milk": the person's allergens an import's ingredients seem to contain, on its page and,
+/// once edited into the person's own, on that one (`OwnRecipeResult`).
+struct RecipeImportAllergens: View {
+    let allergens: [String]
+
+    var body: some View {
+        LarderCallout(.error, icon: .triangleAlert, title: L10n.importAllergensTitle(allergens), message: L10n.importAllergensBody)
+    }
+}
+
 /// An imported recipe's notes under its facts (Android `ImportedNotes`): the first photo, kept on
 /// this device; the photos that couldn't be read (only on the result that just arrived); the
 /// person's allergens its ingredients seem to contain (loose, and said so); and the line about
@@ -632,7 +642,7 @@ struct RecipeImportedNotes: View {
                 LarderCallout(.info, icon: .camera, message: L10n.importPartial(unread))
             }
             if !allergens.isEmpty {
-                LarderCallout(.error, icon: .triangleAlert, title: L10n.importAllergensTitle(allergens), message: L10n.importAllergensBody)
+                RecipeImportAllergens(allergens: allergens)
             }
             if ImportRules.hasBlankAmounts(recipe) {
                 Text(L10n.importBlankAmounts)

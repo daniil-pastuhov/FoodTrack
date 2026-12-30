@@ -372,8 +372,17 @@ struct OwnRecipeResult: View {
     @Environment(\.recipeShopping) private var shopping
     @State private var sharing = false
     @State private var seeingText = false
+    @ObservedObject private var settingsStore = SettingsStore.shared
+
+    /// Only for one that came from an import (`ImportRules.keptOnEdit`), which warned before the
+    /// edit; matched on every open against what the recipe says now, never stored.
+    private var allergens: [String] {
+        guard recipe.imported != nil else { return [] }
+        return ImportRules.allergenMatches(recipe, allergens: settingsStore.settings.allergens.sorted())
+    }
 
     var body: some View {
+        let allergens = allergens
         Group {
             if recipe.isTidied {
                 RecipeDocument(
@@ -385,7 +394,8 @@ struct OwnRecipeResult: View {
                             // "Your photos" after the own text's toggle (an own recipe has no source line).
                             photos
                         }
-                    )
+                    ),
+                    importNotes: allergens.isEmpty ? nil : AnyView(RecipeImportAllergens(allergens: allergens))
                 )
             } else {
                 asWritten
@@ -444,6 +454,7 @@ struct OwnRecipeResult: View {
                 if let warning = L10n.recipePastDateWarning(recipe.pastDate) {
                     LarderCallout(.error, icon: .triangleAlert, message: warning)
                 }
+                if !allergens.isEmpty { RecipeImportAllergens(allergens: allergens) }
                 Text(recipe.own?.text ?? "")
                     .larderFont(.body)
                     .foregroundStyle(LarderColor.onSurface)

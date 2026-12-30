@@ -559,5 +559,20 @@
       "photos": 1,
       "title": null
     }
+  ],
+  "allergenMatches": [
+    { "about": "rows of the import", "ingredients": ["leeks", "cold butter", "Whole milk"], "allergens": ["milk", "peanuts", "Butter"], "out": ["milk", "Butter"] },
+    { "about": "edited, text unchanged", "text": "Ingredients\n3 leeks\n200 ml whole milk\ncold butter\n\nMethod\n1. Soften the leeks.\n2. Bake.", "allergens": ["milk", "peanuts"], "out": ["milk"] },
+    { "about": "milk taken out of the text", "text": "Ingredients\n3 leeks\n200 ml stock\n\nMethod\n1. Soften the leeks.", "allergens": ["milk"], "out": [] },
+    { "about": "an allergen written in", "text": "Ingredients\n3 leeks\n50 g peanuts\n\nMethod\n1. Bake.", "allergens": ["milk", "peanuts"], "out": ["peanuts"] },
+    { "about": "in parentheses, which a found name leaves out", "text": "Ingredients\n100 g margarine (contains milk)\n\nMethod\n1. Bake.", "allergens": ["milk"], "out": ["milk"] },
+    { "about": "a line too long for a found name", "text": "Ingredients\n1 cup of very cold fresh full fat organic milk straight from the fridge\n\nMethod\n1. Bake.", "allergens": ["milk"], "out": ["milk"] },
+    { "about": "a found name tapped away, the line still in the text", "text": "Ingredients\n3 leeks\n200 ml milk", "removed": ["Milk"], "allergens": ["milk"], "out": ["milk"] },
+    { "about": "a name added by hand", "text": "Ingredients\n3 leeks", "added": ["Milk"], "allergens": ["milk"], "out": ["milk"] },
+    { "about": "never the method", "text": "Ingredients\n3 leeks\n\nMethod\n1. Serve with a glass of milk.", "allergens": ["milk"], "out": [] },
+    { "about": "no heading, lines with amounts", "text": "3 leeks\n200 ml milk\nSoften the leeks.", "allergens": ["milk"], "out": ["milk"] },
+    { "about": "tidied: its rows, not the text", "text": "Ingredients\n3 leeks\n200 ml milk", "ingredients": ["leeks", "oat drink"], "allergens": ["milk", "oat"], "out": ["oat"] },
+    { "about": "German", "text": "Zutaten\n3 Eier\n200 ml Milch\n\nZubereitung\n1. Backen.", "allergens": ["Milch"], "out": ["Milch"] },
+    { "about": "no allergens set", "text": "Ingredients\n200 ml milk", "allergens": [], "out": [] }
   ]
 }
