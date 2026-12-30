@@ -22,10 +22,26 @@ struct RecipesView: View {
     /// The tab picked; All again once it is no longer shown (`SavedList.shown`).
     @State private var pickedTab: SavedTab = .all
     @State private var query = ""
+    @FocusState private var searchFocused: Bool
+
+    private static let searchID = "recipesSearch"
 
     private var expiringSoonDays: Int { settingsStore.settings.expiringSoonDays }
 
     var body: some View {
+        ScrollViewReader { scroller in
+            page
+                // The system leaves the field just above the keyboard, with every result behind it.
+                // Not at focus: until the keyboard is up a short list can't scroll that far.
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    guard searchFocused else { return }
+                    withAnimation { scroller.scrollTo(Self.searchID, anchor: .top) }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var page: some View {
         let tabs = model.savedTabs
         let tab = SavedList.shown(pickedTab, tabs: tabs)
         let entries = model.savedRows(tab: tab).filter { RecipeLibrary.matches($0, query: query, title: Self.title($0)) }
@@ -241,8 +257,10 @@ struct RecipesView: View {
             plainRow {
                 LarderTextField(nil, text: $query, placeholder: L10n.recipesSearch, icon: .search, showsClear: true)
                     .accessibilityLabel(L10n.recipesSearch)
+                    .focused($searchFocused)
                     .submitLabel(.search)
             }
+            .id(Self.searchID)
         }
         if !tabs.isEmpty { plainRow { tabRow(tabs, shown: tab) } }
         if entries.isEmpty {
