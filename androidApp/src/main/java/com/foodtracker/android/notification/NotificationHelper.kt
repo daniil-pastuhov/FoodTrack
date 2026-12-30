@@ -168,7 +168,8 @@ object NotificationHelper {
             )
 
     /** [fireIfPast] false skips a reminder whose time has gone by instead of firing it now, for
-     *  [restoreReminders] and [rescheduleAll], which must not repeat a reminder already shown. */
+     *  [restoreReminders], [rescheduleAll] and an Undo that puts an item back, which must not
+     *  repeat a reminder already shown. */
     fun scheduleNotification(context: Context, item: PantryItem, fireIfPast: Boolean = true) {
         val notificationSettings = AndroidSettingsRepository(context).getSettings().notifications
         if (!wantsIndividualReminder(notificationSettings, item)) {

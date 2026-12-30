@@ -104,7 +104,8 @@ public class IOSNotificationManager: NSObject, UNUserNotificationCenterDelegate 
     }
 
     /// `fireIfPast` false skips a reminder whose time has gone by instead of firing it now, for a
-    /// settings change, which must not repeat a reminder already shown.
+    /// settings change or an Undo that puts an item back, which must not repeat a reminder already
+    /// shown.
     public func scheduleNotification(for item: PantryItem, fireIfPast: Bool = true) {
         let notificationSettings = SettingsStore.shared.settings.notifications
         guard Self.wantsIndividualReminder(notificationSettings, notificationsEnabled: item.notificationsEnabled) else {

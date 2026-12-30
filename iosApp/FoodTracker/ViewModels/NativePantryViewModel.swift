@@ -1585,8 +1585,9 @@ public class NativePantryViewModel: ObservableObject {
         }
         try? modelContext.save()
         loadItems()
+        // Only what is still to come: a reminder whose time has gone was shown before the delete.
         for item in deleted.items {
-            IOSNotificationManager.shared.scheduleNotification(for: item)
+            IOSNotificationManager.shared.scheduleNotification(for: item, fireIfPast: false)
         }
         IOSNotificationManager.shared.scheduleDigestNotification(items: items)
         WidgetCenter.shared.reloadAllTimelines()
@@ -1681,7 +1682,8 @@ public class NativePantryViewModel: ObservableObject {
             }
         }
 
-        IOSNotificationManager.shared.scheduleNotification(for: item)
+        // Only what is still to come: a reminder whose time has gone was shown before the removal.
+        IOSNotificationManager.shared.scheduleNotification(for: item, fireIfPast: false)
         IOSNotificationManager.shared.scheduleDigestNotification(items: items)
         WidgetCenter.shared.reloadAllTimelines()
     }

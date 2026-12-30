@@ -645,12 +645,14 @@ fun FoodTrackerRoot(
                 currentScreen = scanReturnScreen
             }
 
+            // Every Undo below that puts an item back sets only the reminder still to come: one whose
+            // time has gone was shown before the item was removed.
             val onDeleteItemHandler: (String) -> Unit = { id ->
                 stateHolder.deleteItem(id) { removedItem ->
                     com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, removedItem.id)
                     showUndoRemovalSnackbar(removedItem.name, false) {
                         stateHolder.restoreItem(removedItem)
-                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
+                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem, fireIfPast = false)
                     }
                 }
             }
@@ -671,7 +673,7 @@ fun FoodTrackerRoot(
                         if (result == SnackbarResult.ActionPerformed) {
                             stateHolder.restoreItems(removed)
                             removed.forEach {
-                                com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, it)
+                                com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, it, fireIfPast = false)
                             }
                         }
                     }
@@ -682,7 +684,7 @@ fun FoodTrackerRoot(
                     com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, removedItem.id)
                     showUndoRemovalSnackbar(removedItem.name, addedToShoppingList) {
                         stateHolder.restoreItem(removedItem, removedFromShoppingList = addedToShoppingList)
-                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
+                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem, fireIfPast = false)
                     }
                 }
             }
@@ -706,7 +708,7 @@ fun FoodTrackerRoot(
                             context.getString(R.string.undo_action)
                         ) {
                             stateHolder.restoreItem(removedItem, removedFromShoppingList = addedToShoppingList)
-                            com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
+                            com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem, fireIfPast = false)
                         }
                     }
                 } else {
@@ -722,7 +724,7 @@ fun FoodTrackerRoot(
                     com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, removedItem.id)
                     showUndoRemovalSnackbar(removedItem.name, addedToShoppingList) {
                         stateHolder.restoreItem(removedItem, removedFromShoppingList = addedToShoppingList)
-                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
+                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem, fireIfPast = false)
                     }
                 }
             }
