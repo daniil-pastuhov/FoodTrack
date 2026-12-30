@@ -36,16 +36,24 @@ import com.foodtracker.recipe.RECIPE_MINUTES_STEP
 import com.foodtracker.recipe.orderedMeals
 import com.foodtracker.recipe.snapRecipeMinutes
 import com.foodtracker.recipe.toggledChoice
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.foodtracker.recipe.RecipeConfig
 import com.foodtracker.recipe.RecipeDetail
@@ -229,10 +237,9 @@ internal fun TimeControl(minMinutes: Int?, maxMinutes: Int?, onChange: (min: Int
     val resources = LocalContext.current.resources
     val floor = RECIPE_MINUTES_FLOOR.toFloat()
     val ceiling = RECIPE_MINUTES_CEILING.toFloat()
+    val stored = (minMinutes?.toFloat() ?: floor)..(maxMinutes?.toFloat() ?: ceiling)
     // Follows the stored value, and the handles while they move; stored when they are let go.
-    var range by remember(minMinutes, maxMinutes) {
-        mutableStateOf((minMinutes?.toFloat() ?: floor)..(maxMinutes?.toFloat() ?: ceiling))
-    }
+    var range by remember(minMinutes, maxMinutes) { mutableStateOf(stored) }
     fun bounds(r: ClosedFloatingPointRange<Float>): Pair<Int?, Int?> {
         val low = snapRecipeMinutes(r.start.roundToInt())
         val high = snapRecipeMinutes(r.endInclusive.roundToInt())
@@ -255,42 +262,86 @@ internal fun TimeControl(minMinutes: Int?, maxMinutes: Int?, onChange: (min: Int
             )
         }
         val colors = timeSliderColors()
-        val startInteraction = remember { MutableInteractionSource() }
-        val endInteraction = remember { MutableInteractionSource() }
-        RangeSlider(
-            value = range,
-            onValueChange = { range = it },
-            onValueChangeFinished = {
-                val (min, max) = bounds(range)
-                if (min != minMinutes || max != maxMinutes) onChange(min, max)
-            },
-            valueRange = floor..ceiling,
-            steps = (RECIPE_MINUTES_CEILING - RECIPE_MINUTES_FLOOR) / RECIPE_MINUTES_STEP - 1,
-            colors = colors,
-            startInteractionSource = startInteraction,
-            endInteractionSource = endInteraction,
-            startThumb = {
-                SliderDefaults.Thumb(
-                    interactionSource = startInteraction,
-                    colors = colors,
-                    modifier = Modifier.semantics { contentDescription = "$shortest: $lowSpoken" }
-                )
-            },
-            endThumb = {
-                SliderDefaults.Thumb(
-                    interactionSource = endInteraction,
-                    colors = colors,
-                    modifier = Modifier.semantics { contentDescription = "$longest: $highSpoken" }
-                )
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // Material's RangeSlider sets a handle where the finger went down even when the page takes
+        // the touch to scroll. That is ignored, and the slider made afresh, because it also keeps
+        // the place it was given as its handle's own.
+        var touchesTakenByPage by remember { mutableIntStateOf(0) }
+        key(touchesTakenByPage) {
+            var takenByPage by remember { mutableStateOf(false) }
+            val startInteraction = remember { MutableInteractionSource() }
+            val endInteraction = remember { MutableInteractionSource() }
+            RangeSlider(
+                value = range,
+                onValueChange = { if (!takenByPage) range = it },
+                onValueChangeFinished = {
+                    val (min, max) = bounds(range)
+                    if (min != minMinutes || max != maxMinutes) onChange(min, max)
+                },
+                valueRange = floor..ceiling,
+                steps = (RECIPE_MINUTES_CEILING - RECIPE_MINUTES_FLOOR) / RECIPE_MINUTES_STEP - 1,
+                colors = colors,
+                startInteractionSource = startInteraction,
+                endInteractionSource = endInteraction,
+                startThumb = {
+                    SliderDefaults.Thumb(
+                        interactionSource = startInteraction,
+                        colors = colors,
+                        modifier = Modifier.semantics { contentDescription = "$shortest: $lowSpoken" }
+                    )
+                },
+                endThumb = {
+                    SliderDefaults.Thumb(
+                        interactionSource = endInteraction,
+                        colors = colors,
+                        modifier = Modifier.semantics { contentDescription = "$longest: $highSpoken" }
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onTouchTakenByPage {
+                        takenByPage = true
+                        range = stored
+                        touchesTakenByPage++
+                    }
+            )
+        }
         if (low != null) {
             Text(
                 text = stringResource(R.string.recipe_time_guide_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+/**
+ * Calls [onTaken], once, when a touch that started here turns out to be the page's: it stops a
+ * fling, or the page takes it to scroll, told before the content acts on it. A touch the content
+ * takes by a mostly vertical first move (a fast flick can pass both thresholds in one event)
+ * counts too, told just after the content has acted.
+ */
+@Composable
+private fun Modifier.onTouchTakenByPage(onTaken: () -> Unit): Modifier {
+    val taken by rememberUpdatedState(onTaken)
+    return pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            // Consumed before the content could: the page was still moving.
+            if (down.isConsumed) return@awaitEachGesture taken()
+            while (true) {
+                // The main pass comes after the content's turn and before the page's.
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                if (change.isConsumed) {
+                    val moved = change.position - down.position
+                    if (abs(moved.y) > abs(moved.x)) taken()
+                    return@awaitEachGesture
+                }
+                // The final pass comes after the page's, and here before the content's.
+                awaitPointerEvent(PointerEventPass.Final)
+                if (change.isConsumed) return@awaitEachGesture taken()
+                if (!change.pressed) return@awaitEachGesture
+            }
         }
     }
 }
