@@ -16,6 +16,9 @@ struct RecipeNoteSection: View {
     /// The editor was just opened and the keyboard hasn't come up for it yet.
     @State private var awaitsKeyboard = false
 
+    /// Save and Cancel, which stay above the keyboard with the note's last line.
+    @State private var buttonsHeight: CGFloat = 0
+
     private static let editorID = "recipeNoteEditor"
 
     private var recipe: Recipe? { model.savedRecipe(id: id)?.recipe }
@@ -92,7 +95,8 @@ struct RecipeNoteSection: View {
                 count: RecipeNotes.counter(draft),
                 axis: .vertical,
                 minLines: 3,
-                focusesOnAppear: true
+                focusesOnAppear: true,
+                below: LarderSpace.s3 + buttonsHeight
             )
             HStack(spacing: LarderSpace.s3) {
                 LarderButton(L10n.recipeNoteSave, fullWidth: true) {
@@ -101,6 +105,7 @@ struct RecipeNoteSection: View {
                 }
                 LarderButton(L10n.cancelButton, variant: .outline, fullWidth: true) { editing = false }
             }
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { buttonsHeight = $0 }
         }
     }
 

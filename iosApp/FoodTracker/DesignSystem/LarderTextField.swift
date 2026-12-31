@@ -122,6 +122,8 @@ struct LarderTextField: View {
     private let onEditingEnded: (() -> Void)?
     private let focusesOnAppear: Bool
 
+    private let below: CGFloat
+
     @FocusState private var isFocused: Bool
     @Environment(\.larderForcedState) private var forcedState
 
@@ -141,6 +143,9 @@ struct LarderTextField: View {
         /// Takes focus, and so the keyboard, as soon as it shows: for a field the person opened
         /// on purpose, such as search.
         focusesOnAppear: Bool = false,
+        /// How much under the field stays above the keyboard while its last line is typed, such
+        /// as the buttons that save it.
+        below: CGFloat = 0,
         onEditingEnded: (() -> Void)? = nil
     ) {
         self.label = label
@@ -154,6 +159,13 @@ struct LarderTextField: View {
         self.minLines = minLines
         self.onEditingEnded = onEditingEnded
         self.focusesOnAppear = focusesOnAppear
+        self.below = below
+    }
+
+    /// From the text's last line to the end of `below`: the field's padding and counter too.
+    private var underText: CGFloat {
+        guard below > 0 else { return 0 }
+        return below + LarderSpace.s3 + (count == nil ? 0 : LarderSpace.s1 + UIFont.preferredFont(forTextStyle: .caption1).lineHeight)
     }
 
     var body: some View {
@@ -175,7 +187,9 @@ struct LarderTextField: View {
             .lineLimit(minLines.map { $0... } ?? 1...)
             .larderFont(.body)
             .focused($isFocused)
-            .larderCaretInView(isFocused && axis == .vertical)
+            .larderCaretInView(isFocused && axis == .vertical, below: underText)
+            .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidChangeNotification), perform: showKept)
+            .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidChangeNotification), perform: showKept)
             .padding(.vertical, LarderSpace.s3)
             if showsClear, !text.isEmpty {
                 LarderIconButton(.x, label: L10n.clearFieldButton) { text = "" }
@@ -192,13 +206,25 @@ struct LarderTextField: View {
             isFocused = true
         }
     }
+
+    /// Where `text` kept less than was typed or pasted (cut at a limit), SwiftUI leaves the rest on
+    /// screen or puts the whole text in again later, losing the cursor and keys typed meanwhile, so
+    /// the field is cut here at once. SwiftUI has passed the edit on to `text` by now: the two
+    /// differ only past a limit.
+    private func showKept(_ note: Notification) {
+        guard isFocused, let field = note.object as? (UIResponder & UITextInput),
+              field.isFirstResponder, field.markedTextRange == nil, field.larderText != text else { return }
+        field.larderKeep(text)
+        field.larderForgetUndo()
+    }
 }
 
 extension View {
     /// Keeps the caret's line of a `TextField` of several lines above the keyboard while the
-    /// person types in it. `active` is whether that field has focus.
-    func larderCaretInView(_ active: Bool) -> some View {
-        modifier(LarderCaretInView(active: active))
+    /// person types in it. `active` is whether that field has focus, `below` how much under the
+    /// text comes along with its last line.
+    func larderCaretInView(_ active: Bool, below: CGFloat = 0) -> some View {
+        modifier(LarderCaretInView(active: active, below: below))
     }
 }
 
@@ -208,6 +234,7 @@ extension View {
 /// line needs; a scroll of the person's own is left alone until they type again.
 private struct LarderCaretInView: ViewModifier {
     let active: Bool
+    let below: CGFloat
 
     @State private var textView: UITextView?
     /// Where the keyboard was last scrolled for: letting go of a half-finished swipe on it
@@ -245,14 +272,51 @@ private struct LarderCaretInView: ViewModifier {
             guard let textView, textView.isFirstResponder, let caret = textView.selectedTextRange?.end else { return }
             var page = textView.superview
             while let view = page, !(view is UIScrollView) { page = view.superview }
-            let line = textView.caretRect(for: caret)
+            var line = textView.caretRect(for: caret)
             guard let page = page as? UIScrollView, !line.isNull, !line.isInfinite else { return }
+            if line.maxY + line.height > textView.bounds.maxY { line.size.height += below }
             page.scrollRectToVisible(
                 page.convert(line, from: textView).insetBy(dx: 0, dy: -LarderSpace.s3),
                 animated: true
             )
         }
     }
+}
+
+private extension UITextInput where Self: UIResponder {
+    /// Leaves `kept` in the field after an edit went past it, with the cursor where it was.
+    func larderKeep(_ kept: String) {
+        let cursor = selectedTextRange.map { offset(from: beginningOfDocument, to: $0.end) } ?? 0
+        let end = min(cursor, (kept as NSString).length)
+        // A paste sets the cursor itself when it is done, for the text before the cut.
+        DispatchQueue.main.async {
+            if self.larderText == kept { self.larderMoveCursor(to: end) }
+        }
+        let same = (kept.commonPrefix(with: larderText, options: .literal) as NSString).length
+        if let start = position(from: beginningOfDocument, offset: same),
+           let rest = textRange(from: start, to: endOfDocument) {
+            replace(rest, withText: (kept as NSString).substring(from: same))
+        }
+        larderMoveCursor(to: end)
+    }
+
+    func larderMoveCursor(to offset: Int) {
+        guard let position = position(from: beginningOfDocument, offset: offset) else { return }
+        selectedTextRange = textRange(from: position, to: position)
+    }
+
+    /// Empties the field's Undo history after a cut: its steps are for the text before the cut, and
+    /// going back through them crashes. Waits for the group the edit opened to close, at the end
+    /// of this turn of the run loop.
+    func larderForgetUndo() {
+        guard let undoManager else { return }
+        guard undoManager.groupingLevel > 0 else { return undoManager.removeAllActions() }
+        RunLoop.main.perform { self.larderForgetUndo() }
+    }
+}
+
+private extension UITextInput {
+    var larderText: String { textRange(from: beginningOfDocument, to: endOfDocument).flatMap { text(in: $0) } ?? "" }
 }
 
 private struct FieldGallery: View {
