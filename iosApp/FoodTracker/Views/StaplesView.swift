@@ -160,7 +160,9 @@ struct StaplesView: View {
         HStack(alignment: .top, spacing: LarderSpace.s2) {
             LarderTextField(
                 nil,
-                text: $newName,
+                // 40 code points, as Android counts them. Cut here, not in onChange: Undo after that
+                // crashed.
+                text: Binding(get: { newName }, set: { newName = Staples.limitedName($0) }),
                 placeholder: L10n.staplesAddPlaceholder,
                 message: duplicateOf.map { .error(L10n.staplesAlready($0)) }
             )
@@ -168,12 +170,7 @@ struct StaplesView: View {
             .focused($addFocused)
             .submitLabel(.done)
             .onSubmit { add(language: language) }
-            .onChange(of: newName) { _, text in
-                // 40 code points, as Android counts them.
-                let limited = Staples.limitedName(text)
-                if limited != text { newName = limited }
-                duplicateOf = nil
-            }
+            .onChange(of: newName) { duplicateOf = nil }
             LarderButton(L10n.staplesAdd, variant: .text) { add(language: language) }
                 .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
                 .padding(.top, LarderSpace.s1)
