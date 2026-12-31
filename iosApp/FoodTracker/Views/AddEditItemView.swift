@@ -415,6 +415,7 @@ public struct AddEditItemView: View {
                 .lineLimit(3...4)
                 .larderFont(.body)
                 .focused($notesFocused)
+                .larderCaretInView(notesFocused)
                 .padding(.vertical, LarderSpace.s3)
             }
 

@@ -773,6 +773,7 @@ private struct ShoppingImportSheet: View {
                 .lineLimit(4...8)
                 .larderFont(.body)
                 .focused($isFocused)
+                .larderCaretInView(isFocused)
                 .padding(.vertical, LarderSpace.s3)
             }
             ShoppingSheetActions {

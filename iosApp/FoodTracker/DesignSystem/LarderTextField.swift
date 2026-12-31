@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The line under a field. `.error` is the T1 tier: a problem with this one input.
 enum LarderFieldMessage: Equatable {
@@ -174,6 +175,7 @@ struct LarderTextField: View {
             .lineLimit(minLines.map { $0... } ?? 1...)
             .larderFont(.body)
             .focused($isFocused)
+            .larderCaretInView(isFocused && axis == .vertical)
             .padding(.vertical, LarderSpace.s3)
             if showsClear, !text.isEmpty {
                 LarderIconButton(.x, label: L10n.clearFieldButton) { text = "" }
@@ -188,6 +190,67 @@ struct LarderTextField: View {
             // Focus set in the same pass as the field's insertion is dropped, so wait a frame.
             try? await Task.sleep(for: .milliseconds(50))
             isFocused = true
+        }
+    }
+}
+
+extension View {
+    /// Keeps the caret's line of a `TextField` of several lines above the keyboard while the
+    /// person types in it. `active` is whether that field has focus.
+    func larderCaretInView(_ active: Bool) -> some View {
+        modifier(LarderCaretInView(active: active))
+    }
+}
+
+/// SwiftUI scrolls a page for a field only as it takes focus, and then for the field rather than
+/// the caret, so a long text goes on being typed behind the keyboard. The page is scrolled here
+/// when the keyboard comes up, on each edit and as the field grows with it, by no more than the
+/// line needs; a scroll of the person's own is left alone until they type again.
+private struct LarderCaretInView: ViewModifier {
+    let active: Bool
+
+    @State private var textView: UITextView?
+    /// Where the keyboard was last scrolled for: letting go of a half-finished swipe on it
+    /// announces the same place again.
+    @State private var keyboard: CGRect?
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidBeginEditingNotification)) { note in
+                // Before `active` is up to date, so any field's; only the active one's is used.
+                textView = note.object as? UITextView
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidChangeNotification)) { note in
+                guard active else { return }
+                textView = note.object as? UITextView
+                scroll()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+                let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+                guard active, frame != keyboard else { return }
+                keyboard = frame
+                scroll()
+            }
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { _ in
+                if active { scroll() }
+            }
+            .onChange(of: active) { _, active in
+                if !active { keyboard = nil }
+            }
+    }
+
+    /// Once the text just typed is laid out.
+    private func scroll() {
+        DispatchQueue.main.async {
+            guard let textView, textView.isFirstResponder, let caret = textView.selectedTextRange?.end else { return }
+            var page = textView.superview
+            while let view = page, !(view is UIScrollView) { page = view.superview }
+            let line = textView.caretRect(for: caret)
+            guard let page = page as? UIScrollView, !line.isNull, !line.isInfinite else { return }
+            page.scrollRectToVisible(
+                page.convert(line, from: textView).insetBy(dx: 0, dy: -LarderSpace.s3),
+                animated: true
+            )
         }
     }
 }
