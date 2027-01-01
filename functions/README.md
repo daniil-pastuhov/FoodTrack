@@ -2886,7 +2886,7 @@ its default, and a warning "config/runtime has invalid fields" names them. Insta
 
 ## Local development
 
-Needs Node.js 24 and Java 21+ (the Firestore emulator). The `firebase` CLI is a dev dependency of
+Needs Node.js 24 and Java 25+ (the Firestore emulator). The `firebase` CLI is a dev dependency of
 `functions/`, so run every `npx firebase` command in this README from `functions/` (after
 `npm ci`); it finds `../firebase.json` and `../.firebaserc` from there, no global install needed.
 

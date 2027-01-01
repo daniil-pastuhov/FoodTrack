@@ -63,7 +63,7 @@ Requires JDK 17 for Android and Xcode for iOS. See [CONTRIBUTING.md](CONTRIBUTIN
 ### Run Unit Tests
 ```bash
 ./gradlew :shared:testAndroidHostTest :androidApp:testDebugUnitTest
-cd functions && npm ci && npm test   # backend, against the Firebase emulators (Node.js 24, Java 21+)
+cd functions && npm ci && npm test   # backend, against the Firebase emulators (Node.js 24, Java 25+)
 ```
 
 ### UI screenshot check

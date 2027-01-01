@@ -379,7 +379,7 @@ jobs:
           exit 1
 
   # Cloud Functions (functions/): lint, typecheck, build, and the tests against the Firestore and
-  # Auth emulators, which need Java. Stores and the LLM are faked, and the demo- project id keeps
+  # Auth emulators, which need Java 25+. Stores and the LLM are faked, and the demo- project id keeps
   # the emulators from reaching any real Firebase project. Nothing here deploys.
   functions:
     name: Functions lint and tests
@@ -400,7 +400,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - name: Cache the emulator binaries
         uses: actions/cache@v6
         with:

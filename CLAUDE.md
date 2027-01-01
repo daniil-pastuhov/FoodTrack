@@ -19,7 +19,7 @@ Requires JDK 17. Modules: `:shared` (KMP), `:androidApp`.
 xcodebuild -project iosApp/FoodTracker.xcodeproj -scheme FoodTracker \
   -destination 'generic/platform=iOS Simulator' build      # build iOS app
 cd functions && npm ci && npm run lint && npm run typecheck  # backend (Node.js 24)
-cd functions && npm test                                    # backend tests (Vitest) against the Auth + Firestore emulators, project demo-foodtracker; needs Java 21+
+cd functions && npm test                                    # backend tests (Vitest) against the Auth + Firestore emulators, project demo-foodtracker; needs Java 25+
 ./gradlew :androidApp:installDebug -PrecipeEmulatorHost=10.0.2.2  # debug build against the local emulators (functions/README.md, "Running the functions for the apps")
 scripts/ui_check.sh                                         # UI screenshot check: every Android screen against its baseline (0 none / 1 differences / 2 failed)
 scripts/ui_check.sh --record                                # accept the current Android UI as the new baseline
