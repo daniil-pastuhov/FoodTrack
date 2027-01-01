@@ -467,6 +467,7 @@
     <string name="backup_import_malformed">Filen är ingen säkerhetskopia från BestBefore. Inget ändrades.</string>
     <string name="backup_import_unsupported">Säkerhetskopian gjordes med en nyare version av appen</string>
     <string name="backup_import_empty">Säkerhetskopian innehåller inget att återställa</string>
+    <string name="backup_import_failed">Kunde inte återställa säkerhetskopian. Inget ändrades.</string>
     <plurals name="backup_import_success">
         <item quantity="one">Återställde %1$d vara</item>
         <item quantity="other">Återställde %1$d varor</item>

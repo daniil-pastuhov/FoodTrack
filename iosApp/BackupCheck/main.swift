@@ -310,6 +310,15 @@ for mode in [RestoreMode.replace, .merge] {
         expect(device.rows(in: device.context), before, "and the context")
     }
 }
+// What an import says: a restore that failed is told apart from a wrong file, an empty backup and
+// a success (outside the app a string is its own key). Android: RestoreTransactionTest.
+let someBackup = BackupReadResult.success(replacement)
+expect(BackupRestore.message(for: .notRestored, RestoreSummary()), "backup_import_failed", "a failed restore")
+expect(BackupRestore.message(for: .malformed, RestoreSummary()), "backup_import_malformed", "a wrong file")
+expect(BackupRestore.message(for: .unsupportedVersion(99), RestoreSummary()), "backup_import_unsupported", "a newer backup")
+expect(BackupRestore.message(for: someBackup, RestoreSummary()), "backup_import_empty", "an empty backup")
+expect(BackupRestore.message(for: someBackup, RestoreSummary(itemsRestored: 2)), "backup_import_success_format", "a restore")
+
 do {
     let device = try! Device()
     let written = try! BackupRestore.write(replacement, mode: .replace, in: device.context)

@@ -324,6 +324,7 @@
 "backup_import_malformed" = "Ce fichier n'est pas une sauvegarde BestBefore. Rien n'a été modifié.";
 "backup_import_unsupported" = "Cette sauvegarde vient d'une version plus récente de l'appli";
 "backup_import_empty" = "Cette sauvegarde ne contient rien à restaurer";
+"backup_import_failed" = "Impossible de restaurer la sauvegarde. Rien n'a été modifié.";
 
 "notif_action_used" = "Utilisé";
 "notif_action_snooze" = "Demain";

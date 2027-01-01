@@ -18,6 +18,7 @@ import com.foodtracker.backup.RestoreMode
 import com.foodtracker.model.AppSettings
 import com.foodtracker.model.NotificationSettings
 import com.foodtracker.model.PantryItem
+import com.foodtracker.repository.PantryRepository
 import com.foodtracker.util.DateUtils
 import com.foodtracker.viewmodel.PantryStateHolder
 import java.util.Calendar
@@ -74,7 +75,7 @@ class BackupRemindersTest {
     @After
     fun tearDown() = scope.cancel()
 
-    private suspend fun import(pantry: FakePantryRepository, raw: String, mode: RestoreMode): BackupReadResult {
+    private suspend fun import(pantry: PantryRepository, raw: String, mode: RestoreMode): BackupReadResult {
         val stateHolder = PantryStateHolder(
             repository = pantry,
             settingsRepository = AndroidSettingsRepository(context),
@@ -130,6 +131,21 @@ class BackupRemindersTest {
         val day = LocalDate(at.get(Calendar.YEAR), at.get(Calendar.MONTH) + 1, at.get(Calendar.DAY_OF_MONTH))
         assertEquals(DateUtils.today().toEpochDays() + 6, day.toEpochDays())
         assertEquals(17 to 30, at.get(Calendar.HOUR_OF_DAY) to at.get(Calendar.MINUTE))
+    }
+
+    @Test
+    fun aRestoreThatFailsLeavesTheRemindersAlone() = runTest {
+        val kefir = item("kefir", daysOut = 5)
+        NotificationHelper.scheduleNotification(context, kefir)
+        val full = object : PantryRepository by FakePantryRepository(listOf(kefir)) {
+            override suspend fun saveItem(item: PantryItem) = throw IllegalStateException("disk full")
+        }
+
+        for (mode in RestoreMode.entries) {
+            val result = import(full, backup(item("eel", 4)), mode)
+            assertTrue("$mode: $result", result is BackupReadResult.NotRestored)
+            assertEquals("$mode", listOf("kefir"), reminders())
+        }
     }
 
     @Test

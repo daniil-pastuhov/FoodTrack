@@ -501,6 +501,7 @@
     <string name="backup_import_malformed">Этот файл не является резервной копией Срокоеда. Ничего не изменилось.</string>
     <string name="backup_import_unsupported">Эта копия создана более новой версией приложения</string>
     <string name="backup_import_empty">В этой копии нечего восстанавливать</string>
+    <string name="backup_import_failed">Не удалось восстановить копию. Ничего не изменилось.</string>
     <plurals name="backup_import_success">
         <item quantity="one">Восстановлен %1$d товар</item>
         <item quantity="few">Восстановлено %1$d товара</item>

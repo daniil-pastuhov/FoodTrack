@@ -324,6 +324,7 @@
 "backup_import_malformed" = "Filen er ikke en sikkerhedskopi fra BestBefore. Intet blev ændret.";
 "backup_import_unsupported" = "Sikkerhedskopien er lavet med en nyere version af appen";
 "backup_import_empty" = "Der er intet at gendanne i sikkerhedskopien";
+"backup_import_failed" = "Sikkerhedskopien kunne ikke gendannes. Intet blev ændret.";
 
 "notif_action_used" = "Brugt";
 "notif_action_snooze" = "I morgen";

@@ -486,6 +486,7 @@
     <string name="backup_import_malformed">Ese archivo no es una copia de BestBefore. No se ha cambiado nada.</string>
     <string name="backup_import_unsupported">Esa copia se hizo con una versión más reciente de la app</string>
     <string name="backup_import_empty">Esa copia no tiene nada que restaurar</string>
+    <string name="backup_import_failed">No se ha podido restaurar la copia. No se ha cambiado nada.</string>
     <plurals name="backup_import_success">
         <item quantity="one">%1$d producto restaurado</item>
         <item quantity="many">%1$d productos restaurados</item>

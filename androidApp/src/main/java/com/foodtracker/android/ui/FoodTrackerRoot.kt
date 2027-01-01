@@ -114,6 +114,7 @@ import com.foodtracker.android.util.storageLocationLabel
 import com.foodtracker.backup.BackupReadResult
 import com.foodtracker.backup.BackupSerializer
 import com.foodtracker.backup.RestoreMode
+import com.foodtracker.backup.RestoreSummary
 import com.foodtracker.match.ShoppingListMatchResult
 import com.foodtracker.match.ShoppingListMatcher
 import com.foodtracker.model.AppTheme
@@ -590,23 +591,9 @@ fun FoodTrackerRoot(
                         mode
                     )
                     if (result is BackupReadResult.NotRestored) {
-                        // Nothing was changed. No string says so yet, so nothing is claimed either.
                         android.util.Log.w("Backup", "Restore failed", result.cause)
-                        return@launch
                     }
-                    val message = when {
-                        result is BackupReadResult.Malformed ->
-                            context.getString(R.string.backup_import_malformed)
-                        result is BackupReadResult.UnsupportedVersion ->
-                            context.getString(R.string.backup_import_unsupported)
-                        summary.isEmpty -> context.getString(R.string.backup_import_empty)
-                        else -> context.resources.getQuantityString(
-                            R.plurals.backup_import_success,
-                            summary.itemsRestored,
-                            summary.itemsRestored
-                        )
-                    }
-                    snackbarHostState.showSnackbar(message)
+                    snackbarHostState.showSnackbar(backupImportMessage(context, result, summary))
                 }
             }
 
@@ -1381,3 +1368,21 @@ fun FoodTrackerRoot(
         }
     }
 }
+
+/** What an import says once it is over. iOS: `BackupRestore.message`. */
+internal fun backupImportMessage(context: Context, result: BackupReadResult, summary: RestoreSummary): String =
+    when (result) {
+        is BackupReadResult.Malformed -> context.getString(R.string.backup_import_malformed)
+        is BackupReadResult.UnsupportedVersion -> context.getString(R.string.backup_import_unsupported)
+        is BackupReadResult.NotRestored -> context.getString(R.string.backup_import_failed)
+        is BackupReadResult.Success ->
+            if (summary.isEmpty) {
+                context.getString(R.string.backup_import_empty)
+            } else {
+                context.resources.getQuantityString(
+                    R.plurals.backup_import_success,
+                    summary.itemsRestored,
+                    summary.itemsRestored
+                )
+            }
+    }

@@ -324,6 +324,7 @@
 "backup_import_malformed" = "Ese archivo no es una copia de BestBefore. No se ha cambiado nada.";
 "backup_import_unsupported" = "Esa copia se hizo con una versión más reciente de la app";
 "backup_import_empty" = "Esa copia no tiene nada que restaurar";
+"backup_import_failed" = "No se ha podido restaurar la copia. No se ha cambiado nada.";
 
 "notif_action_used" = "Usado";
 "notif_action_snooze" = "Mañana";

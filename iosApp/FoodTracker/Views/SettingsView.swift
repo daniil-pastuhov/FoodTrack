@@ -985,17 +985,7 @@ public struct SettingsView: View {
             return
         }
         let (result, summary) = viewModel.restoreBackup(raw, mode: mode)
-        switch result {
-        case .malformed:
-            showSnackbar(L10n.backupImportMalformed)
-        case .unsupportedVersion:
-            showSnackbar(L10n.backupImportUnsupported)
-        case .notRestored:
-            // Nothing was changed. No string says so yet, so nothing is claimed either.
-            break
-        case .success:
-            showSnackbar(summary.isEmpty ? L10n.backupImportEmpty : L10n.backupImportSuccess(summary.itemsRestored))
-        }
+        showSnackbar(BackupRestore.message(for: result, summary))
     }
 }
 

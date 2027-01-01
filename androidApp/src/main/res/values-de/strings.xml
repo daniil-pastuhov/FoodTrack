@@ -467,6 +467,7 @@
     <string name="backup_import_malformed">Diese Datei ist keine BestBefore-Sicherung. Es wurde nichts geändert.</string>
     <string name="backup_import_unsupported">Diese Sicherung stammt aus einer neueren Version der App</string>
     <string name="backup_import_empty">Diese Sicherung enthält nichts zum Wiederherstellen</string>
+    <string name="backup_import_failed">Sicherung konnte nicht wiederhergestellt werden. Es wurde nichts geändert.</string>
     <plurals name="backup_import_success">
         <item quantity="one">%1$d Artikel wiederhergestellt</item>
         <item quantity="other">%1$d Artikel wiederhergestellt</item>

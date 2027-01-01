@@ -468,6 +468,7 @@
     <string name="backup_import_malformed">Filen er ikke en sikkerhedskopi fra BestBefore. Intet blev ændret.</string>
     <string name="backup_import_unsupported">Sikkerhedskopien er lavet med en nyere version af appen</string>
     <string name="backup_import_empty">Der er intet at gendanne i sikkerhedskopien</string>
+    <string name="backup_import_failed">Sikkerhedskopien kunne ikke gendannes. Intet blev ændret.</string>
     <plurals name="backup_import_success">
         <item quantity="one">%1$d vare gendannet</item>
         <item quantity="other">%1$d varer gendannet</item>

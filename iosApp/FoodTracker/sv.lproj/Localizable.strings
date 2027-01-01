@@ -324,6 +324,7 @@
 "backup_import_malformed" = "Filen är ingen säkerhetskopia från BestBefore. Inget ändrades.";
 "backup_import_unsupported" = "Säkerhetskopian gjordes med en nyare version av appen";
 "backup_import_empty" = "Säkerhetskopian innehåller inget att återställa";
+"backup_import_failed" = "Kunde inte återställa säkerhetskopian. Inget ändrades.";
 
 "notif_action_used" = "Använd";
 "notif_action_snooze" = "I morgon";

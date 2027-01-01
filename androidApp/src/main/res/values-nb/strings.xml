@@ -463,6 +463,7 @@
     <string name="backup_import_malformed">Den filen er ikke en Matvakt-sikkerhetskopi. Ingenting ble endret.</string>
     <string name="backup_import_unsupported">Den sikkerhetskopien er laget av en nyere versjon av appen</string>
     <string name="backup_import_empty">Den sikkerhetskopien har ingenting å gjenopprette</string>
+    <string name="backup_import_failed">Kunne ikke gjenopprette sikkerhetskopien. Ingenting ble endret.</string>
     <plurals name="backup_import_success">
         <item quantity="one">Gjenopprettet %1$d vare</item>
         <item quantity="other">Gjenopprettet %1$d varer</item>

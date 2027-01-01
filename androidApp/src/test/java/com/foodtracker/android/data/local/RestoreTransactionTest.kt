@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
+import com.foodtracker.android.R
 import com.foodtracker.android.perf.FakeSettingsRepository
+import com.foodtracker.android.ui.backupImportMessage
 import com.foodtracker.backup.BackupDocument
 import com.foodtracker.backup.BackupReadResult
 import com.foodtracker.backup.BackupSerializer
@@ -142,6 +144,7 @@ class RestoreTransactionTest {
 
         assertTrue("$result", result is BackupReadResult.NotRestored)
         assertTrue(summary.isEmpty)
+        assertEquals(context.getString(R.string.backup_import_failed), backupImportMessage(context, result, summary))
         assertEquals(before, stored())
         assertEquals(setOf("milk"), settings.getSettings().allergens)
         assertEquals(setOf("milk"), holder.uiState.value.settings.allergens)
@@ -152,10 +155,27 @@ class RestoreTransactionTest {
         val before = stored()
         failAtTheEnd()
 
-        val (result, _) = restore(RestoreMode.MERGE)
+        val (result, summary) = restore(RestoreMode.MERGE)
 
         assertTrue("$result", result is BackupReadResult.NotRestored)
+        assertEquals(context.getString(R.string.backup_import_failed), backupImportMessage(context, result, summary))
         assertEquals(before, stored())
+        assertEquals(setOf("milk"), settings.getSettings().allergens)
+    }
+
+    @Test
+    fun everyOtherOutcomeKeepsItsOwnMessage() {
+        fun message(result: BackupReadResult, summary: RestoreSummary = RestoreSummary()) =
+            backupImportMessage(context, result, summary)
+        val read = BackupReadResult.Success(BackupDocument())
+
+        assertEquals(context.getString(R.string.backup_import_malformed), message(BackupReadResult.Malformed))
+        assertEquals(context.getString(R.string.backup_import_unsupported), message(BackupReadResult.UnsupportedVersion(99)))
+        assertEquals(context.getString(R.string.backup_import_empty), message(read))
+        assertEquals(
+            context.resources.getQuantityString(R.plurals.backup_import_success, 2, 2),
+            message(read, RestoreSummary(itemsRestored = 2))
+        )
     }
 
     @Test

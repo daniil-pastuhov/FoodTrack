@@ -487,6 +487,7 @@
     <string name="backup_import_malformed">Ce fichier n\'est pas une sauvegarde BestBefore. Rien n\'a été modifié.</string>
     <string name="backup_import_unsupported">Cette sauvegarde vient d\'une version plus récente de l\'appli</string>
     <string name="backup_import_empty">Cette sauvegarde ne contient rien à restaurer</string>
+    <string name="backup_import_failed">Impossible de restaurer la sauvegarde. Rien n\'a été modifié.</string>
     <plurals name="backup_import_success">
         <item quantity="one">%1$d produit restauré</item>
         <item quantity="many">%1$d produits restaurés</item>

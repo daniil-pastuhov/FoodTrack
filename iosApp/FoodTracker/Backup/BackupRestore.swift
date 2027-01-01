@@ -7,6 +7,16 @@ import SwiftData
 /// Room transaction. Checked on a real store by `iosApp/BackupCheck/check.sh`.
 enum BackupRestore {
 
+    /// What an import says once it is over. Android: `backupImportMessage`.
+    static func message(for result: BackupReadResult, _ summary: RestoreSummary) -> String {
+        switch result {
+        case .malformed: L10n.backupImportMalformed
+        case .unsupportedVersion: L10n.backupImportUnsupported
+        case .notRestored: L10n.backupImportFailed
+        case .success: summary.isEmpty ? L10n.backupImportEmpty : L10n.backupImportSuccess(summary.itemsRestored)
+        }
+    }
+
     /// Writes `document` into `context` and saves. On an error nothing is kept, in the store or
     /// in the context, and the error is thrown.
     ///

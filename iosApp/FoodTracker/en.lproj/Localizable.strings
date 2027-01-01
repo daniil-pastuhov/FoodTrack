@@ -324,6 +324,7 @@
 "backup_import_malformed" = "That file isn't a BestBefore backup. Nothing was changed.";
 "backup_import_unsupported" = "That backup was made by a newer version of the app";
 "backup_import_empty" = "That backup has nothing to restore";
+"backup_import_failed" = "Couldn't restore the backup. Nothing was changed.";
 
 "notif_action_used" = "Used it";
 "notif_action_snooze" = "Tomorrow";
