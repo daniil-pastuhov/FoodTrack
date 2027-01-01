@@ -540,28 +540,21 @@ public struct AddEditItemView: View {
     /// (`ItemAmounts.isNumberInput`).
     private var amountField: some View {
         VStack(alignment: .leading, spacing: LarderSpace.s2) {
-            LarderFieldContainer(
+            LarderTextField(
                 L10n.itemAmountLabel,
-                message: amountUnitMissing ? .error(L10n.itemAmountUnitNeeded) : nil,
-                isFocused: amountFocused
-            ) {
-                TextField(
-                    L10n.itemAmountLabel,
-                    text: Binding(
-                        get: { amountNumber },
-                        set: { typed in
-                            amountNumber = typed
-                            amountTouched = true
-                        }
-                    ),
-                    prompt: Text("")
-                )
-                .larderFont(.body)
-                .keyboardType(.decimalPad)
-                .monospacedDigit()
-                .focused($amountFocused)
-                .padding(.vertical, LarderSpace.s3)
-            }
+                // Refused here, not in onChange: Undo after that crashed.
+                text: Binding(
+                    get: { amountNumber },
+                    set: { typed in
+                        if ItemAmounts.isNumberInput(typed) { amountNumber = typed }
+                        amountTouched = true
+                    }
+                ),
+                message: amountUnitMissing ? .error(L10n.itemAmountUnitNeeded) : nil
+            )
+            .keyboardType(.decimalPad)
+            .monospacedDigit()
+            .focused($amountFocused)
             FlowLayout(spacing: LarderSpace.s2, rowSpacing: LarderChip.wrapRowSpacing) {
                 ForEach(AmountUnit.allCases, id: \.self) { unit in
                     LarderChip(L10n.itemAmountUnit(unit), isSelected: amountUnit == unit) {
@@ -573,12 +566,7 @@ public struct AddEditItemView: View {
             .padding(.vertical, LarderSpace.s2)
         }
         .id(Self.amountFieldID)
-        .onChange(of: amountNumber) { old, new in
-            // Refused keystrokes are put back; what was there before was readable.
-            if !ItemAmounts.isNumberInput(new) {
-                amountNumber = ItemAmounts.isNumberInput(old) ? old : ""
-                return
-            }
+        .onChange(of: amountNumber) { _, _ in
             if !amountNeedsUnit { amountUnitMissing = false }
         }
         .onChange(of: amountUnit) { _, _ in

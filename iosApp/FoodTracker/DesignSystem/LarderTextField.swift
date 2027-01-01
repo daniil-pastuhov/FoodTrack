@@ -207,10 +207,10 @@ struct LarderTextField: View {
         }
     }
 
-    /// Where `text` kept less than was typed or pasted (cut at a limit), SwiftUI leaves the rest on
-    /// screen or puts the whole text in again later, losing the cursor and keys typed meanwhile, so
-    /// the field is cut here at once. SwiftUI has passed the edit on to `text` by now: the two
-    /// differ only past a limit.
+    /// Where `text` kept less than was typed or pasted (cut at a limit, or a letter in a number),
+    /// SwiftUI leaves the rest on screen or puts the whole text in again later, losing the cursor and
+    /// keys typed meanwhile, so the field is cut here at once. SwiftUI has passed the edit on to
+    /// `text` by now: the two differ only where something was left out.
     private func showKept(_ note: Notification) {
         guard isFocused, let field = note.object as? (UIResponder & UITextInput),
               field.isFirstResponder, field.markedTextRange == nil, field.larderText != text else { return }
@@ -284,10 +284,13 @@ private struct LarderCaretInView: ViewModifier {
 }
 
 private extension UITextInput where Self: UIResponder {
-    /// Leaves `kept` in the field after an edit went past it, with the cursor where it was.
+    /// Leaves `kept` in the field after an edit went past it, with the cursor where it was: before
+    /// the same text when that is all still there, so a refused letter doesn't move it.
     func larderKeep(_ kept: String) {
         let cursor = selectedTextRange.map { offset(from: beginningOfDocument, to: $0.end) } ?? 0
-        let end = min(cursor, (kept as NSString).length)
+        let after = (larderText as NSString).substring(from: cursor)
+        let rest = (kept as NSString).range(of: after, options: [.literal, .backwards, .anchored])
+        let end = rest.location == NSNotFound ? min(cursor, (kept as NSString).length) : rest.location
         // A paste sets the cursor itself when it is done, for the text before the cut.
         DispatchQueue.main.async {
             if self.larderText == kept { self.larderMoveCursor(to: end) }
