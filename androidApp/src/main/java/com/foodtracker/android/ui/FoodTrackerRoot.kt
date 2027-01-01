@@ -428,9 +428,12 @@ fun FoodTrackerRoot(
                     }
                     is LarderRoute.RecipeResult -> {
                         if (currentScreen !is LarderRoute.RecipeResult && currentScreen !is LarderRoute.MenuDish && currentScreen !is LarderRoute.OwnRecipe) {
-                            // A recipe just read from photos goes back to the tab, not to the photos.
+                            // A recipe just read from photos goes back to the tab, not to the photos;
+                            // to photos still there (not the ones it was read from), which another
+                            // tap sends.
                             recipeResultReturn = when (currentScreen) {
-                                LarderRoute.RecipeImportCamera, LarderRoute.RecipeImport, LarderRoute.RecipeImportCheck -> LarderRoute.Recipe
+                                LarderRoute.RecipeImportCamera, LarderRoute.RecipeImport, LarderRoute.RecipeImportCheck ->
+                                    if (recipeStateHolder.uiState.value.importTray.photos.isNotEmpty()) LarderRoute.RecipeImport else LarderRoute.Recipe
                                 else -> currentScreen
                             }
                         }

@@ -1679,6 +1679,20 @@ enum RecipeWire {
         return canAsk ? .askAnew : .askOnly
     }
 
+    /// What a tap that asks for something else does once the request held before it has answered.
+    /// `status` nil: the server never got it. One that was written is the tap's result and nothing
+    /// new is sent: one tap never leads to two paid recipes. Android: `Sent` in `RecipePaid.generate`.
+    enum AfterEarlier: Equatable { case stop, sendNew, wait }
+
+    static func afterEarlier(_ status: GenerateStatus?) -> AfterEarlier {
+        switch status {
+        case .done: return .stop
+        // Still on the server: it would answer a new one with BUSY.
+        case .inProgress: return .wait
+        case .failed, nil: return .sendNew
+        }
+    }
+
     /// What `consumptionConsent` carries: `true`, or nothing. iOS never withdraws a consent, so
     /// a purchase whose consent isn't known on this phone (an older build's record, a purchase
     /// made on another device) leaves whatever the server has untouched.

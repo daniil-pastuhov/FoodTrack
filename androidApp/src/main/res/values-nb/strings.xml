@@ -1093,6 +1093,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">En oppskrift du ba om tidligere, er klar. Den ligger i Oppskrifter-fanen.</string>
     <string name="recipe_earlier_menu_saved">En meny du ba om tidligere, er klar. Den ligger i Oppskrifter-fanen.</string>
+    <string name="recipe_before_changes">Du ba om dette før de siste endringene dine. Be om det på nytt for å bruke dem.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">En oppskrift du ba om tidligere, kunne ikke lages. Det brukte %1$d gnist, fordi forsøket likevel kostet oss å kjøre.</item>
         <item quantity="other">En oppskrift du ba om tidligere, kunne ikke lages. Det brukte %1$d gnister, fordi forsøket likevel kostet oss å kjøre.</item>

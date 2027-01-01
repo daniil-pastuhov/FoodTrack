@@ -1099,6 +1099,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">Ett recept som du bad om tidigare är klart. Det finns på fliken Recept.</string>
     <string name="recipe_earlier_menu_saved">En meny som du bad om tidigare är klar. Den finns på fliken Recept.</string>
+    <string name="recipe_before_changes">Du bad om det här före dina senaste ändringar. Be om det igen för att använda dem.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">Ett recept som du bad om tidigare kunde inte göras. Det drog %1$d gnista, eftersom försöket ändå kostade oss pengar att köra.</item>
         <item quantity="other">Ett recept som du bad om tidigare kunde inte göras. Det drog %1$d gnistor, eftersom försöket ändå kostade oss pengar att köra.</item>

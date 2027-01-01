@@ -1100,6 +1100,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">En opskrift, du bad om tidligere, er klar. Den ligger under fanen Opskrifter.</string>
     <string name="recipe_earlier_menu_saved">En menu, du bad om tidligere, er klar. Den ligger under fanen Opskrifter.</string>
+    <string name="recipe_before_changes">Du bad om dette før dine seneste ændringer. Bed om det igen for at bruge dem.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">En opskrift, du bad om tidligere, kunne ikke laves. Den brugte %1$d gnist, da forsøget alligevel kostede os penge at køre.</item>
         <item quantity="other">En opskrift, du bad om tidligere, kunne ikke laves. Den brugte %1$d gnister, da forsøget alligevel kostede os penge at køre.</item>

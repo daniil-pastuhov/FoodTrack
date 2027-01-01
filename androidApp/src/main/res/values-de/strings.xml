@@ -1099,6 +1099,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">Ein Rezept, das du vorhin angefragt hast, ist fertig. Es liegt im Tab „Rezepte“.</string>
     <string name="recipe_earlier_menu_saved">Ein Menü, das du vorhin angefragt hast, ist fertig. Es liegt im Tab „Rezepte“.</string>
+    <string name="recipe_before_changes">Das hast du vor deinen letzten Änderungen angefragt. Um sie zu nutzen, frag noch einmal an.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">Ein Rezept, das du vorhin angefragt hast, ließ sich nicht erstellen. Dafür wurde %1$d Funke verbraucht, weil der Versuch uns trotzdem etwas gekostet hat.</item>
         <item quantity="other">Ein Rezept, das du vorhin angefragt hast, ließ sich nicht erstellen. Dafür wurden %1$d Funken verbraucht, weil der Versuch uns trotzdem etwas gekostet hat.</item>

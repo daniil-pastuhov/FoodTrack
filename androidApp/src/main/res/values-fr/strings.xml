@@ -1166,6 +1166,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">Une recette demandée plus tôt est prête. Elle est dans l\'onglet Recettes.</string>
     <string name="recipe_earlier_menu_saved">Un menu demandé plus tôt est prêt. Il est dans l\'onglet Recettes.</string>
+    <string name="recipe_before_changes">Vous avez demandé ceci avant vos dernières modifications. Pour en tenir compte, refaites la demande.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">Une recette demandée plus tôt n\'a pas pu être faite. %1$d étincelle a été décomptée, car la tentative nous a quand même coûté.</item>
         <item quantity="many">Une recette demandée plus tôt n\'a pas pu être faite. %1$d étincelles ont été décomptées, car la tentative nous a quand même coûté.</item>

@@ -1499,6 +1499,12 @@ do {
     expect(retry(wHeld, onWish: true, wish: "x"), .askAnew, "retry: the wish edited on its screen")
     expect(retry(wHeld, onWish: true), .askOnly, "retry: the wish cleared on its screen")
 
+    // One tap never leads to two paid recipes: what it asks for now waits once the earlier one was written.
+    expect(RecipeWire.afterEarlier(.done), .stop, "earlier one written: shown, nothing new sent")
+    expect(RecipeWire.afterEarlier(.failed), .sendNew, "earlier one failed: the new one is sent")
+    expect(RecipeWire.afterEarlier(nil), .sendNew, "the server never got the earlier one: the new one is sent")
+    expect(RecipeWire.afterEarlier(.inProgress), .wait, "still being written: nothing new past it")
+
     let sent = Date(timeIntervalSince1970: 1_000)
     expect(RecipeWire.mayStillArrive(sentAt: sent, began: sent.addingTimeInterval(55), now: sent.addingTimeInterval(59)), true, "just sent: unknown isn't final")
     expect(RecipeWire.mayStillArrive(sentAt: sent, began: sent, now: sent.addingTimeInterval(60)), false, "a minute on it is")

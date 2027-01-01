@@ -269,6 +269,9 @@ data class RecipeUiState(
     /** Results saved in this run with fewer pictures than asked for, by saved id: their quiet lines,
      *  shown until that result is left once ([RecipeStateHolder.pictureNoticeSeen]). */
     val pictureNotices: Map<String, PictureNotice> = emptyMap(),
+    /** Results a tap brought in this run that were asked for before the person's last changes, by
+     *  saved id: their quiet line, shown as long as [pictureNotices]. */
+    val beforeChanges: Set<String> = emptySet(),
     /** The report sheet on screen; null when it isn't. */
     val report: ReportSheet? = null,
     /** A report was just received by the server: the snackbar, once ([RecipeStateHolder.consumeReportSent]). */
@@ -614,6 +617,7 @@ class RecipeStateHolder(
         onTermsReply = { prefetchTasteQuiz() },
         pictureStore = pictureStore,
         onPictureNotice = { id, notice -> _uiState.update { it.copy(pictureNotices = it.pictureNotices + (id to notice)) } },
+        onBeforeChanges = { id -> _uiState.update { it.copy(beforeChanges = it.beforeChanges + id) } },
         onReported = { requestId ->
             updateOptions { it.copy(reportedRequests = (it.reportedRequests - requestId + requestId).takeLast(REPORTED_REMEMBERED)) }
         },
@@ -1312,10 +1316,12 @@ class RecipeStateHolder(
         updateOptions { it.copy(pictureLevel = level) }
     }
 
-    /** The result with [savedId] was left: its "couldn't make a picture" lines don't come back. */
+    /** The result with [savedId] was left: its "couldn't make a picture" lines, and the one that it
+     *  was asked for before the last changes, don't come back. */
     fun pictureNoticeSeen(savedId: String) {
-        if (savedId !in _uiState.value.pictureNotices) return
-        _uiState.update { it.copy(pictureNotices = it.pictureNotices - savedId) }
+        val now = _uiState.value
+        if (savedId !in now.pictureNotices && savedId !in now.beforeChanges) return
+        _uiState.update { it.copy(pictureNotices = it.pictureNotices - savedId, beforeChanges = it.beforeChanges - savedId) }
     }
 
     /** Debug demo launches only: [savedId] as just arrived with [notice]. */

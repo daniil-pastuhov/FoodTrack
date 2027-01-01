@@ -418,6 +418,9 @@ internal class RecipePaid(
     private val pictureStore: RecipePictureStore = NoRecipePictureStore,
     /** A result saved with fewer pictures than asked for: its quiet lines, for when it is shown. */
     private val onPictureNotice: (savedId: String, notice: PictureNotice) -> Unit = { _, _ -> },
+    /** A result a tap brought that was asked for before the person's last changes: its quiet line,
+     *  for when it is shown. */
+    private val onBeforeChanges: (savedId: String) -> Unit = {},
     /** A report of [requestId] was received by the server: remembered on this device. */
     private val onReported: (requestId: String) -> Unit = {},
     /** The app's language, for a report's `app.language`. */
@@ -474,6 +477,10 @@ internal class RecipePaid(
      *  the mode aren't kept across launches, so only of one asked in this run can it be said that
      *  the form changed since ([askNow]). */
     private var askedThisRun: Pair<String, RecipeAsk>? = null
+
+    /** Whether the account a tap was made with ([key], null for none yet) is no longer this one:
+     *  signed out, deleted or joined into another. A tap that waited then sends nothing new. */
+    private fun accountLeft(key: String?): Boolean = key != null && account.state.value.purchaseKey != key
 
     private fun askedHere(held: GenerateRequest): RecipeAsk? = askedThisRun?.takeIf { it.first == held.requestId }?.second
 
@@ -1775,9 +1782,59 @@ internal class RecipePaid(
             request.ingredients.any { it.name == name && it.expiresOn == row.item.expiryDate.toString() }
         }.mapTo(LinkedHashSet()) { it.id }
 
-    /** The last request a recovery said something about ([PaidEvent.EarlierSaved] or
-     *  [PaidEvent.EarlierRefused]), for a tap that waited for it ([generate]). */
+    /** The last request a recovery said took something for nothing ([PaidEvent.EarlierRefused]),
+     *  for a tap that waited for it ([generate]). */
     private var announcedId: String? = null
+
+    /** The last request a recovery got its answer for, and what was saved of it (null: written, and
+     *  charged, but nothing came with it), for a tap that waited for it ([openCollected]). */
+    private class Collected(val requestId: String, val saved: SavedRecipe?)
+
+    private var collected: Collected? = null
+
+    /** Requests of this run that were written, recipes and imports: a tap that waited for one sends
+     *  nothing new. iOS: `RecipeViewModel.writtenRequests`. */
+    private val written = mutableSetOf<String>()
+
+    /** The last import that failed, and why, for a tap on the same photos that waited for it. */
+    private var failedImport: Pair<String, ImportProblem>? = null
+
+    /**
+     * Whether [requestId], held when the button was tapped, was written while the tap waited. Then
+     * nothing is sent. One a recovery fetched is the tap's result: opened where the person is still on
+     * the writing screen (unread and announced already otherwise). One another tap has shown already
+     * ends this one quietly. [beforeChanges] as in [send].
+     */
+    private fun openCollected(requestId: String, beforeChanges: Boolean): Boolean {
+        if (requestId !in written) return false
+        val earlier = collected?.takeIf { it.requestId == requestId }
+        if (earlier == null) {
+            updatePaid { it.copy(writing = null, importing = null, serverBusy = false) }
+            return true
+        }
+        collected = null
+        val saved = earlier.saved
+        if (beforeChanges && saved != null) onBeforeChanges(saved.id)
+        val event = when {
+            saved == null -> RecipeEvent.ServerFailed
+            isOnScreen() -> RecipeEvent.Written(saved.id, snapshot.balance)
+            else -> null
+        }
+        state.update { current ->
+            current.copy(
+                saved = if (saved == null) current.saved else listOf(saved) + current.saved.filterNot { it.id == saved.id },
+                event = event ?: current.event,
+                paid = current.paid.copy(
+                    writing = null,
+                    importing = null,
+                    serverBusy = false,
+                    // Opened: no need to say where it is.
+                    event = current.paid.event.takeUnless { event != null && it is PaidEvent.EarlierSaved }
+                )
+            )
+        }
+        return true
+    }
 
     /** Whether the person can still be said to ask for a held request ([askNow]). */
     private enum class AskNow { SAME, CHANGED }
@@ -1840,15 +1897,19 @@ internal class RecipePaid(
         val fresh = built.request
         val ask = current.recipeAsk(wish)
         // What this tap asks for may be on its way already, held by a recovery that has the lock.
-        val atTap = held()?.takeIf { heldGoesOn(it, askedHere(it), ask, fresh) }
+        val heldAtTap = held()
+        val accountAtTap = account.state.value.purchaseKey
+        val atTap = heldAtTap?.takeIf { heldGoesOn(it, askedHere(it), ask, fresh) }
         updatePaid { it.copy(writing = current.mode, writingDays = fresh.days ?: DEFAULT_MENU_DAYS, writingPictures = fresh.image ?: PictureLevel.NONE) }
         state.update { it.copy(event = null) }
         scope.launch {
             generationLock.withLock {
                 val held = held()
+                // Written while this waited: one tap never leads to two paid recipes.
+                if (heldAtTap != null && held?.requestId != heldAtTap.requestId && openCollected(heldAtTap.requestId, beforeChanges = atTap == null)) return@withLock
                 if (atTap != null && held?.requestId != atTap.requestId) {
-                    // Settled while this waited, and announced (PaidEvent.EarlierSaved): never paid
-                    // for a second time. One that came to nothing, and took nothing, is said here.
+                    // Settled while this waited, without a result: what it took was announced. One
+                    // that took nothing is said here.
                     val silent = announcedId != atTap.requestId
                     state.update { it.copy(event = if (silent) RecipeEvent.ServerFailed else it.event, paid = it.paid.copy(writing = null, serverBusy = false)) }
                     return@withLock
@@ -1857,10 +1918,12 @@ internal class RecipePaid(
                 if (held != null && goesOn == null) {
                     // An earlier one never got its answer, or the form changed while it was
                     // held: the server goes on with it and charges it if it is written, so it is
-                    // settled (and saved, and announced) before anything new. The server would
-                    // answer BUSY to a new one meanwhile anyway. Only asked about: one the server
-                    // never got is let go, not started and paid for beside the new one.
-                    when (val earlier = send(held, interactive = false, mayStart = { false })) {
+                    // settled before anything new. The server would answer BUSY to a new one
+                    // meanwhile anyway. Only asked about: one the server never got is let go, not
+                    // started and paid for beside the new one. One that was written is this tap's
+                    // result: the new one waits for another tap, or this one would pay for both.
+                    when (val earlier = send(held, interactive = false, beforeChanges = true, mayStart = { false })) {
+                        Sent.WRITTEN -> return@withLock
                         Sent.SETTLED, Sent.DROPPED_BUSY -> Unit
                         Sent.KEPT_BUSY, Sent.KEPT_OFFLINE -> {
                             val issue = if (earlier == Sent.KEPT_BUSY) ServerIssue.BUSY else ServerIssue.OFFLINE
@@ -1868,6 +1931,11 @@ internal class RecipePaid(
                             return@withLock
                         }
                     }
+                }
+                // One held still, and asked for again, is only asked about: that goes on.
+                if (goesOn == null && accountLeft(accountAtTap)) {
+                    updatePaid { it.copy(writing = null, serverBusy = false) }
+                    return@withLock
                 }
                 // A recovery this waited for may have had a name refused that this one carries too:
                 // built again without it rather than refused a second time.
@@ -1884,7 +1952,7 @@ internal class RecipePaid(
                     }
                 }
                 val request = goesOn ?: next.request
-                if (held != null && goesOn == null &&
+                if (heldAtTap != null && goesOn == null &&
                     (snapshot.balance ?: 0) < (snapshot.costs ?: RecipeCosts()).of(request.kind, request.courses, request.days, request.image)
                 ) {
                     // The earlier one is settled, and what is left doesn't cover this one.
@@ -1905,7 +1973,7 @@ internal class RecipePaid(
      * The offline callout's Try again, on [screen]. The held request goes on under its own id while
      * what it came from is unchanged ([askNow], [sameImport]). Otherwise what is on the screen now
      * is asked for as a new request ([generate], [importRecipe]), which first asks about the held
-     * one, free, and saves its result if the server has it.
+     * one, free: if the server has its result, that is shown and nothing new is sent.
      */
     fun retry(screen: ServerAsk = ServerAsk.FORM) {
         val current = state.value
@@ -1962,9 +2030,9 @@ internal class RecipePaid(
                 // A recovery in the background may have settled it while this waited for the lock.
                 val still = held()
                 if (still == null || still.requestId != held.requestId) {
-                    updatePaid { it.copy(writing = null) }
+                    if (!openCollected(held.requestId, beforeChanges = !same)) updatePaid { it.copy(writing = null) }
                 } else {
-                    send(still, interactive = true, mayStart = { same })
+                    send(still, interactive = true, beforeChanges = !same, mayStart = { same })
                 }
             }
         }
@@ -1977,7 +2045,7 @@ internal class RecipePaid(
             lastWish = held.wish
             lastWishSelection = if (held.wish != null) wishSelectionOf(held) else emptySet()
             // Changed since it was asked: its result is fetched, but it is never started unasked.
-            recoveryFailedAt = if (send(held, interactive = false, mayStart = { askNow(held) == AskNow.SAME }) == Sent.SETTLED) null else nowMillis()
+            recoveryFailedAt = if (send(held, interactive = false, mayStart = { askNow(held) == AskNow.SAME }).settled) null else nowMillis()
         } finally {
             generationLock.unlock()
         }
@@ -2025,21 +2093,39 @@ internal class RecipePaid(
             state.update { it.copy(event = RecipeEvent.ImportFailed(ImportProblem(ImportFailure.LANGUAGE_NEEDS_UPDATE))) }
             return
         }
-        val importAtTap = heldImport()?.requestId
+        val importAtTap = heldImport()
+        val recipeAtTap = held()?.requestId
+        val accountAtTap = account.state.value.purchaseKey
         updatePaid { it.copy(importing = ImportProgress(photos.size, sending = true)) }
         state.update { it.copy(event = null) }
         scope.launch {
+            // Compared now: once it has settled, its staged photos are gone.
+            val otherPhotos = importAtTap != null && otherImport(importAtTap, readPhotos(photos), language, translate)
             generationLock.withLock {
-                if (importAtTap != null && heldImport()?.requestId != importAtTap) {
-                    // Settled by a recovery while this waited, and announced: never paid for twice.
-                    finishImport(true, null)
-                    return@withLock
+                if (importAtTap != null && heldImport()?.requestId != importAtTap.requestId) {
+                    // Settled by a recovery while this waited: never paid for twice. Photos still in
+                    // review are others than the ones it read, which went with it.
+                    if (openCollected(importAtTap.requestId, beforeChanges = state.value.importTray.photos.isNotEmpty())) return@withLock
+                    if (!otherPhotos) {
+                        // These very photos, and no recipe came of them: said, unless what it took
+                        // was announced, and not sent again by this tap. Other photos go on below.
+                        val problem = failedImport?.takeIf { it.first == importAtTap.requestId }?.second ?: ImportProblem(ImportFailure.FAILED)
+                        val silent = announcedId == importAtTap.requestId || accountLeft(accountAtTap)
+                        finishImport(true, if (silent) null else RecipeEvent.ImportFailed(problem))
+                        return@withLock
+                    }
                 }
+                if (recipeAtTap != null && held()?.requestId != recipeAtTap && openCollected(recipeAtTap, beforeChanges = true)) return@withLock
                 // Something sent earlier and never answered is settled first: the server would
                 // answer BUSY to a new one meanwhile anyway. A recipe is only asked about, never
-                // started by a tap that asks for the photos.
+                // started by a tap that asks for the photos. One that was written is this tap's
+                // result, as in [generate]: the photos wait in review for another tap.
                 held()?.let { recipe ->
-                    val settled = send(recipe, interactive = false, mayStart = { false })
+                    val settled = send(recipe, interactive = false, beforeChanges = true, mayStart = { false })
+                    if (settled == Sent.WRITTEN) {
+                        finishImport(true, null)
+                        return@withLock
+                    }
                     if (settled == Sent.KEPT_BUSY || settled == Sent.KEPT_OFFLINE) {
                         finishImport(true, null, if (settled == Sent.KEPT_BUSY) ServerIssue.BUSY else ServerIssue.OFFLINE)
                         return@withLock
@@ -2053,12 +2139,20 @@ internal class RecipePaid(
                         return@withLock
                     }
                     // Other photos: asked about, never sent; kept, and these held back, while the
-                    // server can't say how it went.
-                    val settled = sendImport(earlier, interactive = false, mayStart = { false })
+                    // server can't say how it went, and held back too once it was read.
+                    val settled = sendImport(earlier, interactive = false, beforeChanges = true, mayStart = { false })
+                    if (settled == Sent.WRITTEN) {
+                        finishImport(true, null)
+                        return@withLock
+                    }
                     if (settled == Sent.KEPT_BUSY || settled == Sent.KEPT_OFFLINE) {
                         finishImport(true, null, if (settled == Sent.KEPT_BUSY) ServerIssue.BUSY else ServerIssue.OFFLINE)
                         return@withLock
                     }
+                }
+                if (accountLeft(accountAtTap)) {
+                    finishImport(true, null)
+                    return@withLock
                 }
                 if ((snapshot.balance ?: 0) < terms.cost) {
                     finishImport(true, null)
@@ -2094,10 +2188,11 @@ internal class RecipePaid(
             val changed = generationLock.withLock {
                 val still = heldImport()
                 if (still == null || still.requestId != pending.requestId) {
-                    updatePaid { it.copy(importing = null) }
+                    val otherPhotos = screen == ServerAsk.IMPORT && state.value.importTray.photos.isNotEmpty()
+                    if (!openCollected(pending.requestId, beforeChanges = otherPhotos)) updatePaid { it.copy(importing = null) }
                     false
                 } else if (screen != ServerAsk.IMPORT) {
-                    sendImport(still, interactive = true, mayStart = { false })
+                    sendImport(still, interactive = true, emptiesTray = false, mayStart = { false })
                     false
                 } else if (trayStillAsks(still, tray)) {
                     sendImport(still, interactive = true)
@@ -2137,6 +2232,12 @@ internal class RecipePaid(
         return staged.size == photos.size && staged.indices.all { staged[it].contentEquals(photos[it]) }
     }
 
+    /** Whether [pending] was surely sent with other photos than these, or asked another way: false when
+     *  its staged photos are gone, so nothing can say. */
+    private suspend fun otherImport(pending: PendingImport, photos: List<ByteArray?>, language: String, translate: Boolean): Boolean =
+        pending.language != language || pending.translate != translate || pending.photos != photos.size ||
+            (stagedPhotos(pending) != null && !sameImport(pending, photos, language, translate))
+
     /** [sameImport] for the review screen's [tray]. An empty tray (the screen left, or a relaunch)
      *  says nothing about the photos sent before. */
     private suspend fun trayStillAsks(pending: PendingImport, tray: ImportTray): Boolean =
@@ -2173,7 +2274,7 @@ internal class RecipePaid(
         try {
             val pending = heldImport() ?: return
             // The photos on the review screen changed since: its result is fetched, but it isn't sent.
-            recoveryFailedAt = if (sendImport(pending, interactive = false, mayStart = { trayStillAsks(pending, state.value.importTray) }) == Sent.SETTLED) null else nowMillis()
+            recoveryFailedAt = if (sendImport(pending, interactive = false, mayStart = { trayStillAsks(pending, state.value.importTray) }).settled) null else nowMillis()
         } finally {
             generationLock.unlock()
         }
@@ -2182,9 +2283,18 @@ internal class RecipePaid(
     /**
      * [send]'s twin for an import: \`importRecipe\` to [start] it, \`getGeneration\` after, the same
      * request again (same id, same staged photos) only when the server says it never got it, and
-     * never without [mayStart].
+     * never without [mayStart]. [beforeChanges] as in [send]; the photos in review stay then, as
+     * they do without [emptiesTray], unless they are the very ones just read.
      */
-    private suspend fun sendImport(pending: PendingImport, interactive: Boolean, start: Boolean = false, mayStart: suspend () -> Boolean = { true }): Sent {
+    private suspend fun sendImport(
+        pending: PendingImport,
+        interactive: Boolean,
+        start: Boolean = false,
+        beforeChanges: Boolean = false,
+        emptiesTray: Boolean = interactive,
+        mayStart: suspend () -> Boolean = { true }
+    ): Sent {
+        val opens = interactive || beforeChanges
         val cost = snapshot.costs?.recipeImport ?: state.value.paid.importTerms?.cost ?: 0
         val began = nowMillis()
         val deadline = began + IMPORT_POLL_MILLIS
@@ -2222,16 +2332,22 @@ internal class RecipePaid(
                             val tray = state.value.importTray
                             val sameTray = tray.photos.isNotEmpty() && tray.device == null && trayStillAsks(pending, tray)
                             val saved = savedFromImport(pending, reply)
-                            persist { applied(it, settled = true) }
-                            runCatching { importPhotos.unstage(pending.requestId) }
+                            written += pending.requestId
                             if (saved == null) {
-                                finishImport(interactive, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED, taken = if (reply.charged) cost else 0)))
-                                return Sent.SETTLED
+                                persist { applied(it, settled = true) }
+                                runCatching { importPhotos.unstage(pending.requestId) }
+                                if (!opens) collected = Collected(pending.requestId, null)
+                                finishImport(opens, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED, taken = if (reply.charged) cost else 0)))
+                                return Sent.WRITTEN
                             }
+                            // Saved, and its photos out of review, before it stops being held: a tap
+                            // meanwhile still finds it, and never pays for them again.
                             savedRecipeRepository.save(saved)
-                            if (interactive || (sameTray && state.value.importTray == tray)) onImported()
-                            val shown = interactive && isOnScreen()
+                            if (emptiesTray || (sameTray && state.value.importTray == tray)) onImported()
+                            persist { applied(it, settled = true) }
+                            val shown = opens && isOnScreen()
                             if (!shown) markUnread(saved.id)
+                            if (beforeChanges) onBeforeChanges(saved.id)
                             updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
                             when {
                                 shown -> state.update { current ->
@@ -2241,16 +2357,20 @@ internal class RecipePaid(
                                         paid = current.paid.copy(importing = null, serverBusy = false)
                                     )
                                 }
-                                interactive -> state.update { current ->
+                                opens -> state.update { current ->
                                     current.copy(
                                         saved = listOf(saved) + current.saved.filterNot { it.id == saved.id },
                                         event = RecipeEvent.SavedUnread(menu = false, recipesLeft = reply.balance),
                                         paid = current.paid.copy(importing = null, serverBusy = false)
                                     )
                                 }
-                                else -> updatePaid { it.copy(event = PaidEvent.EarlierSaved(menu = false)) }
+                                else -> {
+                                    collected = Collected(pending.requestId, saved)
+                                    updatePaid { it.copy(event = PaidEvent.EarlierSaved(menu = false)) }
+                                }
                             }
-                            return Sent.SETTLED
+                            runCatching { importPhotos.unstage(pending.requestId) }
+                            return Sent.WRITTEN
                         }
                         GenerateStatus.IN_PROGRESS -> {
                             starting = false
@@ -2267,7 +2387,11 @@ internal class RecipePaid(
                             runCatching { importPhotos.unstage(pending.requestId) }
                             updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
                             val problem = importProblemOfReply(reply.reason, unreadImagesOf(reply.unreadImages, pending.photos), reply.charged, cost)
-                            if (!interactive && reply.charged) updatePaid { it.copy(event = PaidEvent.EarlierRefused(cost)) }
+                            failedImport = pending.requestId to problem
+                            if (!interactive && reply.charged) {
+                                announcedId = pending.requestId
+                                updatePaid { it.copy(event = PaidEvent.EarlierRefused(cost)) }
+                            }
                             finishImport(interactive, RecipeEvent.ImportFailed(problem))
                             return Sent.SETTLED
                         }
@@ -2436,7 +2560,10 @@ internal class RecipePaid(
 
     /** How a [send] ended. */
     private enum class Sent {
-        /** Written, failed or refused: no longer held. */
+        /** Written, and charged: no longer held. */
+        WRITTEN,
+
+        /** Failed, refused or never there: no longer held. */
         SETTLED,
 
         /** Kept, with its id: the connection was lost, or the server gave no final answer in time. */
@@ -2447,14 +2574,18 @@ internal class RecipePaid(
 
         /** Dropped: the server stayed too busy to take it at all, so it holds nothing for it
          *  and nothing was taken. Never kept, or it would be started later unasked. */
-        DROPPED_BUSY
+        DROPPED_BUSY;
+
+        /** The server gave its final answer. */
+        val settled: Boolean get() = this == WRITTEN || this == SETTLED
     }
 
     /**
      * Sends [request] until the server gives a final answer, polling while it says IN_PROGRESS
      * and backing off while it is busy. [interactive] runs are the ones the person is watching:
-     * they report events and clear the writing state. Any other run (a recovery, or an earlier
-     * request settled before a new one) saves what arrives and says so with a [PaidEvent].
+     * they report events and clear the writing state. Any other run (a recovery) saves what
+     * arrives and says so with a [PaidEvent]; an earlier request settled before a new one is such a
+     * run until it turns out to be written ([beforeChanges]).
      */
     private suspend fun send(
         request: GenerateRequest,
@@ -2464,6 +2595,9 @@ internal class RecipePaid(
         leftOut: List<String> = emptyList(),
         /** Already sent once with a refused item left out: a second refusal isn't retried. */
         retried: Boolean = false,
+        /** Asked about by a tap that asks for something else now: a result is opened as an
+         *  [interactive] one is, with the line that it is from before the last changes. */
+        beforeChanges: Boolean = false,
         /** False for a request the person has moved on from: its answer is fetched, but it is never
          *  started, and let go when the server never got it. Asked at the moment it would be sent. */
         mayStart: suspend () -> Boolean = { true }
@@ -2478,6 +2612,7 @@ internal class RecipePaid(
             else -> RECIPE_POLL_MILLIS
         }
         val menu = request.kind == WireKind.MENU
+        val opens = interactive || beforeChanges
         var starting = start
         var failures = 0
         // Whether the last busy answer was this account's other generation (BUSY) rather than
@@ -2502,19 +2637,22 @@ internal class RecipePaid(
                     when (reply.status) {
                         GenerateStatus.DONE -> {
                             val saved = savedFrom(request, reply)
+                            written += request.requestId
                             if (saved == null) {
                                 // The contract promises the content with DONE; without it there is
                                 // nothing to show, and asking again with this id returns the same.
                                 persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages, reply.acceptsWishWithoutItems) }
-                                finish(interactive, RecipeEvent.ServerFailed)
-                                return Sent.SETTLED
+                                if (!opens) collected = Collected(request.requestId, null)
+                                finish(opens, RecipeEvent.ServerFailed)
+                                return Sent.WRITTEN
                             }
                             savedRecipeRepository.save(saved)
                             // Shown on arrival only to someone still on the writing screen; a
                             // recovery, or a result that came after they left, waits in Saved
                             // recipes as unread.
-                            val shown = interactive && isOnScreen()
+                            val shown = opens && isOnScreen()
                             if (!shown) markUnread(saved.id)
+                            if (beforeChanges) onBeforeChanges(saved.id)
                             persist { it.copy(pendingGeneration = null, balance = reply.balance).withTerms(reply.costs, reply.purchasesBlocked, reply.acceptsOptionalIngredients, reply.acceptsMultiChoiceConfig, reply.acceptsDanish, reply.acceptsMenuDays, reply.acceptsTaste, reply.tasteQuizVersion, reply.acceptsWelcome, reply.welcomeRecipes, reply.acceptsStaples, reply.acceptsRecipeImage, reply.acceptsReports, reply.acceptsWish, reply.acceptsRecipeImport, reply.maxImportImages, reply.acceptsWishWithoutItems) }
                             updatePaid { if (it.issue == ServerIssue.OFFLINE || it.issue == ServerIssue.BUSY) it.copy(issue = null) else it }
                             if (shown) {
@@ -2525,7 +2663,7 @@ internal class RecipePaid(
                                         paid = current.paid.copy(writing = null)
                                     )
                                 }
-                            } else if (interactive) {
+                            } else if (opens) {
                                 state.update { current ->
                                     current.copy(
                                         saved = listOf(saved) + current.saved.filterNot { it.id == saved.id },
@@ -2534,10 +2672,10 @@ internal class RecipePaid(
                                     )
                                 }
                             } else {
-                                announcedId = request.requestId
+                                collected = Collected(request.requestId, saved)
                                 updatePaid { it.copy(event = PaidEvent.EarlierSaved(menu)) }
                             }
-                            return Sent.SETTLED
+                            return Sent.WRITTEN
                         }
                         GenerateStatus.IN_PROGRESS -> {
                             // Whatever the first call was, the rest only ask.

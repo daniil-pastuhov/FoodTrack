@@ -960,6 +960,7 @@
 "recipe_image_step_desc" = "Billede af trin %d, lavet af AI";
 "recipe_image_failed" = "Der kunne ikke laves et billede af retten denne gang.";
 "recipe_image_steps_failed" = "Der kunne ikke laves billeder af nogle af trinnene denne gang.";
+"recipe_before_changes" = "Du bad om dette før dine seneste ændringer. Bed om det igen for at bruge dem.";
 "recipe_image_cost_line" = "En opskrift med et AI-lavet billede af retten bruger %@.";
 "recipe_image_steps_cost_line" = "Med billeder af svære trin også bruger den %@.";
 "recipe_image_unavailable" = "Billeder kan ikke laves lige nu. Der er ikke trukket nogen gnister.";

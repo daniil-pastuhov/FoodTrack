@@ -1165,6 +1165,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">Una receta que pediste antes ya está lista. Está en la pestaña Recetas.</string>
     <string name="recipe_earlier_menu_saved">Un menú que pediste antes ya está listo. Está en la pestaña Recetas.</string>
+    <string name="recipe_before_changes">Lo pediste antes de tus últimos cambios. Para usarlos, pídelo otra vez.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">No se ha podido crear una receta que pediste antes. Se ha descontado %1$d chispa, porque el intento nos costó igualmente.</item>
         <item quantity="many">No se ha podido crear una receta que pediste antes. Se han descontado %1$d chispas, porque el intento nos costó igualmente.</item>

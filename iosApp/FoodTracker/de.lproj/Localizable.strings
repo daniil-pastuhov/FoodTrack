@@ -960,6 +960,7 @@
 "recipe_image_step_desc" = "Bild von Schritt %d, von KI erstellt";
 "recipe_image_failed" = "Diesmal konnte kein Bild des Gerichts erstellt werden.";
 "recipe_image_steps_failed" = "Diesmal konnten nicht alle Bilder der Schritte erstellt werden.";
+"recipe_before_changes" = "Das hast du vor deinen letzten Änderungen angefragt. Um sie zu nutzen, frag noch einmal an.";
 "recipe_image_cost_line" = "Ein Rezept mit einem von KI erstellten Bild des Gerichts kostet %@.";
 "recipe_image_steps_cost_line" = "Mit Bildern der kniffligen Schritte kostet es %@.";
 "recipe_image_unavailable" = "Bilder können gerade nicht erstellt werden. Es wurden keine Funken abgezogen.";

@@ -1099,6 +1099,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">A recipe you asked for earlier is ready. It\'s on the Recipes tab.</string>
     <string name="recipe_earlier_menu_saved">A menu you asked for earlier is ready. It\'s on the Recipes tab.</string>
+    <string name="recipe_before_changes">You asked for this before your last changes. To use them, ask again.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">A recipe you asked for earlier couldn\'t be made. It used %1$d spark, because the attempt still cost us to run.</item>
         <item quantity="other">A recipe you asked for earlier couldn\'t be made. It used %1$d sparks, because the attempt still cost us to run.</item>

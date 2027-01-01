@@ -21,6 +21,9 @@ struct RecipeResultView: View {
     /// later, the past-date warning is worked out live from the pantry (`withLivePastDate`).
     private var justWritten: Bool { model == nil || (entry != nil && model?.justArrivedId == entry?.id) }
 
+    /// It arrived, but was asked for before the last changes.
+    private var beforeChanges: Bool { entry.map { model?.beforeChanges.contains($0.id) == true } ?? false }
+
     private func shown(_ recipe: Recipe) -> Recipe {
         recipe.withShownPastDate(justWritten: justWritten, shopping.homeItems, staples: shopping.stapleNames)
     }
@@ -41,6 +44,7 @@ struct RecipeResultView: View {
                     recipe: recipe,
                     pictures: pictures,
                     notice: entry.flatMap { model?.pictureNotices[$0.id] },
+                    beforeChanges: beforeChanges,
                     foot: reportFoot(isMenu: false),
                     importNotes: recipe.isImported ? AnyView(RecipeImportedNotes(recipe: recipe, thumbnail: entry?.thumbnail, justWritten: justWritten)) : nil,
                     photos: photosSection
@@ -76,7 +80,7 @@ struct RecipeResultView: View {
                     RecipeDishView(recipe: course, date: menu.days[dish.day].date, menuDays: menu.days.count, foot: reportFoot(isMenu: false))
                         .recipeCast(owner: "\(entry?.id ?? "")/\(dish.day)/\(dish.course)", recipe: course.recipe)
                 } else {
-                    RecipeMenuView(menu: menu, onOpenDish: onOpenDish, foot: reportFoot(isMenu: true))
+                    RecipeMenuView(menu: menu, onOpenDish: onOpenDish, beforeChanges: beforeChanges, foot: reportFoot(isMenu: true))
                         .toolbar { favouriteItem }
                         .navigationTitle(L10n.recipeMenuResultTitle)
                 }
@@ -159,6 +163,8 @@ struct RecipeDocument: View {
     var pictures: SavedRecipePictures? = nil
     /// The quiet lines of a result that has just arrived with fewer pictures than asked.
     var notice: RecipePictureNotice? = nil
+    /// The quiet line of a result that was asked for before the person's last changes.
+    var beforeChanges = false
     /// "Report this recipe" at the very end, after the method and tips.
     var foot: AnyView? = nil
     /// Above the title: "Check the result"'s callout.
@@ -208,6 +214,10 @@ struct RecipeDocument: View {
                 facts
                 RecipeCastButton().padding(.top, LarderSpace.s4)
                 if let importNotes { importNotes.padding(.top, LarderSpace.s3) }
+                if beforeChanges {
+                    RecipePictureLine(L10n.recipeBeforeChanges)
+                        .padding(.top, LarderSpace.s2)
+                }
                 if notice?.dishFailed == true {
                     RecipePictureLine(L10n.recipeImageFailed)
                         .padding(.top, LarderSpace.s2)
