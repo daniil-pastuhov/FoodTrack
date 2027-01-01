@@ -5557,6 +5557,205 @@ class RecipePaidTest {
         assertEquals(3, holder.uiState.value.importTray.photos.size)
     }
 
+    /** Signs in to an account that already exists, joining this install into it. */
+    private fun RecipeStateHolder.joinAccount() {
+        account.mergeResult = ServerResult.Ok(MergeReply(balance = 9, moved = 4))
+        account.signInResults += SignInResult.NeedsMerge(FakeMerge(accountBalance = 5))
+        signIn(SignInProvider.GOOGLE)
+        if (uiState.value.paid.merge != null) confirmMerge()
+        assertEquals(1, account.merged)
+        backend.balance = ServerResult.Ok(9)
+    }
+
+    /** What the server says to the joined account: it knows none of the old one's requests, and would
+     *  write, and charge, whatever it is sent. */
+    private fun answersTheJoinedAccount() {
+        backend.polls!! += List(3) { ServerResult.Err(ServerError.UNKNOWN_REQUEST) }
+        backend.generateReplies += done(8)
+        backend.importReplies += importDone(7)
+    }
+
+    /** The app opened again later, in a new process with what was stored. */
+    private fun TestScope.openedAgain(): RecipeStateHolder {
+        now += 10 * 60_000L
+        val stored = RecipeJson.encodeToString(RecipePaidSnapshot.serializer(), paidRepository.get())
+        paidRepository = InMemoryRecipePaidRepository(RecipeJson.decodeFromString(RecipePaidSnapshot.serializer(), stored))
+        return holder().also { it.onAppResume() }
+    }
+
+    private fun TestScope.neverSentForTheJoinedAccount(ask: (RecipeStateHolder) -> Unit) {
+        withWishServer(20, takes = true, withoutItems = true)
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OFFLINE)
+        ask(holder)
+        assertEquals(1, backend.generated.size)
+        now += ON_ITS_WAY_MILLIS
+        holder.joinAccount()
+        answersTheJoinedAccount()
+        val again = openedAgain()
+        assertEquals(1, backend.generated.size, "never charged to the joined account")
+        assertNull(paidRepository.get().pendingGeneration)
+        assertNull(again.uiState.value.event)
+        assertEquals(9, again.uiState.value.paid.balance)
+    }
+
+    @Test
+    fun aHeldRecipeIsNeverSentAgainForTheJoinedAccount() = runUnconfined { neverSentForTheJoinedAccount { it.generateOnServer() } }
+
+    @Test
+    fun aHeldMenuIsNeverSentAgainForTheJoinedAccount() = runUnconfined {
+        neverSentForTheJoinedAccount {
+            it.setMode(RecipeMode.MENU)
+            it.generateOnServer()
+        }
+    }
+
+    @Test
+    fun aHeldWishIsNeverSentAgainForTheJoinedAccount() = runUnconfined {
+        neverSentForTheJoinedAccount {
+            it.setWish("something warm")
+            it.generateOnServer("something warm")
+        }
+    }
+
+    @Test
+    fun aHeldImportIsNeverSentAgainForTheJoinedAccountAndItsPhotosStayInReview() = runUnconfined {
+        val holder = heldImport()
+        holder.joinAccount()
+        answersTheJoinedAccount()
+        now += 10 * 60_000L
+        holder.onAppResume()
+        assertEquals(1, backend.imported.size)
+        assertNull(paidRepository.get().pendingImport)
+        assertTrue(importStore.staged.isEmpty())
+        assertEquals(2, holder.uiState.value.importTray.photos.size)
+        holder.importOnServer()
+        assertEquals(2, backend.imported.size, "a tap reads them, as a new request")
+        assertTrue(backend.imported[0].requestId != backend.imported[1].requestId)
+    }
+
+    @Test
+    fun tryAgainAfterJoiningSendsOnlyAFreshRequest() = runUnconfined {
+        val holder = heldForm()
+        holder.joinAccount()
+        answersTheJoinedAccount()
+        holder.retryServer()
+        assertEquals(1, backend.generated.count { it.requestId == "req0" }, "the old one is let go")
+        assertNull(paidRepository.get().pendingGeneration)
+        assertNull(holder.uiState.value.paid.issue)
+        assertNull(holder.uiState.value.paid.writing)
+        holder.generateOnServer()
+        assertEquals(2, backend.generated.size)
+        assertEquals(1, backend.generated.count { it.requestId == "req0" })
+        assertEquals(1, saved.rows.value.size)
+    }
+
+    @Test
+    fun tryAgainOnTheImportAfterJoiningNeverSendsTheOldOne() = runUnconfined {
+        val holder = heldImport()
+        val old = backend.imported.single().requestId
+        holder.joinAccount()
+        answersTheJoinedAccount()
+        holder.retryServer(ServerAsk.IMPORT)
+        holder.importOnServer()
+        assertEquals(1, backend.imported.count { it.requestId == old })
+        assertEquals(2, backend.imported.size)
+        assertNull(paidRepository.get().pendingImport)
+    }
+
+    @Test
+    fun aRequestStillBeingStartedWhenTheAccountsAreJoinedIsNotStartedForTheJoinedOne() = runUnconfined {
+        withBalance(5)
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OVERLOADED)
+        backend.generateReplies += done(8)
+        onWait = { account.mutableState.value = AccountState(AccountKind.SIGNED_IN, setOf(SignInProvider.GOOGLE), purchaseKey = "key-merged") }
+        holder.generateOnServer()
+        onWait = {}
+        assertEquals(1, backend.generated.size)
+        assertNull(holder.uiState.value.paid.writing)
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun theAccountGoneWhileARequestIsBeingStartedSaysNothingOfTheConnection() = runUnconfined {
+        withBalance(5)
+        backend.polls = ArrayDeque()
+        val holder = holder()
+        backend.generateReplies += ServerResult.Err(ServerError.OVERLOADED)
+        backend.generateReplies += done(8)
+        onWait = {
+            account.mutableState.value = AccountState()
+            holder.signOut()
+        }
+        holder.generateOnServer()
+        onWait = {}
+        assertEquals(1, backend.generated.size)
+        assertNull(holder.uiState.value.paid.writing)
+        assertNull(holder.uiState.value.paid.issue)
+        assertNull(paidRepository.get().pendingGeneration)
+    }
+
+    @Test
+    fun aSignInThatLinksKeepsTheHeldRequestAsItWas() = runUnconfined {
+        val holder = heldForm()
+        val key = account.mutableState.value.purchaseKey
+        account.mutableState.value = AccountState(AccountKind.SIGNED_IN, setOf(SignInProvider.GOOGLE), purchaseKey = key)
+        assertEquals("req0", paidRepository.get().pendingGeneration?.requestId)
+        backend.polls!! += ServerResult.Err(ServerError.UNKNOWN_REQUEST)
+        backend.generateReplies += done(4)
+        holder.retryServer()
+        assertEquals(listOf("req0", "req0"), backend.generated.map { it.requestId })
+        assertEquals(1, saved.rows.value.size)
+    }
+
+    @Test
+    fun aRequestHeldByAnOlderVersionGoesOnAsBefore() = runUnconfined {
+        withBalance(5)
+        paidRepository = InMemoryRecipePaidRepository(
+            RecipePaidSnapshot(allergenConsent = agreed, balance = 5, pendingGeneration = heldBread(), pendingSinceMillis = now)
+        )
+        now += ON_ITS_WAY_MILLIS
+        backend.polls = ArrayDeque(listOf(ServerResult.Err(ServerError.UNKNOWN_REQUEST)))
+        backend.generateReplies += done(4)
+        holder().onAppResume()
+        assertEquals(listOf("held"), backend.generated.map { it.requestId })
+        assertEquals(1, saved.rows.value.size)
+    }
+
+    @Test
+    fun aHeldRequestWaitsWhileItIsNotKnownWhoIsSignedIn() = runUnconfined {
+        heldForm()
+        val before = paidRepository.get()
+        val known = account.mutableState.value
+        account.mutableState.value = AccountState()
+        backend.polls!! += done(4)
+        val holder = openedAgain()
+        assertTrue(backend.polled.isEmpty(), "nothing asked")
+        assertEquals(1, backend.generated.size, "nothing sent")
+        assertEquals(before.pendingGeneration, paidRepository.get().pendingGeneration)
+        assertEquals(before.pendingSinceMillis, paidRepository.get().pendingSinceMillis)
+        account.mutableState.value = known
+        now += 10 * 60_000L
+        holder.onAppResume()
+        assertEquals(1, backend.generated.size)
+        assertEquals(1, saved.rows.value.size)
+    }
+
+    @Test
+    fun aHeldImportWaitsWhileItIsNotKnownWhoIsSignedIn() = runUnconfined {
+        heldImport()
+        val before = paidRepository.get().pendingImport
+        account.mutableState.value = AccountState()
+        openedAgain()
+        assertTrue(backend.polled.isEmpty(), "nothing asked")
+        assertEquals(1, backend.imported.size)
+        assertEquals(before, paidRepository.get().pendingImport)
+        assertEquals(1, importStore.staged.size)
+    }
+
     @Test
     fun signingOutWhileTheHeldImportIsAskedAboutReadsNoOtherPhotos() = runUnconfined {
         val holder = heldImport()

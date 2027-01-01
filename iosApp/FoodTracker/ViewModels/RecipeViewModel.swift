@@ -487,6 +487,7 @@ final class RecipeViewModel: ObservableObject {
     /// which the same id fetches without a second charge.
     func start() {
         credits.start()
+        _ = heldIsOurs()
         if credits.storage.pendingGeneration != nil, credits.account.uid != nil {
             resumeServerWrite()
         }
@@ -1207,6 +1208,10 @@ final class RecipeViewModel: ObservableObject {
             failure = .serverFailed(kind, sameRequest: false)
             return
         }
+        guard heldIsOurs() else {
+            credits.note(RecipeServerError.offline)
+            return
+        }
         let held = credits.storage.pendingGeneration
         let asked = ask(request, kind: kind)
         // Unchanged, the held one goes on under its own id: a second tap fetches the first answer
@@ -1218,9 +1223,35 @@ final class RecipeViewModel: ObservableObject {
         // is asked about first, and stays the stored one until it has settled. Written, it is this
         // tap's result, and nothing new is sent.
         let earlier = goesOn ? nil : held
-        if held == nil { credits.storage.pendingGeneration = wire }
+        if held == nil { credits.storage.hold(wire, for: credits.account.uid) }
         // A held request may already be running or done on the server: asked after, not resent.
         runServerWrite(wire, start: wire.requestId == fresh.requestId, collecting: earlier)
+    }
+
+    /// Lets go, quietly, of what is held for another account than this one (`RecipeWire.heldFor`): the
+    /// server has it under that one, and sent again here it would be charged anew. False while the
+    /// account something held was sent for can't be told from this one: nothing is asked or sent.
+    func heldIsOurs() -> Bool {
+        let storage = credits.storage
+        let uid = credits.account.uid
+        var known = true
+        if storage.pendingGeneration != nil {
+            switch RecipeWire.heldFor(sentFor: storage.pendingGenerationUID, now: uid) {
+            case .mine: break
+            case .another: storage.pendingGeneration = nil
+            case .unknown: known = false
+            }
+        }
+        if let held = storage.pendingImport {
+            switch RecipeWire.heldFor(sentFor: held.uid, now: uid) {
+            case .mine: break
+            case .another:
+                storage.pendingImport = nil
+                importPhotos.unstage(requestId: held.requestId)
+            case .unknown: known = false
+            }
+        }
+        return known
     }
 
     /// Whether `wire` may still be sent with the allergens it carries (`AllergenConsent.stands`).
@@ -1303,7 +1334,13 @@ final class RecipeViewModel: ObservableObject {
     /// is asked about first, free (`writeOnServer`): its result, if there is one, is shown and
     /// nothing new is sent, and it is never started. A wish whose screen is gone goes on as it was asked. Android: `RecipePaid.retry`.
     func retryServerWrite(from items: [PantryItem], staples: [StapleRow]) {
-        guard phase == .idle, let held = credits.storage.pendingGeneration else { return }
+        guard phase == .idle, heldIsOurs() else { return }
+        guard let held = credits.storage.pendingGeneration else {
+            // Let go just now: as Try again with nothing held.
+            let credits = credits
+            Task { await credits.refreshBalance() }
+            return
+        }
         let onWish = path.last == .wish
         let wish = onWish ? RecipeWish.toSend(wishDraft) : nil
         let request = request(for: items, staples: staples, wish: wish)
@@ -1325,7 +1362,7 @@ final class RecipeViewModel: ObservableObject {
     /// never got it (not without `mayStart`: then it is let go): "Try again" with nothing changed
     /// (`retryServerWrite`), and at launch.
     func resumeServerWrite(mayStart: Bool = true) {
-        guard phase == .idle, let wire = credits.storage.pendingGeneration else { return }
+        guard phase == .idle, heldIsOurs(), let wire = credits.storage.pendingGeneration else { return }
         // The wish stays with the held request: a later "Try again" that builds anew keeps it too,
         // with the same items (none, or the held names matched against the pantry).
         lastWish = wire.wish
@@ -1405,6 +1442,7 @@ final class RecipeViewModel: ObservableObject {
         writeTask = queueServerWork { [weak self] in
             // No call yet: a held request stays held whatever fails before one.
             self?.askedOnly = !start || earlier != nil
+            let ours = self?.heldIsOurs() ?? false
             // Waited behind an import, which settles a held request first: one it settled is
             // done with (its result already saved and said), never asked after a second time.
             if !start, credits.storage.pendingGeneration?.requestId != wire.requestId {
@@ -1430,7 +1468,12 @@ final class RecipeViewModel: ObservableObject {
                     return
                 }
                 earlier = nil
-                credits.storage.pendingGeneration = wire
+                credits.storage.hold(wire, for: credits.account.uid)
+            }
+            guard ours else {
+                self?.writeTask = nil
+                self?.phase = .idle
+                return
             }
             var collecting = earlier != nil
             do {
@@ -1456,7 +1499,7 @@ final class RecipeViewModel: ObservableObject {
                         return
                     }
                     collecting = false
-                    credits.storage.pendingGeneration = wire
+                    credits.storage.hold(wire, for: credits.account.uid)
                 }
                 guard let self else { return }
                 guard let response = try await self.settle(wire, start: start, mayStart: mayStart) else {
@@ -1500,6 +1543,9 @@ final class RecipeViewModel: ObservableObject {
     /// stand (`AllergenConsent.stands`), asked at every send.
     private func settle(_ wire: GenerateRequest, start: Bool, mayStart: Bool) async throws -> GenerateResponse? {
         let backend = credits.backend
+        // Let go since (signed out of its account): nothing to ask about.
+        guard credits.storage.pendingGeneration?.requestId == wire.requestId else { return nil }
+        let sentFor = credits.storage.pendingGenerationUID
         // A recipe with pictures takes up to ~110 s for the dish and ~160 s with steps when the
         // picture model is busy (server reservations 115 s / 165 s): asked after as long as a menu,
         // 270 s, well past either.
@@ -1513,6 +1559,14 @@ final class RecipeViewModel: ObservableObject {
         var busyAnswers = 0
         defer { serverBusyRetrying = false }
         while true {
+            // Joined into another account meanwhile: never asked about or sent there, and let go.
+            let heldFor = RecipeWire.heldFor(sentFor: sentFor, now: credits.account.uid)
+            if heldFor == .another { return nil }
+            if heldFor == .unknown {
+                // Signed out: forgotten already.
+                guard credits.storage.pendingGeneration?.requestId == wire.requestId else { return nil }
+                throw RecipeServerError.offline
+            }
             let response: GenerateResponse
             do {
                 let maySend = mayStart && allergensStand(wire)
@@ -1527,6 +1581,7 @@ final class RecipeViewModel: ObservableObject {
                         // be arriving, and be charged then. Asked again until it can't be.
                         // Read again: the consent may have been withdrawn while this was asked.
                         let maySend = mayStart && allergensStand(wire)
+                            && RecipeWire.heldFor(sentFor: sentFor, now: credits.account.uid) == .mine
                         if !maySend, error == .unknownRequest, isOnItsWay(wire.requestId, began: began) {
                             try await Task.sleep(for: RecipeWire.onItsWayPoll)
                             continue
@@ -1540,6 +1595,8 @@ final class RecipeViewModel: ObservableObject {
                         response = try await sending(wire.requestId, again: true) { try await backend.generate(wire) }
                     }
                 }
+            } catch is RecipeServerError where RecipeWire.heldFor(sentFor: sentFor, now: credits.account.uid) == .another {
+                return nil
             } catch let error as RecipeServerError
                 where error == .serversBusy || (mayBeHeld && error.keepsAskingAfterHeldRequest) {
                 guard busyAnswers < RecipeWire.maxBusyRetries, Date() < deadline else {
@@ -1584,6 +1641,7 @@ final class RecipeViewModel: ObservableObject {
     /// allergen stops it. Never more than one retry: repeated refusals lock the account for the
     /// day (`USER_DAILY_LIMIT`).
     private func refused(field: String, in wire: GenerateRequest, afterRefusal: Bool) {
+        let sentFor = credits.storage.pendingGenerationUID
         credits.storage.pendingGeneration = nil
         switch RecipeWire.refusedName(field: field, in: wire) {
         case .ingredient(let index, let name)?:
@@ -1594,7 +1652,7 @@ final class RecipeViewModel: ObservableObject {
             }
             failure = .itemLeftOut(name)
             askedThisRun[next.requestId] = askedThisRun[wire.requestId]
-            credits.storage.pendingGeneration = next
+            credits.storage.hold(next, for: sentFor)
             runServerWrite(next, start: true, afterRefusal: true)
         case .allergen(let name)?:
             stopServerWrite(with: .allergenRefused(name))

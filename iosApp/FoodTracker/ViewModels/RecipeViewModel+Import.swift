@@ -150,6 +150,10 @@ extension RecipeViewModel {
             failure = .importFailed(ImportProblem(failure: .languageNeedsUpdate))
             return
         }
+        guard heldIsOurs() else {
+            credits.note(RecipeServerError.offline)
+            return
+        }
         importTray.problem = nil
         importTray.device = nil
         let photos = importTray.photos
@@ -159,6 +163,10 @@ extension RecipeViewModel {
         let uid = credits.account.uid
         // After any recipe, menu or import already on its way to our server (`queueServerWork`).
         importTask = queueServerWork { [weak self] in
+            guard self?.heldIsOurs() == true else {
+                self?.importProgress = nil
+                return
+            }
             do {
                 try await credits.ensureUser()
                 guard let self else { return }
@@ -210,7 +218,7 @@ extension RecipeViewModel {
                     self.showImportProblem(ImportProblem(failure: .failed))
                     return
                 }
-                let pending = PendingImport(requestId: requestId, photos: photos.count, language: language, translate: translate, since: Date())
+                let pending = PendingImport(requestId: requestId, photos: photos.count, language: language, translate: translate, since: Date(), uid: credits.account.uid)
                 credits.storage.pendingImport = pending
                 await self.runImport(pending, start: true, interactive: true)
             } catch {
@@ -236,6 +244,7 @@ extension RecipeViewModel {
     /// screen the held import is only asked about, and a tray left behind starts nothing. Android:
     /// `RecipePaid.retryImport`.
     func retryImport() {
+        guard heldIsOurs() else { return }
         guard importOnScreen else {
             guard let held = credits.storage.pendingImport, !isImporting else { return }
             importProgress = ImportProgress(photos: held.photos)
@@ -292,7 +301,24 @@ extension RecipeViewModel {
         var mayBeHeld = !start
         var busyAnswers = 0
         let cost = importTerms?.cost ?? credits.costs.recipeImport ?? 0
+        func joinedElsewhere() -> Bool { RecipeWire.heldFor(sentFor: pending.uid, now: credits.account.uid) == .another }
         while true {
+            // Joined into another account meanwhile: never asked about or sent there, and let go.
+            if joinedElsewhere() {
+                _ = heldIsOurs()
+                importProgress = nil
+                return nil
+            }
+            guard RecipeWire.heldFor(sentFor: pending.uid, now: credits.account.uid) == .mine else {
+                // Signed out: forgotten already.
+                guard credits.storage.pendingImport?.requestId == pending.requestId else {
+                    importPhotos.unstage(requestId: pending.requestId)
+                    importProgress = nil
+                    return nil
+                }
+                endImport(pending, error: .offline, interactive: interactive)
+                return nil
+            }
             let response: GenerateResponse
             do {
                 if send {
@@ -325,6 +351,9 @@ extension RecipeViewModel {
             } catch is CancellationError {
                 importProgress = nil
                 return nil
+            } catch is RecipeServerError where joinedElsewhere() {
+                // Let go above, whatever this said.
+                continue
             } catch let error as RecipeServerError
                 where error == .serversBusy || (mayBeHeld && error.keepsAskingAfterHeldRequest) {
                 guard busyAnswers < RecipeWire.maxBusyRetries, Date() < deadline else {

@@ -482,6 +482,18 @@ internal class RecipePaid(
      *  signed out, deleted or joined into another. A tap that waited then sends nothing new. */
     private fun accountLeft(key: String?): Boolean = key != null && account.state.value.purchaseKey != key
 
+    private enum class HeldFor { MINE, ANOTHER, UNKNOWN }
+
+    /** Whether a held request may still be asked about and sent: only for the account it was sent for
+     *  ([sentFor]; null from an older version goes on as it did). [HeldFor.ANOTHER]: joined into
+     *  another one since, where it would be written, and charged, anew: let go.
+     *  [HeldFor.UNKNOWN]: no account known yet: kept, and nothing asked. */
+    private fun heldFor(sentFor: String?): HeldFor = when {
+        !accountLeft(sentFor) -> HeldFor.MINE
+        account.state.value.purchaseKey == null -> HeldFor.UNKNOWN
+        else -> HeldFor.ANOTHER
+    }
+
     private fun askedHere(held: GenerateRequest): RecipeAsk? = askedThisRun?.takeIf { it.first == held.requestId }?.second
 
     /** The last request sent (not only asked about) in this run, and when a send of it was lost: null
@@ -543,11 +555,12 @@ internal class RecipePaid(
         return sent
     }
 
-    /** The generation still waiting for its answer, unless it is too old to ask about. */
+    /** The generation still waiting for its answer, unless it is too old to ask about or was sent for
+     *  another account ([heldFor]). */
     private fun held(): GenerateRequest? {
         val request = snapshot.pendingGeneration ?: return null
         val since = snapshot.pendingSinceMillis
-        if (since == null || nowMillis() - since > HELD_GENERATION_MAX_MILLIS) {
+        if (since == null || nowMillis() - since > HELD_GENERATION_MAX_MILLIS || heldFor(snapshot.pendingFor) == HeldFor.ANOTHER) {
             persist { it.copy(pendingGeneration = null, pendingSinceMillis = null) }
             return null
         }
@@ -1910,7 +1923,7 @@ internal class RecipePaid(
                 if (atTap != null && held?.requestId != atTap.requestId) {
                     // Settled while this waited, without a result: what it took was announced. One
                     // that took nothing is said here.
-                    val silent = announcedId != atTap.requestId
+                    val silent = announcedId != atTap.requestId && !accountLeft(accountAtTap)
                     state.update { it.copy(event = if (silent) RecipeEvent.ServerFailed else it.event, paid = it.paid.copy(writing = null, serverBusy = false)) }
                     return@withLock
                 }
@@ -1960,7 +1973,7 @@ internal class RecipePaid(
                     openPacks()
                     return@withLock
                 }
-                if (goesOn == null) persist { it.copy(pendingGeneration = request, pendingSinceMillis = nowMillis()) }
+                if (goesOn == null) persist { it.copy(pendingGeneration = request, pendingSinceMillis = nowMillis(), pendingFor = account.state.value.purchaseKey) }
                 askedThisRun = request.requestId to ask
                 updatePaid { it.copy(writing = if (request.kind == WireKind.MENU) RecipeMode.MENU else RecipeMode.RECIPE, writingDays = request.days ?: DEFAULT_MENU_DAYS, writingPictures = request.image ?: PictureLevel.NONE) }
                 // Already sent once with these inputs: asked about, not started again.
@@ -2042,6 +2055,7 @@ internal class RecipePaid(
         if (!generationLock.tryLock()) return
         try {
             val held = held() ?: return
+            if (heldFor(snapshot.pendingFor) == HeldFor.UNKNOWN) return
             lastWish = held.wish
             lastWishSelection = if (held.wish != null) wishSelectionOf(held) else emptySet()
             // Changed since it was asked: its result is fetched, but it is never started unasked.
@@ -2053,10 +2067,10 @@ internal class RecipePaid(
 
     // --- Import from photos (RecipeImport.kt) ------------------------------------------------
 
-    /** The import still waiting for its answer, unless it is too old to ask about. */
+    /** The import still waiting for its answer, as [held]. */
     private fun heldImport(): PendingImport? {
         val pending = snapshot.pendingImport ?: return null
-        if (nowMillis() - pending.sinceMillis > HELD_GENERATION_MAX_MILLIS) {
+        if (nowMillis() - pending.sinceMillis > HELD_GENERATION_MAX_MILLIS || heldFor(pending.sentFor) == HeldFor.ANOTHER) {
             dropImport(pending)
             return null
         }
@@ -2171,7 +2185,7 @@ internal class RecipePaid(
                     finishImport(true, RecipeEvent.ImportFailed(ImportProblem(ImportFailure.FAILED)))
                     return@withLock
                 }
-                val pending = PendingImport(requestId, photos.size, language, translate, nowMillis())
+                val pending = PendingImport(requestId, photos.size, language, translate, nowMillis(), sentFor = account.state.value.purchaseKey)
                 persist { it.copy(pendingImport = pending) }
                 sendImport(pending, interactive = true, start = true)
             }
@@ -2273,6 +2287,7 @@ internal class RecipePaid(
         if (!generationLock.tryLock()) return
         try {
             val pending = heldImport() ?: return
+            if (heldFor(pending.sentFor) == HeldFor.UNKNOWN) return
             // The photos on the review screen changed since: its result is fetched, but it isn't sent.
             recoveryFailedAt = if (sendImport(pending, interactive = false, mayStart = { trayStillAsks(pending, state.value.importTray) }).settled) null else nowMillis()
         } finally {
@@ -2309,6 +2324,23 @@ internal class RecipePaid(
             return Sent.SETTLED
         }
         while (true) {
+            when (heldFor(pending.sentFor)) {
+                HeldFor.MINE -> Unit
+                // Joined into another account: never asked about or sent there, and let go.
+                HeldFor.ANOTHER -> {
+                    finishImport(interactive, null)
+                    return dropped()
+                }
+                HeldFor.UNKNOWN -> {
+                    // Signed out: forgotten already.
+                    if (snapshot.pendingImport?.requestId != pending.requestId) {
+                        finishImport(interactive, null)
+                        return dropped()
+                    }
+                    finishImport(interactive, null, ServerIssue.OFFLINE)
+                    return Sent.KEPT_OFFLINE
+                }
+            }
             var fresh = starting
             if (interactive) updatePaid { paid -> paid.importing?.let { paid.copy(importing = it.copy(sending = false)) } ?: paid }
             val result = try {
@@ -2318,6 +2350,8 @@ internal class RecipePaid(
             } catch (e: Exception) {
                 ServerResult.Err(ServerError.OFFLINE)
             }
+            // Joined meanwhile: let go above, whatever this said.
+            if (result is ServerResult.Err && heldFor(pending.sentFor) == HeldFor.ANOTHER) continue
             when (result) {
                 is ServerResult.Ok -> {
                     val reply = result.value
@@ -2492,6 +2526,8 @@ internal class RecipePaid(
                 val request = ImportRequest(pending.requestId, photos.map { ImportImageWire(data = importBase64(it)) }, pending.language, pending.translate)
                 // One removed while these were read: looked at again, never sent as they were.
                 if (photosRemoved != asRemoved) continue
+                // Joined into another account meanwhile: not sent for it.
+                if (accountLeft(pending.sentFor)) return ServerResult.Err(ServerError.UNKNOWN_REQUEST)
                 return if (again) sendAgain(pending.requestId, onFresh) { backend.importRecipe(request) }
                 else sending(pending.requestId, null) { backend.importRecipe(request) }
             }
@@ -2613,6 +2649,7 @@ internal class RecipePaid(
         }
         val menu = request.kind == WireKind.MENU
         val opens = interactive || beforeChanges
+        val sentFor = snapshot.pendingFor
         var starting = start
         var failures = 0
         // Whether the last busy answer was this account's other generation (BUSY) rather than
@@ -2621,15 +2658,33 @@ internal class RecipePaid(
         fun busy(on: Boolean) {
             if (interactive && state.value.paid.serverBusy != on) updatePaid { it.copy(serverBusy = on) }
         }
+        fun letGo(): Sent {
+            persist { if (it.pendingGeneration?.requestId == request.requestId) it.copy(pendingGeneration = null, pendingSinceMillis = null) else it }
+            finish(interactive, null)
+            return Sent.SETTLED
+        }
         while (true) {
+            when (heldFor(sentFor)) {
+                HeldFor.MINE -> Unit
+                // Joined into another account: never asked about or sent there, and let go.
+                HeldFor.ANOTHER -> return letGo()
+                HeldFor.UNKNOWN -> {
+                    // Signed out: forgotten already.
+                    if (snapshot.pendingGeneration?.requestId != request.requestId) return letGo()
+                    finish(interactive, null, ServerIssue.OFFLINE)
+                    return Sent.KEPT_OFFLINE
+                }
+            }
             var fresh = starting
             val result = try {
-                ask(request, starting, mayStart) { fresh = it }
+                ask(request, sentFor, starting, mayStart) { fresh = it }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 ServerResult.Err(ServerError.OFFLINE)
             }
+            // Joined meanwhile: let go above, whatever this said.
+            if (result is ServerResult.Err && heldFor(sentFor) == HeldFor.ANOTHER) continue
             when (result) {
                 is ServerResult.Ok -> {
                     val reply = result.value
@@ -2916,12 +2971,13 @@ internal class RecipePaid(
      * and recoveries spend none. Falls back to `generateRecipe`, same id and inputs, when the
      * server never got the request or predates `getGeneration`. Unless [wanted] a request the
      * server never got isn't sent, and one it can't be asked about stays held, as with no connection.
-     * Whatever asks for it, nothing is sent whose allergens no longer stand ([allergensStand]).
+     * Whatever asks for it, nothing is sent whose allergens no longer stand ([allergensStand]), or for
+     * another account than [sentFor].
      */
-    private suspend fun ask(request: GenerateRequest, start: Boolean, wanted: suspend () -> Boolean, onFresh: (Boolean) -> Unit): ServerResult<GenerateReply> {
-        val mayStart: suspend () -> Boolean = { wanted() && allergensStand(request) }
+    private suspend fun ask(request: GenerateRequest, sentFor: String?, start: Boolean, wanted: suspend () -> Boolean, onFresh: (Boolean) -> Unit): ServerResult<GenerateReply> {
+        val mayStart: suspend () -> Boolean = { wanted() && allergensStand(request) && !accountLeft(sentFor) }
         if (start) {
-            if (allergensStand(request)) return sending(request.requestId, null) { backend.generate(request) }
+            if (allergensStand(request) && !accountLeft(sentFor)) return sending(request.requestId, null) { backend.generate(request) }
             onFresh(false)
         }
         if (getGenerationMissing && mayStart()) return sending(request.requestId, sentAt(request.requestId)) { backend.generate(request) }

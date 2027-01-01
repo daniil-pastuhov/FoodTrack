@@ -264,7 +264,9 @@ data class PendingImport(
     val photos: Int,
     val language: String,
     val translate: Boolean,
-    val sinceMillis: Long
+    val sinceMillis: Long,
+    /** The [AccountState.purchaseKey] it was sent for, as [RecipePaidSnapshot.pendingFor]. */
+    val sentFor: String? = null
 )
 
 /** An import our server is reading now: [photos] of them, [sending] while they are still being

@@ -83,6 +83,7 @@ struct RecipeCreditsStorage {
         static let balanceUID = "com.foodtracker.recipe.balance_uid"
         static let generation = "com.foodtracker.recipe.pending_generation"
         static let generationSavedAt = "com.foodtracker.recipe.pending_generation_saved_at"
+        static let generationUID = "com.foodtracker.recipe.pending_generation_uid"
         static let courses = "com.foodtracker.recipe.menu_courses"
         static let days = "com.foodtracker.recipe.menu_days"
         static let costs = "com.foodtracker.recipe.costs"
@@ -325,7 +326,18 @@ struct RecipeCreditsStorage {
         nonmutating set {
             encode(newValue, Key.generation)
             defaults.set(newValue == nil ? nil : Date(), forKey: Key.generationSavedAt)
+            defaults.removeObject(forKey: Key.generationUID)
         }
+    }
+
+    /// The uid `pendingGeneration` was sent for (`RecipeWire.heldFor`), never in the request itself;
+    /// nil when an older version stored it.
+    var pendingGenerationUID: String? { defaults.string(forKey: Key.generationUID) }
+
+    /// Stores `request` as the held one, sent for the account `uid`.
+    func hold(_ request: GenerateRequest, for uid: String?) {
+        pendingGeneration = request
+        defaults.set(uid, forKey: Key.generationUID)
     }
 
     /// When the held request `requestId` (a generation or an import) was last sent, or stored just

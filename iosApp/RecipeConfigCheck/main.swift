@@ -1499,6 +1499,15 @@ do {
     expect(retry(wHeld, onWish: true, wish: "x"), .askAnew, "retry: the wish edited on its screen")
     expect(retry(wHeld, onWish: true), .askOnly, "retry: the wish cleared on its screen")
 
+    // A held request belongs to the account it was sent for.
+    expect(RecipeWire.heldFor(sentFor: "a", now: "a"), .mine, "the same account, linked or not: goes on")
+    expect(RecipeWire.heldFor(sentFor: "a", now: "b"), .another, "joined into another account: let go, never sent there")
+    expect(RecipeWire.heldFor(sentFor: "a", now: nil), .unknown, "no account known yet: kept, nothing asked")
+    expect(RecipeWire.heldFor(sentFor: nil, now: "b"), .mine, "held by an older version: as before")
+    expect(RecipeWire.heldFor(sentFor: nil, now: nil), .mine, "held by an older version, no account: as before")
+    let oldImport = Data(#"{"requestId":"r","photos":2,"language":"en","translate":false,"since":0}"#.utf8)
+    expect((try? JSONDecoder().decode(PendingImport.self, from: oldImport)).map { $0.uid == nil }, true, "an import held by an older version is read, for no account")
+
     // One tap never leads to two paid recipes: what it asks for now waits once the earlier one was written.
     expect(RecipeWire.afterEarlier(.done), .stop, "earlier one written: shown, nothing new sent")
     expect(RecipeWire.afterEarlier(.failed), .sendNew, "earlier one failed: the new one is sent")

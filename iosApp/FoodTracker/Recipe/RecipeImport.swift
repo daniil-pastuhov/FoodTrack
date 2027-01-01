@@ -110,6 +110,8 @@ struct PendingImport: Codable, Equatable, Sendable {
     var language: String
     var translate: Bool
     var since: Date
+    /// The uid it was sent for (`RecipeWire.heldFor`); nil when an older version stored it.
+    var uid: String? = nil
 }
 
 /// An import our server is reading now: `photos` of them, `sending` while they are still being

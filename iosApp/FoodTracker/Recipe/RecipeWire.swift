@@ -1679,6 +1679,18 @@ enum RecipeWire {
         return canAsk ? .askAnew : .askOnly
     }
 
+    /// Whether a held request may still be asked about and sent: only for the account it was sent for.
+    /// `another`: signed out of it or joined into another since, where it would be written, and
+    /// charged, anew: let go. `unknown`: no account known yet: kept, and nothing asked. One stored by
+    /// an older version (`sentFor` nil) goes on as it did. Android: `RecipePaid.heldFor`.
+    enum HeldFor: Equatable { case mine, another, unknown }
+
+    static func heldFor(sentFor: String?, now uid: String?) -> HeldFor {
+        guard let sentFor else { return .mine }
+        guard let uid else { return .unknown }
+        return sentFor == uid ? .mine : .another
+    }
+
     /// What a tap that asks for something else does once the request held before it has answered.
     /// `status` nil: the server never got it. One that was written is the tap's result and nothing
     /// new is sent: one tap never leads to two paid recipes. Android: `Sent` in `RecipePaid.generate`.
