@@ -91,7 +91,17 @@ public final class AppRouter: ObservableObject {
     /// replayed once `RootTabView` appears.
     public var pendingLaunchRoute: AppRoute?
 
+    /// Where a route waits while a form asks about its unsaved changes.
+    @Published var heldLink = HeldLink<AppRoute, UnsavedForm>()
+
     private init() {}
+
+    /// `form` has gone, or a page of it has nothing to lose any more: a link it held up goes on.
+    func formClosed(_ form: UnsavedForm) {
+        // Nothing to publish for a form that never had changes.
+        guard heldLink.unsaved.contains(form) || heldLink.waiting != nil else { return }
+        if let held = heldLink.formClosed(form) { route = held }
+    }
 
     public func navigate(to route: AppRoute) {
         self.route = route
@@ -107,6 +117,50 @@ public final class AppRouter: ObservableObject {
         self.route = route
     }
 }
+
+/// What asks "Discard changes?" before a link takes it away.
+enum UnsavedForm: Hashable {
+    /// The add/edit item form.
+    case item
+    /// A page of the Recipe tab: the own recipe editor, or a recipe with its note being written.
+    case recipe(RecipeDestination)
+}
+
+// MARK: - HeldLink
+/// A link into the app (a URL, a quick action, a notification action) that comes while a form (an
+/// item, an own recipe, a recipe's note) holds unsaved changes. It waits here while the form asks
+/// "Discard changes?": Keep editing drops it, and once the form has gone it goes on. The same rule
+/// as Android's `HeldLink`; checked by iosApp/HeldLinkCheck/check.sh.
+struct HeldLink<Route, Form: Hashable> {
+    /// The open forms that hold something leaving them would throw away. More than one when a
+    /// recipe's page with a half-written note has the own recipe editor over it.
+    private(set) var unsaved: Set<Form> = []
+    /// The link the form has to ask about.
+    private(set) var waiting: Route?
+
+    /// The route to go to now, or nil when it waits for the form. The latest link wins.
+    mutating func open(_ route: Route) -> Route? {
+        guard !unsaved.isEmpty else { return route }
+        waiting = route
+        return nil
+    }
+
+    /// An open form reports what it holds.
+    mutating func formShown(_ form: Form, hasChanges: Bool) {
+        if hasChanges { unsaved.insert(form) } else { unsaved.remove(form) }
+    }
+
+    mutating func keepEditing() { waiting = nil }
+
+    /// Returns the link that was waiting, to go to now; nil while another form still has to ask.
+    mutating func formClosed(_ form: Form) -> Route? {
+        unsaved.remove(form)
+        guard unsaved.isEmpty else { return nil }
+        defer { waiting = nil }
+        return waiting
+    }
+}
+// MARK: - End HeldLink
 
 /// Delivers home-screen quick actions into `AppRouter`.
 ///

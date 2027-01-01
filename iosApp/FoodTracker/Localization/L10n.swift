@@ -371,6 +371,7 @@ public enum L10n {
         case FoodLabels.categoryDrinks: return NSLocalizedString("category_builtin_drinks", comment: "")
         case FoodLabels.categorySweets: return NSLocalizedString("category_builtin_sweets", comment: "")
         case FoodLabels.categoryPantry: return NSLocalizedString("category_builtin_pantry", comment: "")
+        case UNCATEGORIZED_NAME: return shoppingListUncategorized
         default: return name
         }
     }
@@ -688,6 +689,7 @@ public enum L10n {
     public static var backupImportMalformed: String { NSLocalizedString("backup_import_malformed", comment: "") }
     public static var backupImportUnsupported: String { NSLocalizedString("backup_import_unsupported", comment: "") }
     public static var backupImportEmpty: String { NSLocalizedString("backup_import_empty", comment: "") }
+    public static var backupImportFailed: String { NSLocalizedString("backup_import_failed", comment: "") }
     public static func backupImportSuccess(_ count: Int) -> String {
         String.localizedStringWithFormat(
             NSLocalizedString("backup_import_success_format", comment: ""),

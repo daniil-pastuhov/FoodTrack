@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.foodtracker.android.R
 import com.foodtracker.android.notification.NotificationHelper
+import com.foodtracker.android.ui.design.LarderBesideOrBelow
 import com.foodtracker.android.ui.design.LarderButton
 import com.foodtracker.android.ui.design.LarderButtonStyle
 import com.foodtracker.android.ui.design.LarderCallout
@@ -722,7 +723,7 @@ private fun SwitchRow(
 }
 
 /** A row that shows a value and opens something. A short [value] sits at the end; a long one (a
- *  list of names) goes as [subtitle] under the title, so the title keeps its full width. */
+ *  list of names) goes as [subtitle] under the title instead, so the title keeps its full width. */
 @Composable
 private fun ValueRow(
     icon: LarderIcons,
@@ -746,7 +747,14 @@ private fun ValueRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         LarderIcon(icon, contentDescription = null, tint = scheme.onSurfaceVariant)
-        if (subtitle == null) {
+        if (value != null) {
+            // Under the title when a large font leaves no room for both.
+            LarderBesideOrBelow(
+                modifier = Modifier.weight(1f),
+                lead = { Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface) },
+                trail = { Text(value, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface) }
+            )
+        } else if (subtitle == null) {
             Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
         } else {
             Column(Modifier.weight(1f).padding(vertical = LarderSpace.s1)) {
@@ -760,7 +768,6 @@ private fun ValueRow(
                 )
             }
         }
-        value?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface) }
         if (showsChevron) LarderIcon(LarderIcons.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant)
     }
 }
@@ -1524,6 +1531,24 @@ internal fun GrocerySectionPreview() = LarderPreview { GrocerySectionSample() }
 @Preview(widthDp = 360, fontScale = 1.5f)
 @Composable
 internal fun GrocerySectionLargeTextPreview() = LarderPreview { GrocerySectionSample() }
+
+/** The reminders, the country row and the appearance at the largest text and display size. */
+@Preview(locale = "en", widthDp = 336, heightDp = 1900, fontScale = 2f)
+@Preview(locale = "de", widthDp = 336, heightDp = 1900, fontScale = 2f)
+@Preview(locale = "ru", widthDp = 336, heightDp = 1900, fontScale = 2f)
+@Composable
+internal fun SettingsLargestTextPreview() = LarderPreview {
+    AppearanceSection(AppTheme.SYSTEM) {}
+    GrocerySettingsSection(
+        settings = AppSettings(groceryCountryCode = GROCERY_COUNTRY_NOT_SET),
+        deviceRegion = null,
+        access = GroceryAccess(),
+        onCountry = {},
+        onShop = {},
+        onChains = {}
+    )
+    NotificationsSection(NotificationSettings(), {}, {}, onOpenBlockedSettings = null)
+}
 
 @PreviewLightDark
 @Composable

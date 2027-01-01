@@ -104,6 +104,12 @@ private extension View {
 }
 
 extension View {
+    /// The height a sheet presented with `fitsContent` takes, for content that isn't a
+    /// `LarderSheet` (one with pinned buttons, say). 0 while it isn't known.
+    func larderSheetContentHeight(_ height: CGFloat) -> some View {
+        preference(key: LarderSheetContentHeight.self, value: height)
+    }
+
     /// A native sheet with the Larder surface, medium and large detents by default.
     /// `fitsContent` sizes it to its `LarderSheet` instead, with large still above (and
     /// `detents` unused): for short content that would otherwise sit on an empty screen.
@@ -139,9 +145,10 @@ extension View {
     func larderDatePicker(
         isPresented: Binding<Bool>,
         date: Binding<Date>,
-        title: String
+        title: String,
+        onDismiss: (() -> Void)? = nil
     ) -> some View {
-        larderSheet(isPresented: isPresented, detents: [.height(320)]) {
+        larderSheet(isPresented: isPresented, detents: [.height(320)], onDismiss: onDismiss) {
             LarderDatePickerSheet(title: title, date: date)
         }
     }

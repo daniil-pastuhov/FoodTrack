@@ -152,6 +152,9 @@ sealed interface RecipeEvent {
     data class ImportFailed(val problem: ImportProblem) : RecipeEvent
 }
 
+/** The screen a Try again was tapped on: what it shows is what is sent ([RecipePaid.retry]). */
+enum class ServerAsk { FORM, WISH, IMPORT }
+
 /** A way to get a recipe from the form, each one its own button: a tap on one never falls back
  *  to another, so a free route never spends a recipe. */
 enum class RecipeAction {
@@ -266,6 +269,9 @@ data class RecipeUiState(
     /** Results saved in this run with fewer pictures than asked for, by saved id: their quiet lines,
      *  shown until that result is left once ([RecipeStateHolder.pictureNoticeSeen]). */
     val pictureNotices: Map<String, PictureNotice> = emptyMap(),
+    /** Results a tap brought in this run that were asked for before the person's last changes, by
+     *  saved id: their quiet line, shown as long as [pictureNotices]. */
+    val beforeChanges: Set<String> = emptySet(),
     /** The report sheet on screen; null when it isn't. */
     val report: ReportSheet? = null,
     /** A report was just received by the server: the snackbar, once ([RecipeStateHolder.consumeReportSent]). */
@@ -611,6 +617,7 @@ class RecipeStateHolder(
         onTermsReply = { prefetchTasteQuiz() },
         pictureStore = pictureStore,
         onPictureNotice = { id, notice -> _uiState.update { it.copy(pictureNotices = it.pictureNotices + (id to notice)) } },
+        onBeforeChanges = { id -> _uiState.update { it.copy(beforeChanges = it.beforeChanges + id) } },
         onReported = { requestId ->
             updateOptions { it.copy(reportedRequests = (it.reportedRequests - requestId + requestId).takeLast(REPORTED_REMEMBERED)) }
         },
@@ -1017,9 +1024,16 @@ class RecipeStateHolder(
     }
 
     fun removeImportPhoto(index: Int) {
+        // Not while they are being sent: what goes is what was on the screen.
+        if (_uiState.value.paid.importing != null) return
         val photo = _uiState.value.importTray.photos.getOrNull(index) ?: return
+        // Before its file goes: an import still held must not upload it later.
+        val withheld = paid.importPhotoRemoved(photo)
         _uiState.update { it.copy(importTray = it.importTray.copy(photos = ImportBatch.remove(it.importTray.photos, index), device = null, problem = null)) }
-        discardImportPhotos(listOf(photo))
+        coroutineScope.launch {
+            withheld.join()
+            runCatching { importPhotos.discard(listOf(photo.id)) }
+        }
     }
 
     /** Moves the photo at [index] one place earlier ([up]) or later. */
@@ -1037,7 +1051,17 @@ class RecipeStateHolder(
         updateOptions { it.copy(importTranslate = translate) }
     }
 
-    /** The import was left or finished: the tray's photos go, the language choice stays. */
+    /** "Import from photos" chosen: photos from an import that was left wait until they are sent or
+     *  discarded; with none a new import starts from an empty tray (one being read on our server
+     *  goes on). Returns whether photos wait, to show them rather than the camera. */
+    fun openImport(): Boolean {
+        val state = _uiState.value
+        if (state.importTray.photos.isNotEmpty()) return true
+        if (!state.isImporting) clearImport()
+        return false
+    }
+
+    /** The import is finished or starts afresh: the tray's photos go, the language choice stays. */
     fun clearImport() {
         importJob?.cancel()
         importJob = null
@@ -1238,15 +1262,17 @@ class RecipeStateHolder(
     /**
      * Saves the person's own recipe ([ownRecipeOf]) and returns its id: a new row, or [existingId]
      * changed in place (its date, favourite and place in the list kept). Never unread, never a
-     * "just written" moment, never sent anywhere.
+     * "just written" moment, never sent anywhere. [fromImport]: a new one written down from the
+     * text a read from photos found, which keeps the import's allergen callout.
      */
-    fun saveOwnRecipe(existingId: String?, name: String, meal: RecipeMealType?, text: String, edits: OwnIngredientEdits, tidied: Recipe?): String? {
+    fun saveOwnRecipe(existingId: String?, name: String, meal: RecipeMealType?, text: String, edits: OwnIngredientEdits, tidied: Recipe?, fromImport: Boolean = false): String? {
         if (!canSaveOwnRecipe(name, text)) return null
         val existing = existingId?.let(::savedRecipe)
-        // A recipe read from photos, edited here, becomes the person's own; its first photo stays
-        // its thumbnail.
+        // A recipe read from photos, edited here, becomes the person's own; that it was an
+        // import (the allergen callout) and its first photo, its thumbnail, stay.
         val recipe = ownRecipeOf(name, meal, text, edits, tidied).let { own ->
-            existing?.recipe?.imported?.thumbnail?.let { own.copy(imported = ImportedFrom(thumbnail = it)) } ?: own
+            val kept = if (existing == null) ImportedFrom().takeIf { fromImport } else existing.recipe?.let(::importKeptOnEdit)
+            own.copy(imported = kept)
         }.let { own ->
             // The person's photos stay with the recipe whatever is edited (RecipePhotos.kt).
             existing?.recipe?.photos?.takeIf { it.isNotEmpty() }?.let { own.copy(photos = it) } ?: own
@@ -1265,9 +1291,9 @@ class RecipeStateHolder(
         return saved.id
     }
 
-    /** The offline callout's Try again: sends the unanswered request again with its own id, or
-     *  asks for the count. */
-    fun retryServer() = paid.retry()
+    /** The offline callout's Try again on [screen]: sends the unanswered request again with its own
+     *  id, or what is on the screen now when that changed since, or asks for the count. */
+    fun retryServer(screen: ServerAsk = ServerAsk.FORM) = paid.retry(screen)
 
     // --- Pictures (RecipePictures.kt) --------------------------------------------------------
 
@@ -1290,10 +1316,12 @@ class RecipeStateHolder(
         updateOptions { it.copy(pictureLevel = level) }
     }
 
-    /** The result with [savedId] was left: its "couldn't make a picture" lines don't come back. */
+    /** The result with [savedId] was left: its "couldn't make a picture" lines, and the one that it
+     *  was asked for before the last changes, don't come back. */
     fun pictureNoticeSeen(savedId: String) {
-        if (savedId !in _uiState.value.pictureNotices) return
-        _uiState.update { it.copy(pictureNotices = it.pictureNotices - savedId) }
+        val now = _uiState.value
+        if (savedId !in now.pictureNotices && savedId !in now.beforeChanges) return
+        _uiState.update { it.copy(pictureNotices = it.pictureNotices - savedId, beforeChanges = it.beforeChanges - savedId) }
     }
 
     /** Debug demo launches only: [savedId] as just arrived with [notice]. */

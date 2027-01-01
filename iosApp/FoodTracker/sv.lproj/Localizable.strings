@@ -324,6 +324,7 @@
 "backup_import_malformed" = "Filen är ingen säkerhetskopia från BestBefore. Inget ändrades.";
 "backup_import_unsupported" = "Säkerhetskopian gjordes med en nyare version av appen";
 "backup_import_empty" = "Säkerhetskopian innehåller inget att återställa";
+"backup_import_failed" = "Kunde inte återställa säkerhetskopian. Inget ändrades.";
 
 "notif_action_used" = "Använd";
 "notif_action_snooze" = "I morgon";
@@ -959,6 +960,7 @@
 "recipe_image_step_desc" = "Bild på steg %d, skapad av AI";
 "recipe_image_failed" = "Det gick inte att skapa en bild på rätten den här gången.";
 "recipe_image_steps_failed" = "Det gick inte att skapa bilder på några av stegen den här gången.";
+"recipe_before_changes" = "Du bad om det här före dina senaste ändringar. Be om det igen för att använda dem.";
 "recipe_image_cost_line" = "Ett recept med en AI-skapad bild på rätten drar %@.";
 "recipe_image_steps_cost_line" = "Med bilder på knepiga steg också drar det %@.";
 "recipe_image_unavailable" = "Bilder kan inte göras just nu. Inga gnistor drogs.";

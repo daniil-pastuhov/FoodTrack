@@ -130,4 +130,15 @@ class RecipeImportFixtureTest {
             assertEquals(ImportedFrom(photos = photos, onDevice = true), recipe.imported)
         }
     }
+
+    /** With "text" the import after Edit: the person's own text, laid out when it also has "ingredients". */
+    @Test
+    fun allergenMatches() = cases("allergenMatches").forEach { o ->
+        fun names(key: String) = if (key in o) o.strings(key) else emptyList()
+        val rows = Recipe("Pie", ingredients = names("ingredients").map { RecipeIngredient(name = it) }, steps = listOf("Bake."))
+        val recipe = o.str("text")?.let { text ->
+            ownRecipeOf("Pie", null, text, OwnIngredientEdits(names("removed"), names("added")), rows.takeIf { "ingredients" in o })
+        } ?: rows
+        assertEquals(o.strings("out"), importAllergenMatches(recipe, o.strings("allergens")), o.str("about"))
+    }
 }

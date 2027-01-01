@@ -368,7 +368,7 @@ public struct Recipe: Codable, Equatable, Sendable {
     /// every written recipe; never read from a reply (`withoutLocalFields`). Android: `Recipe.own`.
     public var own: OwnRecipeText? = nil
     /// Local only: what makes a saved recipe an imported one (`source == .imported`, or an import
-    /// the person edited into their own, which keeps only the thumbnail): how many photos, read
+    /// the person edited into their own, which keeps only that and the thumbnail): how many photos, read
     /// on this device or not, the language and the photos that couldn't be read. Never read from a
     /// reply (`withoutLocalFields`). Android: `Recipe.imported`.
     public var imported: ImportedFrom? = nil

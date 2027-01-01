@@ -9,7 +9,9 @@ import com.foodtracker.android.perf.FakeShoppingSectionRepository
 import com.foodtracker.android.perf.FakeShoppingListRepository
 import com.foodtracker.android.perf.FakeStapleRepository
 import com.foodtracker.model.Staple
+import com.foodtracker.backup.BackupDocument
 import com.foodtracker.backup.BackupReadResult
+import com.foodtracker.backup.BackupSerializer
 import com.foodtracker.backup.RestoreMode
 import com.foodtracker.backup.RestoreSummary
 import com.foodtracker.model.AppSettings
@@ -17,11 +19,14 @@ import com.foodtracker.model.CategoryPreference
 import com.foodtracker.model.PantryItem
 import com.foodtracker.model.ProductInfo
 import com.foodtracker.model.ShoppingListEntry
+import com.foodtracker.model.ShoppingSection
 import com.foodtracker.util.DateUtils
 import com.foodtracker.viewmodel.PantryStateHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
@@ -43,7 +48,8 @@ class BackupRestoreTest {
         entries: List<ShoppingListEntry> = emptyList(),
         categories: List<CategoryPreference> = emptyList(),
         settings: AppSettings = AppSettings(),
-        staples: List<Staple> = emptyList()
+        staples: List<Staple> = emptyList(),
+        dispatcher: TestDispatcher = UnconfinedTestDispatcher()
     ) {
         val pantry = FakePantryRepository(items)
         val stapleRepo = FakeStapleRepository(staples)
@@ -51,7 +57,7 @@ class BackupRestoreTest {
         val localProducts = FakeLocalProductRepository()
         val names = FakeProductNameRepository()
         val settingsRepository = FakeSettingsRepository(settings)
-        val scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher())
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
         val stateHolder = PantryStateHolder(
             repository = pantry,
             settingsRepository = settingsRepository,
@@ -227,6 +233,28 @@ class BackupRestoreTest {
     }
 
     @Test
+    fun testReplacedSettingsAreStoredByTheTimeTheRestoreReports() {
+        // The reminders set right after a restore read the stored settings. The scope runs one
+        // task at a time, so what stores every other settings change hasn't had its turn yet.
+        val source = Fixture(items = listOf(item("a", "Milk")), settings = AppSettings(expiringSoonDays = 9))
+        val json = try { source.exportJson() } finally { source.close() }
+
+        val dispatcher = StandardTestDispatcher()
+        val target = Fixture(settings = AppSettings(expiringSoonDays = 2), dispatcher = dispatcher)
+        try {
+            dispatcher.scheduler.runCurrent()
+            var stored: Int? = null
+            target.stateHolder.restoreBackup(json, RestoreMode.REPLACE) { _, _ ->
+                stored = target.settingsRepository.getSettings().expiringSoonDays
+            }
+            dispatcher.scheduler.runCurrent()
+            assertEquals(9, stored)
+        } finally {
+            target.close()
+        }
+    }
+
+    @Test
     fun testLearnedShelfLivesSurviveARestore() {
         val source = Fixture(items = listOf(item("a", "Milk", barcode = "111")))
         val json = try {
@@ -315,7 +343,7 @@ class BackupRestoreTest {
 
     @Test
     fun testReplaceRestoresTwoRowsOfOneStapleAsOne() {
-        val raw = """{"version":1,"staples":[""" +
+        val raw = """{"version":1,"exportedAtEpochMillis":0,"staples":[""" +
             """{"id":"a","name":"Salt","presetId":"salt","addedAtEpochMillis":1},""" +
             """{"id":"b","name":"Соль","presetId":"salt","addedAtEpochMillis":2},""" +
             """{"id":"c","name":"salt","presetId":null,"addedAtEpochMillis":3}]}"""
@@ -355,6 +383,87 @@ class BackupRestoreTest {
             assertEquals(listOf("local"), fixture.pantry.itemsFlow.value.map { it.id })
         } finally {
             fixture.close()
+        }
+    }
+
+    private fun fullDevice() = Fixture(
+        items = listOf(item("local", "Yoghurt")),
+        entries = listOf(entry("s1", "Bread")),
+        categories = listOf(CategoryPreference("Dairy", "Meieri")),
+        settings = AppSettings(allergens = setOf("milk")),
+        staples = listOf(staple("salt", "Salt", "salt"))
+    )
+
+    private fun assertUntouched(fixture: Fixture) {
+        assertEquals(listOf("local"), fixture.pantry.itemsFlow.value.map { it.id })
+        val state = fixture.stateHolder.uiState.value
+        assertEquals(listOf("Bread"), state.shoppingList.map { it.productName })
+        assertEquals("Meieri", state.categoryPreferences.single { it.originName == "Dairy" }.displayName)
+        assertEquals(setOf("milk"), state.settings.allergens)
+        assertEquals(listOf("salt"), fixture.stapleRepo.staplesFlow.value.map { it.id })
+    }
+
+    @Test
+    fun testReplacingFromAnotherAppsJsonIsRefusedAndChangesNothing() {
+        val fixture = fullDevice()
+        try {
+            val (result, summary) = fixture.restore("""{"hello":"world"}""", RestoreMode.REPLACE)
+            assertTrue("$result", result is BackupReadResult.Malformed)
+            assertTrue(summary.isEmpty)
+            assertUntouched(fixture)
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
+    fun testReplacingFromAnEmptyBackupChangesNothing() {
+        val fixture = fullDevice()
+        try {
+            val (result, summary) = fixture.restore(BackupSerializer.encode(BackupDocument()), RestoreMode.REPLACE)
+            assertTrue(result is BackupReadResult.Success)
+            // The app says "nothing to restore" for this, so nothing may have been cleared.
+            assertTrue(summary.isEmpty)
+            assertUntouched(fixture)
+        } finally {
+            fixture.close()
+        }
+    }
+
+    @Test
+    fun testABackupTheAppWroteWithAnEmptyPantryStillReplaces() {
+        val source = Fixture(settings = AppSettings(expiringSoonDays = 9))
+        val json = try { source.exportJson() } finally { source.close() }
+
+        val target = fullDevice()
+        try {
+            val (result, summary) = target.restore(json, RestoreMode.REPLACE)
+            assertTrue(result is BackupReadResult.Success)
+            // A real export always carries the "Other" category, so it isn't a backup of nothing.
+            assertTrue(!summary.isEmpty)
+            assertTrue(target.pantry.itemsFlow.value.isEmpty())
+            assertEquals(9, target.stateHolder.uiState.value.settings.expiringSoonDays)
+        } finally {
+            target.close()
+        }
+    }
+
+    @Test
+    fun testReplacingFromABackupWithOnlySectionsOrNamesIsNotReportedAsNothing() {
+        val sparse = listOf(
+            BackupDocument(shoppingSections = listOf(ShoppingSection(id = "dairy", name = "Dairy", sortOrder = 1.0))),
+            BackupDocument(knownProductNames = listOf("Milk"))
+        )
+        sparse.forEach { document ->
+            val fixture = fullDevice()
+            try {
+                val (_, summary) = fixture.restore(BackupSerializer.encode(document), RestoreMode.REPLACE)
+                // Replaced, as asked: so it must not read as "nothing to restore".
+                assertTrue(fixture.pantry.itemsFlow.value.isEmpty())
+                assertTrue("$document", !summary.isEmpty)
+            } finally {
+                fixture.close()
+            }
         }
     }
 }

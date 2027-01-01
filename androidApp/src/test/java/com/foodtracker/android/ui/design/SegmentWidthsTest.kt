@@ -1,6 +1,8 @@
 package com.foodtracker.android.ui.design
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SegmentWidthsTest {
@@ -35,6 +37,18 @@ class SegmentWidthsTest {
     @Test
     fun unboundedWidthKeepsIdealWidths() =
         assertEquals(listOf(10, 20), segmentWidths(listOf(10, 20), available = null, fill = true))
+
+    @Test
+    fun segmentsThatFitNeverStack() =
+        assertFalse(segmentsBreakWords(ideal = listOf(130, 90, 60), words = listOf(80, 90, 60), available = 280))
+
+    @Test
+    fun aLabelThatCanWrapBetweenWordsStaysBeside() =
+        assertFalse(segmentsBreakWords(ideal = listOf(200, 100), words = listOf(100, 60), available = 210))
+
+    @Test
+    fun aLabelThatWouldBreakInsideAWordStacks() =
+        assertTrue(segmentsBreakWords(ideal = listOf(200, 100), words = listOf(100, 100), available = 210))
 
     @Test
     fun noSegmentsIsEmpty() = assertEquals(emptyList<Int>(), segmentWidths(emptyList(), 100, true))

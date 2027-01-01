@@ -304,17 +304,19 @@ struct CategorySettingsView: View {
 
                 LarderTextField(
                     L10n.categorySettingsShelfLifeFieldLabel,
-                    text: $shelfLifeText,
+                    // Digits only: the value is a day count. Cut here, not in onChange: Undo after
+                    // that crashed.
+                    text: Binding(
+                        get: { shelfLifeText },
+                        set: { shelfLifeText = String($0.filter { $0.isNumber }.prefix(4)) }
+                    ),
                     message: shelfLifeChecked && shelfLifeIsOutOfRange
                         ? .error(L10n.categorySettingsShelfLifeError)
                         : .help(L10n.categorySettingsShelfLifeRange),
                     onEditingEnded: { shelfLifeChecked = true }
                 )
-                // Digits only: the value is a day count.
                 .keyboardType(.numberPad)
-                .onChange(of: shelfLifeText) { _, newValue in
-                    let digits = String(newValue.filter { $0.isNumber }.prefix(4))
-                    if digits != newValue { shelfLifeText = digits }
+                .onChange(of: shelfLifeText) { _, _ in
                     if !shelfLifeIsOutOfRange { shelfLifeChecked = false }
                 }
 

@@ -32,7 +32,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -228,8 +227,9 @@ fun RecipesScreen(
     }
     val saved = remember(tabRows, query, resources) { searchSaved(tabRows, query) { savedRecipeTitle(resources, it) } }
     val savedIds = remember(saved) { saved.map { it.id } }
-    var selecting by rememberSaveable { mutableStateOf(false) }
-    var picked by rememberSaveable(stateSaver = SelectionSaver) { mutableStateOf(emptySet()) }
+    // Not saveable, unlike the search and the tab: Back to this screen never comes back selecting.
+    var selecting by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(emptySet<String>()) }
     // Only ids still listed: one deleted elsewhere (its own page, an Undo elsewhere) drops out.
     val selected = if (state.savedLoaded) SavedSelection.pruned(picked, savedIds) else picked
     LaunchedEffect(savedIds, state.savedLoaded) {
@@ -244,6 +244,14 @@ fun RecipesScreen(
     BackHandler(enabled = selecting, onBack = exitSelection)
     // Selection has its own bar at the foot, where the pill would be.
     ShellChromeEffect(hideNav = selecting)
+
+    val choose: (NewRecipeChoice) -> Unit = { choice ->
+        stateHolder.dismissNewRecipe()
+        // A new wish starts empty, with nothing ticked.
+        if (choice == NewRecipeChoice.Wish) stateHolder.startWish()
+        val photosWait = choice == NewRecipeChoice.Import && stateHolder.openImport()
+        navigator.navigate(if (photosWait) LarderRoute.RecipeImport else choice.route)
+    }
 
     RecipesContent(
         state = state,
@@ -274,14 +282,7 @@ fun RecipesScreen(
             onCreate = stateHolder::openNewRecipe,
             onBuy = stateHolder::openPacks,
             onOpenSettings = { navigator.navigate(LarderRoute.RecipeSettings) },
-            onChoice = { choice ->
-                stateHolder.dismissNewRecipe()
-                // A new import starts from an empty tray (one being read on our server goes on).
-                if (choice == NewRecipeChoice.Import && !stateHolder.uiState.value.isImporting) stateHolder.clearImport()
-                // A new wish starts empty, with nothing ticked.
-                if (choice == NewRecipeChoice.Wish) stateHolder.startWish()
-                navigator.navigate(choice.route)
-            }
+            onChoice = choose
         )
     )
 
@@ -289,14 +290,7 @@ fun RecipesScreen(
         NewRecipeSheet(
             onDismiss = stateHolder::dismissNewRecipe,
             importEntry = state.importEntry,
-            onChoice = { choice ->
-                stateHolder.dismissNewRecipe()
-                // A new import starts from an empty tray (one being read on our server goes on).
-                if (choice == NewRecipeChoice.Import && !stateHolder.uiState.value.isImporting) stateHolder.clearImport()
-                // A new wish starts empty, with nothing ticked.
-                if (choice == NewRecipeChoice.Wish) stateHolder.startWish()
-                navigator.navigate(choice.route)
-            }
+            onChoice = choose
         )
     }
 
@@ -637,9 +631,6 @@ private fun ChoiceCard(icon: LarderIcons, title: String, line: androidx.compose.
         LarderIcon(LarderIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
-
-/** The selected ids, kept across rotation and process death as a plain list. */
-private val SelectionSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
 
 /** The saved recipes' tabs, one chip each, scrolling sideways when they don't fit: All, the meals
  *  saved, Your own, Menus. Shown only while there is more than All ([showsSavedTabs]). */

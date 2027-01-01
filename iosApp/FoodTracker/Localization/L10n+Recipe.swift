@@ -790,6 +790,8 @@ extension L10n {
     static func recipeImageStepDescription(_ number: Int) -> String { String(format: picture("recipe_image_step_desc"), number) }
     static var recipeImageFailed: String { picture("recipe_image_failed") }
     static var recipeImageStepsFailed: String { picture("recipe_image_steps_failed") }
+    /// A result a tap brought that was asked for before the person's last changes.
+    static var recipeBeforeChanges: String { picture("recipe_before_changes") }
     static var recipeImageUnavailable: String { picture("recipe_image_unavailable") }
     /// "How recipes work" and the Buy sheet: one sentence per level our server prices; nil when none.
     static func recipeImageCostLines(_ costs: RecipeCosts) -> String? {

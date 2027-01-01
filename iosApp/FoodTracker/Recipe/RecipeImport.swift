@@ -110,6 +110,8 @@ struct PendingImport: Codable, Equatable, Sendable {
     var language: String
     var translate: Bool
     var since: Date
+    /// The uid it was sent for (`RecipeWire.heldFor`); nil when an older version stored it.
+    var uid: String? = nil
 }
 
 /// An import our server is reading now: `photos` of them, `sending` while they are still being
@@ -241,6 +243,24 @@ enum ImportRules {
     static let defaultMaxImages = 6
     /// `MAX_IMPORT_IMAGES_LIMIT`: the most the server may ever allow (1 to 8).
     static let maxImagesLimit = 8
+
+    // MARK: A held import and the photos on the screen
+
+    /// Whether `pending`, whose `staged` photos are what was sent (nil: gone), asks for the same as
+    /// `photos` now: the same bytes in the same order, language and translation. Android:
+    /// `RecipePaid.sameImport`.
+    static func sameImport(_ pending: PendingImport, staged: [Data]?, photos: [Data?], language: String, translate: Bool) -> Bool {
+        guard pending.language == language, pending.translate == translate, let staged, staged.count == photos.count else { return false }
+        return zip(staged, photos).allSatisfy { $0 == $1 }
+    }
+
+    /// Whether removing `removed` (nil: its file can't be read) takes the staged copies of a held
+    /// import with it. Not a photo that wasn't sent; unsure counts as sent. Android: `RecipePaid.importPhotoRemoved`.
+    static func removalWithholds(staged: [Data]?, removed: Data?) -> Bool {
+        guard let staged, let removed else { return true }
+        return staged.contains(removed)
+    }
+
     /// `IMPORT_MAX_EDGE`: the longer side of a photo as it is sent, in pixels.
     static let maxEdge = 2048
     /// `IMPORT_MAX_PHOTO_BYTES`, `IMPORT_MAX_TOTAL_BYTES`: one photo, and all of them, at most.
@@ -382,9 +402,18 @@ enum ImportRules {
 
     /// `importAllergenMatches`: the person's allergens that an imported recipe's ingredients seem
     /// to contain: an allergen whose words are all in one ingredient's name, each allergen once, in
-    /// the order set. Loose on purpose and said so: nothing is refused or changed, only shown.
+    /// the order set. Loose on purpose and said so: nothing is refused or changed, only shown. An
+    /// import edited into the person's own text (`isOwnText`) has no ingredient rows: there it is
+    /// "Ingredients found" and the ingredient lines as written (`IngredientFinder.lines`, as a found
+    /// name leaves out parentheses and long lines), never the method.
     static func allergenMatches(_ recipe: Recipe, allergens: [String]) -> [String] {
-        let names = recipe.ingredients.map { RecipeLibrary.words($0.name) }.filter { !$0.isEmpty }
+        let written: [String]
+        if let own = recipe.own, recipe.isOwnText {
+            written = own.ingredients + IngredientFinder.lines(own.text)
+        } else {
+            written = recipe.ingredients.map(\.name)
+        }
+        let names = written.map { RecipeLibrary.words($0) }.filter { !$0.isEmpty }
         var seen = Set<String>()
         return allergens.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
             .filter { seen.insert(RecipeLibrary.folded($0)).inserted }
@@ -394,6 +423,14 @@ enum ImportRules {
                     words.allSatisfy { word in ingredient.contains { RecipeLibrary.sameWord(word, $0) } }
                 }
             }
+    }
+
+    /// `importKeptOnEdit`: what an import keeps of where it came from once the person edits it
+    /// into their own, however often: that it was one, so the allergen callout stays, and its
+    /// thumbnail, if it has one. Nil for a recipe that never was an import.
+    static func keptOnEdit(_ recipe: Recipe) -> ImportedFrom? {
+        guard recipe.imported != nil || recipe.isImported else { return nil }
+        return ImportedFrom(thumbnail: recipe.imported?.thumbnail)
     }
 
     // MARK: The phone's read

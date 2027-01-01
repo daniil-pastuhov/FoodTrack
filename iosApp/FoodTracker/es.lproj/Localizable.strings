@@ -324,6 +324,7 @@
 "backup_import_malformed" = "Ese archivo no es una copia de BestBefore. No se ha cambiado nada.";
 "backup_import_unsupported" = "Esa copia se hizo con una versión más reciente de la app";
 "backup_import_empty" = "Esa copia no tiene nada que restaurar";
+"backup_import_failed" = "No se ha podido restaurar la copia. No se ha cambiado nada.";
 
 "notif_action_used" = "Usado";
 "notif_action_snooze" = "Mañana";
@@ -959,6 +960,7 @@
 "recipe_image_step_desc" = "Imagen del paso %d, creada con IA";
 "recipe_image_failed" = "Esta vez no se ha podido crear una imagen del plato.";
 "recipe_image_steps_failed" = "Esta vez no se han podido crear imágenes de algunos pasos.";
+"recipe_before_changes" = "Lo pediste antes de tus últimos cambios. Para usarlos, pídelo otra vez.";
 "recipe_image_cost_line" = "Una receta con imagen del plato, creada con IA, descuenta %@.";
 "recipe_image_steps_cost_line" = "Con imágenes de los pasos difíciles, descuenta %@.";
 "recipe_image_unavailable" = "Ahora mismo no se pueden hacer imágenes. No se ha descontado ninguna chispa.";

@@ -15,6 +15,7 @@ struct RecipeView: View {
     var onOpenShopping: () -> Void = {}
 
     @ObservedObject private var settingsStore = SettingsStore.shared
+    @ObservedObject private var router = AppRouter.shared
     @Environment(\.isExpanded) private var isExpanded
     @Environment(\.showSnackbar) private var showSnackbar
     @Environment(\.scenePhase) private var scenePhase
@@ -103,7 +104,11 @@ struct RecipeView: View {
         }
         // Prices from the store, and the count for an install that already has a user. Neither
         // creates a user nor calls our server for anyone who never bought.
-        .onDisappear { model.setTabOnScreen(false) }
+        .onDisappear {
+            model.setTabOnScreen(false)
+            // The pages' drafts go with the tab; nothing of them is left to ask about.
+            formsClosed(model.path)
+        }
         // The free recipes' offer is asked too (at most every 15 minutes, only where buying can
         // be offered): App Check only, nothing about the person, no account made.
         .task {
@@ -116,7 +121,8 @@ struct RecipeView: View {
         .onChange(of: pantry.items) { _, items in model.syncSelection(with: items) }
         // Leaving a recipe that was just written (for anything but its own dishes) is one of the
         // rating prompt's moments: asked then, never over the recipe as it appears.
-        .onChange(of: model.path) { _, path in
+        .onChange(of: model.path) { old, path in
+            formsClosed(old.filter { !path.contains($0) })
             let showsRecipe = path.contains { destination in
                 switch destination {
                 case .result, .dish: return true
@@ -125,6 +131,7 @@ struct RecipeView: View {
             }
             if !showsRecipe { ReviewPrompter.shared.recipeLeft { requestReview() } }
         }
+        .onChange(of: router.heldLink.waiting) { uncoverForm() }
         // The model can finish downloading, or Apple Intelligence be switched on, meanwhile; a
         // purchase waiting for the server is tried again.
         .onChange(of: scenePhase) { _, phase in
@@ -205,7 +212,7 @@ struct RecipeView: View {
         }
         .larderSheet(isPresented: $model.showsPicturesSheet, fitsContent: true) {
             RecipePicturesSheet(
-                choice: model.pictureChoice,
+                choice: model.picturesSheetChoice,
                 costs: credits.costs,
                 balance: credits.balance ?? 0,
                 onChoose: { level in
@@ -239,20 +246,35 @@ struct RecipeView: View {
                     }
                 }
                 .padding(.bottom, shellClearance)
-            } else if model.phase == .writingOnDevice {
-                VStack(spacing: 0) {
-                    header
-                    writingOnDevice
-                }
-                .padding(.bottom, shellClearance)
-            } else if case .writingOnServer(let kind) = model.phase {
-                VStack(spacing: 0) {
-                    header
-                    writingOnServer(kind)
-                }
-                .padding(.bottom, shellClearance)
             } else {
-                form
+                ZStack(alignment: .top) {
+                    // Hidden rather than removed while writing, so it comes back where it was scrolled.
+                    ScrollViewReader { scroll in
+                        form
+                            .opacity(isWriting ? 0 : 1)
+                            .accessibilityHidden(isWriting)
+                            // No connection or paused raises no snackbar (`RecipeViewModel.failure(for:)`),
+                            // only the callout at the form's top, so that is shown instead.
+                            .onChange(of: model.phase) { old, new in
+                                guard case .writingOnServer = old, new == .idle,
+                                      credits.showsOffline || (paid && credits.serverPaused) else { return }
+                                scroll.scrollTo(Self.formTop, anchor: .top)
+                            }
+                    }
+                    if model.phase == .writingOnDevice {
+                        VStack(spacing: 0) {
+                            header
+                            writingOnDevice
+                        }
+                        .padding(.bottom, shellClearance)
+                    } else if case .writingOnServer(let kind) = model.phase {
+                        VStack(spacing: 0) {
+                            header
+                            writingOnServer(kind)
+                        }
+                        .padding(.bottom, shellClearance)
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -269,10 +291,12 @@ struct RecipeView: View {
         }
     }
 
+    private static let formTop = "recipeFormTop"
+
     private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                header
+                header.id(Self.formTop)
                 VStack(alignment: .leading, spacing: LarderSpace.s4) {
                     if paid {
                         LarderSegmented(selection: $model.mode, options: [RecipeMode.recipe, .menu], fill: true) {
@@ -401,7 +425,7 @@ struct RecipeView: View {
                 actionTitle: L10n.settingsTryAgain,
                 action: {
                     if model.hasInterruptedServerWrite {
-                        model.resumeServerWrite()
+                        model.retryServerWrite(from: pantry.items, staples: pantry.stapleRows)
                     } else {
                         Task { await credits.refreshBalance() }
                     }
@@ -445,6 +469,20 @@ struct RecipeView: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// Pages of the stack have gone: a link that waited for one of them goes on (`HeldLink`).
+    private func formsClosed(_ pages: [RecipeDestination]) {
+        for page in pages { router.formClosed(.recipe(page)) }
+    }
+
+    /// A link is waiting for a page with something unsaved: what is pushed over that page closes
+    /// first, since the page can't ask from underneath ("Check the result" over the own editor).
+    private func uncoverForm() {
+        guard router.heldLink.waiting != nil,
+              let index = model.path.lastIndex(where: { router.heldLink.unsaved.contains(.recipe($0)) }),
+              index + 1 < model.path.count else { return }
+        model.path.removeSubrange((index + 1)...)
+    }
+
     private func show(_ failure: RecipeFailure) {
         switch failure {
         case .onDeviceFailed:
@@ -456,7 +494,7 @@ struct RecipeView: View {
         case .serverFailed(let kind, let sameRequest):
             showSnackbar(L10n.recipeServerFailed(kind), actionTitle: L10n.settingsTryAgain) {
                 if sameRequest {
-                    model.resumeServerWrite()
+                    model.retryServerWrite(from: pantry.items, staples: pantry.stapleRows)
                 } else {
                     if model.lastWish == nil { model.mode = kind == .menu ? .menu : .recipe }
                     model.writeOnServer(from: pantry.items, staples: pantry.stapleRows, wish: model.lastWish, ticks: model.lastWishTicks(in: pantry.items))
@@ -524,7 +562,7 @@ struct RecipeView: View {
         case .importFailed(let problem):
             let text = L10n.importProblem(problem)
             let message = [text.title, text.body].compactMap { $0 }.joined(separator: ". ")
-            if problem.canRetry {
+            if problem.canRetry, model.canRetryImport {
                 showSnackbar(message, actionTitle: L10n.settingsTryAgain) { model.retryImport() }
             } else {
                 showSnackbar(message)
@@ -1009,6 +1047,15 @@ extension RecipeView {
                     focusesOnAppear: model.wishDraft.isEmpty
                 )
                 wishCookingWith(ticked)
+                // Pictures as remembered, drawn as on the form; only while the server writes this.
+                let pictures = model.wishPictureChoice
+                if pictures.shown {
+                    RecipeFormCard {
+                        RecipePicturesRow(choice: pictures, costs: credits.costs, balance: credits.balance ?? 0) {
+                            model.showsPicturesSheet = true
+                        }
+                    }
+                }
                 wishActionGroup
             }
             .padding(.horizontal, LarderSpace.s4)

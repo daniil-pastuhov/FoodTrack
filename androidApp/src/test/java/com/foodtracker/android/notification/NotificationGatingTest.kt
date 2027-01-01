@@ -55,6 +55,11 @@ class NotificationGatingTest {
 
     private fun scheduledAlarmCount() = shadowOf(alarmManager).scheduledAlarms.size
 
+    private fun onlyAlarmTime(): Long = shadowOf(alarmManager).scheduledAlarms.single().triggerAtTime
+
+    private fun dayOf(millis: Long): java.time.LocalDate =
+        java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+
     @Before
     fun clearAlarms() {
         shadowOf(alarmManager).scheduledAlarms.toList().forEach { alarm -> alarm.operation?.let(alarmManager::cancel) }
@@ -83,6 +88,27 @@ class NotificationGatingTest {
     }
 
     @Test
+    fun movingTheDateIntoThePastCancelsThePendingReminder() {
+        saveNotifications(NotificationSettings())
+        val cheese = item("cheese", daysOut = 9)
+        NotificationHelper.scheduleNotification(context, cheese)
+        assertEquals(1, scheduledAlarmCount())
+
+        NotificationHelper.scheduleNotification(context, cheese.copy(expiryDate = item("past", daysOut = -1).expiryDate))
+        assertEquals(0, scheduledAlarmCount())
+    }
+
+    @Test
+    fun aSnoozedReminderPastItsDateSurvivesASettingsChange() {
+        saveNotifications(NotificationSettings())
+        val cheese = item("cheese", daysOut = -1)
+        armPendingReminder(cheese)
+
+        NotificationHelper.rescheduleAll(context, listOf(cheese))
+        assertEquals(1, scheduledAlarmCount())
+    }
+
+    @Test
     fun turningIndividualAlertsOffCancelsEveryPendingReminder() {
         saveNotifications(NotificationSettings())
         val items = listOf(item("a", daysOut = 3), item("b", daysOut = 6))
@@ -92,6 +118,38 @@ class NotificationGatingTest {
         saveNotifications(NotificationSettings(individualEnabled = false))
         NotificationHelper.rescheduleAll(context, items)
         assertEquals(0, scheduledAlarmCount())
+    }
+
+    @Test
+    fun changingASettingMovesAReminderStillToCome() {
+        saveNotifications(NotificationSettings(leadDays = 1))
+        val milk = item("milk", daysOut = 10)
+        NotificationHelper.scheduleNotification(context, milk)
+        val before = onlyAlarmTime()
+
+        saveNotifications(NotificationSettings(leadDays = 3))
+        NotificationHelper.rescheduleAll(context, listOf(milk))
+        assertEquals(dayOf(before).minusDays(2), dayOf(onlyAlarmTime()))
+    }
+
+    @Test
+    fun changingASettingFiresNothingWhoseTimeHasGone() {
+        // Reminders at 00:00, so today's time has always gone by.
+        saveNotifications(NotificationSettings(leadDays = 7, hour = 0, minute = 0))
+        NotificationHelper.rescheduleAll(context, (0..5).map { item("item$it", daysOut = it) })
+        assertEquals(0, scheduledAlarmCount())
+    }
+
+    @Test
+    fun changingASettingKeepsTheOldReminderWhenTheNewTimeHasGone() {
+        saveNotifications(NotificationSettings(leadDays = 1))
+        val milk = item("milk", daysOut = 3)
+        NotificationHelper.scheduleNotification(context, milk)
+        val before = onlyAlarmTime()
+
+        saveNotifications(NotificationSettings(leadDays = 7))
+        NotificationHelper.rescheduleAll(context, listOf(milk))
+        assertEquals(before, onlyAlarmTime())
     }
 
     @Test

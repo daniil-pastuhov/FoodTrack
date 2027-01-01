@@ -40,6 +40,32 @@ public struct CategoryPreference: Identifiable, Codable, Equatable {
 /// disabled from Settings just like any real category.
 public let UNCATEGORIZED_ORIGIN = ""
 
+/// The "Other" bucket's name while the user hasn't renamed it: a fixed English key like the
+/// built-in categories' (`FoodLabels.category*`), translated on the way to the screen
+/// (`L10n.categoryName`).
+let UNCATEGORIZED_NAME = "Other"
+
+/// What the app itself may have stored as the "Other" bucket's name: its label in whichever app
+/// language was on when it was registered (`shopping_list_uncategorized`, every language).
+let UNCATEGORIZED_DEFAULT_NAMES: Set<String> =
+    [UNCATEGORIZED_NAME, "Другое", "Annet", "Otros", "Sonstiges", "Autre", "Övrigt", "Andet"]
+
+/// `preferences` with an "Other" bucket the user never renamed under `UNCATEGORIZED_NAME`,
+/// whatever language its name was stored in, so that it follows the app's language. Categories
+/// merged into it (renamed to the same name) stay with it; a name the user gave the bucket, and a
+/// category of their own that happens to have the same name, are left as they are. Mirrors
+/// `withUncategorizedName` in the shared module.
+func withUncategorizedName(_ preferences: [CategoryPreference]) -> [CategoryPreference] {
+    guard let stored = preferences.first(where: { $0.originName == UNCATEGORIZED_ORIGIN })?.displayName,
+          stored != UNCATEGORIZED_NAME, UNCATEGORIZED_DEFAULT_NAMES.contains(stored) else { return preferences }
+    return preferences.map { preference in
+        guard preference.displayName == stored, preference.originName != stored else { return preference }
+        var named = preference
+        named.displayName = UNCATEGORIZED_NAME
+        return named
+    }
+}
+
 /// Resolves how `origin` should be shown to the user: a disabled category folds into "no
 /// category" (nil) everywhere, an origin with no preference yet (not auto-registered) shows
 /// as-is, and an enabled, known one shows its `CategoryPreference.displayName`. `nil` (no

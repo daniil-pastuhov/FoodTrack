@@ -12,6 +12,7 @@ public struct AddEditItemView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var viewModel: NativePantryViewModel
     @ObservedObject private var settingsStore = SettingsStore.shared
+    @ObservedObject private var router = AppRouter.shared
 
     var editingItem: PantryItem?
     var prefillBarcode: String?
@@ -20,6 +21,8 @@ public struct AddEditItemView: View {
     var prefillImageUrl: String?
     var prefillDate: Date?
     var prefillCategory: String?
+    /// How many a *new* item starts with: the quantity of the shopping list entry it fills in.
+    var prefillQuantity: Int
     /// Expiry to start a *new* item from when the scan produced no date of its own, plus where
     /// it came from so the form can say so - see `ShelfLifeSuggestion`.
     var prefillSuggestion: ShelfLifeSuggestion?
@@ -99,6 +102,7 @@ public struct AddEditItemView: View {
     @State private var amountUnitMissing = false
     @FocusState private var amountFocused: Bool
     @State private var notes: String = ""
+    @FocusState private var notesFocused: Bool
     @State private var essential: Bool = true
     @State private var notificationsEnabled: Bool = true
     // Embedded scan flow: presents ScannerSheetView on top of this form instead of navigating
@@ -183,6 +187,7 @@ public struct AddEditItemView: View {
         prefillImageUrl: String? = nil,
         prefillDate: Date? = nil,
         prefillCategory: String? = nil,
+        prefillQuantity: Int = 1,
         prefillSuggestion: ShelfLifeSuggestion? = nil,
         onDuplicateMerged: @escaping (PantryItem) -> Void = { _ in }
     ) {
@@ -194,6 +199,7 @@ public struct AddEditItemView: View {
         self.prefillImageUrl = prefillImageUrl
         self.prefillDate = prefillDate
         self.prefillCategory = prefillCategory
+        self.prefillQuantity = prefillQuantity
         self.prefillSuggestion = prefillSuggestion
         self.onDuplicateMerged = onDuplicateMerged
     }
@@ -245,13 +251,13 @@ public struct AddEditItemView: View {
                 photoSuggestions = suggestions
                 photoToIdentify = nil
             }
-            .larderDatePicker(isPresented: $showDatePicker, date: $expiryDate, title: L10n.expiryPickerLabel)
+            .larderDatePicker(isPresented: $showDatePicker, date: $expiryDate, title: L10n.expiryPickerLabel, onDismiss: askAboutLink)
             .larderDialog(
                 L10n.discardChangesTitle,
                 isPresented: $showDiscardConfirmation,
                 message: editingItem.map { L10n.discardEditMessage($0.name) } ?? L10n.discardNewMessage,
                 actions: [
-                    .cancel(L10n.discardChangesKeep),
+                    .cancel(L10n.discardChangesKeep) { router.heldLink.keepEditing() },
                     .destructive(L10n.discardChangesConfirm) { dismiss() }
                 ]
             )
@@ -279,7 +285,7 @@ public struct AddEditItemView: View {
                     .cancel(L10n.duplicateDialogSeparate) { viewModel.dismissDuplicate() }
                 ]
             )
-            .sheet(isPresented: $showProductDetail) {
+            .sheet(isPresented: $showProductDetail, onDismiss: askAboutLink) {
                 if let product {
                     ProductDetailView(
                         productName: name.isEmpty ? product.name : name,
@@ -290,7 +296,7 @@ public struct AddEditItemView: View {
             }
             // Full screen like the main scanner: its dark camera UI and bottom mode bar are drawn
             // for that, and a sheet's swipe-down would compete with the camera.
-            .fullScreenCover(isPresented: $showScanner) {
+            .fullScreenCover(isPresented: $showScanner, onDismiss: askAboutLink) {
                 ScannerSheetView(
                     viewModel: viewModel,
                     showManualEntryShortcut: false,
@@ -311,6 +317,12 @@ public struct AddEditItemView: View {
         // A swipe down would otherwise drop everything typed or scanned without asking; with
         // it blocked, Cancel is the way out, and it confirms first.
         .interactiveDismissDisabled(hasUnsavedChanges)
+        .onChange(of: hasUnsavedChanges, initial: true) { _, unsaved in
+            router.heldLink.formShown(.item, hasChanges: unsaved)
+        }
+        .onChange(of: router.heldLink.waiting) { askAboutLink() }
+        // The link goes on only now: what it opens can't be presented while this still is.
+        .onDisappear { router.formClosed(.item) }
     }
 
     private var form: some View {
@@ -327,10 +339,9 @@ public struct AddEditItemView: View {
                     icon: .triangleAlert,
                     title: L10n.allergenWarning(allergens.joined(separator: ", ")),
                     message: L10n.scanAllergenNote,
-                    actionTitle: L10n.addSeeDetails
-                ) {
-                    showProductDetail = true
-                }
+                    actionTitle: L10n.addSeeDetails,
+                    action: { showProductDetail = true }
+                )
             }
 
             // Only when there is something to show: Open Food Facts is crowd-sourced, so plenty
@@ -392,13 +403,21 @@ public struct AddEditItemView: View {
 
             amountField
 
-            LarderTextField(
-                L10n.homeNotesLabel,
-                text: $notes,
-                placeholder: L10n.notesFieldPlaceholder,
-                axis: .vertical
-            )
-            .lineLimit(3...4)
+            // The container rather than `LarderTextField`, so the line limit reaches only the
+            // input: on the whole field it makes the label reserve three lines instead.
+            LarderFieldContainer(L10n.homeNotesLabel, isFocused: notesFocused) {
+                TextField(
+                    L10n.homeNotesLabel,
+                    text: $notes,
+                    prompt: Text(L10n.notesFieldPlaceholder).foregroundStyle(LarderColor.onSurfaceVariant),
+                    axis: .vertical
+                )
+                .lineLimit(3...4)
+                .larderFont(.body)
+                .focused($notesFocused)
+                .larderCaretInView(notesFocused)
+                .padding(.vertical, LarderSpace.s3)
+            }
 
             LarderGroup {
                 LarderSwitch(L10n.essentialItemLabel, subtitle: L10n.essentialItemDescription, isOn: $essential)
@@ -521,28 +540,21 @@ public struct AddEditItemView: View {
     /// (`ItemAmounts.isNumberInput`).
     private var amountField: some View {
         VStack(alignment: .leading, spacing: LarderSpace.s2) {
-            LarderFieldContainer(
+            LarderTextField(
                 L10n.itemAmountLabel,
-                message: amountUnitMissing ? .error(L10n.itemAmountUnitNeeded) : nil,
-                isFocused: amountFocused
-            ) {
-                TextField(
-                    L10n.itemAmountLabel,
-                    text: Binding(
-                        get: { amountNumber },
-                        set: { typed in
-                            amountNumber = typed
-                            amountTouched = true
-                        }
-                    ),
-                    prompt: Text("")
-                )
-                .larderFont(.body)
-                .keyboardType(.decimalPad)
-                .monospacedDigit()
-                .focused($amountFocused)
-                .padding(.vertical, LarderSpace.s3)
-            }
+                // Refused here, not in onChange: Undo after that crashed.
+                text: Binding(
+                    get: { amountNumber },
+                    set: { typed in
+                        if ItemAmounts.isNumberInput(typed) { amountNumber = typed }
+                        amountTouched = true
+                    }
+                ),
+                message: amountUnitMissing ? .error(L10n.itemAmountUnitNeeded) : nil
+            )
+            .keyboardType(.decimalPad)
+            .monospacedDigit()
+            .focused($amountFocused)
             FlowLayout(spacing: LarderSpace.s2, rowSpacing: LarderChip.wrapRowSpacing) {
                 ForEach(AmountUnit.allCases, id: \.self) { unit in
                     LarderChip(L10n.itemAmountUnit(unit), isSelected: amountUnit == unit) {
@@ -554,12 +566,7 @@ public struct AddEditItemView: View {
             .padding(.vertical, LarderSpace.s2)
         }
         .id(Self.amountFieldID)
-        .onChange(of: amountNumber) { old, new in
-            // Refused keystrokes are put back; what was there before was readable.
-            if !ItemAmounts.isNumberInput(new) {
-                amountNumber = ItemAmounts.isNumberInput(old) ? old : ""
-                return
-            }
+        .onChange(of: amountNumber) { _, _ in
             if !amountNeedsUnit { amountUnitMissing = false }
         }
         .onChange(of: amountUnit) { _, _ in
@@ -683,6 +690,8 @@ public struct AddEditItemView: View {
     }
 
     private func save(_ scroller: ScrollViewProxy) {
+        // Both are marked at once; the form goes to the first one.
+        amountUnitMissing = amountNeedsUnit
         guard !name.trimmingCharacters(in: .whitespaces).isEmpty else {
             nameMissing = true
             nameFocused = true
@@ -690,7 +699,6 @@ public struct AddEditItemView: View {
             return
         }
         if amountNeedsUnit {
-            amountUnitMissing = true
             amountFocused = false
             withAnimation { scroller.scrollTo(Self.amountFieldID, anchor: .center) }
             return
@@ -707,6 +715,19 @@ public struct AddEditItemView: View {
             showDiscardConfirmation = true
         } else {
             dismiss()
+        }
+    }
+
+    /// A link is waiting (`HeldLink`): asks the same question as Cancel. What is open over the form
+    /// closes first, since the question can't show from underneath it.
+    private func askAboutLink() {
+        guard router.heldLink.waiting != nil else { return }
+        if showScanner || showProductDetail || showDatePicker {
+            showScanner = false
+            showProductDetail = false
+            showDatePicker = false
+        } else {
+            showDiscardConfirmation = true
         }
     }
 
@@ -745,6 +766,7 @@ public struct AddEditItemView: View {
             storageLocation = viewModel.storageLocationForNewItem(barcode: prefillBarcode)
             categorySource = prefillCategory
             category = prefillCategory.map { categoryFieldText($0, viewModel.categoryPreferences) } ?? ""
+            quantity = min(max(prefillQuantity, 1), maxItemQuantity)
             if let date = prefillDate {
                 expiryDate = date
             } else if let suggested = prefillSuggestion?.date {

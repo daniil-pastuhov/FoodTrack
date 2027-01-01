@@ -536,7 +536,20 @@ public class NativePantryViewModel: ObservableObject {
 
     private func loadCategoryPreferences() {
         let descriptor = FetchDescriptor<CategoryPreferenceRecord>(sortBy: [SortDescriptor(\.sortOrder)])
-        categoryPreferences = ((try? modelContext.fetch(descriptor)) ?? []).map { $0.asPreference }
+        categoryPreferences = withUncategorizedName(((try? modelContext.fetch(descriptor)) ?? []).map { $0.asPreference })
+    }
+
+    /// Brings the stored names in line with `categoryPreferences` (see `withUncategorizedName`)
+    /// before a change that groups records by their stored display name, so that what is one row
+    /// to the user is one group in the store too. Saved with the change that follows.
+    private func alignStoredCategoryNames() {
+        let nameByOrigin = Dictionary(
+            categoryPreferences.map { ($0.originName, $0.displayName) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for record in (try? modelContext.fetch(FetchDescriptor<CategoryPreferenceRecord>())) ?? [] {
+            if let name = nameByOrigin[record.originName], record.displayName != name { record.displayName = name }
+        }
     }
 
     /// Auto-registers any category in `origins` not already known, so it shows up in Settings
@@ -1572,8 +1585,9 @@ public class NativePantryViewModel: ObservableObject {
         }
         try? modelContext.save()
         loadItems()
+        // Only what is still to come: a reminder whose time has gone was shown before the delete.
         for item in deleted.items {
-            IOSNotificationManager.shared.scheduleNotification(for: item)
+            IOSNotificationManager.shared.scheduleNotification(for: item, fireIfPast: false)
         }
         IOSNotificationManager.shared.scheduleDigestNotification(items: items)
         WidgetCenter.shared.reloadAllTimelines()
@@ -1583,8 +1597,8 @@ public class NativePantryViewModel: ObservableObject {
     /// `deleteItem` removes a whole item, except an essential item is also re-added to the
     /// shopping list here (a plain `deleteItem` never does that).
     /// `onItemRemoved` fires only when that full removal happens, receiving the item's state
-    /// just before removal (quantity 1) and whether it was re-added to the shopping list, so
-    /// callers can offer an undo that reverses both (see `restoreItem`).
+    /// just before removal (quantity 1) and whether that added a shopping-list entry (false when
+    /// one was there already), so callers can offer an undo that reverses both (see `restoreItem`).
     ///
     /// Counts from the stored row, not `items`: a widget or notification may have used one
     /// since the list was last read, and saving the cached count would undo that.
@@ -1597,10 +1611,9 @@ public class NativePantryViewModel: ObservableObject {
         }
         if item.quantity <= 1 {
             removeItemRecord(id) { removed in
-                if removed.essential {
-                    self.addShoppingListEntryIfAbsent(name: removed.name, barcode: removed.barcode, category: removed.category)
-                }
-                onItemRemoved?(removed, removed.essential)
+                let added = removed.essential
+                    && self.addShoppingListEntryIfAbsent(name: removed.name, barcode: removed.barcode, category: removed.category)
+                onItemRemoved?(removed, added)
             }
         } else {
             var updated = item
@@ -1612,13 +1625,13 @@ public class NativePantryViewModel: ObservableObject {
     /// Explicit "move to shopping list" action (the Home screen's leading swipe action): removes
     /// the item from the pantry and adds it to the shopping list unconditionally, regardless of
     /// its `essential` flag — unlike `decrementQuantity`, this is a deliberate user choice rather
-    /// than an automatic essential-item safeguard. `onItemRemoved` fires with `true` for the
-    /// shopping-list flag so an undo (see `restoreItem`) reverses both the pantry removal and
-    /// the shopping-list add.
+    /// than an automatic essential-item safeguard. `onItemRemoved` says whether an entry was added
+    /// (false when it was on the list already), so an undo (see `restoreItem`) reverses the
+    /// pantry removal and only an add this made.
     public func moveToShoppingList(_ id: String, onItemRemoved: ((PantryItem, Bool) -> Void)? = nil) {
         removeItemRecord(id) { removed in
-            self.addShoppingListEntryIfAbsent(name: removed.name, barcode: removed.barcode, category: removed.category)
-            onItemRemoved?(removed, true)
+            let added = self.addShoppingListEntryIfAbsent(name: removed.name, barcode: removed.barcode, category: removed.category)
+            onItemRemoved?(removed, added)
         }
     }
 
@@ -1669,7 +1682,8 @@ public class NativePantryViewModel: ObservableObject {
             }
         }
 
-        IOSNotificationManager.shared.scheduleNotification(for: item)
+        // Only what is still to come: a reminder whose time has gone was shown before the removal.
+        IOSNotificationManager.shared.scheduleNotification(for: item, fireIfPast: false)
         IOSNotificationManager.shared.scheduleDigestNotification(items: items)
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -1870,13 +1884,16 @@ public class NativePantryViewModel: ObservableObject {
         }
     }
 
-    private func addShoppingListEntryIfAbsent(name: String, barcode: String?, category: String?, sectionId: String? = nil) {
+    /// Returns whether it added one (false when it was on the list already).
+    @discardableResult
+    private func addShoppingListEntryIfAbsent(name: String, barcode: String?, category: String?, sectionId: String? = nil) -> Bool {
         // Shared with the widget and notification paths: back to the product's last dragged
         // position and section (when that section still exists), an explicit `sectionId` winning.
         guard PantryDirectActions.insertShoppingEntryIfAbsent(
             name: name, barcode: barcode, category: category, sectionId: sectionId, in: modelContext
-        ) else { return }
+        ) else { return false }
         loadShoppingList()
+        return true
     }
 
     /// Called after a drag-and-drop completes. `sectionId` is the section the entry was dropped
@@ -2009,6 +2026,7 @@ public class NativePantryViewModel: ObservableObject {
     public func renameCategory(_ originName: String, newDisplayName: String) {
         let trimmed = newDisplayName.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return }
+        alignStoredCategoryNames()
         
         let descriptor = FetchDescriptor<CategoryPreferenceRecord>(predicate: #Predicate { $0.originName == originName })
         guard let current = try? modelContext.fetch(descriptor).first else { return }
@@ -2032,6 +2050,7 @@ public class NativePantryViewModel: ObservableObject {
     /// hidden everywhere (filter chips, item badges, shopping list group headers) - products
     /// that have it simply show as uncategorized, per `resolveCategoryDisplayName`.
     public func setCategoryEnabled(_ originName: String, enabled: Bool) {
+        alignStoredCategoryNames()
         let descriptor = FetchDescriptor<CategoryPreferenceRecord>(predicate: #Predicate { $0.originName == originName })
         guard let target = try? modelContext.fetch(descriptor).first else { return }
         
@@ -2053,6 +2072,7 @@ public class NativePantryViewModel: ObservableObject {
     /// `setCategoryEnabled`, every origin sharing this category's display name is updated as a
     /// unit, since merged categories are a single row to the user.
     public func setCategoryDefaultShelfLife(_ originName: String, days: Int?) {
+        alignStoredCategoryNames()
         let descriptor = FetchDescriptor<CategoryPreferenceRecord>(predicate: #Predicate { $0.originName == originName })
         guard let target = try? modelContext.fetch(descriptor).first else { return }
 
@@ -2092,6 +2112,7 @@ public class NativePantryViewModel: ObservableObject {
     /// snapped back to its old place the next time the list was read. Renumbering has no such
     /// degenerate case, and it also repairs any ties already stored.
     public func reorderCategoryPreferences(_ orderedOrigins: [String]) {
+        alignStoredCategoryNames()
         guard let all = try? modelContext.fetch(FetchDescriptor<CategoryPreferenceRecord>()) else { return }
 
         // Rows are grouped by display name, so every origin merged onto one row moves as a unit.
@@ -2185,117 +2206,32 @@ public class NativePantryViewModel: ObservableObject {
     /// `.replace` clears local data first and also restores the backup's settings; merge
     /// deliberately leaves settings alone, since those are the settings of the device the user is
     /// holding rather than of the file they are importing.
+    ///
+    /// All or nothing (`BackupRestore`): on an error everything is left as it was (`.notRestored`).
     public func restoreBackup(_ raw: String, mode: RestoreMode) -> (BackupReadResult, RestoreSummary) {
         let result = BackupSerializer.decode(raw)
         guard case .success(let document) = result else {
             return (result, RestoreSummary())
         }
+        // Said to have nothing to restore, so Replace must not clear anything for it either.
+        guard !document.isEmpty else { return (result, RestoreSummary()) }
 
-        if mode == .replace {
-            try? modelContext.delete(model: PantryItemRecord.self)
-            try? modelContext.delete(model: ShoppingListEntryRecord.self)
-            try? modelContext.delete(model: ShoppingSectionRecord.self)
-            try? modelContext.delete(model: LocalProductRecord.self)
-            try? modelContext.delete(model: CategoryPreferenceRecord.self)
-            try? modelContext.delete(model: ProductNameRecord.self)
-            try? modelContext.delete(model: StapleRecord.self)
-            try? modelContext.save()
+        let summary: RestoreSummary
+        let restoredItems: [PantryItem]
+        do {
+            (summary, restoredItems) = try BackupRestore.write(document, mode: mode, in: modelContext)
+        } catch {
+            return (.notRestored, RestoreSummary())
         }
 
-        // Category preferences go back first: items and shopping entries reference categories by
-        // origin, and restoring those first would auto-register each origin with a default
-        // display name that the backup's own (possibly renamed) version would then overwrite.
-        let existingPreferences = (try? modelContext.fetch(FetchDescriptor<CategoryPreferenceRecord>())) ?? []
-        var preferenceByOrigin = Dictionary(
-            existingPreferences.map { ($0.originName, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        for preference in document.categoryPreferences {
-            if let existing = preferenceByOrigin[preference.originName] {
-                existing.update(from: preference)
-            } else {
-                let record = CategoryPreferenceRecord(from: preference)
-                modelContext.insert(record)
-                preferenceByOrigin[preference.originName] = record
-            }
-        }
-
-        let existingItemIds = Set(((try? modelContext.fetch(FetchDescriptor<PantryItemRecord>())) ?? []).map { $0.id })
-        var itemsRestored = 0
-        for item in document.items {
-            if mode == .merge && existingItemIds.contains(item.id) { continue }
-            modelContext.insert(PantryItemRecord(from: item))
-            itemsRestored += 1
-        }
-
-        // Sections before entries, so no restored entry points at a missing section. On a merge
-        // a section that already exists keeps this device's name, order and collapse state.
-        let existingSectionIds = Set(((try? modelContext.fetch(FetchDescriptor<ShoppingSectionRecord>())) ?? []).map { $0.id })
-        for section in document.shoppingSections where !section.isDefault && !existingSectionIds.contains(section.id) {
-            modelContext.insert(ShoppingSectionRecord(from: section))
-        }
-
-        let existingEntryIds = Set(((try? modelContext.fetch(FetchDescriptor<ShoppingListEntryRecord>())) ?? []).map { $0.id })
-        var entriesRestored = 0
-        for entry in document.shoppingList {
-            if mode == .merge && existingEntryIds.contains(entry.id) { continue }
-            modelContext.insert(ShoppingListEntryRecord(from: entry))
-            entriesRestored += 1
-        }
-
-        let existingProducts = (try? modelContext.fetch(FetchDescriptor<LocalProductRecord>())) ?? []
-        var productByBarcode = Dictionary(
-            existingProducts.map { ($0.barcode, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        for product in document.products {
-            let barcode = product.barcode.trimmingCharacters(in: .whitespaces)
-            guard !barcode.isEmpty else { continue }
-            if let existing = productByBarcode[barcode] {
-                existing.name = product.name
-                existing.brand = product.brand
-                existing.imageUrl = product.imageUrl
-                existing.category = product.category
-                existing.shelfLifeDays = product.shelfLifeDays
-                existing.storageLocation = product.storageLocation
-                existing.lastAmount = product.lastAmount
-                existing.apply(product.nutrition)
-            } else {
-                let record = LocalProductRecord(
-                    barcode: barcode,
-                    name: product.name,
-                    brand: product.brand,
-                    imageUrl: product.imageUrl,
-                    category: product.category,
-                    shelfLifeDays: product.shelfLifeDays,
-                    storageLocation: product.storageLocation,
-                    nutrition: product.nutrition,
-                    lastAmount: product.lastAmount
-                )
-                modelContext.insert(record)
-                productByBarcode[barcode] = record
-            }
-        }
-
-        // Replace: the backup's staples, at most 20. Merge: only those not already a staple
-        // (by any of their names), up to 20 in all.
-        let existingStaples = ((try? modelContext.fetch(FetchDescriptor<StapleRecord>())) ?? []).map(\.asStaple)
-        let staplesToAdd = mode == .replace
-            ? Staples.toRestore(replacing: document.staples)
-            : Staples.toRestore(merging: document.staples, into: existingStaples)
-        for staple in staplesToAdd { modelContext.insert(StapleRecord(from: staple)) }
-
-        try? modelContext.save()
-
-        for name in document.knownProductNames {
-            recordProductName(name)
-        }
-
+        // Only once the database part is in: the settings, and the replaced items' reminders,
+        // which would still fire.
         if mode == .replace {
             // Backups don't carry this flag, and someone restoring has no use for a first run.
             var settings = document.settings
             settings.onboardingCompleted = true
             SettingsStore.shared.save(settings)
+            IOSNotificationManager.shared.cancelAll()
         }
 
         loadCategoryPreferences()
@@ -2304,17 +2240,13 @@ public class NativePantryViewModel: ObservableObject {
         loadShoppingList()
         loadKnownProductNames()
         loadStaples()
+        // After the settings above, which they are scheduled by. One whose time has passed isn't
+        // fired now: a backup would otherwise send a burst of them.
+        restoredItems.forEach { IOSNotificationManager.shared.scheduleNotification(for: $0, fireIfPast: false) }
         IOSNotificationManager.shared.scheduleDigestNotification(items: items)
         WidgetCenter.shared.reloadAllTimelines()
 
-        return (result, RestoreSummary(
-            itemsRestored: itemsRestored,
-            shoppingEntriesRestored: entriesRestored,
-            productsRestored: document.products.count,
-            categoriesRestored: document.categoryPreferences.count,
-            staplesRestored: staplesToAdd.count,
-            settingsRestored: mode == .replace
-        ))
+        return (result, summary)
     }
 
     public func clearAllData() {

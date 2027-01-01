@@ -487,6 +487,7 @@
     <string name="backup_import_malformed">Ce fichier n\'est pas une sauvegarde BestBefore. Rien n\'a été modifié.</string>
     <string name="backup_import_unsupported">Cette sauvegarde vient d\'une version plus récente de l\'appli</string>
     <string name="backup_import_empty">Cette sauvegarde ne contient rien à restaurer</string>
+    <string name="backup_import_failed">Impossible de restaurer la sauvegarde. Rien n\'a été modifié.</string>
     <plurals name="backup_import_success">
         <item quantity="one">%1$d produit restauré</item>
         <item quantity="many">%1$d produits restaurés</item>
@@ -1165,6 +1166,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">Une recette demandée plus tôt est prête. Elle est dans l\'onglet Recettes.</string>
     <string name="recipe_earlier_menu_saved">Un menu demandé plus tôt est prêt. Il est dans l\'onglet Recettes.</string>
+    <string name="recipe_before_changes">Vous avez demandé ceci avant vos dernières modifications. Pour en tenir compte, refaites la demande.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">Une recette demandée plus tôt n\'a pas pu être faite. %1$d étincelle a été décomptée, car la tentative nous a quand même coûté.</item>
         <item quantity="many">Une recette demandée plus tôt n\'a pas pu être faite. %1$d étincelles ont été décomptées, car la tentative nous a quand même coûté.</item>

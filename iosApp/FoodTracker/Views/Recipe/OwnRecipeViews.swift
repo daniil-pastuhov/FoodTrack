@@ -19,13 +19,16 @@ struct OwnRecipeEditorView: View {
     @State private var text = ""
     @State private var edits = OwnIngredientEdits()
     @State private var adding = ""
-    @State private var loaded = false
+    /// The draft as `load` filled it in, to tell whether Back would throw anything away. Nil until
+    /// then, so the prefill itself is not an edit.
+    @State private var initial: Draft?
     @State private var tidying = false
     @State private var tidyFailed = false
     @State private var tidyTask: Task<Void, Never>?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var found: [String] { IngredientFinder.find(text) }
+    private var draft: Draft { Draft(name: name, meal: meal, text: text, edits: edits) }
     private var canSave: Bool { OwnRecipeText.canSave(name: name, text: text) }
 
     var body: some View {
@@ -42,6 +45,7 @@ struct OwnRecipeEditorView: View {
                     L10n.ownRecipeText,
                     text: Binding(get: { text }, set: { text = RecipeLibrary.cut($0, max: OwnRecipeText.maxText) }),
                     placeholder: L10n.ownRecipeTextPlaceholder,
+                    count: OwnRecipeText.counter(text),
                     axis: .vertical,
                     // Room for a recipe from the start (Android: minLines = 8), growing with the text.
                     minLines: 8
@@ -74,6 +78,7 @@ struct OwnRecipeEditorView: View {
             }
         }
         .shellChromeEffect(hideNav: true)
+        .confirmsDiscardOnBack(initial != nil && draft != initial, model: model, page: .ownRecipe(id: editing?.id))
         .onAppear(perform: load)
         .onDisappear {
             // Left for good (not for "Check the result"): a tidy still running is stopped.
@@ -187,8 +192,7 @@ struct OwnRecipeEditorView: View {
     // MARK: Actions
 
     private func load() {
-        guard !loaded else { return }
-        loaded = true
+        guard initial == nil else { return }
         if let recipe = editing?.recipe {
             name = recipe.title
             meal = recipe.meal
@@ -213,6 +217,7 @@ struct OwnRecipeEditorView: View {
             model.demoOwnDraft = nil
         }
         #endif
+        initial = draft
     }
 
     private func addTyped() {
@@ -249,6 +254,72 @@ struct OwnRecipeEditorView: View {
         guard canSave else { return }
         let id = model.saveOwnRecipe(id: editing?.id, name: name, meal: meal, text: text, edits: edits)
         model.openSavedOwnRecipe(id, edited: editing != nil)
+    }
+
+    /// What the person typed and chose. Android: `OwnDraft`.
+    private struct Draft: Equatable {
+        var name: String
+        var meal: RecipeMealType?
+        var text: String
+        var edits: OwnIngredientEdits
+    }
+}
+
+extension View {
+    /// On a pushed page: while `changed`, Back asks "Discard changes?" instead of dropping what was
+    /// typed. The bar's own Back can't be held back, so one of the app's takes its place; the swipe
+    /// from the edge is off with it. Unchanged, the page keeps the system's Back. A link into the app
+    /// (`HeldLink`) asks the same; `page` is where this page is in `model.path`.
+    func confirmsDiscardOnBack(_ changed: Bool, model: RecipeViewModel, page: RecipeDestination) -> some View {
+        modifier(DiscardConfirmation(changed: changed, model: model, page: page))
+    }
+}
+
+private struct DiscardConfirmation: ViewModifier {
+    let changed: Bool
+    let model: RecipeViewModel
+    let page: RecipeDestination
+
+    @ObservedObject private var router = AppRouter.shared
+    @State private var asking = false
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content
+            .navigationBarBackButtonHidden(changed)
+            .toolbar {
+                if changed {
+                    ToolbarItem(placement: .topBarLeading) {
+                        LarderIconButton(.chevronLeft, label: L10n.backButton, color: LarderColor.primary) { asking = true }
+                    }
+                }
+            }
+            .larderDialog(
+                L10n.discardChangesTitle,
+                isPresented: $asking,
+                actions: [
+                    .cancel(L10n.discardChangesKeep) { router.heldLink.keepEditing() },
+                    .destructive(L10n.discardChangesConfirm) { dismiss() }
+                ]
+            )
+            // That the page has gone is `RecipeView`'s to say, from the path: it also disappears
+            // under a page pushed over it.
+            .onChange(of: changed, initial: true) { _, changed in
+                if changed {
+                    router.heldLink.formShown(.recipe(page), hasChanges: true)
+                } else {
+                    router.formClosed(.recipe(page))
+                }
+            }
+            .onChange(of: router.heldLink.waiting) { askAboutLink() }
+            .onAppear(perform: askAboutLink)
+    }
+
+    /// A link is waiting: asks the same question as Back, once nothing is pushed over this page
+    /// (`RecipeView` takes that away).
+    private func askAboutLink() {
+        guard changed, router.heldLink.waiting != nil, model.path.last == page else { return }
+        asking = true
     }
 }
 
@@ -323,8 +394,17 @@ struct OwnRecipeResult: View {
     @Environment(\.recipeShopping) private var shopping
     @State private var sharing = false
     @State private var seeingText = false
+    @ObservedObject private var settingsStore = SettingsStore.shared
+
+    /// Only for one that came from an import (`ImportRules.keptOnEdit`), which warned before the
+    /// edit; matched on every open against what the recipe says now, never stored.
+    private var allergens: [String] {
+        guard recipe.imported != nil else { return [] }
+        return ImportRules.allergenMatches(recipe, allergens: settingsStore.settings.allergens.sorted())
+    }
 
     var body: some View {
+        let allergens = allergens
         Group {
             if recipe.isTidied {
                 RecipeDocument(
@@ -336,7 +416,8 @@ struct OwnRecipeResult: View {
                             // "Your photos" after the own text's toggle (an own recipe has no source line).
                             photos
                         }
-                    )
+                    ),
+                    importNotes: allergens.isEmpty ? nil : AnyView(RecipeImportAllergens(allergens: allergens))
                 )
             } else {
                 asWritten
@@ -395,6 +476,7 @@ struct OwnRecipeResult: View {
                 if let warning = L10n.recipePastDateWarning(recipe.pastDate) {
                     LarderCallout(.error, icon: .triangleAlert, message: warning)
                 }
+                if !allergens.isEmpty { RecipeImportAllergens(allergens: allergens) }
                 Text(recipe.own?.text ?? "")
                     .larderFont(.body)
                     .foregroundStyle(LarderColor.onSurface)

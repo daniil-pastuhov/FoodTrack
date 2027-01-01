@@ -133,11 +133,11 @@ struct RecipeCosts: Codable, Equatable, Sendable {
         }
     }
 
-    /// What `request` takes, by its own kind, course count and days (absent: 3), and for a recipe
-    /// its picture level (absent: none; a level no longer priced reads as the plain recipe).
-    func cost(of request: GenerateRequest) -> Int {
-        if request.kind == .recipe, let image = request.image { return picture(image) ?? recipe }
-        return cost(of: request.kind, courses: request.courses ?? 2, days: request.days ?? MenuSet.defaultDays)
+    /// What a charged failure of `request` takes, by its own kind, course count and days (absent:
+    /// 3): the text's share only, since the server gives every picture share back when the text
+    /// fails (CONTRACT.md "Capability `acceptsRecipeImage`").
+    func takenWhenFailed(_ request: GenerateRequest) -> Int {
+        cost(of: request.kind, courses: request.courses ?? 2, days: request.days ?? MenuSet.defaultDays)
     }
 }
 
@@ -565,6 +565,49 @@ struct GenerateRequest: Codable, Equatable, Sendable {
         other.requestId = requestId
         other.allergenConsent = allergenConsent
         return self == other
+    }
+}
+
+/// What the person asked for, as they chose it: never what the balance, the costs or the server's
+/// flags make of it, which change while a request is held (its own sparks are set aside meanwhile).
+/// Two equal ones are the same ask, whatever the day. In memory only. Android: `RecipeAsk`.
+struct RecipeAsk: Equatable, Sendable {
+    struct Item: Equatable, Sendable {
+        var name: String
+        var amount: ItemAmount?
+        var expiresOn: Date?
+        var quantity: Int?
+    }
+
+    var kind: RecipeKind
+    var courses: Int?
+    var days: Int?
+    var config: RecipeConfig
+    var language: String
+    var items: [Item]
+    var others: [Item]
+    var allergens: [String]
+    var staples: [String]
+    var taste: [String: [String]]
+    var pictures: RecipePictureLevel
+    var wish: String?
+
+    init(_ request: RecipeRequest, kind: RecipeKind, courses: Int, days: Int, taste: [String: [String]], pictures: RecipePictureLevel) {
+        func asked(_ item: RecipeIngredientInput) -> Item {
+            Item(name: item.name, amount: item.amount, expiresOn: item.expiresOn, quantity: item.quantity)
+        }
+        self.kind = kind
+        self.courses = kind == .menu ? courses : nil
+        self.days = kind == .menu ? days : nil
+        config = request.config
+        language = request.config.resolvedLanguage.rawValue
+        items = request.items.map(asked)
+        others = request.otherItems.map(asked)
+        allergens = request.allergens
+        staples = request.staples
+        self.taste = taste
+        self.pictures = kind == .menu ? .none : pictures
+        wish = request.wish
     }
 }
 
@@ -1561,14 +1604,105 @@ enum RecipeWire {
         )
     }
 
-    /// What Generate sends while an interrupted request is still held: the held one, under its
-    /// own id, when the form still asks for exactly the same thing (so a second tap fetches the
-    /// first answer instead of paying again); otherwise the fresh one under its new id. An id is
-    /// only ever stored and sent with the body it was made for, so the server never sees it
-    /// with other inputs (REQUEST_ID_REUSED).
-    static func requestToSend(fresh: GenerateRequest, held: GenerateRequest?) -> GenerateRequest {
-        guard let held, held.hasSameInputs(as: fresh) else { return fresh }
-        return held
+    /// Whether `held` is what `now` asks for, so it goes on under its id instead of a second
+    /// request being paid for. `askedHere`: the choices it was asked with in this run; nil for one
+    /// from an earlier run, where only the requests can be compared (`fresh`: as it would be sent
+    /// now, nil when nothing can be), a lower picture level than the chosen one counting as the
+    /// same, since its own price lowers the balance. The day is no change. Android: `heldGoesOn`.
+    static func heldGoesOn(_ held: GenerateRequest, askedHere: RecipeAsk?, now: RecipeAsk, fresh: GenerateRequest?) -> Bool {
+        if askedHere == now { return true }
+        guard var fresh else { return false }
+        fresh.today = held.today
+        if held.hasSameInputs(as: fresh) { return true }
+        guard askedHere == nil, (held.image ?? .none).rank <= now.pictures.rank else { return false }
+        fresh.image = held.image
+        return held.hasSameInputs(as: fresh)
+    }
+
+    /// The server makes its record of a request only once it has read it (an import once its photos
+    /// are re-encoded), so "never got it" is not believed of one sent less than this ago: it is
+    /// asked about again every `onItsWayPoll` meanwhile. Android: `mayStillArrive`.
+    static let onItsWayLimit: TimeInterval = 60
+    static let onItsWayPoll: Duration = .seconds(5)
+
+    /// `began`: when asking about it began; never said for longer than that, whatever the clock did.
+    static func mayStillArrive(sentAt: Date?, began: Date, now: Date) -> Bool {
+        guard let sentAt else { return false }
+        return now.timeIntervalSince(sentAt) < onItsWayLimit && now.timeIntervalSince(began) < onItsWayLimit
+    }
+
+    /// Whether a send that failed this way may have reached the server all the same. Any other
+    /// answer is a refusal: that send took nothing and never will. Android: `MAY_HAVE_ARRIVED`.
+    static func mayHaveArrived(_ error: RecipeServerError?) -> Bool {
+        switch error {
+        case nil, .offline?, .server?, .appCheckReplayed?: return true
+        default: return false
+        }
+    }
+
+    /// Refusals that say something about the moment, not about the request: an earlier send of the
+    /// same one, still arriving, may be taken all the same. Android: `REFUSALS_THAT_PASS`.
+    static func refusalMayPass(_ error: RecipeServerError) -> Bool {
+        switch error {
+        case .serversBusy, .rateLimited, .busy, .userDailyLimit, .dailyCap, .infraFailureLimit, .generationDisabled,
+             .insufficientCredits, .importUnavailable, .unrecognised: return true
+        default: return false
+        }
+    }
+
+    /// Whether a request that ended in `error` stays held under its id, so nothing new is asked for
+    /// past it. `askedOnly`: it was only asked about (`getGeneration`, or no call was made at all),
+    /// so a refusal says nothing about the request, which the server may have.
+    static func staysHeld(after error: RecipeServerError, askedOnly: Bool) -> Bool {
+        switch error {
+        case .accountClosed, .requestIdReused: return false
+        // A refused App Check or ID token: nothing was decided, and Try again sends it again.
+        case .unauthenticated, .noUser: return true
+        default: return askedOnly || error.isRetryableWithSameID
+        }
+    }
+
+    /// What "Try again" does with `held`. `onWish`: "Describe what you want" is on screen, with
+    /// `wish` typed in it (nil for nothing); `goesOn`: `heldGoesOn` for the screen now;
+    /// `canAsk`: the screen asks for something that can be sent. Android: `RecipePaid.retry`.
+    enum HeldRetry: Equatable { case resume, askOnly, askAnew }
+
+    static func heldRetry(_ held: GenerateRequest, askedThisRun: Bool, onWish: Bool, wish: String?, goesOn: Bool, canAsk: Bool) -> HeldRetry {
+        // The ticks and the mode aren't kept across launches: nothing says it changed.
+        guard askedThisRun else { return .resume }
+        if held.wish != nil {
+            // A wish's draft belongs to its own screen: elsewhere it goes on as it was asked.
+            guard onWish else { return .resume }
+            guard wish != nil else { return .askOnly }
+        }
+        if goesOn { return .resume }
+        return canAsk ? .askAnew : .askOnly
+    }
+
+    /// Whether a held request may still be asked about and sent: only for the account it was sent for.
+    /// `another`: signed out of it or joined into another since, where it would be written, and
+    /// charged, anew: let go. `unknown`: no account known yet: kept, and nothing asked. One stored by
+    /// an older version (`sentFor` nil) goes on as it did. Android: `RecipePaid.heldFor`.
+    enum HeldFor: Equatable { case mine, another, unknown }
+
+    static func heldFor(sentFor: String?, now uid: String?) -> HeldFor {
+        guard let sentFor else { return .mine }
+        guard let uid else { return .unknown }
+        return sentFor == uid ? .mine : .another
+    }
+
+    /// What a tap that asks for something else does once the request held before it has answered.
+    /// `status` nil: the server never got it. One that was written is the tap's result and nothing
+    /// new is sent: one tap never leads to two paid recipes. Android: `Sent` in `RecipePaid.generate`.
+    enum AfterEarlier: Equatable { case stop, sendNew, wait }
+
+    static func afterEarlier(_ status: GenerateStatus?) -> AfterEarlier {
+        switch status {
+        case .done: return .stop
+        // Still on the server: it would answer a new one with BUSY.
+        case .inProgress: return .wait
+        case .failed, nil: return .sendNew
+        }
     }
 
     /// What `consumptionConsent` carries: `true`, or nothing. iOS never withdraws a consent, so
@@ -1587,15 +1721,6 @@ enum RecipeWire {
     /// Busy answers in a row after which a request stops being retried for now and is kept
     /// for "Try again": about 1 min 45 s of waiting.
     static let maxBusyRetries = 6
-
-    /// The held request a new Generate leaves behind: the held one when the form now asks for
-    /// something else. The server doesn't stop it (CONTRACT.md, "Abandoning a request does not
-    /// cancel it"): it may still be written and charged, and is asked after (never re-sent)
-    /// before the new one goes out, so its result is saved rather than lost.
-    static func abandonedRequest(fresh: GenerateRequest, held: GenerateRequest?) -> GenerateRequest? {
-        guard let held, !held.hasSameInputs(as: fresh) else { return nil }
-        return held
-    }
 
     /// The first allergen that can't be sent as the person wrote it: one cleaning would drop or
     /// shorten (`cleanAllergenName`), or one past the 20 the server accepts. An allergen is never
@@ -2040,6 +2165,21 @@ enum AllergenConsent {
     /// The request's `allergenConsent`: true with allergens (the request is only built past the
     /// step), absent without.
     static func flag(for allergens: [String]) -> Bool? { allergens.isEmpty ? nil : true }
+
+    /// Whether a request that carries `sent` as its allergens may still be sent, `now` being the list
+    /// in Settings: only with the consent still given, and only while the two are the same
+    /// allergens. One taken off the list is no longer sent; one added means a recipe written
+    /// without it could be unsafe. Asked about otherwise (`getGeneration`). Android: `allergensStand`.
+    static func stands(sent: [String], now: some Sequence<String>, record: AllergenConsentRecord?, version: Int = version) -> Bool {
+        if !sent.isEmpty, !isGiven(record, version: version) { return false }
+        var current = Set<String>()
+        for raw in now where !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            // One that can't be sent as written is on no request: not the same list.
+            guard let name = RecipeWire.cleanAllergenName(raw) else { return false }
+            current.insert(name.lowercased())
+        }
+        return Set(sent.map { $0.lowercased() }) == current
+    }
 
     /// Whether Recipe settings shows sending allergens as on.
     static func isGiven(_ record: AllergenConsentRecord?, version: Int = version) -> Bool {

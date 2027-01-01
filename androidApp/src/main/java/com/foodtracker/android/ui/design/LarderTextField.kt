@@ -7,10 +7,16 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.text.input.TextFieldValue
@@ -20,22 +26,33 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.foodtracker.android.ui.theme.LarderRadius
 import com.foodtracker.android.ui.theme.LarderSize
 import com.foodtracker.android.ui.theme.LarderSpace
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * A text field with its label above it, always visible. Pass [label] as null only where the
@@ -45,7 +62,12 @@ import com.foodtracker.android.ui.theme.LarderSpace
  * [error] is the T1 message: it replaces [helper] and turns the outline red. Set it when the
  * field loses focus, not on each keystroke. [counter] sits at the end of the message line.
  * [trailing] is for a clear button or similar, usually a [LarderIconButton].
+ *
+ * Several lines: the caret is brought into view again once the keyboard is up, with [belowInView]
+ * under the field (buttons that belong to it) where there is room for both. The page itself must
+ * end at the keyboard (`imePadding`).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LarderTextField(
     value: String,
@@ -66,7 +88,8 @@ fun LarderTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    interactionSource: MutableInteractionSource? = null
+    interactionSource: MutableInteractionSource? = null,
+    belowInView: Dp = 0.dp
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -83,7 +106,11 @@ fun LarderTextField(
     val textColor = if (enabled) scheme.onSurface else muted
     val spokenName = label ?: placeholder
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(LarderSpace.s1)) {
+    val inView = remember { FieldInView() }
+    Column(
+        modifier = modifier.bringIntoViewRequester(inView.requester).onGloballyPositioned { inView.field = it },
+        verticalArrangement = Arrangement.spacedBy(LarderSpace.s1)
+    ) {
         label?.let {
             Text(
                 text = it,
@@ -98,6 +125,22 @@ fun LarderTextField(
             fieldValue
         } else {
             fieldValue.copy(text = value, selection = TextRange(value.length))
+        }
+        if (focused && !singleLine) {
+            val density = LocalDensity.current
+            val keyboard = WindowInsets.ime
+            val keyboardTarget = WindowInsets.imeAnimationTarget
+            val caret by rememberUpdatedState(shownValue.selection.end)
+            val below by rememberUpdatedState(with(density) { belowInView.toPx() })
+            LaunchedEffect(Unit) {
+                // The height it settles at; it can change again, as its toolbar comes or goes.
+                snapshotFlow { keyboard.getBottom(density).takeIf { it == keyboardTarget.getBottom(density) } ?: 0 }
+                    .collectLatest { height ->
+                        if (height == 0) return@collectLatest
+                        withFrameNanos {} // The page is laid out over the keyboard first.
+                        inView.bring(caret, below)
+                    }
+            }
         }
         BasicTextField(
             value = shownValue,
@@ -116,6 +159,7 @@ fun LarderTextField(
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = textColor),
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
+            onTextLayout = { inView.layout = it },
             singleLine = singleLine,
             minLines = minLines,
             maxLines = maxLines,
@@ -144,7 +188,7 @@ fun LarderTextField(
                                 maxLines = maxLines
                             )
                         }
-                        innerTextField()
+                        Box(Modifier.onGloballyPositioned { inView.text = it }) { innerTextField() }
                     }
                     trailing?.invoke()
                 }
@@ -178,6 +222,26 @@ fun LarderTextField(
                 }
             }
         }
+    }
+}
+
+/** Where a field and its text are, for bringing the caret's line into view. */
+private class FieldInView {
+    val requester = BringIntoViewRequester()
+    var field: LayoutCoordinates? = null
+    var text: LayoutCoordinates? = null
+    var layout: TextLayoutResult? = null
+
+    /** Shows the line of [caret] and, where asked, everything from it to [below] under the field.
+     *  Where that is more than there is room for, the caret's line is what stays in view. */
+    suspend fun bring(caret: Int, below: Float) {
+        val field = field?.takeIf { it.isAttached } ?: return
+        val text = text?.takeIf { it.isAttached } ?: return
+        val layout = layout ?: return
+        val line = layout.getCursorRect(caret.coerceIn(0, layout.layoutInput.text.length))
+        val top = field.localPositionOf(text, line.topLeft).y
+        val bottom = if (below > 0f) field.size.height + below else top + line.height
+        requester.bringIntoView(Rect(0f, top, field.size.width.toFloat(), bottom))
     }
 }
 

@@ -168,7 +168,8 @@ object NotificationHelper {
             )
 
     /** [fireIfPast] false skips a reminder whose time has gone by instead of firing it now, for
-     *  [restoreReminders], which must not repeat a reminder already shown. */
+     *  [restoreReminders], [rescheduleAll] and an Undo that puts an item back, which must not
+     *  repeat a reminder already shown. */
     fun scheduleNotification(context: Context, item: PantryItem, fireIfPast: Boolean = true) {
         val notificationSettings = AndroidSettingsRepository(context).getSettings().notifications
         if (!wantsIndividualReminder(notificationSettings, item)) {
@@ -185,7 +186,14 @@ object NotificationHelper {
             leadDays = notificationSettings.leadDays,
             hour = notificationSettings.hour,
             minute = notificationSettings.minute
-        ) ?: return
+        )
+        if (payload == null) {
+            // Past its date, so nothing to schedule. An alarm set for the date it had before would
+            // otherwise still fire. A restore or a settings change changed no date: what is
+            // pending then is a snooze, which stays.
+            if (fireIfPast) cancelNotification(context, item.id)
+            return
+        }
         // Past its own day, the calculator moves a reminder to today so a late addition still
         // gets one. A restore must not: that reminder has been shown already, and re-arming it
         // would show it again every morning until the date.
@@ -331,13 +339,14 @@ object NotificationHelper {
     }
 
     /**
-     * Cancels every item's pending alarm and, for still-active items, re-schedules it against
-     * the current settings. Used after a notification-settings change (enabled/lead time/time of
-     * day) so already-added items pick up the new configuration without per-field diffing.
+     * Moves every item's pending alarm to where the current settings put it, or cancels it when
+     * they no longer want one. Used after a notification-settings change (enabled/lead time/time
+     * of day) so already-added items pick up the new configuration without per-field diffing.
+     * Quiet: an item whose reminder time under the new settings has gone by isn't reminded about
+     * now, and keeps the alarm it has (its old reminder or a snooze), so it isn't lost either.
      */
     fun rescheduleAll(context: Context, items: List<PantryItem>) {
-        items.forEach { cancelNotification(context, it.id) }
-        items.forEach { scheduleNotification(context, it) }
+        items.forEach { scheduleNotification(context, it, fireIfPast = false) }
     }
 
     /**

@@ -97,7 +97,15 @@ private fun headingOf(line: String, headings: Set<String>): String? {
  */
 fun findOwnIngredients(text: String): List<String> = runCatching { findIngredients(cutCodePoints(text, OWN_RECIPE_TEXT_MAX)) }.getOrDefault(emptyList())
 
-private fun findIngredients(text: String): List<String> {
+/**
+ * The lines of the person's text that hold its ingredients, whole as written (amounts, parentheses
+ * and preparation notes included): what [findOwnIngredients] takes its names from, and what an
+ * edited import's allergens are matched against beside them ([importAllergenMatches]), since a name
+ * leaves some of the line out. Never fails.
+ */
+fun ownIngredientLines(text: String): List<String> = runCatching { ingredientLines(cutCodePoints(text, OWN_RECIPE_TEXT_MAX)) }.getOrDefault(emptyList())
+
+private fun ingredientLines(text: String): List<String> {
     // One line break whatever wrote the text: Windows' CRLF and old Macs' CR are one, so a pasted
     // text splits the same on every platform (iOS reads CR LF as one character).
     // Control characters (a NUL, an escape...) are never part of a name: dropped, line breaks and
@@ -123,8 +131,12 @@ private fun findIngredients(text: String): List<String> {
         val block = lines.dropWhile { it.isEmpty() }.takeWhile { it.isNotEmpty() }
         if (block.size >= 2 && block.all { it.length <= 50 && !it.endsWith('.') }) candidates += block.drop(if (block.size > 2 && headingLike(block.first())) 1 else 0)
     }
+    return candidates
+}
+
+private fun findIngredients(text: String): List<String> {
     val out = LinkedHashMap<String, String>()
-    for (line in candidates.filterNot(::isSentence)) {
+    for (line in ingredientLines(text).filterNot(::isSentence)) {
         val body = line.trimStart { it in BULLETS || it.isWhitespace() }
         for (part in body.split(';')) {
             for (entry in tidyShoppingNames(stripAmount(part))) {

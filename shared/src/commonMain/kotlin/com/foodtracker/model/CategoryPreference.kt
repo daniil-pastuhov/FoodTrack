@@ -27,6 +27,27 @@ data class CategoryPreference(
  *  a non-blank trimmed string, so the empty string can never collide with one. */
 const val UNCATEGORIZED_ORIGIN = ""
 
+/** The "Other" bucket's name while the user hasn't renamed it: a fixed English key like the
+ *  built-in categories' (`FoodLabels.CATEGORY_*`), translated on the way to the screen. */
+const val UNCATEGORIZED_NAME = "Other"
+
+/** What the app itself may have stored as the "Other" bucket's name: its label in whichever app
+ *  language was on when it was registered (`shopping_list_uncategorized`, every language). */
+val UNCATEGORIZED_DEFAULT_NAMES: Set<String> =
+    setOf(UNCATEGORIZED_NAME, "Другое", "Annet", "Otros", "Sonstiges", "Autre", "Övrigt", "Andet")
+
+/** These preferences with an "Other" bucket the user never renamed under [UNCATEGORIZED_NAME],
+ *  whatever language its name was stored in, so that it follows the app's language. Categories
+ *  merged into it (renamed to the same name) stay with it; a name the user gave the bucket, and a
+ *  category of their own that happens to have the same name, are left as they are. */
+fun List<CategoryPreference>.withUncategorizedName(): List<CategoryPreference> {
+    val stored = firstOrNull { it.originName == UNCATEGORIZED_ORIGIN }?.displayName ?: return this
+    if (stored == UNCATEGORIZED_NAME || stored !in UNCATEGORIZED_DEFAULT_NAMES) return this
+    return map {
+        if (it.displayName == stored && it.originName != stored) it.copy(displayName = UNCATEGORIZED_NAME) else it
+    }
+}
+
 /**
  * [CategoryPreference]s indexed by [CategoryPreference.originName].
  *

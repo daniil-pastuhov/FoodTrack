@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,12 +33,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +51,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -52,6 +59,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -61,6 +69,7 @@ import com.foodtracker.android.R
 import com.foodtracker.android.camera.CameraScanMode
 import com.foodtracker.android.camera.ProductImageLabeler
 import com.foodtracker.android.ui.components.ProductDetailSheet
+import com.foodtracker.android.ui.design.LarderBesideOrBelow
 import com.foodtracker.android.ui.design.LarderButton
 import com.foodtracker.android.ui.design.LarderButtonStyle
 import com.foodtracker.android.ui.design.LarderCallout
@@ -86,6 +95,7 @@ import com.foodtracker.android.ui.design.LarderThumbSize
 import com.foodtracker.android.ui.design.LarderTopBar
 import com.foodtracker.android.ui.design.StatusChip
 import com.foodtracker.android.ui.design.categoryIcon
+import com.foodtracker.android.ui.navigation.HeldLink
 import com.foodtracker.android.ui.theme.LarderRadius
 import com.foodtracker.android.ui.theme.LarderSize
 import com.foodtracker.android.ui.theme.LarderSpace
@@ -100,6 +110,7 @@ import com.foodtracker.android.util.storageLocationLabel
 import com.foodtracker.model.AmountUnit
 import com.foodtracker.model.AppSettings
 import com.foodtracker.model.ItemAmount
+import com.foodtracker.model.MAX_ITEM_QUANTITY
 import com.foodtracker.model.isAmountNumberInput
 import com.foodtracker.model.parseAmountNumber
 import com.foodtracker.model.ExpiryStatus
@@ -130,6 +141,8 @@ fun AddEditItemScreen(
     prefillImageUrl: String?,
     prefillExpiryDate: LocalDate?,
     prefillCategory: String?,
+    /** How many a *new* item starts with: the quantity of the shopping list entry it fills in. */
+    prefillQuantity: Int = 1,
     /** Expiry to start a *new* item from when the scan produced no date of its own, plus where
      *  it came from so the form can say so - see [ShelfLifeSuggestion]. */
     prefillSuggestion: ShelfLifeSuggestion?,
@@ -139,6 +152,8 @@ fun AddEditItemScreen(
     /** Called instead of a save when the user chose to add a unit to an item they already have,
      *  so the host can report it and leave this screen. */
     onDuplicateMerged: (PantryItem) -> Unit = {},
+    /** Where a link from outside waits while this form has changes, for the question below. */
+    heldLink: HeldLink = remember { HeldLink() },
     modifier: Modifier = Modifier,
     /** The day the form counts from. Only the screenshot check passes one, to pin the date. */
     today: LocalDate = remember { DateUtils.today() }
@@ -148,19 +163,21 @@ fun AddEditItemScreen(
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
-    var name by remember {
+    // What was typed or scanned here is saved with the activity, so it is still there when the system
+    // recreates it (the app killed in the background, a new font size or language).
+    var name by rememberSaveable {
         mutableStateOf(initialItem?.name ?: prefillName ?: "")
     }
-    var brand by remember {
+    var brand by rememberSaveable {
         mutableStateOf(initialItem?.brand ?: prefillBrand ?: "")
     }
-    var barcode by remember {
+    var barcode by rememberSaveable {
         mutableStateOf(initialItem?.barcode ?: prefillBarcode ?: "")
     }
-    var imageUrl by remember {
+    var imageUrl by rememberSaveable {
         mutableStateOf(initialItem?.imageUrl ?: prefillImageUrl)
     }
-    var expiryDate by remember {
+    var expiryDate by rememberSaveable(stateSaver = DateSaver) {
         mutableStateOf(
             initialItem?.expiryDate
                 ?: prefillExpiryDate
@@ -169,16 +186,16 @@ fun AddEditItemScreen(
         )
     }
     // Set by Save with no name, so the field says why nothing happened.
-    var nameMissing by remember { mutableStateOf(false) }
+    var nameMissing by rememberSaveable { mutableStateOf(false) }
     val nameFocus = remember { FocusRequester() }
     // The caption explaining where a suggested date came from is shown only until the user
     // touches the date - once they've picked one themselves, saying "same as last time" would
     // be describing a value that is no longer on screen. Editing an existing item never counts
     // as a suggestion in the first place.
-    var dateWasEdited by remember { mutableStateOf(false) }
+    var dateWasEdited by rememberSaveable { mutableStateOf(false) }
     // A suggestion produced by the embedded scan overlay below, which supersedes whatever this
     // screen was opened with.
-    var overlaySuggestion by remember { mutableStateOf<ShelfLifeSuggestion?>(null) }
+    var overlaySuggestion by rememberSaveable(stateSaver = SuggestionSaver) { mutableStateOf<ShelfLifeSuggestion?>(null) }
     val activeSuggestion = when {
         // Editing an existing item: the date shown is the item's own, not a guess.
         initialItem != null -> null
@@ -188,45 +205,53 @@ fun AddEditItemScreen(
         prefillExpiryDate != null -> null
         else -> prefillSuggestion?.takeIf { it.isInformative }
     }
-    var storageLocation by remember {
+    var storageLocation by rememberSaveable {
         mutableStateOf(initialItem?.storageLocation ?: settings.storageLocationForNewItem())
     }
-    var storageLocationPicked by remember { mutableStateOf(false) }
+    var storageLocationPicked by rememberSaveable { mutableStateOf(false) }
     // The barcode the form was opened with, or the one last scanned from the overlay below.
     // Not the barcode text field itself: typing in it shouldn't move the location per keystroke.
-    var scannedBarcodeForLocation by remember { mutableStateOf(prefillBarcode) }
+    var scannedBarcodeForLocation by rememberSaveable { mutableStateOf(prefillBarcode) }
     val appContext = LocalContext.current
     val labelOf: (String) -> String = remember(appContext) { { categoryLabel(appContext.resources, it) } }
     // The field shows display names; this is the stored category whatever is in the field stands
     // for, so saving it unchanged keeps that exact category (see categoryForFieldText).
-    var categorySource by remember { mutableStateOf(initialItem?.category ?: prefillCategory) }
-    var category by remember {
+    var categorySource by rememberSaveable { mutableStateOf(initialItem?.category ?: prefillCategory) }
+    // How [categorySource] reads in the field, and the language that was in.
+    var categoryWord by rememberSaveable {
         mutableStateOf(
             categorySource?.let { categoryFieldText(it, state.categoryPreferences, labelOf) } ?: ""
         )
     }
-    var quantity by remember {
-        mutableStateOf(initialItem?.quantity ?: 1)
+    var category by rememberSaveable { mutableStateOf(categoryWord) }
+    fun showCategory(stored: String) {
+        categorySource = stored
+        categoryWord = categoryFieldText(stored, state.categoryPreferences, labelOf)
+        category = categoryWord
+    }
+    var quantity by rememberSaveable {
+        mutableStateOf(initialItem?.quantity ?: prefillQuantity.coerceIn(1, MAX_ITEM_QUANTITY))
     }
     // The optional weight or volume: the number as typed and its unit, an amount only with both.
     // A new item starts from what was last chosen for the product (by barcode, else by name)
     // until the person touches either; an edited item shows its own.
     val decimalSeparator = amountDecimalSeparator(LocalConfiguration.current.locales[0])
-    var amountNumber by remember {
+    var amountNumber by rememberSaveable {
         mutableStateOf(initialItem?.itemAmount?.number(decimalSeparator) ?: "")
     }
-    var amountUnit by remember { mutableStateOf(initialItem?.itemAmount?.unit) }
-    var amountTouched by remember { mutableStateOf(false) }
+    var amountUnit by rememberSaveable(stateSaver = AmountUnitSaver) { mutableStateOf(initialItem?.itemAmount?.unit) }
+    var amountTouched by rememberSaveable { mutableStateOf(false) }
     // Set by Save with a number but no unit, so the field says why nothing happened.
-    var amountUnitMissing by remember { mutableStateOf(false) }
+    var amountUnitMissing by rememberSaveable { mutableStateOf(false) }
+    val amountView = remember { BringIntoViewRequester() }
     var amountLookedUp by remember { mutableStateOf(false) }
-    var notes by remember {
+    var notes by rememberSaveable {
         mutableStateOf(initialItem?.notes ?: "")
     }
-    var essential by remember {
+    var essential by rememberSaveable {
         mutableStateOf(initialItem?.essential ?: true)
     }
-    var notificationsEnabled by remember {
+    var notificationsEnabled by rememberSaveable {
         mutableStateOf(initialItem?.notificationsEnabled ?: true)
     }
 
@@ -236,9 +261,24 @@ fun AddEditItemScreen(
     )
     // The form as it opened: what a scan or an edit brought in isn't a change until it's touched,
     // so Back leaves such a form without asking.
-    var openedFields by remember { mutableStateOf(fields) }
+    var openedFields by rememberSaveable(stateSaver = AddItemFieldsSaver) { mutableStateOf(fields) }
     val hasChanges = fields != openedFields
     var showDiscard by remember { mutableStateOf(false) }
+    SideEffect { heldLink.formShown(HeldLink.Form.Item, hasChanges) }
+    DisposableEffect(heldLink) { onDispose { heldLink.formClosed(HeldLink.Form.Item) } }
+
+    // Recreated in another language, the category's own word follows it; saved as it was, the old
+    // language's word would become a new category.
+    val language = LocalConfiguration.current.locales[0].toLanguageTag()
+    var formLanguage by rememberSaveable { mutableStateOf(language) }
+    LaunchedEffect(language) {
+        if (formLanguage == language) return@LaunchedEffect
+        formLanguage = language
+        val word = categorySource?.let { categoryFieldText(it, state.categoryPreferences, labelOf) } ?: return@LaunchedEffect
+        if (openedFields.category == categoryWord) openedFields = openedFields.copy(category = word)
+        if (category == categoryWord) category = word
+        categoryWord = word
+    }
 
     // A scanned product the user has stored before goes back where it was put last time; the
     // last-used/default location above only stands for products the app hasn't seen stored.
@@ -284,15 +324,15 @@ fun AddEditItemScreen(
     // The product on this form, kept here because the scan state it came from doesn't last: the
     // scan overlay below starts from a clean slate, and the allergen warning stays for as long
     // as the product does.
-    var product by remember { mutableStateOf(scannedProductFor(barcode, state.scannedProduct)) }
-    var allergens by remember {
+    var product by rememberSaveable(stateSaver = ProductSaver) { mutableStateOf(scannedProductFor(barcode, state.scannedProduct)) }
+    var allergens by rememberSaveable {
         mutableStateOf(if (product != null) state.allergenWarnings else emptyList())
     }
 
     // The scanner offers its own photo suggestions and hands a tapped one over as the name, so
     // this form only finishes the job when Continue left it before the classifier was done. The
     // classifier stops with the scanner, hence classifying again here.
-    var photoToIdentify by remember {
+    var photoToIdentify by rememberSaveable {
         mutableStateOf(imageUrl.takeIf { state.isLabelingPhoto && name.isBlank() })
     }
     var photoSuggestions by remember { mutableStateOf(emptyList<FoodLabelSuggestion>()) }
@@ -305,8 +345,11 @@ fun AddEditItemScreen(
     // Embedded scan flow: reuses ScannerScreen as a full-screen overlay on top of this form
     // instead of navigating away, so fields already typed here (quantity, notes, storage
     // location, essential) survive a scan rather than being lost to a fresh screen instance.
-    var showScanner by remember { mutableStateOf(false) }
-    var scannerMode by remember { mutableStateOf(CameraScanMode.BARCODE) }
+    var showScanner by rememberSaveable { mutableStateOf(false) }
+    var scannerMode by rememberSaveable(stateSaver = ScanModeSaver) { mutableStateOf(CameraScanMode.BARCODE) }
+    // Already open as the form appears only when the activity was recreated under it: the scan
+    // starts afresh, without what the old one had read.
+    LaunchedEffect(Unit) { if (showScanner) stateHolder.clearScanResults() }
 
     fun openScanner(mode: CameraScanMode) {
         // Not clearScanState: a shopping list entry this form is filling in outlives the scan.
@@ -324,16 +367,29 @@ fun AddEditItemScreen(
         if (hasChanges) showDiscard = true else onNavigateBack()
     }
 
+    // Two frames on: the error under the field is laid out, and the field's own scroll to its
+    // cursor, which a move of focus starts and which would cancel this one, has begun.
+    fun scrollOnceLaidOut(scroll: suspend () -> Unit) {
+        scope.launch {
+            repeat(2) { withFrameNanos {} }
+            scroll()
+        }
+    }
+
     fun saveItem() {
+        // A number without a unit isn't an amount: ask for the unit rather than drop the number.
+        // Marked together with a missing name; the form goes to the first one.
+        amountUnitMissing = parseAmountNumber(amountNumber) != null && amountUnit == null
         if (name.isBlank()) {
             nameMissing = true
             nameFocus.requestFocus()
-            scope.launch { scrollState.animateScrollTo(0) }
+            scrollOnceLaidOut { scrollState.animateScrollTo(0) }
             return
         }
-        // A number without a unit isn't an amount: ask for the unit rather than drop the number.
-        if (parseAmountNumber(amountNumber) != null && amountUnit == null) {
-            amountUnitMissing = true
+        if (amountUnitMissing) {
+            // What is needed next is a tap on a unit, not the keyboard.
+            focusManager.clearFocus()
+            scrollOnceLaidOut { amountView.bringIntoView() }
             return
         }
         val item = PantryItem(
@@ -374,7 +430,7 @@ fun AddEditItemScreen(
         )
     }
 
-    if (showDiscard) {
+    if (showDiscard || (heldLink.isWaiting && hasChanges)) {
         LarderDialog(
             title = stringResource(R.string.discard_changes_title),
             text = if (initialItem != null) {
@@ -388,7 +444,10 @@ fun AddEditItemScreen(
                 onNavigateBack()
             },
             dismissLabel = stringResource(R.string.discard_changes_keep),
-            onDismissRequest = { showDiscard = false },
+            onDismissRequest = {
+                showDiscard = false
+                heldLink.keepEditing()
+            },
             // A tap outside must not settle this; Back means keep editing.
             dismissOnClickOutside = false,
             destructive = true
@@ -505,8 +564,7 @@ fun AddEditItemScreen(
                         // per-category default shelf life apply to an item with no barcode to
                         // remember one against.
                         if (category.isBlank()) {
-                            categorySource = suggestion.category
-                            category = categoryFieldText(suggestion.category, state.categoryPreferences, labelOf)
+                            showCategory(suggestion.category)
                         }
                         focusManager.clearFocus()
                     }
@@ -636,7 +694,8 @@ fun AddEditItemScreen(
                     amountUnit = it
                     amountTouched = true
                     amountUnitMissing = false
-                }
+                },
+                modifier = Modifier.bringIntoViewRequester(amountView)
             )
 
             LarderTextField(
@@ -695,8 +754,7 @@ fun AddEditItemScreen(
                 scannedImageUrl?.let { imageUrl = it }
                 // A photo suggestion's category is a guess, so it leaves an existing one alone.
                 if (scannedCategory != null && (scannedBarcode != null || category.isBlank())) {
-                    categorySource = scannedCategory
-                    category = categoryFieldText(scannedCategory, state.categoryPreferences, labelOf)
+                    showCategory(scannedCategory)
                 }
                 // A date read off the packaging wins; otherwise fall back to what this barcode
                 // (or its category) suggests. Either way this is the scan's answer rather than
@@ -905,13 +963,19 @@ private fun AddItemDateCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LarderIcon(LarderIcons.CalendarDays, contentDescription = null, tint = scheme.primary)
-                Text(
-                    text = formatLocalDate(date),
-                    style = MaterialTheme.typography.titleLarge.merge(LarderTabularNumbers),
-                    color = scheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                LarderBesideOrBelow(
+                    modifier = Modifier.weight(1f),
+                    gap = LarderSpace.s2,
+                    leadOnOneLine = LocalDensity.current.fontScale >= 1.5f,
+                    lead = {
+                        Text(
+                            text = formatLocalDate(date),
+                            style = MaterialTheme.typography.titleLarge.merge(LarderTabularNumbers),
+                            color = scheme.onSurface
+                        )
+                    },
+                    trail = { StatusChip(status = status, text = statusText) }
                 )
-                StatusChip(status = status, text = statusText)
             }
             caption?.let {
                 AddItemDateNote(it, LarderIcons.Sparkles, scheme.primary, scheme.onSurfaceVariant)
@@ -996,10 +1060,11 @@ private fun ItemAmountField(
     unit: AmountUnit?,
     unitMissing: Boolean,
     onNumberChange: (String) -> Unit,
-    onUnitChange: (AmountUnit?) -> Unit
+    onUnitChange: (AmountUnit?) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth()) {
         LarderTextField(
             value = number,
             onValueChange = { if (isAmountNumberInput(it)) onNumberChange(it) },
@@ -1057,6 +1122,16 @@ internal fun AddItemDateCardPreview() = LarderPreview {
         LocalDate(2062, 11, 24), today, 13169, ExpiryStatus.FRESH, null,
         "This date is over 10 years away. Check the year.", {}, {}, {}
     )
+}
+
+/** The largest text and display size: the status goes under the date. */
+@Preview(locale = "de", widthDp = 336, heightDp = 1000, fontScale = 2f)
+@Preview(locale = "ru", widthDp = 336, heightDp = 1000, fontScale = 2f)
+@Composable
+internal fun AddItemDateCardLargestTextPreview() = LarderPreview {
+    val today = LocalDate(2026, 12, 29)
+    AddItemDateCard(LocalDate(2027, 1, 5), today, 7, ExpiryStatus.FRESH, null, null, {}, {}, {})
+    AddItemDateCard(LocalDate(2026, 12, 28), today, -1, ExpiryStatus.EXPIRED, null, null, {}, {}, {})
 }
 
 @PreviewLightDark

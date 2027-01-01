@@ -29,6 +29,7 @@ import com.foodtracker.model.Staple
 import com.foodtracker.model.UNCATEGORIZED_ORIGIN
 import com.foodtracker.model.resolveCategoryDisplayName
 import com.foodtracker.model.resolveCategoryOrigin
+import com.foodtracker.model.withUncategorizedName
 import com.foodtracker.model.resolveShoppingSectionId
 import com.foodtracker.parser.GS1BarcodeParser
 import com.foodtracker.parser.ReceiptLine
@@ -52,6 +53,7 @@ import com.foodtracker.staples.mayRestore
 import com.foodtracker.staples.ordered
 import com.foodtracker.staples.stapleKey
 import com.foodtracker.util.DateUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,6 +73,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -220,8 +224,9 @@ class PantryStateHolder(
     /** The staples' own table. In memory by default, so fakes that don't care need not pass one. */
     private val stapleRepository: StapleRepository = InMemoryStapleRepository(),
     /** Localized label for the "Other" bucket (see [UNCATEGORIZED_ORIGIN]) - seeded as that
-     *  sentinel category's initial display name the first time it's registered, so it reads
-     *  correctly in the device's language rather than a hardcoded English default. */
+     *  sentinel category's initial display name the first time it's registered. Whatever language
+     *  it was stored in, it is read back under one fixed name (see [withUncategorizedName]), so
+     *  it follows a later change of the app's language. */
     private val uncategorizedLabel: String,
     private val openFoodFactsApi: OpenFoodFactsApi = OpenFoodFactsApi(),
     private val coroutineScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -235,7 +240,11 @@ class PantryStateHolder(
     private val todayProvider: () -> LocalDate = DateUtils::today,
     /** A clock that only moves forward, in milliseconds, for Batch mode's date window (see
      *  [BatchDateWindow]). Injectable so a test can let the window run out without waiting. */
-    private val nowMillis: () -> Long = ::monotonicMillis
+    private val nowMillis: () -> Long = ::monotonicMillis,
+    /** Runs a block of repository writes as one database transaction: all of them, or none when
+     *  it throws. Plain by default, for fakes; the app passes Room's (AppModule). Inside it, only
+     *  suspend calls: a flow collected there would wait for the transaction itself. */
+    private val databaseTransaction: suspend (block: suspend () -> Unit) -> Unit = { block -> block() }
 ) {
     // Read once. getSettings() is a synchronous SharedPreferences read plus a JSON decode, and
     // it happens while the DI graph is being built — i.e. on the main thread during startup.
@@ -255,6 +264,9 @@ class PantryStateHolder(
     /** Category preferences, shared by the pantry derivation and the shopping list derivation so
      *  the underlying Room query runs once rather than once per consumer. */
     private val preferencesState = MutableStateFlow(emptyList<CategoryPreference>())
+
+    /** Held by a restore's database part and by [registerCategories], taken before the transaction. */
+    private val restoreOrRegister = Mutex()
 
     /** The date the pantry is derived against. An input to [basePantry] like any other, so when
      *  the day rolls over every "expires in N days" label and status is rebuilt.
@@ -338,7 +350,9 @@ class PantryStateHolder(
             }
                 .flowOn(computationContext)
                 .collect { (base, filter, filtered) ->
-                    registerCategories(base.items.mapNotNull { it.category })
+                    registerCategories(base.items.mapNotNull { it.category }) {
+                        repository.getItemsFlow().first().mapNotNull { it.category }
+                    }
                     // Before isLoading drops below, so needsOnboarding can't flash true for
                     // someone upgrading with a full pantry.
                     if (base.items.isNotEmpty()) completeOnboarding()
@@ -415,7 +429,9 @@ class PantryStateHolder(
                     // Categories still register from here: the shopping list no longer groups
                     // by them, but an entry's category is carried into the pantry on purchase,
                     // so Settings should know it as soon as it is seen.
-                    registerCategories(entries.mapNotNull { it.category })
+                    registerCategories(entries.mapNotNull { it.category }) {
+                        shoppingListRepository.getEntriesFlow().first().mapNotNull { it.category }
+                    }
                     _uiState.update {
                         it.copy(shoppingList = entries, shoppingRows = rows, shoppingSections = sections)
                     }
@@ -489,7 +505,8 @@ class PantryStateHolder(
 
     private fun observeCategoryPreferences() {
         coroutineScope.launch {
-            categoryPreferenceRepository.getPreferencesFlow().collectLatest { preferences ->
+            categoryPreferenceRepository.getPreferencesFlow().collectLatest { stored ->
+                val preferences = stored.withUncategorizedName()
                 preferencesState.value = preferences
                 val rows = PantryDerivation.buildCategoryRows(preferences)
                 _uiState.update { it.copy(categoryPreferences = preferences, categoryRows = rows) }
@@ -500,18 +517,27 @@ class PantryStateHolder(
     /** Auto-registers any category in [origins] not already known, so it shows up in Settings
      *  (see CategorySettingsScreen) the first time a product carrying it is scanned or added,
      *  without requiring the user to configure anything up front. Origins already known (per the
-     *  latest [PantryUiState.categoryPreferences]) are skipped without a DB write. */
-    private suspend fun registerCategories(origins: List<String>) {
+     *  latest [PantryUiState.categoryPreferences]) are skipped without a DB write.
+     *
+     *  [stored] reads the origins as they are now: a Replace restore changes the rows and the
+     *  preferences in one commit, so [origins] may still be the old rows' when the preferences
+     *  are already the backup's, and would bring the old categories back. */
+    private suspend fun registerCategories(origins: List<String>, stored: suspend () -> List<String>) {
         // Read from preferencesState rather than _uiState: it is written first in
         // observeCategoryPreferences, so it can't lag behind the preferences this derivation
         // just ran with and cause a redundant re-registration.
         val known = preferencesState.value.map { it.originName }.toSet()
-        val newOrigins = origins.distinct().filterNot { it in known }
-        if (newOrigins.isEmpty()) return
-        var nextSortOrder = (categoryPreferenceRepository.getMaxSortOrder() ?: -1.0) + 1.0
-        newOrigins.forEach { origin ->
-            categoryPreferenceRepository.registerIfAbsent(origin, nextSortOrder)
-            nextSortOrder += 1.0
+        val unknownOrigins = origins.distinct().filterNot { it in known }
+        if (unknownOrigins.isEmpty()) return
+        // No restore between the check and the write.
+        restoreOrRegister.withLock {
+            val newOrigins = unknownOrigins intersect stored().toSet()
+            if (newOrigins.isEmpty()) return
+            var nextSortOrder = (categoryPreferenceRepository.getMaxSortOrder() ?: -1.0) + 1.0
+            newOrigins.forEach { origin ->
+                categoryPreferenceRepository.registerIfAbsent(origin, nextSortOrder)
+                nextSortOrder += 1.0
+            }
         }
     }
 
@@ -634,6 +660,9 @@ class PantryStateHolder(
      * [RestoreMode.REPLACE] clears local data first and also restores the backup's settings;
      * merge deliberately leaves settings alone, since those are the settings of the device the
      * user is holding rather than of the file they are importing.
+     *
+     * All or nothing: a write that fails, or the app being killed half way, leaves everything as
+     * it was ([BackupReadResult.NotRestored]).
      */
     fun restoreBackup(
         raw: String,
@@ -645,12 +674,56 @@ class PantryStateHolder(
             onComplete(result, RestoreSummary())
             return
         }
+        // Said to have nothing to restore, so Replace must not clear anything for it either.
+        if (result.document.isEmpty) {
+            onComplete(result, RestoreSummary())
+            return
+        }
         coroutineScope.launch {
-            onComplete(result, applyRestore(result.document, mode))
+            val summary = try {
+                applyRestore(result.document, mode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onComplete(BackupReadResult.NotRestored(e), RestoreSummary())
+                return@launch
+            }
+            onComplete(result, summary)
         }
     }
 
     private suspend fun applyRestore(document: BackupDocument, mode: RestoreMode): RestoreSummary {
+        // What a merge leaves alone, read before the transaction (see [databaseTransaction]).
+        val merging = mode == RestoreMode.MERGE
+        val existingItemIds =
+            if (merging) repository.getItemsFlow().first().mapTo(HashSet()) { it.id } else emptySet()
+        val existingEntryIds =
+            if (merging) shoppingListRepository.getEntriesFlow().first().mapTo(HashSet()) { it.id } else emptySet()
+
+        var summary = RestoreSummary()
+        restoreOrRegister.withLock {
+            databaseTransaction { summary = writeRestore(document, mode, existingItemIds, existingEntryIds) }
+        }
+
+        if (mode == RestoreMode.REPLACE) {
+            // Not in the database, so only once that part is in.
+            // Someone restoring a backup is past first run, even if the backup is older than
+            // onboarding or the pantry in it is empty.
+            updateSettings(document.settings.copy(onboardingCompleted = true))
+            // Stored before this returns, not whenever the collector gets to it: the reminders set
+            // right after a restore read the stored settings.
+            settingsRepository.saveSettings(settingsState.value)
+        }
+        return summary
+    }
+
+    /** The database part of a restore, run in one [databaseTransaction]. */
+    private suspend fun writeRestore(
+        document: BackupDocument,
+        mode: RestoreMode,
+        existingItemIds: Set<String>,
+        existingEntryIds: Set<String>
+    ): RestoreSummary {
         if (mode == RestoreMode.REPLACE) {
             repository.clearAll()
             shoppingListRepository.clearAll()
@@ -671,22 +744,20 @@ class PantryStateHolder(
         // merge a section that already exists keeps the device's own name, order and collapse
         // state - the user may have rearranged it since the backup was taken.
         val existingSectionIds = shoppingSectionRepository.getAll().mapTo(HashSet()) { it.id }
-        shoppingSectionRepository.upsertAll(
+        val sections =
             document.shoppingSections.filter { !it.isDefault && (mode == RestoreMode.REPLACE || it.id !in existingSectionIds) }
-        )
+        shoppingSectionRepository.upsertAll(sections)
 
-        val existingItemIds = repository.getItemsFlow().first().mapTo(HashSet()) { it.id }
         var itemsRestored = 0
         document.items.forEach { item ->
-            if (mode == RestoreMode.MERGE && item.id in existingItemIds) return@forEach
+            if (item.id in existingItemIds) return@forEach
             repository.saveItem(item)
             itemsRestored++
         }
 
-        val existingEntryIds = shoppingListRepository.getEntriesFlow().first().mapTo(HashSet()) { it.id }
         var entriesRestored = 0
         document.shoppingList.forEach { entry ->
-            if (mode == RestoreMode.MERGE && entry.id in existingEntryIds) return@forEach
+            if (entry.id in existingEntryIds) return@forEach
             shoppingListRepository.addEntry(entry)
             entriesRestored++
         }
@@ -696,19 +767,15 @@ class PantryStateHolder(
         localProductRepository.saveAll(document.products)
         document.knownProductNames.forEach { productNameRepository.recordName(it) }
 
-        if (mode == RestoreMode.REPLACE) {
-            // Someone restoring a backup is past first run, even if the backup is older than
-            // onboarding or the pantry in it is empty.
-            updateSettings(document.settings.copy(onboardingCompleted = true))
-        }
-
         return RestoreSummary(
             itemsRestored = itemsRestored,
             shoppingEntriesRestored = entriesRestored,
             productsRestored = document.products.size,
             categoriesRestored = document.categoryPreferences.size,
             settingsRestored = mode == RestoreMode.REPLACE,
-            staplesRestored = staplesRestored
+            staplesRestored = staplesRestored,
+            sectionsRestored = sections.size,
+            namesRestored = document.knownProductNames.size
         )
     }
 
@@ -1391,6 +1458,10 @@ class PantryStateHolder(
         val categorized = item.copy(
             category = resolveCategoryOrigin(item.category, _uiState.value.categoryPreferences)
         )
+        // Taken now, not once the save gets that far: the form is gone by then, and leaving it
+        // drops the entry it was filling in (see [clearScanState]).
+        val scanEntryId = _uiState.value.scanningShoppingListEntryId
+        _uiState.update { it.copy(scanningShoppingListEntryId = null) }
         coroutineScope.launch {
             val isNewItem = repository.getItem(item.id) == null
             // Nobody chose an amount for a new item saved from elsewhere: it takes the product's.
@@ -1423,7 +1494,6 @@ class PantryStateHolder(
                 if (amountChosen) localProductRepository.recordLastAmount(barcode, amountMemoryText(resolvedItem.itemAmount))
             }
             if (isNewItem) {
-                val scanEntryId = _uiState.value.scanningShoppingListEntryId
                 if (scanEntryId != null) {
                     shoppingListRepository.deleteEntry(scanEntryId)
                 } else if (resolvedItem.barcode != null) {
@@ -1494,11 +1564,15 @@ class PantryStateHolder(
      *  [deleteItem] removes a whole item, except an essential item is also re-added to the
      *  shopping list here (a plain [deleteItem] never does that).
      *  [onItemRemoved] fires only when that full removal happens, receiving the item's state
-     *  just before removal (quantity 1), so callers that mirror side effects onto a removed
+     *  just before removal (quantity 1) and whether the removal added a shopping-list entry for
+     *  it (false when it was there already), so callers that mirror side effects onto a removed
      *  item (e.g. cancelling its scheduled notification) know not to do so for a plain
      *  decrement that leaves the item in place, and can offer an undo (see [restoreItem]). */
-    fun decrementQuantity(id: String, onItemRemoved: (PantryItem) -> Unit = {}) {
-        coroutineScope.launch { decrementQuantityNow(id, onItemRemoved) }
+    fun decrementQuantity(id: String, onItemRemoved: (PantryItem, addedToShoppingList: Boolean) -> Unit = { _, _ -> }) {
+        coroutineScope.launch {
+            val done = decrementQuantityNow(id) ?: return@launch
+            if (done.removed) onItemRemoved(done.item, done.addedToShoppingList)
+        }
     }
 
     /** What [decrementQuantityNow] did to [item] (its state before): [removed] when that was its
@@ -1512,8 +1586,8 @@ class PantryStateHolder(
     )
 
     /** [decrementQuantity] on the caller's coroutine, saying what it did; null when [id] is no
-     *  longer in the pantry. [onItemRemoved] runs at the same point, after the delete and before
-     *  the shopping-list add. Used by the assistant actions, which answer only once it is done. */
+     *  longer in the pantry. [onItemRemoved] runs after the delete and before the shopping-list
+     *  add. Used by the assistant actions, which answer only once it is done. */
     suspend fun decrementQuantityNow(id: String, onItemRemoved: (PantryItem) -> Unit = {}): Decremented? {
         val item = repository.getItem(id) ?: return null
         return if (item.quantity <= 1) {
@@ -1555,25 +1629,26 @@ class PantryStateHolder(
      *  removes the item from the pantry and adds it to the shopping list unconditionally,
      *  regardless of its [PantryItem.essential] flag — unlike [decrementQuantity], this is a
      *  deliberate user choice rather than an automatic essential-item safeguard.
-     *  [onItemRemoved] receives the removed item's last known state, so callers can offer an
-     *  undo (see [restoreItem], passing removedFromShoppingList = true). */
-    fun moveToShoppingList(id: String, onItemRemoved: (PantryItem) -> Unit = {}) {
+     *  [onItemRemoved] receives the removed item's last known state and whether an entry was
+     *  added for it (false when it was on the list already), so callers can offer an undo (see
+     *  [restoreItem]). */
+    fun moveToShoppingList(id: String, onItemRemoved: (PantryItem, addedToShoppingList: Boolean) -> Unit = { _, _ -> }) {
         coroutineScope.launch {
             val item = repository.getItem(id)
             repository.deleteItem(id)
             if (item != null) {
-                addToShoppingListIfAbsent(item.name, item.barcode, item.category)
-                onItemRemoved(item)
+                val added = addToShoppingListIfAbsent(item.name, item.barcode, item.category)
+                onItemRemoved(item, added)
             }
         }
     }
 
     /** Reverses a [deleteItem]/[decrementQuantity] removal by putting [item] straight back
      *  (its id is preserved, so this is an upsert onto the same row rather than a new item).
-     *  Pass [removedFromShoppingList] = true only when reversing a [decrementQuantity] full
-     *  removal that added a shopping-list entry for it (i.e. the removed item was essential),
-     *  so that entry is undone too; a plain [deleteItem] never added one, so leave it false
-     *  there. */
+     *  Pass [removedFromShoppingList] = true only when the removal being reversed added a
+     *  shopping-list entry for it (as [decrementQuantity] and [moveToShoppingList] report), so
+     *  that entry is undone too; an entry that was there before is the person's own and stays. A
+     *  plain [deleteItem] never added one, so leave it false there. */
     fun restoreItem(item: PantryItem, removedFromShoppingList: Boolean = false) {
         coroutineScope.launch {
             repository.saveItem(item)
@@ -1950,7 +2025,9 @@ class PantryStateHolder(
         val sanitized = days?.coerceIn(0, ShelfLife.MAX_LEARNABLE_DAYS)
         coroutineScope.launch {
             categoryPreferenceRepository.updateEntries(
-                prefs.filter { it.displayName == target.displayName && it.defaultShelfLifeDays != sanitized }
+                // All of them, changed or not: writing only some would leave merged categories
+                // stored under different names (see withUncategorizedName).
+                prefs.filter { it.displayName == target.displayName }
                     .map { it.copy(defaultShelfLifeDays = sanitized) }
             )
         }

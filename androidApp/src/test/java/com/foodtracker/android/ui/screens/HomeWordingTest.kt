@@ -47,7 +47,7 @@ class HomeWordingTest {
     fun testEnglishCalmSentences() {
         assertEquals(
             "Next up: Semi-skimmed milk on Friday",
-            homeLedeText(resources, HomeLede.NextUp("Semi-skimmed milk", friday))
+            homeLedeText(resources, HomeLede.NextUp("Semi-skimmed milk", friday, 6))
         )
         assertEquals("Nothing needs using this week", homeLedeText(resources, HomeLede.NothingThisWeek))
         assertNull(homeLedeText(resources, HomeLede.None))
@@ -65,12 +65,32 @@ class HomeWordingTest {
     @Test
     @Config(sdk = [34], qualifiers = "ru")
     fun testRussianWeekdayTakesItsPreposition() {
-        assertEquals("Дальше: Молоко в пятницу", homeLedeText(resources, HomeLede.NextUp("Молоко", friday)))
+        assertEquals("Дальше: Молоко в пятницу", homeLedeText(resources, HomeLede.NextUp("Молоко", friday, 3)))
         assertEquals(
             "Дальше: Молоко во вторник",
-            homeLedeText(resources, HomeLede.NextUp("Молоко", LocalDate(2026, 11, 3)))
+            homeLedeText(resources, HomeLede.NextUp("Молоко", LocalDate(2026, 11, 3), 2))
         )
     }
+
+    /** A week ahead has today's weekday, so "on Friday" would read as today. */
+    private fun assertAWeekAhead(expected: String) =
+        assertEquals(expected, homeLedeText(resources, HomeLede.NextUp("Milk", friday, 7)))
+
+    @Test
+    @Config(sdk = [34], qualifiers = "en")
+    fun testEnglishAWeekAheadCountsDays() = assertAWeekAhead("Next up: Milk in 7 days")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "ru")
+    fun testRussianAWeekAheadCountsDays() = assertAWeekAhead("Дальше: Milk через 7 дней")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "fr")
+    fun testFrenchAWeekAheadCountsDays() = assertAWeekAhead("Ensuite : Milk arrive à sa date dans 7 jours")
+
+    @Test
+    @Config(sdk = [34], qualifiers = "de")
+    fun testGermanAWeekAheadCountsDays() = assertAWeekAhead("Als Nächstes: Milk in 7 Tagen")
 
     private fun row(id: String) = PantryRow(
         item = PantryItem(id = id, name = id, expiryDate = friday, addedDate = friday),
@@ -87,20 +107,28 @@ class HomeWordingTest {
 
     @Test
     fun testPaneFallsBackToTheFirstRow() {
-        assertEquals("a", homePaneItemId(null, sections, searching = false, selecting = false))
-        assertEquals("a", homePaneItemId("gone", sections, searching = false, selecting = false))
+        assertEquals("a", homePaneItemId(null, sections, searching = false, selecting = false, pickedGone = false))
+        assertEquals("a", homePaneItemId("filteredOut", sections, searching = false, selecting = false, pickedGone = false))
+    }
+
+    // Use one or Delete in the pane: the next row must not land under the same finger.
+    @Test
+    fun testPaneIsBlankOnceThePickedItemHasLeftThePantry() {
+        assertNull(homePaneItemId("used", sections, searching = false, selecting = false, pickedGone = true))
+        // Undo: back in the pantry, back in the pane.
+        assertEquals("a", homePaneItemId("a", sections, searching = false, selecting = false, pickedGone = false))
     }
 
     @Test
     fun testPaneKeepsThePickedRowWhileItIsListed() {
-        assertEquals("b", homePaneItemId("b", sections, searching = false, selecting = false))
-        assertEquals("b", homePaneItemId("b", sections, searching = true, selecting = false))
+        assertEquals("b", homePaneItemId("b", sections, searching = false, selecting = false, pickedGone = false))
+        assertEquals("b", homePaneItemId("b", sections, searching = true, selecting = false, pickedGone = false))
     }
 
     @Test
     fun testPaneIsBlankWhileSelectingAndUntilAResultIsPicked() {
-        assertNull(homePaneItemId("b", sections, searching = false, selecting = true))
-        assertNull(homePaneItemId(null, sections, searching = true, selecting = false))
-        assertNull(homePaneItemId("gone", sections, searching = true, selecting = false))
+        assertNull(homePaneItemId("b", sections, searching = false, selecting = true, pickedGone = false))
+        assertNull(homePaneItemId(null, sections, searching = true, selecting = false, pickedGone = false))
+        assertNull(homePaneItemId("filteredOut", sections, searching = true, selecting = false, pickedGone = false))
     }
 }

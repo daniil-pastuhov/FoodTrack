@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Long-press shortcuts on the launcher icon, for the three things the app is opened to do.
-  Each carries MainActivity.EXTRA_SHORTCUT, which applyScreenFromIntent routes; they are not
-  URI-schemed because nothing outside the app needs to link here.
+  Each carries MainActivity.EXTRA_SHORTCUT, which ShortcutActivity hands on and
+  applyScreenFromIntent routes; they are not URI-schemed because nothing outside the app needs to
+  link here.
 
   targetPackage/targetClass are required on the inner intent even though it points at our own
   activity — a shortcut intent is resolved by the launcher's process, not ours, so a bare
-  action would not find MainActivity.
+  action would not find it.
 -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
@@ -18,7 +19,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.foodtracker.android"
-            android:targetClass="com.foodtracker.android.MainActivity">
+            android:targetClass="com.foodtracker.android.ShortcutActivity">
             <extra
                 android:name="com.foodtracker.android.EXTRA_SHORTCUT"
                 android:value="scan" />
@@ -34,7 +35,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.foodtracker.android"
-            android:targetClass="com.foodtracker.android.MainActivity">
+            android:targetClass="com.foodtracker.android.ShortcutActivity">
             <extra
                 android:name="com.foodtracker.android.EXTRA_SHORTCUT"
                 android:value="add_item" />
@@ -50,7 +51,7 @@
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.foodtracker.android"
-            android:targetClass="com.foodtracker.android.MainActivity">
+            android:targetClass="com.foodtracker.android.ShortcutActivity">
             <extra
                 android:name="com.foodtracker.android.EXTRA_SHORTCUT"
                 android:value="shopping_list" />

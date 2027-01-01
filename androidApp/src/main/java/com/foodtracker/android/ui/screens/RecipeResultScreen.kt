@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,8 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +47,7 @@ import com.foodtracker.android.R
 import com.foodtracker.android.ui.design.EmptyState
 import com.foodtracker.android.ui.design.LarderCallout
 import com.foodtracker.android.ui.design.LarderCalloutKind
+import com.foodtracker.android.ui.design.LarderDialog
 import com.foodtracker.android.ui.design.LarderDivider
 import com.foodtracker.android.ui.design.LarderGroup
 import com.foodtracker.android.ui.design.LarderIcon
@@ -51,6 +56,7 @@ import com.foodtracker.android.ui.design.LarderIcons
 import com.foodtracker.android.ui.design.LarderTopBar
 import com.foodtracker.android.ui.design.LarderFavouriteButton
 import com.foodtracker.android.ui.design.SectionHeader
+import com.foodtracker.android.ui.navigation.HeldLink
 import com.foodtracker.android.ui.theme.LarderRadius
 import com.foodtracker.android.ui.theme.LarderSpace
 import com.foodtracker.android.ui.theme.LarderTheme
@@ -206,13 +212,18 @@ fun RecipeResultScreen(
     onEditOwn: (String) -> Unit = {},
     /** Shown right after it was written: the warning it was written with. Opened later (from the
      *  list, a suggestion, after a relaunch), the past-date warning is worked out live from the
-     *  pantry ([withLivePastDate]). */
-    justWritten: Boolean = false
+     *  pantry ([withLivePastDate]); so is an own or imported recipe's at once, having had no ticked
+     *  items to store one from. */
+    justWritten: Boolean = false,
+    /** Where a link from outside waits while a note is being written, for the question below. */
+    heldLink: HeldLink = remember { HeldLink() }
 ) {
     val state by stateHolder.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val saved = state.saved.firstOrNull { it.id == savedId }
-    val stored = saved?.recipe?.let { if (justWritten) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames) }
+    val stored = saved?.recipe?.let {
+        if (justWritten && !it.source.isPersons) it else it.withLivePastDate(state.homeItems, state.stapleMatchNames)
+    }
     // The person's own: which ingredients are at home is worked out live from the pantry.
     val ownAtHome = remember(stored, state.homeItems, state.stapleMatchNames) {
         stored?.takeIf { it.source.isPersons }?.let { recipeAtHome(it, state.homeItems, state.stapleMatchNames) }
@@ -243,12 +254,23 @@ fun RecipeResultScreen(
         pictures = CastPictures(dish = documentPictures.dish ?: importPhoto ?: ownPhoto, dishMadeByAi = documentPictures.dish != null, steps = documentPictures.steps),
         facts = recipe?.let { castFacts(context.resources, it) } ?: emptyList()
     )
+    // A note typed and not saved: Back, the system's or the bar's, or a link asks before dropping it.
+    // Null until the note has said, which it does just after the page is back on screen.
+    var noteReport by remember(savedId) { mutableStateOf<Boolean?>(null) }
+    val noteUnsaved = noteReport == true
+    var confirmDiscard by remember { mutableStateOf(false) }
+    BackHandler(enabled = noteUnsaved) { confirmDiscard = true }
+    // That the page has gone is FoodTrackerRoot's to say: the note is kept under its recipe's editor.
+    SideEffect {
+        val unsaved = if (photosOf == null) false else noteReport
+        if (unsaved != null) heldLink.formShown(HeldLink.Form.RecipeNote, unsaved)
+    }
     Scaffold(
         bottomBar = { cast.page?.let { CastControlBar(it, cast.lastPage, cast.previous, cast.next, cast.stop, deviceName = cast.deviceName) } },
         topBar = {
             LarderTopBar(
                 title = stringResource(if (menu != null) R.string.recipe_menu_bar_title else R.string.recipe_result_title),
-                onBack = onBack,
+                onBack = { if (noteUnsaved) confirmDiscard = true else onBack() },
                 actions = {
                     if (saved != null && recipe?.source?.isPersons == true) {
                         LarderIconButton(
@@ -285,7 +307,8 @@ fun RecipeResultScreen(
         },
         modifier = Modifier.fillMaxSize()
     ) { padding ->
-        Box(modifier = Modifier.padding(padding)) {
+        // Ends at the keyboard while a note is typed; the bars' own insets are not counted twice.
+        Box(modifier = Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
             when {
                 recipe != null -> {
                     PictureNoticeLifetime(stateHolder, savedId)
@@ -294,6 +317,7 @@ fun RecipeResultScreen(
                         shopping = shopping,
                         pictures = documentPictures,
                         notice = state.pictureNotices[savedId],
+                        beforeChanges = savedId in state.beforeChanges,
                         report = saved?.let(state::reportFoot) ?: ReportFoot.HIDDEN,
                         onReport = { stateHolder.openReport(savedId) },
                         atHome = ownAtHome,
@@ -309,19 +333,46 @@ fun RecipeResultScreen(
                         },
                         // Every saved single recipe takes a note (RecipeNotes.kt).
                         note = if (photosOf != null) {
-                            { RecipeNoteHost(stateHolder, state, savedId, photosOf) }
+                            { RecipeNoteHost(stateHolder, state, savedId, photosOf, onUnsavedChange = { noteReport = it }) }
                         } else {
                             null
                         }
                     )
                 }
-                menu != null -> MenuDocument(menu, today, onOpenDish, shopping, report = saved?.let(state::reportFoot) ?: ReportFoot.HIDDEN, onReport = { stateHolder.openReport(savedId) })
+                menu != null -> {
+                    PictureNoticeLifetime(stateHolder, savedId)
+                    MenuDocument(
+                        menu,
+                        today,
+                        onOpenDish,
+                        shopping,
+                        beforeChanges = savedId in state.beforeChanges,
+                        report = saved?.let(state::reportFoot) ?: ReportFoot.HIDDEN,
+                        onReport = { stateHolder.openReport(savedId) }
+                    )
+                }
                 // Still loading, or deleted from another screen.
                 state.savedLoaded -> EmptyState(title = stringResource(R.string.recipe_not_found), art = null)
             }
         }
     }
     ReportHost(stateHolder, state, savedId)
+    if (confirmDiscard || (heldLink.isWaiting && noteUnsaved)) {
+        LarderDialog(
+            title = stringResource(R.string.discard_changes_title),
+            confirmLabel = stringResource(R.string.discard_changes_confirm),
+            onConfirm = {
+                confirmDiscard = false
+                onBack()
+            },
+            onDismissRequest = {
+                confirmDiscard = false
+                heldLink.keepEditing()
+            },
+            dismissLabel = stringResource(R.string.discard_changes_keep),
+            destructive = true
+        )
+    }
 }
 
 /** One dish of a saved menu, in the recipe's own layout; its day and course in the bar. */
@@ -396,6 +447,8 @@ internal fun MenuDocument(
     today: LocalDate,
     onOpenDish: (day: Int, course: Int) -> Unit,
     shopping: RecipeShoppingActions = RecipeShoppingActions(),
+    /** As [RecipeDocument]'s. */
+    beforeChanges: Boolean = false,
     report: ReportFoot = ReportFoot.HIDDEN,
     onReport: () -> Unit = {}
 ) {
@@ -424,6 +477,7 @@ internal fun MenuDocument(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            if (beforeChanges) BeforeChangesLine()
             PastDateCallout(menu.pastDate, Modifier.padding(top = LarderSpace.s3))
             // One list for every dish of every day; each dish also offers its own.
             AddToShoppingButton(
@@ -471,6 +525,8 @@ internal fun RecipeDocument(
     pictures: RecipeDocumentPictures = RecipeDocumentPictures(),
     /** Pictures asked for and not made: only on the result that has just arrived. */
     notice: PictureNotice? = null,
+    /** Asked for before the person's last changes: only on the result that has just arrived. */
+    beforeChanges: Boolean = false,
     report: ReportFoot = ReportFoot.HIDDEN,
     onReport: () -> Unit = {},
     /** The person's own recipe: how much of it is at home ("2 of 5 at home"). */
@@ -564,6 +620,7 @@ internal fun RecipeDocument(
                 if (recipe.adjustedOnDevice) RecipeFact(LarderIcons.NotebookPen, stringResource(R.string.recipe_note_adjusted_fact))
             }
             castAction?.let { Box(Modifier.padding(top = LarderSpace.s4)) { it() } }
+            if (beforeChanges) BeforeChangesLine()
             if (notice?.dishFailed == true) {
                 PictureLine(stringResource(R.string.recipe_image_failed), Modifier.padding(top = LarderSpace.s3), icon = LarderIcons.ImageOff)
             }
@@ -712,6 +769,11 @@ private fun OwnTextBlock(text: String) {
         )
     }
 }
+
+/** Under the facts of a recipe or menu asked for before the last changes, as it arrives. */
+@Composable
+private fun BeforeChangesLine() =
+    PictureLine(stringResource(R.string.recipe_before_changes), Modifier.padding(top = LarderSpace.s3), icon = LarderIcons.History)
 
 /** A dish in a menu: its course over its name, the time at the end. */
 /** The red past-date warning of a written recipe, menu or menu day; nothing when none is. */
@@ -974,6 +1036,15 @@ internal fun RecipeDocumentDishPicturePreview() = LarderTheme {
 internal fun RecipeDocumentPictureFailedPreview() = LarderTheme {
     Surface(color = MaterialTheme.colorScheme.background) {
         RecipeDocument(previewRecipe.copy(source = RecipeSource.SERVER), notice = PictureNotice(dishFailed = true, stepsFailed = false), report = ReportFoot.AVAILABLE)
+    }
+}
+
+/** Just arrived, and asked for before the last changes to the form: the quiet line under the facts. */
+@Preview
+@Composable
+internal fun RecipeDocumentBeforeChangesPreview() = LarderTheme {
+    Surface(color = MaterialTheme.colorScheme.background) {
+        RecipeDocument(previewRecipe.copy(source = RecipeSource.SERVER), beforeChanges = true, report = ReportFoot.AVAILABLE)
     }
 }
 

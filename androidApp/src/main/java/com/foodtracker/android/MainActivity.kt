@@ -11,7 +11,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.ContextCompat
 import com.foodtracker.android.ui.FoodTrackerRoot
 import com.foodtracker.android.ui.navigation.AddItemMode
+import com.foodtracker.android.ui.navigation.HeldLink
 import com.foodtracker.android.ui.navigation.LarderRoute
+import com.foodtracker.android.ui.navigation.addItemRouteOf
+import com.foodtracker.android.ui.navigation.toBundle
 import com.foodtracker.backup.RestoreMode
 import com.foodtracker.android.notification.NotificationHelper
 import com.foodtracker.repository.PantryRepository
@@ -70,6 +73,9 @@ class MainActivity : ComponentActivity() {
     // not just on a cold start.
     private val currentScreenState = mutableStateOf<LarderRoute>(LarderRoute.Home)
 
+    /** Where an intent waits while a form asks about its unsaved changes. */
+    private val heldLink = HeldLink()
+
     /** Debug demo launches only: the own-recipe editor's draft (`demoRoute ownRecipe`). */
     private val ownRecipeDemoState = mutableStateOf<com.foodtracker.android.ui.screens.OwnRecipeDemo?>(null)
 
@@ -83,6 +89,15 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             if (isDebuggable()) loadDemoFromIntent(intent)
             applyScreenFromIntent(intent)
+        } else {
+            // Only the add/edit form comes back: it can hold a lot of typing, and can always be shown
+            // again. Everything else starts from Home.
+            savedInstanceState.getBundle(STATE_ADD_ITEM)?.let {
+                currentScreenState.value = addItemRouteOf(it)
+                // A tap that brought the app back arrives before the form is on screen again.
+                heldLink.formRestored(HeldLink.Form.Item)
+            }
+            savedInstanceState.getString(STATE_SHOPPING_ENTRY)?.let(stateHolder::beginScanForShoppingListEntry)
         }
         // Set again on every first launch: a force-stop clears the reminder alarms as well as a
         // reboot.
@@ -101,7 +116,8 @@ class MainActivity : ComponentActivity() {
                 reviewPrompter = reviewPrompter,
                 currentScreenState = currentScreenState,
                 ownRecipeDemo = ownRecipeDemoState.value,
-                groceryStateHolder = groceryStateHolder
+                groceryStateHolder = groceryStateHolder,
+                heldLink = heldLink
             )
         }
     }
@@ -717,10 +733,20 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    /** The form's fields save themselves (AddEditItemScreen); this keeps the form itself open, and
+     *  the shopping list entry it is filling in. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val form = currentScreenState.value as? LarderRoute.AddItem ?: return
+        outState.putBundle(STATE_ADD_ITEM, form.toBundle())
+        outState.putString(STATE_SHOPPING_ENTRY, stateHolder.uiState.value.scanningShoppingListEntryId)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        applyScreenFromIntent(intent)
+        // Any other intent only brings the app forward, and has nothing to ask about.
+        if (SCREEN_EXTRAS.any(intent::hasExtra)) heldLink.open { applyScreenFromIntent(intent) }
     }
 
     /**
@@ -743,7 +769,11 @@ class MainActivity : ComponentActivity() {
             currentScreenState.value = LarderRoute.Home
             return
         }
-        when (intent.getStringExtra(EXTRA_SHORTCUT)) {
+        val shortcut = intent.getStringExtra(EXTRA_SHORTCUT)
+        // A new scan or form takes the place of the one open, and must not inherit the shopping list
+        // entry that one was filling in. FoodTrackerRoot does the same when the form just goes.
+        if (shortcut == SHORTCUT_SCAN || shortcut == SHORTCUT_ADD_ITEM) stateHolder.clearScanState()
+        when (shortcut) {
             SHORTCUT_SCAN -> currentScreenState.value = LarderRoute.Scanner()
             SHORTCUT_ADD_ITEM -> currentScreenState.value = LarderRoute.AddItem()
             SHORTCUT_SHOPPING_LIST -> currentScreenState.value = LarderRoute.Shopping
@@ -885,11 +915,18 @@ class MainActivity : ComponentActivity() {
          *  a plain intent would reach the running instance via onNewIntent and leave it on
          *  whatever screen it was showing, rather than on the dashboard the tap implies. */
         const val EXTRA_OPEN_DASHBOARD = "com.foodtracker.android.EXTRA_OPEN_DASHBOARD"
+        private const val STATE_ADD_ITEM = "add_item_route"
+        private const val STATE_SHOPPING_ENTRY = "add_item_shopping_entry"
         const val EXTRA_SHORTCUT = "com.foodtracker.android.EXTRA_SHORTCUT"
 
         /** Pantry item ids the digest notification's "Recipe ideas" action opens the Recipe tab
          *  with. See [openRecipeFromIntent]. */
         const val EXTRA_RECIPE_FOR_IDS = "com.foodtracker.android.EXTRA_RECIPE_FOR_IDS"
+
+        /** Every extra [applyScreenFromIntent] goes by. */
+        private val SCREEN_EXTRAS =
+            listOf(EXTRA_OPEN_SHOPPING_LIST, EXTRA_OPEN_DASHBOARD, EXTRA_SHORTCUT, EXTRA_RECIPE_FOR_IDS)
+
         const val SHORTCUT_SCAN = "scan"
         const val SHORTCUT_ADD_ITEM = "add_item"
         const val SHORTCUT_SHOPPING_LIST = "shopping_list"

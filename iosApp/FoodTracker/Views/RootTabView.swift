@@ -159,7 +159,7 @@ struct RootTabView: View {
                 }
             )
         }
-        .larderSheet(item: $productDetailItem, onDismiss: {
+        .larderSheet(item: $productDetailItem, fitsContent: true, onDismiss: {
             afterProductDetail?()
             afterProductDetail = nil
         }) { item in
@@ -209,10 +209,23 @@ struct RootTabView: View {
         .onChange(of: showOnboarding) { _, shown in
             if shown { ReviewPrompter.shared.onboardingShown() }
         }
+        // A link or quick action can take the shopping list away with its add form or scanner still
+        // up, and their `onDismiss` doesn't run then. The entry they were filling in goes with
+        // them, or the next unrelated new item would take it off the list.
+        .onChange(of: selectedTab) { old, _ in
+            if old == .shopping { viewModel.clearScanState() }
+        }
         .onChange(of: router.route) { _, route in
             guard let route else { return }
             // First run finishes before anything else opens; a tab link waits for it.
-            if !showOnboarding { apply(route) } else { holdUntilOnboarded(route) }
+            // A form with unsaved changes asks about them before a link takes it away.
+            if showOnboarding {
+                holdUntilOnboarded(route)
+            } else if route == .tab(.recipe), selectedTab == .recipe, addEditRequest == nil {
+                // Already there: the page open in the tab stays, so there is nothing to ask about.
+            } else if let route = router.heldLink.open(route) {
+                apply(route)
+            }
             router.route = nil
         }
         .onChange(of: viewModel.homeConfirmation) { _, confirmation in
@@ -260,7 +273,12 @@ struct RootTabView: View {
                     onGetRecipeIdeas: { apply(.recipeIdeas(itemIds: $0)) },
                     showsHeaderScan: barsInSideStrip
                 ) { item in
-                    productDetail(item, actions: productDetailActions(item) { $0() })
+                    productDetail(item, actions: productDetailActions(item) { action in
+                        // Acting on the product shown picks it, so when the action removes it the
+                        // pane goes blank even if it was only there as the first row.
+                        homePaneItemID = item.id
+                        action()
+                    })
                 }
                 .transition(.opacity)
             case .recipe:

@@ -12,10 +12,28 @@ struct StaplesView: View {
     @State private var newName = ""
     /// "Salt is already a staple" under the field, until the text changes.
     @State private var duplicateOf: String?
+    @FocusState private var addFocused: Bool
 
     private static let maxWidth: CGFloat = 640
+    private static let addRowID = "staplesAddRow"
 
     var body: some View {
+        ScrollViewReader { scroller in
+            list
+                // The system scrolls only the text clear of the keyboard, once, which leaves the
+                // rest of the row behind it, its message too, and all of it once a new staple's row
+                // (the text is cleared then) moves it down. No anchor: no scroll when all shows.
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    guard addFocused else { return }
+                    withAnimation { scroller.scrollTo(Self.addRowID) }
+                }
+                .onChange(of: newName) { withAnimation { scroller.scrollTo(Self.addRowID) } }
+                .onChange(of: duplicateOf) { withAnimation { scroller.scrollTo(Self.addRowID) } }
+        }
+    }
+
+    @ViewBuilder
+    private var list: some View {
         let language = Staples.appLanguage
         let rows = viewModel.stapleRows
         let full = viewModel.staples.count >= Staples.maxCount
@@ -43,6 +61,7 @@ struct StaplesView: View {
             }
             addRow(language: language, full: full)
                 .larderGroupRow(own.isEmpty ? .only : .last)
+                .id(Self.addRowID)
             if full {
                 Text(L10n.staplesFull(Staples.maxCount))
                     .larderFont(.bodySm)
@@ -141,19 +160,17 @@ struct StaplesView: View {
         HStack(alignment: .top, spacing: LarderSpace.s2) {
             LarderTextField(
                 nil,
-                text: $newName,
+                // 40 code points, as Android counts them. Cut here, not in onChange: Undo after that
+                // crashed.
+                text: Binding(get: { newName }, set: { newName = Staples.limitedName($0) }),
                 placeholder: L10n.staplesAddPlaceholder,
                 message: duplicateOf.map { .error(L10n.staplesAlready($0)) }
             )
             .accessibilityLabel(L10n.staplesAddPlaceholder)
+            .focused($addFocused)
             .submitLabel(.done)
             .onSubmit { add(language: language) }
-            .onChange(of: newName) { _, text in
-                // 40 code points, as Android counts them.
-                let limited = Staples.limitedName(text)
-                if limited != text { newName = limited }
-                duplicateOf = nil
-            }
+            .onChange(of: newName) { duplicateOf = nil }
             LarderButton(L10n.staplesAdd, variant: .text) { add(language: language) }
                 .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
                 .padding(.top, LarderSpace.s1)

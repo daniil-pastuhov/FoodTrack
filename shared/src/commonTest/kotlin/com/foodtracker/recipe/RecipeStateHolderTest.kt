@@ -306,6 +306,49 @@ class RecipeStateHolderTest {
     }
 
     @Test
+    fun anEditedImportKeepsWarningAboutAllergens() = runUnconfined {
+        val text = "Ingredients\n200 ml milk\n2 eggs\n\nMethod\n1. Whisk."
+        val thumbnail = RecipePicture(IMPORT_THUMBNAIL_FILE, 256, 192)
+        listOf(thumbnail, null).forEach { picture ->
+            val read = Recipe(
+                "Pancakes", ingredients = listOf(RecipeIngredient("200 ml", "milk")), steps = listOf("Whisk."),
+                source = RecipeSource.IMPORTED, imported = ImportedFrom(photos = 2, sourceLanguage = "de", translated = true, thumbnail = picture)
+            )
+            saved.rows.value = listOf(SavedRecipe.of("i", read, 5L))
+            val holder = holder()
+            // Edited twice: still an import's, and no longer said to be read from photos.
+            repeat(2) { holder.saveOwnRecipe("i", "Pancakes", null, text, OwnIngredientEdits(), null) }
+            val edited = saved.rows.value.single().recipe!!
+            assertEquals(RecipeSource.OWN, edited.source)
+            assertEquals(ImportedFrom(thumbnail = picture), edited.imported)
+            assertEquals(listOf("milk"), importAllergenMatches(edited, listOf("milk", "peanuts")))
+            val reread = RecipeJson.decodeFromString(Recipe.serializer(), RecipeJson.encodeToString(Recipe.serializer(), edited))
+            assertEquals(edited, reread, "kept in the saved payload")
+            holder.saveOwnRecipe("i", "Pancakes", null, "Ingredients\n200 ml water", OwnIngredientEdits(), null)
+            assertEquals(emptyList(), importAllergenMatches(saved.rows.value.single().recipe!!, listOf("milk")), "what it says after the edit")
+        }
+    }
+
+    @Test
+    fun onlyAnOwnRecipeFromAnImportIsMarkedAsOne() = runUnconfined {
+        val holder = holder()
+        val written = holder.saveOwnRecipe(null, "Soup", null, "200 ml milk", OwnIngredientEdits(), null)!!
+        assertEquals(null, holder.savedRecipe(written)!!.recipe!!.imported)
+        holder.saveOwnRecipe(written, "Soup", null, "300 ml milk", OwnIngredientEdits(), null)
+        assertEquals(null, holder.savedRecipe(written)!!.recipe!!.imported)
+        val fromRead = holder.saveOwnRecipe(null, "Pie", null, "200 ml milk", OwnIngredientEdits(), null, fromImport = true)!!
+        assertEquals(ImportedFrom(), holder.savedRecipe(fromRead)!!.recipe!!.imported)
+    }
+
+    @Test
+    fun anImportEditedInAnOlderVersionStillReadsAndWarns() {
+        val row = """{"title":"Pancakes","servings":0,"source":"own","own":{"text":"Ingredients\n200 ml milk","ingredients":["Milk"]},"imported":{"thumbnail":{"file":"photo.jpg","width":256,"height":192}}}"""
+        val recipe = RecipeJson.decodeFromString(Recipe.serializer(), row)
+        assertEquals(listOf("milk"), importAllergenMatches(recipe, listOf("milk")))
+        assertEquals(null, recipe.withoutLocalFields().imported)
+    }
+
+    @Test
     fun ticksTheThreeSoonestAndListsFiveUntilTheSelectionIsChanged() = runUnconfined {
         val state = holder().uiState.value
 

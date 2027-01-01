@@ -1,6 +1,7 @@
 package com.foodtracker.android.di
 
 import androidx.room.Room
+import androidx.room.withTransaction
 import com.foodtracker.android.R
 import com.foodtracker.android.data.local.FoodTrackerDatabase
 import com.foodtracker.android.data.local.RoomCategoryPreferenceRepository
@@ -110,6 +111,7 @@ val appModule = module {
     // Depends on PantryStateHolder rather than the repositories: see WidgetUpdater for why.
     single { WidgetUpdater(androidContext(), get()) }
     single {
+        val database = get<FoodTrackerDatabase>()
         PantryStateHolder(
             repository = get(),
             settingsRepository = get(),
@@ -120,7 +122,8 @@ val appModule = module {
             shoppingSectionRepository = get(),
             stapleRepository = get(),
             uncategorizedLabel = androidContext().getString(R.string.shopping_list_uncategorized),
-            openFoodFactsApi = get()
+            openFoodFactsApi = get(),
+            databaseTransaction = { block -> database.withTransaction { block() } }
         )
     }
     // The assistant actions (appfunctions/FoodTrackerAppFunctions.kt, API 36+).

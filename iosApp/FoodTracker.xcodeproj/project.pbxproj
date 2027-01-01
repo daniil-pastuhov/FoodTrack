@@ -114,7 +114,9 @@
 		A1B2C3D40000000000000034 /* ProductImageLabeler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000033 /* ProductImageLabeler.swift */; };
 		A1B2C3D40000000000000035 /* FoodLabels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000031 /* FoodLabels.swift */; };
 		A1B2C3D40000000000000042 /* BackupDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000041 /* BackupDocument.swift */; };
+		A1B2C3D4000000000000BA02 /* BackupRestore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000BA01 /* BackupRestore.swift */; };
 		A1B2C3D40000000000000043 /* BackupDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000041 /* BackupDocument.swift */; };
+		A1B2C3D4000000000000BA03 /* BackupRestore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000BA01 /* BackupRestore.swift */; };
 		A1B2C3D40000000000000052 /* BatchScanEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000051 /* BatchScanEntry.swift */; };
 		A1B2C3D40000000000000053 /* BatchScanEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000051 /* BatchScanEntry.swift */; };
 		A1B2C3D40000000000000054 /* GS1BarcodeParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FD3E32DD4AA44818E5AFD19 /* GS1BarcodeParser.swift */; };
@@ -330,6 +332,7 @@
 		A1B2C3D40000000000000031 /* FoodLabels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodLabels.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000033 /* ProductImageLabeler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductImageLabeler.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000041 /* BackupDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupDocument.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000BA01 /* BackupRestore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRestore.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000051 /* BatchScanEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchScanEntry.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000061 /* ProductNutrition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductNutrition.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000064 /* ProductDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProductDetailView.swift; sourceTree = "<group>"; };
@@ -621,6 +624,7 @@
 			isa = PBXGroup;
 			children = (
 				A1B2C3D40000000000000041 /* BackupDocument.swift */,
+				A1B2C3D4000000000000BA01 /* BackupRestore.swift */,
 			);
 			path = Backup;
 			sourceTree = "<group>";
@@ -1003,6 +1007,7 @@
 				A1B2C3D40000000000000054 /* GS1BarcodeParser.swift in Sources */,
 				A1B2C3D40000000000000053 /* BatchScanEntry.swift in Sources */,
 				A1B2C3D40000000000000043 /* BackupDocument.swift in Sources */,
+				A1B2C3D4000000000000BA03 /* BackupRestore.swift in Sources */,
 				A1B2C3D40000000000000035 /* FoodLabels.swift in Sources */,
 				A1B2C3D40000000000000012 /* ShoppingListShare.swift in Sources */,
 				A1B2C3D40000000000000003 /* ShelfLife.swift in Sources */,
@@ -1142,6 +1147,7 @@
 				A1B2C3D40000000000000062 /* ProductNutrition.swift in Sources */,
 				A1B2C3D40000000000000052 /* BatchScanEntry.swift in Sources */,
 				A1B2C3D40000000000000042 /* BackupDocument.swift in Sources */,
+				A1B2C3D4000000000000BA02 /* BackupRestore.swift in Sources */,
 				A1B2C3D40000000000000034 /* ProductImageLabeler.swift in Sources */,
 				A1B2C3D40000000000000032 /* FoodLabels.swift in Sources */,
 				A1B2C3D40000000000000014 /* QrCode.swift in Sources */,

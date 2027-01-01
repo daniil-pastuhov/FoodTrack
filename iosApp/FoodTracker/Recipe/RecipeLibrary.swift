@@ -286,6 +286,14 @@ extension OwnRecipeText {
     static let maxName = 80
     static let maxText = 10_000
     static let maxTidyText = 4_000
+    /// The text's counter shows from this many code points on. Android: `OWN_TEXT_COUNTER_FROM`.
+    static let counterFrom = 9_000
+
+    /// "9120 / 10000" under the text near the cap, in code points as the cap is; nil otherwise.
+    static func counter(_ text: String) -> String? {
+        let count = text.unicodeScalars.count
+        return count >= counterFrom ? "\(count) / \(maxText)" : nil
+    }
 
     /// `canSaveOwnRecipe`: a name and some text.
     static func canSave(name: String, text: String) -> Bool {
@@ -438,6 +446,26 @@ enum IngredientFinder {
     /// brackets taken off; a name of more than six words is dropped. Each once, at most 40 of at
     /// most 40 code points. Never fails.
     static func find(_ text: String) -> [String] {
+        var keys = Set<String>()
+        var out: [String] = []
+        for line in lines(text) where !isSentence(line) {
+            let body = String(line.drop(while: { bullets.contains($0) || $0.isWhitespace }))
+            for part in body.split(separator: ";", omittingEmptySubsequences: false) {
+                for entry in RecipeShopping.tidyNames(stripAmount(String(part))) {
+                    guard let name = cleanedFound(entry) else { continue }
+                    if keys.insert(RecipeLibrary.folded(name)).inserted { out.append(name) }
+                    if out.count >= maxNames { return out }
+                }
+            }
+        }
+        return out
+    }
+
+    /// `ownIngredientLines`: the lines of the person's text that hold its ingredients, whole as
+    /// written (amounts, parentheses and preparation notes included): what `find` takes its names
+    /// from, and what an edited import's allergens are matched against beside them
+    /// (`ImportRules.allergenMatches`), since a name leaves some of the line out.
+    static func lines(_ text: String) -> [String] {
         // Control characters (a NUL, an escape...) are never part of a name: dropped, line breaks and
         // tabs kept. CR LF is one Character in Swift, so Windows' line breaks split as one (Android
         // turns them into one first).
@@ -464,19 +492,7 @@ enum IngredientFinder {
                 candidates = Array(block.dropFirst(block.count > 2 && block[0].hasSuffix(":") ? 1 : 0))
             }
         }
-        var keys = Set<String>()
-        var out: [String] = []
-        for line in candidates where !isSentence(line) {
-            let body = String(line.drop(while: { bullets.contains($0) || $0.isWhitespace }))
-            for part in body.split(separator: ";", omittingEmptySubsequences: false) {
-                for entry in RecipeShopping.tidyNames(stripAmount(String(part))) {
-                    guard let name = cleanedFound(entry) else { continue }
-                    if keys.insert(RecipeLibrary.folded(name)).inserted { out.append(name) }
-                    if out.count >= maxNames { return out }
-                }
-            }
-        }
-        return out
+        return candidates
     }
 
     private static func isSentence(_ line: String) -> Bool {
@@ -702,6 +718,13 @@ extension Recipe {
         var recipe = self
         recipe.pastDate = RecipeLibrary.livePastDate(self, pantry: pantry, name: \.name, daysLeft: \.daysLeft, staples: staples)
         return recipe
+    }
+
+    /// The recipe as its page shows it: one that has just arrived warns as it was written, any
+    /// other live. The person's own and an imported one had no ticked items to store a warning
+    /// from, so theirs is live at once. Android: `RecipeResultScreen`.
+    func withShownPastDate(justWritten: Bool, _ pantry: [RecipeLibrary.HomeItem], staples: [String]) -> Recipe {
+        justWritten && !isOwn && !isImported ? self : withLivePastDate(pantry, staples: staples)
     }
 }
 

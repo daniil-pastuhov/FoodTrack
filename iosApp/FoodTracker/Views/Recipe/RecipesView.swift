@@ -22,10 +22,26 @@ struct RecipesView: View {
     /// The tab picked; All again once it is no longer shown (`SavedList.shown`).
     @State private var pickedTab: SavedTab = .all
     @State private var query = ""
+    @FocusState private var searchFocused: Bool
+
+    private static let searchID = "recipesSearch"
 
     private var expiringSoonDays: Int { settingsStore.settings.expiringSoonDays }
 
     var body: some View {
+        ScrollViewReader { scroller in
+            page
+                // The system leaves the field just above the keyboard, with every result behind it.
+                // Not at focus: until the keyboard is up a short list can't scroll that far.
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    guard searchFocused else { return }
+                    withAnimation { scroller.scrollTo(Self.searchID, anchor: .top) }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var page: some View {
         let tabs = model.savedTabs
         let tab = SavedList.shown(pickedTab, tabs: tabs)
         let entries = model.savedRows(tab: tab).filter { RecipeLibrary.matches($0, query: query, title: Self.title($0)) }
@@ -40,7 +56,8 @@ struct RecipesView: View {
             } else {
                 List {
                     if !isSelecting {
-                        plainRow { header }
+                        // The header pads itself.
+                        plainRow(inset: 0) { header }
                         plainRow { createButton }
                         if !suggestions.isEmpty { plainRow { suggestionsSection(suggestions, vertical: dynamicTypeSize.isAccessibilitySize) } }
                     }
@@ -102,7 +119,6 @@ struct RecipesView: View {
         LedeHeader(L10n.recipesTitle, brand: L10n.appName) {
             RecipeSettingsButton(model: model)
         }
-        .padding(.horizontal, isExpanded ? LarderSpace.s4 : 0)
     }
 
     private var createButton: some View {
@@ -114,7 +130,8 @@ struct RecipesView: View {
     private var emptyPage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: LarderSpace.s4) {
-                header
+                // It pads itself, so it takes back the page's.
+                header.padding(.horizontal, -LarderSpace.s4)
                 Text(L10n.recipeNewTitle)
                     .larderFont(.title)
                     .foregroundStyle(LarderColor.onBackground)
@@ -240,8 +257,10 @@ struct RecipesView: View {
             plainRow {
                 LarderTextField(nil, text: $query, placeholder: L10n.recipesSearch, icon: .search, showsClear: true)
                     .accessibilityLabel(L10n.recipesSearch)
+                    .focused($searchFocused)
                     .submitLabel(.search)
             }
+            .id(Self.searchID)
         }
         if !tabs.isEmpty { plainRow { tabRow(tabs, shown: tab) } }
         if entries.isEmpty {
@@ -274,9 +293,9 @@ struct RecipesView: View {
         }
     }
 
-    private func plainRow<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    private func plainRow<Content: View>(inset: CGFloat = LarderSpace.s4, @ViewBuilder content: () -> Content) -> some View {
         content()
-            .listRowInsets(EdgeInsets(top: 0, leading: LarderSpace.s4, bottom: 0, trailing: LarderSpace.s4))
+            .listRowInsets(EdgeInsets(top: 0, leading: inset, bottom: 0, trailing: inset))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
     }

@@ -5,6 +5,8 @@ import SwiftUI
 struct RecipeMenuView: View {
     let menu: RecipeMenu
     let onOpenDish: (_ day: Int, _ course: Int) -> Void
+    /// The quiet line of a menu that was asked for before the person's last changes.
+    var beforeChanges = false
     /// "Report this menu" at the very end, where it applies.
     var foot: AnyView? = nil
 
@@ -24,6 +26,10 @@ struct RecipeMenuView: View {
                     .foregroundStyle(LarderColor.onSurfaceVariant)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, LarderSpace.s3)
+                if beforeChanges {
+                    RecipePictureLine(L10n.recipeBeforeChanges)
+                        .padding(.bottom, LarderSpace.s3)
+                }
                 if let warning = L10n.recipePastDateWarning(menu.pastDate) {
                     LarderCallout(.error, icon: .triangleAlert, message: warning)
                         .padding(.bottom, LarderSpace.s3)

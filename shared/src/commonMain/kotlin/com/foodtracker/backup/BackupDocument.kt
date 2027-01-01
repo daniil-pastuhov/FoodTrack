@@ -7,6 +7,7 @@ import com.foodtracker.model.PantryItem
 import com.foodtracker.model.Staple
 import com.foodtracker.model.ShoppingListEntry
 import com.foodtracker.model.ShoppingSection
+import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -29,6 +30,9 @@ data class BackupDocument(
     /** Bumped only on a breaking change. [BackupSerializer.decode] refuses a version it doesn't
      *  understand rather than silently dropping fields it can't read. */
     val version: Int = CURRENT_VERSION,
+    /** The key that says the file is ours: every version of both apps has written it, and with
+     *  everything else optional any JSON object would otherwise read as an empty backup. */
+    @Required
     val exportedAtEpochMillis: Long = 0L,
     val items: List<PantryItem> = emptyList(),
     val shoppingList: List<ShoppingListEntry> = emptyList(),
@@ -77,11 +81,14 @@ data class RestoreSummary(
     val productsRestored: Int = 0,
     val categoriesRestored: Int = 0,
     val settingsRestored: Boolean = false,
-    val staplesRestored: Int = 0
+    val staplesRestored: Int = 0,
+    val sectionsRestored: Int = 0,
+    val namesRestored: Int = 0
 ) {
     val isEmpty: Boolean
         get() = itemsRestored == 0 && shoppingEntriesRestored == 0 &&
-                productsRestored == 0 && categoriesRestored == 0 && staplesRestored == 0
+                productsRestored == 0 && categoriesRestored == 0 && staplesRestored == 0 &&
+                sectionsRestored == 0 && namesRestored == 0
 }
 
 /** Why a backup file couldn't be read. Distinguished so the UI can tell the user something
@@ -94,6 +101,9 @@ sealed interface BackupReadResult {
 
     /** Written by a newer version of the app than this one. */
     data class UnsupportedVersion(val version: Int) : BackupReadResult
+
+    /** Read, but writing it to the database failed: nothing was changed. */
+    data class NotRestored(val cause: Exception) : BackupReadResult
 }
 
 /**

@@ -467,6 +467,7 @@
     <string name="backup_import_malformed">That file isn\'t a BestBefore backup. Nothing was changed.</string>
     <string name="backup_import_unsupported">That backup was made by a newer version of the app</string>
     <string name="backup_import_empty">That backup has nothing to restore</string>
+    <string name="backup_import_failed">Couldn\'t restore the backup. Nothing was changed.</string>
     <plurals name="backup_import_success">
         <item quantity="one">Restored %1$d item</item>
         <item quantity="other">Restored %1$d items</item>
@@ -1098,6 +1099,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">A recipe you asked for earlier is ready. It\'s on the Recipes tab.</string>
     <string name="recipe_earlier_menu_saved">A menu you asked for earlier is ready. It\'s on the Recipes tab.</string>
+    <string name="recipe_before_changes">You asked for this before your last changes. To use them, ask again.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">A recipe you asked for earlier couldn\'t be made. It used %1$d spark, because the attempt still cost us to run.</item>
         <item quantity="other">A recipe you asked for earlier couldn\'t be made. It used %1$d sparks, because the attempt still cost us to run.</item>

@@ -307,14 +307,14 @@ expect(encoded.contains("\"days\""), false, "a 3-day request is the legacy shape
 expect(MenuSet.needsMenuDays(wire(2, 3, true)), false, "legacy request: a refusal keeps the flag")
 expect(MenuSet.needsMenuDays(wire(2, 1, true)), true, "days: a refusal clears the flag")
 expect(MenuSet.needsMenuDays(wire(1, 3, true)), true, "one course: a refusal clears the flag")
-expect(withSets.cost(of: wire(1, 1, true)), 1, "a request's cost by its days and courses")
-expect(withSets.cost(of: wire(3, 3, true)), 5, "a 3-day request's cost")
+expect(withSets.takenWhenFailed(wire(1, 1, true)), 1, "a request's cost by its days and courses")
+expect(withSets.takenWhenFailed(wire(3, 3, true)), 5, "a 3-day request's cost")
 // A request stored by the previous version (no days) still decodes, as 3 days.
 var storedRequest = try! JSONSerialization.jsonObject(with: try! JSONEncoder().encode(wire(2, 1, true))) as! [String: Any]
 storedRequest.removeValue(forKey: "days")
 let restored = try! JSONDecoder().decode(GenerateRequest.self, from: try! JSONSerialization.data(withJSONObject: storedRequest))
 expect(restored.days, nil, "an old stored request")
-expect(olderServer.cost(of: restored), 4, "priced as 3 days")
+expect(olderServer.takenWhenFailed(restored), 4, "priced as 3 days")
 
 // A menu saved before menu sets (three days, no new fields) still loads.
 let oldMenu = #"{"days":[{"date":"2026-11-01","uses":[],"courses":[]},{"date":"2026-11-02","uses":[],"courses":[]},{"date":"2026-11-03","uses":[],"courses":[]}]}"#
@@ -1122,11 +1122,12 @@ expect(pCached, pricedCosts, "costs: the cached table keeps the picture prices")
 let pBase = GenerateRequest(requestId: "r", kind: .recipe, config: WireRecipeConfig.make(RecipeConfig(), takesMultiChoice: false)!, ingredients: [WireIngredient(name: "Pasta")], allergens: [], today: "2026-11-17")
 var pDishReq = pBase; pDishReq.image = .dish
 var pStepsReq = pBase; pStepsReq.image = .steps
-expect(pricedCosts.cost(of: pBase), 1, "cost: a plain recipe")
-expect(pricedCosts.cost(of: pDishReq), 2, "cost: with the dish")
-expect(pricedCosts.cost(of: pStepsReq), 3, "cost: with the steps")
+expect(pricedCosts.takenWhenFailed(pBase), 1, "charged failure: a plain recipe")
+expect(pricedCosts.takenWhenFailed(pDishReq), 1, "charged failure: with the dish, the text's share only")
+expect(pricedCosts.takenWhenFailed(pStepsReq), 1, "charged failure: with the steps, the text's share only")
+expect(RecipeCosts(recipe: 2, menu2: 4, menu3: 5, recipeImage: 3, recipeImageSteps: 4).takenWhenFailed(pStepsReq), 2, "charged failure: the table's own recipe price")
 var pMenuReq = pBase; pMenuReq.kind = .menu; pMenuReq.courses = 2
-expect(pricedCosts.cost(of: pMenuReq), 4, "cost: a menu never has pictures")
+expect(pricedCosts.takenWhenFailed(pMenuReq), 4, "charged failure: a menu, its whole price")
 let pPlainJSON = String(decoding: try! JSONEncoder().encode(pBase), as: UTF8.self)
 expect(pPlainJSON.contains("image"), false, "request: no image key without pictures")
 expect(String(decoding: try! JSONEncoder().encode(pDishReq), as: UTF8.self).contains(#""image":"dish""#), true, "request: image dish")
@@ -1337,6 +1338,14 @@ if let data = FileManager.default.contents(atPath: fixturePath),
             recipe.pastDate = ((r["storedPastDate"] as? [[Any]]) ?? []).map { PastDateItem(name: $0[0] as! String, daysOver: $0[1] as! Int) }
             expect(pairs(recipe.withLivePastDate(items, staples: staples).pastDate), expected(r["expected"]), "fixture livePastDate: \(r["name"]!)")
         }
+        // Just arrived: the stored warning on a written one; an own or imported one has none stored.
+        let milk = [RecipeLibrary.HomeItem(name: "Milk", daysLeft: -1)]
+        var written = lRecipe("x", ["milk"])
+        written.pastDate = [PastDateItem(name: "Ham", daysOver: 2)]
+        expect(pairs(written.withShownPastDate(justWritten: true, milk, staples: []).pastDate), ["Ham 2"], "just written: the stored warning")
+        expect(pairs(written.withShownPastDate(justWritten: false, milk, staples: []).pastDate), ["Milk 1"], "opened later: live")
+        expect(pairs(lRecipe("x", ["milk"], source: .imported).withShownPastDate(justWritten: true, milk, staples: []).pastDate), ["Milk 1"], "just imported: live")
+        expect(pairs(lOwn("x", found: ["milk"]).withShownPastDate(justWritten: true, milk, staples: []).pastDate), ["Milk 1"], "own just saved: live")
         if let m = s["menu"] as? [String: Any] {
             let courses: [RecipeCourse] = [.main, .starter, .dessert]
             let menu = RecipeMenu(days: (m["days"] as! [[[String]]]).enumerated().map { index, dishes in
@@ -1378,6 +1387,11 @@ expect(IngredientFinder.cleaned("  Baby   spinach "), "Baby spinach", "finder: a
 expect(IngredientFinder.cleaned("   "), nil, "finder: nothing typed")
 expect(OwnRecipeText.canSave(name: " ", text: "x"), false, "own: a name is needed")
 expect(OwnRecipeText.canSave(name: "x", text: "y"), true, "own: name and text")
+// The text's counter, in code points as the cap is (Android: OwnRecipeScreen's `counter`).
+expect(OwnRecipeText.counter(String(repeating: "a", count: 8_999)), nil, "own: no counter under 9,000")
+expect(OwnRecipeText.counter(String(repeating: "a", count: 9_000)), "9000 / 10000", "own: the counter from 9,000")
+expect(OwnRecipeText.counter(RecipeLibrary.cut(String(repeating: "a", count: 11_400), max: OwnRecipeText.maxText)), "10000 / 10000", "own: a long paste reads as full")
+expect(OwnRecipeText.counter(String(repeating: "e\u{301}", count: 4_500)), "9000 / 10000", "own: code points are counted, not characters")
 // The payload: Android's shape, "own": {text, ingredients, removed, added, tidied}.
 let lMade = OwnRecipeText.recipe(name: "  Gran's   pie ", meal: .any, text: " - 2 leeks\n- cream\n", edits: OwnIngredientEdits(removed: ["Cream"], added: ["Bacon"]))
 expect(lMade.title, "Gran's pie", "own: the name tidied")
@@ -1427,10 +1441,116 @@ expect(wRecipe.hasSameInputs(as: wNone), false, "wish: part of what the request 
 // The held request keeps the wish: a retry or a recovery after a relaunch resends it unchanged.
 let wHeld = try! JSONDecoder().decode(GenerateRequest.self, from: JSONEncoder().encode(wRecipe))
 expect(wHeld.wish, "warm, no oven", "wish: kept with the stored request")
-expect(RecipeWire.requestToSend(fresh: wNone, held: wHeld).requestId, wNone.requestId, "wish: a request without it is a new request")
 var wSameAgain = wRecipe
 wSameAgain.requestId = UUID().uuidString
-expect(RecipeWire.requestToSend(fresh: wSameAgain, held: wHeld).requestId, wHeld.requestId, "wish: the same wish resumes the held request")
+// A held request is sent again only with the consent given and the same allergens as in Settings.
+do {
+    let yes = AllergenConsentRecord(agreed: true, at: Date(), version: AllergenConsent.version)
+    let no = AllergenConsentRecord(agreed: false, at: Date(), version: AllergenConsent.version)
+    let old = AllergenConsentRecord(agreed: true, at: Date(), version: AllergenConsent.version - 1)
+    expect(AllergenConsent.stands(sent: ["peanuts", "Milk"], now: ["milk", " Peanuts ", ""], record: yes), true, "allergens stand: the same list")
+    expect(AllergenConsent.stands(sent: ["peanuts"], now: ["peanuts"], record: no), false, "allergens stand: consent withdrawn")
+    expect(AllergenConsent.stands(sent: ["peanuts"], now: ["peanuts"], record: nil), false, "allergens stand: never agreed")
+    expect(AllergenConsent.stands(sent: ["peanuts"], now: ["peanuts"], record: old), false, "allergens stand: agreed to an older wording")
+    expect(AllergenConsent.stands(sent: ["peanuts"], now: [String](), record: yes), false, "allergens stand: taken off the list")
+    expect(AllergenConsent.stands(sent: ["peanuts"], now: ["peanuts", "milk"], record: yes), false, "allergens stand: one added")
+    expect(AllergenConsent.stands(sent: [], now: ["milk"], record: yes), false, "allergens stand: the first one added")
+    expect(AllergenConsent.stands(sent: [], now: [String](), record: nil), true, "allergens stand: none, no consent needed")
+    expect(AllergenConsent.stands(sent: [], now: ["\u{1F95C}"], record: yes), false, "allergens stand: one that can't be sent")
+}
+// "Try again" after a change (RecipeWire.heldGoesOn / heldRetry): the same request only while the screen asks for it.
+var wNextDay = wSameAgain
+wNextDay.today = "2030-01-02"
+var wOtherItems = wSameAgain
+wOtherItems.ingredients.removeLast()
+do {
+    func ask(_ request: RecipeRequest = wRequest, kind: RecipeKind = .recipe, courses: Int = 2, days: Int = 3, pictures: RecipePictureLevel = .none) -> RecipeAsk {
+        RecipeAsk(request, kind: kind, courses: courses, days: days, taste: [:], pictures: pictures)
+    }
+    var other = wRequest
+    other.wish = "something else"
+    let asked = ask()
+    expect(RecipeWire.heldGoesOn(wHeld, askedHere: asked, now: ask(), fresh: wNextDay), true, "try again: unchanged, another day")
+    expect(RecipeWire.heldGoesOn(wHeld, askedHere: asked, now: ask(other), fresh: wNone), false, "try again: another wish is a new request")
+    expect(RecipeWire.heldGoesOn(wHeld, askedHere: asked, now: ask(pictures: .dish), fresh: wOtherItems), false, "try again: an item unticked is a new request")
+    expect(RecipeWire.heldGoesOn(wHeld, askedHere: asked, now: ask(other), fresh: nil), false, "try again: nothing that can be sent is a change")
+    expect(ask(kind: .menu, days: 2) == ask(kind: .menu), false, "try again: other days are a change")
+    expect(ask(days: 2) == ask(), true, "try again: a menu's days say nothing of a recipe")
+    // The held request's own sparks lower the balance, and with it the pictures that could be sent now.
+    var dish = wHeld
+    dish.image = .dish
+    var steps = wHeld
+    steps.image = .steps
+    let steppy = ask(pictures: .steps)
+    expect(RecipeWire.heldGoesOn(steps, askedHere: steppy, now: steppy, fresh: wSameAgain), true, "try again: a lower balance is no change")
+    expect(RecipeWire.heldGoesOn(steps, askedHere: steppy, now: ask(pictures: .dish), fresh: wSameAgain), false, "try again: fewer pictures chosen is a change")
+    expect(RecipeWire.heldGoesOn(steps, askedHere: nil, now: steppy, fresh: dish), true, "an earlier run's: a lower balance is no change")
+    expect(RecipeWire.heldGoesOn(steps, askedHere: nil, now: ask(pictures: .dish), fresh: dish), false, "an earlier run's: more pictures than chosen now")
+    expect(RecipeWire.heldGoesOn(steps, askedHere: nil, now: steppy, fresh: wOtherItems), false, "an earlier run's: other items")
+
+    func retry(_ held: GenerateRequest, thisRun: Bool = true, onWish: Bool = false, wish: String? = nil, goesOn: Bool = false, canAsk: Bool = true) -> RecipeWire.HeldRetry {
+        RecipeWire.heldRetry(held, askedThisRun: thisRun, onWish: onWish, wish: wish, goesOn: goesOn, canAsk: canAsk)
+    }
+    expect(retry(wNone, thisRun: false), .resume, "retry: after a relaunch the held one goes on")
+    expect(retry(wNone, goesOn: true), .resume, "retry: unchanged goes on")
+    expect(retry(wNone), .askAnew, "retry: changed asks anew")
+    expect(retry(wNone, canAsk: false), .askOnly, "retry: nothing ticked only asks about it")
+    expect(retry(wHeld), .resume, "retry: a held wish on the form goes on, whatever the form or the draft says")
+    expect(retry(wHeld, onWish: true, wish: "x"), .askAnew, "retry: the wish edited on its screen")
+    expect(retry(wHeld, onWish: true), .askOnly, "retry: the wish cleared on its screen")
+
+    // A held request belongs to the account it was sent for.
+    expect(RecipeWire.heldFor(sentFor: "a", now: "a"), .mine, "the same account, linked or not: goes on")
+    expect(RecipeWire.heldFor(sentFor: "a", now: "b"), .another, "joined into another account: let go, never sent there")
+    expect(RecipeWire.heldFor(sentFor: "a", now: nil), .unknown, "no account known yet: kept, nothing asked")
+    expect(RecipeWire.heldFor(sentFor: nil, now: "b"), .mine, "held by an older version: as before")
+    expect(RecipeWire.heldFor(sentFor: nil, now: nil), .mine, "held by an older version, no account: as before")
+    let oldImport = Data(#"{"requestId":"r","photos":2,"language":"en","translate":false,"since":0}"#.utf8)
+    expect((try? JSONDecoder().decode(PendingImport.self, from: oldImport)).map { $0.uid == nil }, true, "an import held by an older version is read, for no account")
+
+    // One tap never leads to two paid recipes: what it asks for now waits once the earlier one was written.
+    expect(RecipeWire.afterEarlier(.done), .stop, "earlier one written: shown, nothing new sent")
+    expect(RecipeWire.afterEarlier(.failed), .sendNew, "earlier one failed: the new one is sent")
+    expect(RecipeWire.afterEarlier(nil), .sendNew, "the server never got the earlier one: the new one is sent")
+    expect(RecipeWire.afterEarlier(.inProgress), .wait, "still being written: nothing new past it")
+
+    let sent = Date(timeIntervalSince1970: 1_000)
+    expect(RecipeWire.mayStillArrive(sentAt: sent, began: sent.addingTimeInterval(55), now: sent.addingTimeInterval(59)), true, "just sent: unknown isn't final")
+    expect(RecipeWire.mayStillArrive(sentAt: sent, began: sent, now: sent.addingTimeInterval(60)), false, "a minute on it is")
+    expect(RecipeWire.mayStillArrive(sentAt: sent.addingTimeInterval(9_000), began: sent, now: sent.addingTimeInterval(60)), false, "a clock set back: asked for a minute at most")
+    expect(RecipeWire.mayStillArrive(sentAt: nil, began: sent, now: sent), false, "every send answered")
+    expect([.offline, .server, .appCheckReplayed, nil].allSatisfy(RecipeWire.mayHaveArrived), true, "a lost answer: it may have arrived")
+    expect(RecipeWire.mayHaveArrived(.insufficientCredits), false, "a refusal is an answer")
+    expect(RecipeWire.refusalMayPass(.insufficientCredits), true, "out of sparks: an earlier send may have taken them")
+    expect(RecipeWire.refusalMayPass(.wishRefused), false, "a refused wish is refused each time")
+    // What a refusal says of a held request: nothing, when it was only asked about.
+    expect(RecipeWire.staysHeld(after: .userDailyLimit, askedOnly: true), true, "asked about: a limit says nothing of it")
+    expect(RecipeWire.staysHeld(after: .userDailyLimit, askedOnly: false), false, "sent and refused: let go")
+    expect(RecipeWire.staysHeld(after: .unauthenticated, askedOnly: false), true, "App Check: nothing decided")
+    expect(RecipeWire.staysHeld(after: .offline, askedOnly: false), true, "a lost answer")
+    expect(RecipeWire.staysHeld(after: .accountClosed, askedOnly: true), false, "the account is gone, and it with it")
+}
+
+// The same for an import: the photos on the screen against the ones sent.
+do {
+    let one = Data([1]), two = Data([2]), three = Data([3])
+    let held = PendingImport(requestId: "held", photos: 2, language: "en", translate: false, since: Date())
+    func same(_ photos: [Data?], staged: [Data]? = [one, two], language: String = "en", translate: Bool = false) -> Bool {
+        ImportRules.sameImport(held, staged: staged, photos: photos, language: language, translate: translate)
+    }
+    expect(same([one, two]), true, "import try again: the same photos")
+    expect(same([two, one]), false, "import try again: another order")
+    expect(same([two, three]), false, "import try again: one swapped")
+    expect(same([one, two, three]), false, "import try again: one added")
+    expect(same([one, nil]), false, "import try again: a file gone")
+    expect(same([one, two], staged: nil), false, "import try again: the staged copy withheld")
+    expect(same([one, two], language: "de"), false, "import try again: another language")
+    expect(same([one, two], translate: true), false, "import try again: translated now")
+    expect(ImportRules.removalWithholds(staged: [one, two], removed: one), true, "import: a sent photo removed is never uploaded again")
+    expect(ImportRules.removalWithholds(staged: [one, two], removed: three), false, "import: one that wasn't sent changes nothing")
+    expect(ImportRules.removalWithholds(staged: [one, two], removed: nil), true, "import: unsure is withheld")
+    expect(ImportRules.removalWithholds(staged: nil, removed: one), true, "import: staged copies that can't be read are withheld")
+}
 expect(RecipeWire.clearsWishFlag(after: .invalidRequest, request: wRecipe), true, "wish: INVALID_REQUEST clears the flag")
 expect(RecipeWire.clearsWishFlag(after: .invalidRequest, request: wNone), false, "wish: not without one")
 expect(RecipeWire.clearsWishFlag(after: .refusedName(field: "ingredients[0].name"), request: wRecipe), false, "wish: a refused name is not a rollback")
@@ -1552,7 +1672,17 @@ if let data = FileManager.default.contents(atPath: importFixturePath),
             expect(recipe == nil, true, "import fixture parseRead \(i): refused")
         }
     }
-    for key in ["importActions", "importEntry", "maxImportImages", "unreadImages", "problemOfReply", "batch", "scaledSize", "photoBudget", "guessLanguage", "deviceReadsLanguage", "parseRead"] where list(key).isEmpty {
+    // With "text" the import after Edit: the person's own text, laid out when it also has "ingredients".
+    for o in list("allergenMatches") {
+        func names(_ key: String) -> [String] { o[key] as? [String] ?? [] }
+        let rows = lRecipe("Pie", names("ingredients"))
+        var recipe = rows
+        if let text = o["text"] as? String {
+            recipe = OwnRecipeText.recipe(name: "Pie", meal: nil, text: text, edits: OwnIngredientEdits(removed: names("removed"), added: names("added")), tidied: o["ingredients"] == nil ? nil : rows)
+        }
+        expect(ImportRules.allergenMatches(recipe, allergens: names("allergens")), names("out"), "import fixture allergenMatches: \(o["about"]!)")
+    }
+    for key in ["importActions", "importEntry", "maxImportImages", "unreadImages", "problemOfReply", "batch", "scaledSize", "photoBudget", "guessLanguage", "deviceReadsLanguage", "parseRead", "allergenMatches"] where list(key).isEmpty {
         expect(key, "", "import fixture: \(key) has cases")
     }
 } else {
@@ -1613,6 +1743,15 @@ expect(iSaved.imported?.translatedFrom, "de", "import: translated from")
 let iSneaky = try! JSONDecoder().decode(Recipe.self, from: Data(iJSON.utf8)).withoutLocalFields()
 expect(iSneaky.imported == nil && iSneaky.source == .server, true, "import: never from a reply")
 expect(iSaved.isPersons && !iSaved.isOwn, true, "import: the person's, not own")
+// Edited into the person's own, once and again: still known as an import's, for the allergen callout.
+expect(ImportRules.keptOnEdit(iSaved), ImportedFrom(thumbnail: RecipePictureSize(width: 256, height: 256)), "import: kept on edit")
+var iEdited = OwnRecipeText.recipe(name: "Pie", meal: nil, text: "Ingredients\n200 ml milk", edits: OwnIngredientEdits())
+expect(ImportRules.keptOnEdit(iEdited), nil, "import: never on one the person wrote")
+iEdited.imported = ImportedFrom()
+expect(ImportRules.keptOnEdit(iEdited), ImportedFrom(), "import: kept on a second edit, without a thumbnail")
+expect(try! JSONDecoder().decode(Recipe.self, from: JSONEncoder().encode(iEdited)).imported, ImportedFrom(), "import: the edited one's payload")
+let iOlder = try! JSONDecoder().decode(Recipe.self, from: Data(#"{"title":"x","source":"own","own":{"text":"200 ml milk","ingredients":["Milk"]},"imported":{"thumbnail":{"width":240,"height":240}}}"#.utf8))
+expect(ImportRules.allergenMatches(iOlder, allergens: ["milk"]), ["milk"], "import: one edited in an older version warns")
 expect(SavedList.tabs([SavedRecipe(content: .recipe(iSaved))]), [.all, .own], "import: under Your own")
 
 // "Show on the big screen" (RecipeCast.swift) against the shared table

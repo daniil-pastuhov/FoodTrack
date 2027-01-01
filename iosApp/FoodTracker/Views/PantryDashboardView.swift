@@ -63,7 +63,8 @@ struct PantryDashboardView<DetailPane: View>: View {
             pickedID: pickedItemID,
             sections: sections,
             searching: isSearching,
-            selecting: isSelecting
+            selecting: isSelecting,
+            pickedGone: pickedItemID.map { id in !viewModel.items.contains { $0.id == id } } ?? false
         )
         return HStack(spacing: 0) {
             listPane(rows: rows, sections: sections, paneItemID: paneItem?.id)

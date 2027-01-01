@@ -101,11 +101,78 @@ class AssistantCoresTest {
     fun theDecrementWrapperBehavesAsBefore() {
         pantry.itemsFlow.value = listOf(item("m", "Milk", quantity = 2), item("b", "Bread"))
         val removed = mutableListOf<String>()
-        holder.decrementQuantity("m") { removed += it.id }
-        holder.decrementQuantity("b") { removed += it.id }
+        holder.decrementQuantity("m") { gone, _ -> removed += gone.id }
+        holder.decrementQuantity("b") { gone, _ -> removed += gone.id }
         assertEquals(listOf(item("m", "Milk", quantity = 1)), pantry.itemsFlow.value)
         assertEquals(listOf("b"), removed)
         assertEquals(listOf("Bread"), listed())
+    }
+
+    @Test
+    fun undoingTheLastUnitKeepsAnEntryThatWasThereBefore() {
+        val own = ShoppingListEntry(id = "e", productName = "bread", addedDate = today, quantity = 3)
+        val bread = item("b", "Bread")
+        pantry.itemsFlow.value = listOf(bread)
+        shopping.entriesFlow.value = listOf(own)
+
+        holder.decrementQuantity("b") { gone, added -> holder.restoreItem(gone, removedFromShoppingList = added) }
+        assertEquals(listOf(bread), pantry.itemsFlow.value)
+        assertEquals(listOf(own), shopping.entriesFlow.value)
+
+        holder.moveToShoppingList("b") { gone, added -> holder.restoreItem(gone, removedFromShoppingList = added) }
+        assertEquals(listOf(bread), pantry.itemsFlow.value)
+        assertEquals(listOf(own), shopping.entriesFlow.value)
+    }
+
+    @Test
+    fun undoingTheLastUnitTakesBackTheEntryItAdded() {
+        val bread = item("b", "Bread")
+        pantry.itemsFlow.value = listOf(bread)
+        val listedAtRemoval = mutableListOf<List<String>>()
+
+        holder.decrementQuantity("b") { gone, added ->
+            listedAtRemoval += listed()
+            holder.restoreItem(gone, removedFromShoppingList = added)
+        }
+        holder.moveToShoppingList("b") { gone, added ->
+            listedAtRemoval += listed()
+            holder.restoreItem(gone, removedFromShoppingList = added)
+        }
+        assertEquals(listOf(listOf("Bread"), listOf("Bread")), listedAtRemoval)
+        assertEquals(listOf(bread), pantry.itemsFlow.value)
+        assertEquals(emptyList<String>(), listed())
+    }
+
+    @Test
+    fun aSaveTakesTheEntryItsFormWasFillingInEvenWhenTheFormGoesFirst() = runTest {
+        // The form's route goes, and with it the entry id, before the save's coroutine runs.
+        val queued = PantryStateHolder(
+            repository = pantry,
+            settingsRepository = FakeSettingsRepository(),
+            shoppingListRepository = shopping,
+            productNameRepository = names,
+            localProductRepository = FakeLocalProductRepository(),
+            categoryPreferenceRepository = FakeCategoryPreferenceRepository(),
+            shoppingSectionRepository = FakeShoppingSectionRepository(),
+            uncategorizedLabel = "Other",
+            coroutineScope = backgroundScope,
+            computationContext = EmptyCoroutineContext
+        )
+        shopping.entriesFlow.value = listOf("Milk", "Eggs").map { ShoppingListEntry(id = it, productName = it, addedDate = today) }
+
+        queued.beginScanForShoppingListEntry("Milk")
+        queued.saveItem(item("m", "Milk"))
+        queued.clearScanState()
+        testScheduler.runCurrent()
+        assertEquals(listOf("Eggs"), listed())
+
+        // A form left without saving: the next new item takes nothing off the list.
+        queued.beginScanForShoppingListEntry("Eggs")
+        queued.clearScanState()
+        queued.saveItem(item("t", "Tea"))
+        testScheduler.runCurrent()
+        assertEquals(listOf("Eggs"), listed())
+        assertEquals(listOf("m", "t"), pantry.itemsFlow.value.map { it.id })
     }
 
     @Test

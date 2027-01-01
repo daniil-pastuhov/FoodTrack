@@ -18,14 +18,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -62,6 +68,7 @@ import com.foodtracker.recipe.RecipeSource
 import com.foodtracker.recipe.RecipeStateHolder
 import com.foodtracker.recipe.RecipeUiState
 import com.foodtracker.recipe.checkNoteAdjustReply
+import com.foodtracker.recipe.cleanRecipeNote
 import com.foodtracker.recipe.noteAdjustDiff
 import com.foodtracker.recipe.noteAdjustOffered
 import com.foodtracker.recipe.recipeNoteCounter
@@ -83,17 +90,34 @@ internal object RecipeNotesDemo {
 /**
  * The note section of saved recipe [savedId] ([recipe] as stored), with what it opens: the editor,
  * Remove with Undo, the adjustment while it is written, its failure lines and "Check the result".
+ * [onUnsavedChange] hears whether the open editor holds a note other than the saved one, so that
+ * leaving the page can ask first.
  */
 @Composable
-internal fun ColumnScope.RecipeNoteHost(stateHolder: RecipeStateHolder, state: RecipeUiState, savedId: String, recipe: Recipe) {
+internal fun ColumnScope.RecipeNoteHost(
+    stateHolder: RecipeStateHolder,
+    state: RecipeUiState,
+    savedId: String,
+    recipe: Recipe,
+    onUnsavedChange: (Boolean) -> Unit
+) {
     val resources = LocalContext.current.resources
     val snackbars = LocalLarderSnackbars.current
     val note = recipe.note
     var editing by rememberSaveable(savedId) { mutableStateOf(RecipeNotesDemo.editing.also { RecipeNotesDemo.editing = false }) }
     var draft by rememberSaveable(savedId) { mutableStateOf(note.orEmpty()) }
+    // Opened by a tap: the field takes the focus (not again after a rotation).
+    var focusEditor by remember { mutableStateOf(false) }
+    val unsaved = editing && cleanRecipeNote(draft) != note
+    LaunchedEffect(unsaved) { onUnsavedChange(unsaved) }
     // A proposal stands only for the note it was asked with; the page left, it goes.
     val adjust = state.noteAdjust?.takeIf { it.savedId == savedId && it.note == note }
-    DisposableEffect(savedId) { onDispose { stateHolder.clearNoteAdjust() } }
+    DisposableEffect(savedId) {
+        onDispose {
+            stateHolder.clearNoteAdjust()
+            onUnsavedChange(false)
+        }
+    }
 
     RecipeNoteSection(
         note = note,
@@ -102,6 +126,7 @@ internal fun ColumnScope.RecipeNoteHost(stateHolder: RecipeStateHolder, state: R
         onDraftChange = { draft = recipeNoteInput(it) },
         onStartEditing = {
             draft = note.orEmpty()
+            focusEditor = true
             editing = true
         },
         onSave = {
@@ -118,7 +143,8 @@ internal fun ColumnScope.RecipeNoteHost(stateHolder: RecipeStateHolder, state: R
         adjustOffered = noteAdjustOffered(recipe, state.noteAdjustAvailable),
         adjust = adjust,
         onAdjust = { stateHolder.adjustWithNote(savedId) },
-        onDismissAdjust = stateHolder::clearNoteAdjust
+        onDismissAdjust = stateHolder::clearNoteAdjust,
+        focusEditor = focusEditor
     )
 
     (adjust as? NoteAdjust.Ready)?.let { ready ->
@@ -156,22 +182,34 @@ internal fun ColumnScope.RecipeNoteSection(
     adjustOffered: Boolean,
     adjust: NoteAdjust?,
     onAdjust: () -> Unit,
-    onDismissAdjust: () -> Unit
+    onDismissAdjust: () -> Unit,
+    /** The editor's field takes the focus as it opens. */
+    focusEditor: Boolean = false
 ) {
     SectionHeader(stringResource(R.string.recipe_note_header))
     when {
         editing -> {
+            val focusRequester = remember { FocusRequester() }
+            // Save and Cancel, so that the keyboard doesn't open over them.
+            val density = LocalDensity.current
+            var buttonsHeight by remember { mutableStateOf(0.dp) }
+            LaunchedEffect(Unit) { if (focusEditor) focusRequester.requestFocus() }
             LarderTextField(
                 value = draft,
                 onValueChange = onDraftChange,
                 label = null,
+                modifier = Modifier.focusRequester(focusRequester),
                 placeholder = stringResource(R.string.recipe_note_hint),
                 singleLine = false,
                 minLines = 3,
                 counter = recipeNoteCounter(draft),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                belowInView = LarderSpace.s3 + buttonsHeight + LarderSpace.s2
             )
-            Row(Modifier.padding(top = LarderSpace.s3), horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2)) {
+            Row(
+                Modifier.padding(top = LarderSpace.s3).onSizeChanged { buttonsHeight = with(density) { it.height.toDp() } },
+                horizontalArrangement = Arrangement.spacedBy(LarderSpace.s2)
+            ) {
                 LarderButton(stringResource(R.string.recipe_note_save), onSave, Modifier.weight(1f))
                 LarderButton(stringResource(R.string.recipe_cancel), onCancel, Modifier.weight(1f), style = LarderButtonStyle.Outline)
             }

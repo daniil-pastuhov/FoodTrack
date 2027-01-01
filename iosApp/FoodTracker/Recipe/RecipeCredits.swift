@@ -83,6 +83,7 @@ struct RecipeCreditsStorage {
         static let balanceUID = "com.foodtracker.recipe.balance_uid"
         static let generation = "com.foodtracker.recipe.pending_generation"
         static let generationSavedAt = "com.foodtracker.recipe.pending_generation_saved_at"
+        static let generationUID = "com.foodtracker.recipe.pending_generation_uid"
         static let courses = "com.foodtracker.recipe.menu_courses"
         static let days = "com.foodtracker.recipe.menu_days"
         static let costs = "com.foodtracker.recipe.costs"
@@ -325,7 +326,41 @@ struct RecipeCreditsStorage {
         nonmutating set {
             encode(newValue, Key.generation)
             defaults.set(newValue == nil ? nil : Date(), forKey: Key.generationSavedAt)
+            defaults.removeObject(forKey: Key.generationUID)
         }
+    }
+
+    /// The uid `pendingGeneration` was sent for (`RecipeWire.heldFor`), never in the request itself;
+    /// nil when an older version stored it.
+    var pendingGenerationUID: String? { defaults.string(forKey: Key.generationUID) }
+
+    /// Stores `request` as the held one, sent for the account `uid`.
+    func hold(_ request: GenerateRequest, for uid: String?) {
+        pendingGeneration = request
+        defaults.set(uid, forKey: Key.generationUID)
+    }
+
+    /// When the held request `requestId` (a generation or an import) was last sent, or stored just
+    /// before it was; nil when it isn't held.
+    func heldSentAt(_ requestId: String) -> Date? {
+        if let pendingImport, pendingImport.requestId == requestId { return pendingImport.since }
+        return pendingGeneration?.requestId == requestId ? defaults.object(forKey: Key.generationSavedAt) as? Date : nil
+    }
+
+    /// Notes that the held request `requestId` is sent now, for a relaunch before its answer.
+    func noteSent(_ requestId: String) {
+        if var held = pendingImport, held.requestId == requestId {
+            held.since = Date()
+            pendingImport = held
+        } else if pendingGeneration?.requestId == requestId {
+            defaults.set(Date(), forKey: Key.generationSavedAt)
+        }
+    }
+
+    /// The account is gone from this phone: what was sent for it is never sent again for the next one.
+    func forgetHeldRequests() {
+        pendingGeneration = nil
+        pendingImport = nil
     }
 
     static let pendingGenerationLifetime: TimeInterval = 6 * 24 * 60 * 60
@@ -850,6 +885,7 @@ final class RecipeCredits: ObservableObject {
             account = .none
             balance = nil
             clearGroceryCatalog()
+            storage.forgetHeldRequests()
         case .storeMismatch?: storeMismatch = true
         default: break
         }
@@ -1198,6 +1234,7 @@ final class RecipeCredits: ObservableObject {
         account = .none
         balance = nil
         clearGroceryCatalog()
+        storage.forgetHeldRequests()
     }
 
     // MARK: Free recipes for signing in
@@ -1538,6 +1575,7 @@ final class RecipeCredits: ObservableObject {
             account = .none
             balance = nil
             clearGroceryCatalog()
+            storage.forgetHeldRequests()
             notice = .accountDeleted
             // Rare: the server couldn't revoke Apple's token with the fresh code nor the stored
             // one. Only then is the person told how to remove the link in Apple's settings.
@@ -1568,7 +1606,7 @@ final class RecipeCredits: ObservableObject {
         account = .none
         balance = nil
         clearGroceryCatalog()
-        storage.pendingGeneration = nil
+        storage.forgetHeldRequests()
         storage.purchaseChoiceMade = false
         notice = .deviceDataDeleted
     }

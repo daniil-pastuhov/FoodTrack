@@ -501,6 +501,7 @@
     <string name="backup_import_malformed">Этот файл не является резервной копией Срокоеда. Ничего не изменилось.</string>
     <string name="backup_import_unsupported">Эта копия создана более новой версией приложения</string>
     <string name="backup_import_empty">В этой копии нечего восстанавливать</string>
+    <string name="backup_import_failed">Не удалось восстановить копию. Ничего не изменилось.</string>
     <plurals name="backup_import_success">
         <item quantity="one">Восстановлен %1$d товар</item>
         <item quantity="few">Восстановлено %1$d товара</item>
@@ -1224,6 +1225,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">Рецепт, который вы запросили раньше, готов. Он на вкладке «Рецепты».</string>
     <string name="recipe_earlier_menu_saved">Меню, которое вы запросили раньше, готово. Оно на вкладке «Рецепты».</string>
+    <string name="recipe_before_changes">Вы запросили это до последних изменений. Чтобы их учесть, отправьте запрос ещё раз.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">Рецепт, запрошенный раньше, составить не удалось. Списана %1$d искра: попытка всё равно потребовала работы сервера.</item>
         <item quantity="few">Рецепт, запрошенный раньше, составить не удалось. Списано %1$d искры: попытка всё равно потребовала работы сервера.</item>

@@ -183,7 +183,7 @@ struct RecipeRangeSlider: View {
         let highX = track.x(high)
         return ZStack(alignment: .topLeading) {
             Capsule()
-                .fill(LarderColor.surfaceContainerHigh)
+                .fill(LarderColor.outlineVariant)
                 .frame(width: track.width, height: 4)
                 .position(x: track.inset + track.width / 2, y: centerY)
             Capsule()
@@ -195,37 +195,35 @@ struct RecipeRangeSlider: View {
             handle(isLow: false)
                 .position(x: highX, y: centerY)
         }
-        .contentShape(Rectangle())
-        .gesture(drag(track, lowX: lowX, highX: highX))
+        .overlay {
+            RecipeSliderTouches(
+                onChanged: { start, x in
+                    guard let isLow = grabbedLow ?? pick(track, from: start, to: x, lowX: lowX, highX: highX) else { return }
+                    grabbedLow = isLow
+                    let (newLow, newHigh) = values(track, x, isLow: isLow)
+                    onDrag(newLow, newHigh)
+                },
+                onEnded: { start, x in
+                    let isLow = grabbedLow ?? pick(track, from: start, to: x, lowX: lowX, highX: highX) ?? (abs(x - lowX) < abs(x - highX))
+                    grabbedLow = nil
+                    let (newLow, newHigh) = values(track, x, isLow: isLow)
+                    onCommit(newLow, newHigh)
+                }
+            )
+            .accessibilityHidden(true)
+        }
     }
 
-    /// One drag for the whole track, as Material's RangeSlider: it moves the handle nearer to
-    /// where it starts. When the two handles sit on each other (both at the top end, say), the
-    /// first movement decides: towards shorter moves the lower one, towards longer the upper one.
-    private func drag(_ track: Track, lowX: CGFloat, highX: CGFloat) -> some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { gesture in
-                guard let isLow = grabbedLow ?? pick(track, gesture, lowX: lowX, highX: highX) else { return }
-                grabbedLow = isLow
-                let (newLow, newHigh) = values(track, gesture.location.x, isLow: isLow)
-                onDrag(newLow, newHigh)
-            }
-            .onEnded { gesture in
-                let isLow = grabbedLow ?? pick(track, gesture, lowX: lowX, highX: highX) ?? (abs(gesture.location.x - lowX) < abs(gesture.location.x - highX))
-                grabbedLow = nil
-                let (newLow, newHigh) = values(track, gesture.location.x, isLow: isLow)
-                onCommit(newLow, newHigh)
-            }
-    }
-
-    /// Which handle a drag moves, or nil while that can't be told yet (overlapping handles, no
-    /// movement so far).
-    private func pick(_ track: Track, _ gesture: DragGesture.Value, lowX: CGFloat, highX: CGFloat) -> Bool? {
-        let start = gesture.startLocation.x
+    /// Which handle a drag from `start` moves, or nil while that can't be told yet (overlapping
+    /// handles, no movement so far). One drag for the whole track, as Material's RangeSlider: it
+    /// moves the handle nearer to where it starts. When the two handles sit on each other (both at
+    /// the top end, say), the first movement decides: towards shorter moves the lower one, towards
+    /// longer the upper one.
+    private func pick(_ track: Track, from start: CGFloat, to x: CGFloat, lowX: CGFloat, highX: CGFloat) -> Bool? {
         if abs(lowX - highX) >= 1 { return abs(start - lowX) <= abs(start - highX) }
-        guard abs(gesture.translation.width) >= 2 else { return nil }
-        return track.value(at: gesture.location.x) < track.value(at: start)
-            || (track.value(at: gesture.location.x) == track.value(at: start) && low == RecipeTime.ceiling)
+        guard abs(x - start) >= 2 else { return nil }
+        return track.value(at: x) < track.value(at: start)
+            || (track.value(at: x) == track.value(at: start) && low == RecipeTime.ceiling)
     }
 
     private func values(_ track: Track, _ x: CGFloat, isLow: Bool) -> (Int, Int) {
@@ -261,6 +259,70 @@ struct RecipeRangeSlider: View {
             onCommit(min(max(low + step, RecipeTime.floor), high), high)
         } else {
             onCommit(low, max(min(high + step, RecipeTime.ceiling), low))
+        }
+    }
+}
+
+/// The slider's touches: a sideways drag, and a tap. A drag that starts more up or down than
+/// sideways is left to the page, which scrolls. SwiftUI's `DragGesture` can't be refused by
+/// direction once it has begun, so these are UIKit's recognizers. Places are `x` from the left edge.
+private struct RecipeSliderTouches: UIViewRepresentable {
+    /// Where the drag started and where it is now.
+    let onChanged: (CGFloat, CGFloat) -> Void
+    /// The same when it is let go, or for a tap, both the place tapped.
+    let onEnded: (CGFloat, CGFloat) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UIView {
+        let view = UIView()
+        view.backgroundColor = .clear
+        let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.panned))
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        view.addGestureRecognizer(pan)
+        view.addGestureRecognizer(UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tapped)))
+        return view
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {
+        context.coordinator.touches = self
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var touches: RecipeSliderTouches
+        private var start = CGPoint.zero
+
+        init(_ touches: RecipeSliderTouches) { self.touches = touches }
+
+        @objc func panned(_ pan: UIPanGestureRecognizer) {
+            let x = pan.location(in: pan.view).x
+            switch pan.state {
+            case .began, .changed: touches.onChanged(start.x, x)
+            case .ended, .cancelled: touches.onEnded(start.x, x)
+            default: break
+            }
+        }
+
+        @objc func tapped(_ tap: UITapGestureRecognizer) {
+            let x = tap.location(in: tap.view).x
+            touches.onEnded(x, x)
+        }
+
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if recognizer.numberOfTouches == 0 { start = touch.location(in: recognizer.view) }
+            return true
+        }
+
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            let place = recognizer.location(in: recognizer.view)
+            return abs(place.x - start.x) > abs(place.y - start.y)
+        }
+
+        /// The page's scrolling and swipe back wait until this drag is known not to be sideways.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+            other is UIPanGestureRecognizer
         }
     }
 }

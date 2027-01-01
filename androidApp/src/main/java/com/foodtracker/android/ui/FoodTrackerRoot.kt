@@ -30,14 +30,17 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.foodtracker.android.R
 import com.foodtracker.android.camera.CameraScanMode
+import com.foodtracker.android.notification.restoreBackupWithReminders
 import com.foodtracker.android.ui.components.ProductDetailActions
 import com.foodtracker.android.ui.components.ProductDetailPane
 import com.foodtracker.android.ui.components.ProductDetailRoute
@@ -61,7 +65,10 @@ import com.foodtracker.android.ui.design.ShellChrome
 import com.foodtracker.android.ui.design.isExpanded
 import com.foodtracker.android.ui.design.shellClearance
 import com.foodtracker.android.ui.navigation.AddItemMode
+import com.foodtracker.android.ui.navigation.ForgetLeftScreens
+import com.foodtracker.android.ui.navigation.HeldLink
 import com.foodtracker.android.ui.navigation.ItemPrefill
+import com.foodtracker.android.ui.navigation.KeptScreen
 import com.foodtracker.android.ui.navigation.LarderNavigator
 import com.foodtracker.android.ui.navigation.LarderRoute
 import com.foodtracker.android.ui.navigation.LarderSnackbars
@@ -69,6 +76,7 @@ import com.foodtracker.android.ui.navigation.LocalLarderNavigator
 import com.foodtracker.android.ui.navigation.LocalLarderSnackbars
 import com.foodtracker.android.ui.navigation.LocalReviewPrompter
 import com.foodtracker.android.ui.navigation.PredictiveBackContent
+import com.foodtracker.android.ui.navigation.ReturnScreenSaver
 import com.foodtracker.android.ui.navigation.larderBackTarget
 import com.foodtracker.android.ui.navigation.route
 import com.foodtracker.android.ui.navigation.tab
@@ -107,6 +115,7 @@ import com.foodtracker.android.util.storageLocationLabel
 import com.foodtracker.backup.BackupReadResult
 import com.foodtracker.backup.BackupSerializer
 import com.foodtracker.backup.RestoreMode
+import com.foodtracker.backup.RestoreSummary
 import com.foodtracker.match.ShoppingListMatchResult
 import com.foodtracker.match.ShoppingListMatcher
 import com.foodtracker.model.AppTheme
@@ -179,7 +188,9 @@ fun FoodTrackerRoot(
     /** Debug demo launches only: the own-recipe editor's starting draft. */
     ownRecipeDemo: com.foodtracker.android.ui.screens.OwnRecipeDemo? = null,
     /** Where to buy it and ordering online; null in previews and tests (no Shopping card). */
-    groceryStateHolder: com.foodtracker.grocery.GroceryStateHolder? = null
+    groceryStateHolder: com.foodtracker.grocery.GroceryStateHolder? = null,
+    /** Where a link from outside waits for a form with unsaved changes; see [HeldLink]. */
+    heldLink: HeldLink = remember { HeldLink() }
 ) {
     val context = LocalContext.current
     // Collect only the slices this root scope actually reads, rather than the whole
@@ -229,6 +240,9 @@ fun FoodTrackerRoot(
     val newRecipes by remember(recipeStateHolder) {
         recipeStateHolder.uiState.map { it.unreadCount }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(recipeStateHolder.uiState.value.unreadCount)
+    val importHasPhotos by remember(recipeStateHolder) {
+        recipeStateHolder.uiState.map { it.importTray.photos.isNotEmpty() }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(recipeStateHolder.uiState.value.importTray.photos.isNotEmpty())
 
     val homeConfirmation by remember(stateHolder) {
         stateHolder.uiState.map { it.homeConfirmation }.distinctUntilChanged()
@@ -261,6 +275,9 @@ fun FoodTrackerRoot(
             // and back — the Dashboard composable itself is torn down and rebuilt by
             // the `when` below, which would otherwise reset scroll position on return.
             val dashboardListState = rememberLazyListState()
+            // Keeps a screen where it was (its scroll, a search, the section open when expanded) while
+            // one opened from it is showing; see KeptScreens.kt.
+            val screenStates = rememberSaveableStateHolder()
             // Set when the scanner was launched from a specific shopping list row,
             // so a product-not-found result can still prefill the name/category the
             // user already typed there, instead of leaving Add/Edit blank.
@@ -274,7 +291,14 @@ fun FoodTrackerRoot(
             // completed — SCANNER and ADD_EDIT are reachable from both the Dashboard
             // and the Shopping List screen, so a hardcoded Dashboard destination would
             // strand a shopping-list-originated scan on the wrong screen.
-            var scanReturnScreen by remember { mutableStateOf<LarderRoute>(LarderRoute.Home) }
+            var scanReturnScreen by rememberSaveable(stateSaver = ReturnScreenSaver) { mutableStateOf<LarderRoute>(LarderRoute.Home) }
+            // Which opening of the add/edit form this is. Its saved fields are kept under this
+            // number, so a form restored with the activity finds its own, and fields saved for a
+            // form that didn't come back never turn up in the next one opened.
+            var formOpening by rememberSaveable { mutableIntStateOf(0) }
+            LaunchedEffect(currentScreen is LarderRoute.AddItem) {
+                if (currentScreen !is LarderRoute.AddItem) formOpening++
+            }
             // Holds a generic shopping-list scan's ranked candidates while the "Did you
             // mean?" dialog is up; non-null triggers that dialog as an overlay.
             var pendingShoppingListMatch by remember { mutableStateOf<PendingShoppingListMatch?>(null) }
@@ -307,6 +331,21 @@ fun FoodTrackerRoot(
                     is LarderRoute.RecipeResult, is LarderRoute.MenuDish -> Unit
                     else -> reviewPrompter?.onRecipeLeft()
                 }
+            }
+
+            // The shopping list entry being filled in belongs to the scanner and form it was opened
+            // for: whichever way those go (a widget or shortcut included), it goes with them, or the
+            // next unrelated new item would take it off the list. The "Did you mean?" dialog still
+            // needs the scan's result for the form it opens.
+            LaunchedEffect(currentScreen) {
+                val screen = currentScreen
+                if (screen !is LarderRoute.Scanner && screen !is LarderRoute.AddItem && pendingShoppingListMatch == null) {
+                    stateHolder.clearScanState()
+                    scanningShoppingListEntry = null
+                }
+                // Only the entry's own form is opened with it: on the scanner it is left over from
+                // a form that a shortcut has replaced.
+                if (screen is LarderRoute.Scanner) scanningShoppingListEntry = null
             }
 
             LaunchedEffect(Unit) {
@@ -362,6 +401,7 @@ fun FoodTrackerRoot(
                         imageUrl = null,
                         expiryDate = null,
                         category = entry.category,
+                        quantity = entry.quantity,
                         suggestion = null
                     )
                 )
@@ -388,9 +428,12 @@ fun FoodTrackerRoot(
                     }
                     is LarderRoute.RecipeResult -> {
                         if (currentScreen !is LarderRoute.RecipeResult && currentScreen !is LarderRoute.MenuDish && currentScreen !is LarderRoute.OwnRecipe) {
-                            // A recipe just read from photos goes back to the tab, not to the photos.
+                            // A recipe just read from photos goes back to the tab, not to the photos;
+                            // to photos still there (not the ones it was read from), which another
+                            // tap sends.
                             recipeResultReturn = when (currentScreen) {
-                                LarderRoute.RecipeImportCamera, LarderRoute.RecipeImport, LarderRoute.RecipeImportCheck -> LarderRoute.Recipe
+                                LarderRoute.RecipeImportCamera, LarderRoute.RecipeImport, LarderRoute.RecipeImportCheck ->
+                                    if (recipeStateHolder.uiState.value.importTray.photos.isNotEmpty()) LarderRoute.RecipeImport else LarderRoute.Recipe
                                 else -> currentScreen
                             }
                         }
@@ -420,6 +463,12 @@ fun FoodTrackerRoot(
                             LarderRoute.RecipeImport, LarderRoute.RecipeImportCheck -> LarderRoute.RecipeImport
                             else -> LarderRoute.Recipe
                         }
+                        currentScreen = route
+                    }
+                    LarderRoute.Recipe -> {
+                        // Asked for by name (the snackbar for a recipe that is ready), not Back:
+                        // from its top, where the new recipe is.
+                        if (currentScreen != route) screenStates.removeState(route.toString())
                         currentScreen = route
                     }
                     else -> currentScreen = route
@@ -538,23 +587,17 @@ fun FoodTrackerRoot(
                         snackbarHostState.showSnackbar(context.getString(R.string.backup_import_malformed))
                         return@launch
                     }
-                    stateHolder.restoreBackup(raw, mode) { result, summary ->
-                        snackbarScope.launch {
-                            val message = when {
-                                result is BackupReadResult.Malformed ->
-                                    context.getString(R.string.backup_import_malformed)
-                                result is BackupReadResult.UnsupportedVersion ->
-                                    context.getString(R.string.backup_import_unsupported)
-                                summary.isEmpty -> context.getString(R.string.backup_import_empty)
-                                else -> context.resources.getQuantityString(
-                                    R.plurals.backup_import_success,
-                                    summary.itemsRestored,
-                                    summary.itemsRestored
-                                )
-                            }
-                            snackbarHostState.showSnackbar(message)
-                        }
+                    val (result, summary) = restoreBackupWithReminders(
+                        context.applicationContext,
+                        stateHolder,
+                        org.koin.java.KoinJavaComponent.get(com.foodtracker.repository.PantryRepository::class.java),
+                        raw,
+                        mode
+                    )
+                    if (result is BackupReadResult.NotRestored) {
+                        android.util.Log.w("Backup", "Restore failed", result.cause)
                     }
+                    snackbarHostState.showSnackbar(backupImportMessage(context, result, summary))
                 }
             }
 
@@ -593,12 +636,14 @@ fun FoodTrackerRoot(
                 currentScreen = scanReturnScreen
             }
 
+            // Every Undo below that puts an item back sets only the reminder still to come: one whose
+            // time has gone was shown before the item was removed.
             val onDeleteItemHandler: (String) -> Unit = { id ->
                 stateHolder.deleteItem(id) { removedItem ->
                     com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, removedItem.id)
                     showUndoRemovalSnackbar(removedItem.name, false) {
                         stateHolder.restoreItem(removedItem)
-                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
+                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem, fireIfPast = false)
                     }
                 }
             }
@@ -619,18 +664,18 @@ fun FoodTrackerRoot(
                         if (result == SnackbarResult.ActionPerformed) {
                             stateHolder.restoreItems(removed)
                             removed.forEach {
-                                com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, it)
+                                com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, it, fireIfPast = false)
                             }
                         }
                     }
                 }
             }
             val onDecrementQuantityHandler: (String) -> Unit = { id ->
-                stateHolder.decrementQuantity(id) { removedItem ->
+                stateHolder.decrementQuantity(id) { removedItem, addedToShoppingList ->
                     com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, removedItem.id)
-                    showUndoRemovalSnackbar(removedItem.name, removedItem.essential) {
-                        stateHolder.restoreItem(removedItem, removedFromShoppingList = removedItem.essential)
-                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
+                    showUndoRemovalSnackbar(removedItem.name, addedToShoppingList) {
+                        stateHolder.restoreItem(removedItem, removedFromShoppingList = addedToShoppingList)
+                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem, fireIfPast = false)
                     }
                 }
             }
@@ -642,9 +687,9 @@ fun FoodTrackerRoot(
                 reviewPrompter?.onUsedOne(item.daysRemaining(stateHolder.uiState.value.today))
                 if (item.quantity <= 1) {
                     // Same removal as the stepper's minus, but this was a use, so it says "used".
-                    stateHolder.decrementQuantity(item.id) { removedItem ->
+                    stateHolder.decrementQuantity(item.id) { removedItem, addedToShoppingList ->
                         com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, removedItem.id)
-                        val messageRes = if (removedItem.essential) {
+                        val messageRes = if (addedToShoppingList) {
                             R.string.item_added_to_shopping_list_snackbar
                         } else {
                             R.string.item_used_snackbar
@@ -653,8 +698,8 @@ fun FoodTrackerRoot(
                             context.getString(messageRes, removedItem.name),
                             context.getString(R.string.undo_action)
                         ) {
-                            stateHolder.restoreItem(removedItem, removedFromShoppingList = removedItem.essential)
-                            com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
+                            stateHolder.restoreItem(removedItem, removedFromShoppingList = addedToShoppingList)
+                            com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem, fireIfPast = false)
                         }
                     }
                 } else {
@@ -666,11 +711,11 @@ fun FoodTrackerRoot(
                 }
             }
             val onMoveToShoppingListHandler: (String) -> Unit = { id ->
-                stateHolder.moveToShoppingList(id) { removedItem ->
+                stateHolder.moveToShoppingList(id) { removedItem, addedToShoppingList ->
                     com.foodtracker.android.notification.NotificationHelper.cancelNotification(context, removedItem.id)
-                    showUndoRemovalSnackbar(removedItem.name, true) {
-                        stateHolder.restoreItem(removedItem, removedFromShoppingList = true)
-                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem)
+                    showUndoRemovalSnackbar(removedItem.name, addedToShoppingList) {
+                        stateHolder.restoreItem(removedItem, removedFromShoppingList = addedToShoppingList)
+                        com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, removedItem, fireIfPast = false)
                     }
                 }
             }
@@ -704,6 +749,14 @@ fun FoodTrackerRoot(
                 onMoveToShoppingList = onMoveToShoppingListHandler,
                 onDelete = onDeleteItemHandler
             )
+            // In Home's pane, acting on the product shown picks it, so when the action removes it
+            // the pane goes blank even if it was only there as the first row.
+            val paneActions = ProductDetailActions(
+                onUseOne = { homePaneItemId = it.id; productDetailActions.onUseOne(it) },
+                onEdit = { homePaneItemId = it.id; productDetailActions.onEdit(it) },
+                onMoveToShoppingList = { homePaneItemId = it; productDetailActions.onMoveToShoppingList(it) },
+                onDelete = { homePaneItemId = it; productDetailActions.onDelete(it) }
+            )
             val onCheckOffShoppingListEntryHandler: (String) -> Unit = { id ->
                 stateHolder.deleteShoppingListEntry(id) { removedEntry ->
                     showUndoRemovalSnackbar(removedEntry.productName, false) {
@@ -721,7 +774,18 @@ fun FoodTrackerRoot(
 
             // System Back from the current screen when no screen handles it itself; see
             // PredictiveBackContent, which previews larderBackTarget's screen during the swipe.
-            val backTarget = larderBackTarget(currentScreen, scanReturnScreen, recipeResultReturn, staplesReturn, formReturn, recipeSettingsReturn, ownRecipeReturn)
+            val backFrom: (LarderRoute) -> LarderRoute? = {
+                larderBackTarget(it, scanReturnScreen, recipeResultReturn, staplesReturn, formReturn, recipeSettingsReturn, ownRecipeReturn, importHasPhotos)
+            }
+            val backTarget = backFrom(currentScreen)
+            screenStates.ForgetLeftScreens(currentScreen, backFrom)
+            // A half-written note lasts as long as its recipe's page, also under the recipe's editor.
+            val closeLeftNote = {
+                val kept = currentScreen is LarderRoute.RecipeResult ||
+                    (currentScreen is LarderRoute.OwnRecipe && ownRecipeReturn is LarderRoute.RecipeResult)
+                if (!kept) heldLink.formClosed(HeldLink.Form.RecipeNote)
+            }
+            LaunchedEffect(currentScreen) { closeLeftNote() }
             val onSystemBack: () -> Unit = {
                 when (val screen = currentScreen) {
                     is LarderRoute.Scanner -> navigateBackFromScanner()
@@ -735,7 +799,7 @@ fun FoodTrackerRoot(
                         recipeStateHolder.closeTasteQuiz()
                         currentScreen = LarderRoute.RecipeSettings
                     }
-                    else -> larderBackTarget(screen, scanReturnScreen, recipeResultReturn, staplesReturn, formReturn, recipeSettingsReturn, ownRecipeReturn)?.let { currentScreen = it }
+                    else -> backFrom(screen)?.let { currentScreen = it }
                 }
             }
 
@@ -772,6 +836,9 @@ fun FoodTrackerRoot(
                             backTarget = backTarget,
                             onBack = onSystemBack,
                             modifier = Modifier.fillMaxSize(),
+                            // A screen's saved state is found again by this key, also in a new
+                            // process, where a route's hash can differ but its text doesn't.
+                            contentKey = { it.toString() },
                             transitionSpec = {
                                 // A short cross-fade between tabs; to or from a pushed screen, a cut.
                                 if (initialState.tab != null && targetState.tab != null) {
@@ -787,6 +854,7 @@ fun FoodTrackerRoot(
                             // bottom padding it gets from shellClearance.
                             val chrome = if (screen.tab != null) shellChrome else LocalShellChrome.current
                             CompositionLocalProvider(LocalShellChrome provides chrome) {
+                            screenStates.KeptScreen(screen) {
                             when (val route = screen) {
                                 LarderRoute.Home -> {
                                     PantryDashboardScreen(
@@ -804,7 +872,7 @@ fun FoodTrackerRoot(
                                             ProductDetailPane(
                                                 stateHolder = stateHolder,
                                                 itemId = itemId,
-                                                actions = productDetailActions,
+                                                actions = paneActions,
                                                 bottomClearance = clearance.content
                                             )
                                         },
@@ -837,10 +905,7 @@ fun FoodTrackerRoot(
                                 LarderRoute.RecipeImportCamera -> {
                                     RecipeImportCameraScreen(
                                         stateHolder = recipeStateHolder,
-                                        onClose = {
-                                            if (!recipeStateHolder.uiState.value.isImporting) recipeStateHolder.clearImport()
-                                            currentScreen = LarderRoute.Recipe
-                                        },
+                                        onClose = onSystemBack,
                                         onNext = { currentScreen = LarderRoute.RecipeImport }
                                     )
                                 }
@@ -848,7 +913,7 @@ fun FoodTrackerRoot(
                                     RecipeImportScreen(
                                         stateHolder = recipeStateHolder,
                                         bottomClearance = navBarInset + LarderSpace.s4,
-                                        onBack = { currentScreen = LarderRoute.RecipeImportCamera },
+                                        onBack = onSystemBack,
                                         onAddPhotos = { currentScreen = LarderRoute.RecipeImportCamera },
                                         onDeviceRead = { currentScreen = LarderRoute.RecipeImportCheck },
                                         onWriteOwn = { navigate(LarderRoute.OwnRecipe(prefill = recipeStateHolder.importTextForOwnRecipe().ifEmpty { null })) }
@@ -869,6 +934,11 @@ fun FoodTrackerRoot(
                                     )
                                 }
                                 is LarderRoute.OwnRecipe -> {
+                                    // A link waits for the note on the page underneath, not for this
+                                    // editor: back to that page, which asks.
+                                    LaunchedEffect(heldLink.isWaiting) {
+                                        if (heldLink.isWaiting && !heldLink.hasChanges(HeldLink.Form.OwnRecipe)) currentScreen = ownRecipeReturn
+                                    }
                                     OwnRecipeScreen(
                                         stateHolder = recipeStateHolder,
                                         savedId = route.savedId,
@@ -879,10 +949,13 @@ fun FoodTrackerRoot(
                                             // A new one opens on its own page, over the Recipes tab;
                                             // an edited one goes back to its page as it was.
                                             if (route.savedId == null) recipeResultReturn = LarderRoute.Recipe
+                                            // Written down from an import's photos: they are done with.
+                                            if (ownRecipeReturn == LarderRoute.RecipeImport) recipeStateHolder.clearImport()
                                             currentScreen = LarderRoute.RecipeResult(id)
                                         },
                                         demoDraft = ownRecipeDemo?.draft,
-                                        demoReview = ownRecipeDemo?.review == true
+                                        demoReview = ownRecipeDemo?.review == true,
+                                        heldLink = heldLink
                                     )
                                 }
                                 LarderRoute.Shopping -> {
@@ -981,6 +1054,7 @@ fun FoodTrackerRoot(
                                                                 imageUrl = imageUrl,
                                                                 expiryDate = expiryDate,
                                                                 category = category ?: result.entry.category,
+                                                                quantity = result.entry.quantity,
                                                                 suggestion = suggestedExpiry
                                                             )
                                                         )
@@ -1022,6 +1096,7 @@ fun FoodTrackerRoot(
                                                         imageUrl = imageUrl,
                                                         expiryDate = expiryDate,
                                                         category = category ?: fallbackEntry?.category,
+                                                        quantity = fallbackEntry?.quantity ?: 1,
                                                         suggestion = suggestedExpiry
                                                     )
                                                 )
@@ -1033,40 +1108,59 @@ fun FoodTrackerRoot(
                                 is LarderRoute.AddItem -> {
                                     val prefill = (route.mode as? AddItemMode.Prefilled)?.prefill
                                     val editingId = (route.mode as? AddItemMode.Edit)?.itemId
-                                    val editingItem = remember(editingId) {
+                                    // Restored in a new process, the form is there before the pantry is.
+                                    val pantryLoading by remember(stateHolder) {
+                                        stateHolder.uiState.map { it.isLoading }.distinctUntilChanged()
+                                    }.collectAsStateWithLifecycle(stateHolder.uiState.value.isLoading)
+                                    val editingItem = remember(editingId, pantryLoading) {
                                         stateHolder.uiState.value.items.find { it.id == editingId }
                                     }
-                                    AddEditItemScreen(
-                                        stateHolder = stateHolder,
-                                        initialItem = editingItem,
-                                        prefillBarcode = prefill?.barcode,
-                                        prefillName = prefill?.name,
-                                        prefillBrand = prefill?.brand,
-                                        prefillImageUrl = prefill?.imageUrl,
-                                        prefillExpiryDate = prefill?.expiryDate,
-                                        prefillCategory = prefill?.category,
-                                        prefillSuggestion = prefill?.suggestion,
-                                        settings = settings,
-                                        onNavigateBack = {
-                                            // Cancelling out of Add/Edit must clear any pending
-                                            // shopping-list-entry match (set by beginScanForShoppingListEntry
-                                            // when this screen was reached directly from a shopping
-                                            // list row, or via the scanner completing one) — otherwise
-                                            // it lingers and the next unrelated saveItem call deletes
-                                            // that entry as a side effect.
-                                            stateHolder.clearScanState()
-                                            scanningShoppingListEntry = null
-                                            currentScreen = scanReturnScreen
-                                        },
-                                        onSaveItem = { item ->
-                                            com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, item)
-                                            // The form shows the amount field: what it held is remembered.
-                                            stateHolder.saveItem(item, amountChosen = true)
-                                            scanningShoppingListEntry = null
-                                            currentScreen = scanReturnScreen
-                                        },
-                                        onDuplicateMerged = onDuplicateMerged
-                                    )
+                                    val opening = remember { formOpening }
+                                    if (pantryLoading) {
+                                        // Blank for a moment, like the first screen.
+                                    } else if (editingId != null && editingItem == null) {
+                                        // Gone from the pantry since: nothing to edit.
+                                        LaunchedEffect(Unit) {
+                                            currentScreen = LarderRoute.Home
+                                            heldLink.formClosed(HeldLink.Form.Item)
+                                        }
+                                    } else {
+                                        key(opening) {
+                                            AddEditItemScreen(
+                                                stateHolder = stateHolder,
+                                                initialItem = editingItem,
+                                                prefillBarcode = prefill?.barcode,
+                                                prefillName = prefill?.name,
+                                                prefillBrand = prefill?.brand,
+                                                prefillImageUrl = prefill?.imageUrl,
+                                                prefillExpiryDate = prefill?.expiryDate,
+                                                prefillCategory = prefill?.category,
+                                                prefillQuantity = prefill?.quantity ?: 1,
+                                                prefillSuggestion = prefill?.suggestion,
+                                                settings = settings,
+                                                onNavigateBack = {
+                                                    // Cancelling out of Add/Edit must clear any pending
+                                                    // shopping-list-entry match (set by beginScanForShoppingListEntry
+                                                    // when this screen was reached directly from a shopping
+                                                    // list row, or via the scanner completing one) — otherwise
+                                                    // it lingers and the next unrelated saveItem call deletes
+                                                    // that entry as a side effect.
+                                                    stateHolder.clearScanState()
+                                                    scanningShoppingListEntry = null
+                                                    currentScreen = scanReturnScreen
+                                                },
+                                                onSaveItem = { item ->
+                                                    com.foodtracker.android.notification.NotificationHelper.scheduleNotification(context, item)
+                                                    // The form shows the amount field: what it held is remembered.
+                                                    stateHolder.saveItem(item, amountChosen = true)
+                                                    scanningShoppingListEntry = null
+                                                    currentScreen = scanReturnScreen
+                                                },
+                                                onDuplicateMerged = onDuplicateMerged,
+                                                heldLink = heldLink
+                                            )
+                                        }
+                                    }
                                 }
 
                                 LarderRoute.Categories -> {
@@ -1088,6 +1182,8 @@ fun FoodTrackerRoot(
                                 }
 
                                 is LarderRoute.RecipeResult -> {
+                                    // On its way out the page can still report its note once more.
+                                    DisposableEffect(Unit) { onDispose { closeLeftNote() } }
                                     RecipeResultScreen(
                                         stateHolder = recipeStateHolder,
                                         savedId = route.savedId,
@@ -1099,7 +1195,8 @@ fun FoodTrackerRoot(
                                         onOpenDish = { day, course -> currentScreen = LarderRoute.MenuDish(route.savedId, day, course, route.justWritten) },
                                         shopping = recipeShopping,
                                         onEditOwn = { id -> navigate(LarderRoute.OwnRecipe(id)) },
-                                        justWritten = route.justWritten
+                                        justWritten = route.justWritten,
+                                        heldLink = heldLink
                                     )
                                 }
 
@@ -1153,6 +1250,7 @@ fun FoodTrackerRoot(
                                 }
 
                                 else -> Unit
+                            }
                             }
                             }
                         }
@@ -1227,6 +1325,7 @@ fun FoodTrackerRoot(
                                     imageUrl = pending.imageUrl,
                                     expiryDate = pending.expiryDate,
                                     category = pending.category ?: chosen.category,
+                                    quantity = chosen.quantity,
                                     suggestion = pending.suggestedExpiry
                                 )
                             )
@@ -1289,3 +1388,21 @@ fun FoodTrackerRoot(
         }
     }
 }
+
+/** What an import says once it is over. iOS: `BackupRestore.message`. */
+internal fun backupImportMessage(context: Context, result: BackupReadResult, summary: RestoreSummary): String =
+    when (result) {
+        is BackupReadResult.Malformed -> context.getString(R.string.backup_import_malformed)
+        is BackupReadResult.UnsupportedVersion -> context.getString(R.string.backup_import_unsupported)
+        is BackupReadResult.NotRestored -> context.getString(R.string.backup_import_failed)
+        is BackupReadResult.Success ->
+            if (summary.isEmpty) {
+                context.getString(R.string.backup_import_empty)
+            } else {
+                context.resources.getQuantityString(
+                    R.plurals.backup_import_success,
+                    summary.itemsRestored,
+                    summary.itemsRestored
+                )
+            }
+    }

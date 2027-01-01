@@ -796,6 +796,9 @@ data class RecipePaidSnapshot(
     /** When [pendingGeneration] was first sent. The server keeps an answer for 7 days; past a day
      *  the request is dropped rather than risk it being written, and charged, anew. */
     val pendingSinceMillis: Long? = null,
+    /** The [AccountState.purchaseKey] [pendingGeneration] was sent for: it is never sent for another
+     *  one. Null when an older version stored it. Never part of the request itself. */
+    val pendingFor: String? = null,
     /** The person's answer to sending their allergen list to our server ([AllergenConsent]). */
     val allergenConsent: AllergenConsentRecord? = null,
     /** The server's last reply that carried a balance said `acceptsOptionalIngredients`: only

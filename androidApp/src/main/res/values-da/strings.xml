@@ -468,6 +468,7 @@
     <string name="backup_import_malformed">Filen er ikke en sikkerhedskopi fra BestBefore. Intet blev ændret.</string>
     <string name="backup_import_unsupported">Sikkerhedskopien er lavet med en nyere version af appen</string>
     <string name="backup_import_empty">Der er intet at gendanne i sikkerhedskopien</string>
+    <string name="backup_import_failed">Sikkerhedskopien kunne ikke gendannes. Intet blev ændret.</string>
     <plurals name="backup_import_success">
         <item quantity="one">%1$d vare gendannet</item>
         <item quantity="other">%1$d varer gendannet</item>
@@ -1099,6 +1100,7 @@
     </plurals>
     <string name="recipe_earlier_recipe_saved">En opskrift, du bad om tidligere, er klar. Den ligger under fanen Opskrifter.</string>
     <string name="recipe_earlier_menu_saved">En menu, du bad om tidligere, er klar. Den ligger under fanen Opskrifter.</string>
+    <string name="recipe_before_changes">Du bad om dette før dine seneste ændringer. Bed om det igen for at bruge dem.</string>
     <plurals name="recipe_earlier_refused">
         <item quantity="one">En opskrift, du bad om tidligere, kunne ikke laves. Den brugte %1$d gnist, da forsøget alligevel kostede os penge at køre.</item>
         <item quantity="other">En opskrift, du bad om tidligere, kunne ikke laves. Den brugte %1$d gnister, da forsøget alligevel kostede os penge at køre.</item>

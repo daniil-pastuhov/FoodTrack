@@ -324,6 +324,7 @@
 "backup_import_malformed" = "That file isn't a BestBefore backup. Nothing was changed.";
 "backup_import_unsupported" = "That backup was made by a newer version of the app";
 "backup_import_empty" = "That backup has nothing to restore";
+"backup_import_failed" = "Couldn't restore the backup. Nothing was changed.";
 
 "notif_action_used" = "Used it";
 "notif_action_snooze" = "Tomorrow";
@@ -959,6 +960,7 @@
 "recipe_image_step_desc" = "Picture of step %d, made by AI";
 "recipe_image_failed" = "Couldn't make a picture of the dish this time.";
 "recipe_image_steps_failed" = "Couldn't make pictures of some steps this time.";
+"recipe_before_changes" = "You asked for this before your last changes. To use them, ask again.";
 "recipe_image_cost_line" = "A recipe with a picture of the dish, made by AI, takes %@.";
 "recipe_image_steps_cost_line" = "With pictures of tricky steps too, it takes %@.";
 "recipe_image_unavailable" = "Pictures can't be made right now. No sparks were taken.";

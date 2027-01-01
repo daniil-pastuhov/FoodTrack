@@ -324,6 +324,7 @@
 "backup_import_malformed" = "Ce fichier n'est pas une sauvegarde BestBefore. Rien n'a été modifié.";
 "backup_import_unsupported" = "Cette sauvegarde vient d'une version plus récente de l'appli";
 "backup_import_empty" = "Cette sauvegarde ne contient rien à restaurer";
+"backup_import_failed" = "Impossible de restaurer la sauvegarde. Rien n'a été modifié.";
 
 "notif_action_used" = "Utilisé";
 "notif_action_snooze" = "Demain";
@@ -959,6 +960,7 @@
 "recipe_image_step_desc" = "Image de l'étape %d, créée par IA";
 "recipe_image_failed" = "Cette fois, l'image du plat n'a pas pu être créée.";
 "recipe_image_steps_failed" = "Cette fois, les images de certaines étapes n'ont pas pu être créées.";
+"recipe_before_changes" = "Vous avez demandé ceci avant vos dernières modifications. Pour en tenir compte, refaites la demande.";
 "recipe_image_cost_line" = "Une recette avec une image du plat créée par IA décompte %@.";
 "recipe_image_steps_cost_line" = "Avec des images des étapes délicates, elle décompte %@.";
 "recipe_image_unavailable" = "Les images ne peuvent pas être créées pour le moment. Aucune étincelle n'a été décomptée.";

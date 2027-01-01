@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +59,7 @@ import com.foodtracker.android.ui.design.LarderSpinner
 import com.foodtracker.android.ui.design.LarderTextField
 import com.foodtracker.android.ui.design.LarderTopBar
 import com.foodtracker.android.ui.design.SectionHeader
+import com.foodtracker.android.ui.navigation.HeldLink
 import com.foodtracker.android.ui.theme.LarderSpace
 import com.foodtracker.android.ui.theme.LarderTheme
 import com.foodtracker.android.util.recipeMealLabel
@@ -112,7 +115,9 @@ fun OwnRecipeScreen(
     demoDraft: OwnDraft? = null,
     demoReview: Boolean = false,
     /** A new recipe from the text a read from photos found. */
-    prefill: String? = null
+    prefill: String? = null,
+    /** Where a link from outside waits while this recipe has changes, for the question below. */
+    heldLink: HeldLink = remember { HeldLink() }
 ) {
     val resources = androidx.compose.ui.platform.LocalContext.current.resources
     val state by stateHolder.uiState.collectAsStateWithLifecycle()
@@ -135,6 +140,8 @@ fun OwnRecipeScreen(
     var confirmDiscard by remember { mutableStateOf(false) }
     val draft = OwnDraft(name, meal, text, OwnIngredientEdits(removed, added))
     val dirty = draft != initial
+    SideEffect { heldLink.formShown(HeldLink.Form.OwnRecipe, dirty) }
+    DisposableEffect(heldLink) { onDispose { heldLink.formClosed(HeldLink.Form.OwnRecipe) } }
     // The tidied structure stays with the editor only; leaving it drops it.
     DisposableEffect(stateHolder) { onDispose { stateHolder.clearOwnTidy() } }
     val tidy = state.ownTidy?.takeIf { it.text == text.trim() }
@@ -155,7 +162,7 @@ fun OwnRecipeScreen(
     BackHandler(enabled = reviewing || dirty, onBack = leave)
 
     fun save(tidied: Recipe?) {
-        stateHolder.saveOwnRecipe(savedId, name, meal, text, draft.edits, tidied)?.let(onSaved)
+        stateHolder.saveOwnRecipe(savedId, name, meal, text, draft.edits, tidied, fromImport = prefill != null)?.let(onSaved)
     }
 
     val ready = tidy as? OwnTidy.Ready
@@ -200,7 +207,7 @@ fun OwnRecipeScreen(
         )
     }
 
-    if (confirmDiscard) {
+    if (confirmDiscard || (heldLink.isWaiting && dirty)) {
         LarderDialog(
             title = stringResource(R.string.discard_changes_title),
             confirmLabel = stringResource(R.string.discard_changes_confirm),
@@ -208,7 +215,10 @@ fun OwnRecipeScreen(
                 confirmDiscard = false
                 onBack()
             },
-            onDismissRequest = { confirmDiscard = false },
+            onDismissRequest = {
+                confirmDiscard = false
+                heldLink.keepEditing()
+            },
             dismissLabel = stringResource(R.string.discard_changes_keep),
             destructive = true
         )
@@ -251,7 +261,8 @@ internal fun OwnRecipeEditor(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize()
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()), contentAlignment = Alignment.TopCenter) {
+        // Ends at the keyboard, so the page scrolls with the caret.
+        Box(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).imePadding(), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 640.dp)
