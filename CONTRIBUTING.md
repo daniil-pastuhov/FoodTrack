@@ -41,7 +41,7 @@ the Android emulator (a fake store whose purchases the emulator grants), or the 
 `-recipeEmulatorHost 127.0.0.1` on the iOS simulator (the `Recipes.storekit` products, which the
 emulator accepts as sandbox purchases). Neither needs an App Check token.
 
-**Backend** (`functions/`, Node.js 24, and Java 21+ for the Firestore emulator):
+**Backend** (`functions/`, Node.js 24, and Java 25+ for the Firestore emulator):
 `cd functions && npm ci && npm run lint && npm test`. The tests run against the emulators under
 the `demo-foodtracker` project id and never reach a real Firebase project.
 
