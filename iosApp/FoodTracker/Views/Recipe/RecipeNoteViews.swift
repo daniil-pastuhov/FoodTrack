@@ -72,8 +72,8 @@ struct RecipeNoteSection: View {
             .accessibilityElement(children: .combine)
         }
         .padding(.top, LarderSpace.s6)
-        // Back asks only while the editor is open and its note is not the saved one.
-        .confirmsDiscardOnBack(editing && RecipeNotes.clean(draft) != note)
+        // Back, or a link, asks only while the editor is open and its note is not the saved one.
+        .confirmsDiscardOnBack(editing && RecipeNotes.clean(draft) != note, model: model, page: .result(id: id))
         .onAppear {
             guard model.demoNoteEditing else { return }
             model.demoNoteEditing = false

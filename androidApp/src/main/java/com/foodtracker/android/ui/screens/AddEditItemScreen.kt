@@ -264,8 +264,8 @@ fun AddEditItemScreen(
     var openedFields by rememberSaveable(stateSaver = AddItemFieldsSaver) { mutableStateOf(fields) }
     val hasChanges = fields != openedFields
     var showDiscard by remember { mutableStateOf(false) }
-    SideEffect { heldLink.formShown(hasChanges) }
-    DisposableEffect(heldLink) { onDispose { heldLink.formClosed() } }
+    SideEffect { heldLink.formShown(HeldLink.Form.Item, hasChanges) }
+    DisposableEffect(heldLink) { onDispose { heldLink.formClosed(HeldLink.Form.Item) } }
 
     // Recreated in another language, the category's own word follows it; saved as it was, the old
     // language's word would become a new category.

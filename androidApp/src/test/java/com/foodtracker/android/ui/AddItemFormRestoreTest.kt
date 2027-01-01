@@ -206,7 +206,7 @@ class AddItemFormRestoreTest {
         show(LarderRoute.AddItem(AddItemMode.Edit(milk.id)))
         stored.itemsFlow.value = emptyList()
         link = HeldLink().apply {
-            formRestored()
+            formRestored(HeldLink.Form.Item)
             open { screen.value = LarderRoute.Shopping }
         }
         restoreInNewProcess()

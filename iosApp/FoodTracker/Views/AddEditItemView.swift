@@ -318,11 +318,11 @@ public struct AddEditItemView: View {
         // it blocked, Cancel is the way out, and it confirms first.
         .interactiveDismissDisabled(hasUnsavedChanges)
         .onChange(of: hasUnsavedChanges, initial: true) { _, unsaved in
-            router.heldLink.formHasChanges = unsaved
+            router.heldLink.formShown(.item, hasChanges: unsaved)
         }
         .onChange(of: router.heldLink.waiting) { askAboutLink() }
         // The link goes on only now: what it opens can't be presented while this still is.
-        .onDisappear { router.formClosed() }
+        .onDisappear { router.formClosed(.item) }
     }
 
     private var form: some View {

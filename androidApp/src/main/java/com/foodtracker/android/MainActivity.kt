@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
     // not just on a cold start.
     private val currentScreenState = mutableStateOf<LarderRoute>(LarderRoute.Home)
 
-    /** Where an intent waits while the add/edit form asks about its unsaved changes. */
+    /** Where an intent waits while a form asks about its unsaved changes. */
     private val heldLink = HeldLink()
 
     /** Debug demo launches only: the own-recipe editor's draft (`demoRoute ownRecipe`). */
@@ -95,7 +95,7 @@ class MainActivity : ComponentActivity() {
             savedInstanceState.getBundle(STATE_ADD_ITEM)?.let {
                 currentScreenState.value = addItemRouteOf(it)
                 // A tap that brought the app back arrives before the form is on screen again.
-                heldLink.formRestored()
+                heldLink.formRestored(HeldLink.Form.Item)
             }
             savedInstanceState.getString(STATE_SHOPPING_ENTRY)?.let(stateHolder::beginScanForShoppingListEntry)
         }

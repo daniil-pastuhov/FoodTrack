@@ -30,6 +30,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -188,7 +189,7 @@ fun FoodTrackerRoot(
     ownRecipeDemo: com.foodtracker.android.ui.screens.OwnRecipeDemo? = null,
     /** Where to buy it and ordering online; null in previews and tests (no Shopping card). */
     groceryStateHolder: com.foodtracker.grocery.GroceryStateHolder? = null,
-    /** Where a link from outside waits for the add/edit form; see [HeldLink]. */
+    /** Where a link from outside waits for a form with unsaved changes; see [HeldLink]. */
     heldLink: HeldLink = remember { HeldLink() }
 ) {
     val context = LocalContext.current
@@ -775,6 +776,13 @@ fun FoodTrackerRoot(
             }
             val backTarget = backFrom(currentScreen)
             screenStates.ForgetLeftScreens(currentScreen, backFrom)
+            // A half-written note lasts as long as its recipe's page, also under the recipe's editor.
+            val closeLeftNote = {
+                val kept = currentScreen is LarderRoute.RecipeResult ||
+                    (currentScreen is LarderRoute.OwnRecipe && ownRecipeReturn is LarderRoute.RecipeResult)
+                if (!kept) heldLink.formClosed(HeldLink.Form.RecipeNote)
+            }
+            LaunchedEffect(currentScreen) { closeLeftNote() }
             val onSystemBack: () -> Unit = {
                 when (val screen = currentScreen) {
                     is LarderRoute.Scanner -> navigateBackFromScanner()
@@ -923,6 +931,11 @@ fun FoodTrackerRoot(
                                     )
                                 }
                                 is LarderRoute.OwnRecipe -> {
+                                    // A link waits for the note on the page underneath, not for this
+                                    // editor: back to that page, which asks.
+                                    LaunchedEffect(heldLink.isWaiting) {
+                                        if (heldLink.isWaiting && !heldLink.hasChanges(HeldLink.Form.OwnRecipe)) currentScreen = ownRecipeReturn
+                                    }
                                     OwnRecipeScreen(
                                         stateHolder = recipeStateHolder,
                                         savedId = route.savedId,
@@ -938,7 +951,8 @@ fun FoodTrackerRoot(
                                             currentScreen = LarderRoute.RecipeResult(id)
                                         },
                                         demoDraft = ownRecipeDemo?.draft,
-                                        demoReview = ownRecipeDemo?.review == true
+                                        demoReview = ownRecipeDemo?.review == true,
+                                        heldLink = heldLink
                                     )
                                 }
                                 LarderRoute.Shopping -> {
@@ -1105,7 +1119,7 @@ fun FoodTrackerRoot(
                                         // Gone from the pantry since: nothing to edit.
                                         LaunchedEffect(Unit) {
                                             currentScreen = LarderRoute.Home
-                                            heldLink.formClosed()
+                                            heldLink.formClosed(HeldLink.Form.Item)
                                         }
                                     } else {
                                         key(opening) {
@@ -1165,6 +1179,8 @@ fun FoodTrackerRoot(
                                 }
 
                                 is LarderRoute.RecipeResult -> {
+                                    // On its way out the page can still report its note once more.
+                                    DisposableEffect(Unit) { onDispose { closeLeftNote() } }
                                     RecipeResultScreen(
                                         stateHolder = recipeStateHolder,
                                         savedId = route.savedId,
@@ -1176,7 +1192,8 @@ fun FoodTrackerRoot(
                                         onOpenDish = { day, course -> currentScreen = LarderRoute.MenuDish(route.savedId, day, course, route.justWritten) },
                                         shopping = recipeShopping,
                                         onEditOwn = { id -> navigate(LarderRoute.OwnRecipe(id)) },
-                                        justWritten = route.justWritten
+                                        justWritten = route.justWritten,
+                                        heldLink = heldLink
                                     )
                                 }
 

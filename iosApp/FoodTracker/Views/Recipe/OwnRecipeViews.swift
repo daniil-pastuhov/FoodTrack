@@ -78,7 +78,7 @@ struct OwnRecipeEditorView: View {
             }
         }
         .shellChromeEffect(hideNav: true)
-        .confirmsDiscardOnBack(initial != nil && draft != initial)
+        .confirmsDiscardOnBack(initial != nil && draft != initial, model: model, page: .ownRecipe(id: editing?.id))
         .onAppear(perform: load)
         .onDisappear {
             // Left for good (not for "Check the result"): a tidy still running is stopped.
@@ -268,15 +268,19 @@ struct OwnRecipeEditorView: View {
 extension View {
     /// On a pushed page: while `changed`, Back asks "Discard changes?" instead of dropping what was
     /// typed. The bar's own Back can't be held back, so one of the app's takes its place; the swipe
-    /// from the edge is off with it. Unchanged, the page keeps the system's Back.
-    func confirmsDiscardOnBack(_ changed: Bool) -> some View {
-        modifier(DiscardConfirmation(changed: changed))
+    /// from the edge is off with it. Unchanged, the page keeps the system's Back. A link into the app
+    /// (`HeldLink`) asks the same; `page` is where this page is in `model.path`.
+    func confirmsDiscardOnBack(_ changed: Bool, model: RecipeViewModel, page: RecipeDestination) -> some View {
+        modifier(DiscardConfirmation(changed: changed, model: model, page: page))
     }
 }
 
 private struct DiscardConfirmation: ViewModifier {
     let changed: Bool
+    let model: RecipeViewModel
+    let page: RecipeDestination
 
+    @ObservedObject private var router = AppRouter.shared
     @State private var asking = false
     @Environment(\.dismiss) private var dismiss
 
@@ -294,10 +298,28 @@ private struct DiscardConfirmation: ViewModifier {
                 L10n.discardChangesTitle,
                 isPresented: $asking,
                 actions: [
-                    .cancel(L10n.discardChangesKeep),
+                    .cancel(L10n.discardChangesKeep) { router.heldLink.keepEditing() },
                     .destructive(L10n.discardChangesConfirm) { dismiss() }
                 ]
             )
+            // That the page has gone is `RecipeView`'s to say, from the path: it also disappears
+            // under a page pushed over it.
+            .onChange(of: changed, initial: true) { _, changed in
+                if changed {
+                    router.heldLink.formShown(.recipe(page), hasChanges: true)
+                } else {
+                    router.formClosed(.recipe(page))
+                }
+            }
+            .onChange(of: router.heldLink.waiting) { askAboutLink() }
+            .onAppear(perform: askAboutLink)
+    }
+
+    /// A link is waiting: asks the same question as Back, once nothing is pushed over this page
+    /// (`RecipeView` takes that away).
+    private func askAboutLink() {
+        guard changed, router.heldLink.waiting != nil, model.path.last == page else { return }
+        asking = true
     }
 }
 

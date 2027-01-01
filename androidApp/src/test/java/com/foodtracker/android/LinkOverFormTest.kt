@@ -7,8 +7,11 @@ import android.os.Bundle
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.foodtracker.android.di.appModule
@@ -27,21 +30,24 @@ import com.foodtracker.recipe.NotAvailableRecipeBackend
 import com.foodtracker.recipe.NotAvailableRecipeStore
 import com.foodtracker.recipe.OnDeviceAvailability
 import com.foodtracker.recipe.OnDeviceRecipeModel
+import com.foodtracker.recipe.OwnIngredientEdits
 import com.foodtracker.recipe.RecipeAccount
 import com.foodtracker.recipe.RecipeBackend
 import com.foodtracker.recipe.RecipeStore
 import com.foodtracker.recipe.SavedRecipe
 import com.foodtracker.recipe.SavedRecipeRepository
+import com.foodtracker.recipe.ownRecipeOf
 import com.foodtracker.repository.PantryRepository
 import com.foodtracker.viewmodel.PantryStateHolder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.datetime.LocalDate
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -58,7 +64,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.coroutines.EmptyCoroutineContext
 
-/** Shortcut, widget and notification taps reaching the real activity while its add form is open. */
+/** Shortcut, widget and notification taps reaching the real activity while its add form, an own
+ *  recipe or a recipe's note is open. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "en-rGB-w393dp-h851dp-normal-long-notround-any-440dpi-keyshidden-nonav")
@@ -73,6 +80,7 @@ class LinkOverFormTest {
     // Not an ActivityScenario: it knows its activity by the intent, which onNewIntent replaces.
     private lateinit var activity: ActivityController<MainActivity>
     private val shopping = FakeShoppingListRepository()
+    private val recipes = Saved()
 
     @Before
     fun openTheAddForm() {
@@ -97,7 +105,7 @@ class LinkOverFormTest {
                         computationContext = EmptyCoroutineContext
                     )
                 }
-                single<SavedRecipeRepository> { NothingSaved }
+                single<SavedRecipeRepository> { recipes }
                 single<OnDeviceRecipeModel> { NoModel }
                 single<RecipeBackend> { NotAvailableRecipeBackend }
                 single<RecipeStore> { NotAvailableRecipeStore }
@@ -214,6 +222,186 @@ class LinkOverFormTest {
         compose.onNodeWithText("Oat milk").assertExists()
     }
 
+    @Test
+    fun anOwnRecipeAsksAndKeepEditingDropsTheLink() {
+        openOwnRecipe()
+        type("Pancakes")
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText(QUESTION).assertIsDisplayed()
+        compose.onNodeWithText("Keep editing").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Pancakes").assertExists()
+
+        // Saved afterwards, it opens on its page, not where the link pointed.
+        compose.onAllNodes(hasSetTextAction())[1].performTextInput("Flour and milk")
+        compose.onNodeWithText("Save").performClick()
+        compose.waitForIdle()
+        assertEquals("Pancakes", recipes.rows.value.single().title)
+        compose.onNodeWithText(SHOPPING_EMPTY).assertDoesNotExist()
+        // And with nothing unsaved the next link just opens.
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText(QUESTION).assertDoesNotExist()
+        compose.onNodeWithText(SHOPPING_EMPTY).assertExists()
+    }
+
+    @Test
+    fun discardingAnOwnRecipeFollowsTheLatestLink() {
+        openOwnRecipe()
+        type("Pancakes")
+        // Back has already asked when the links come: still one question.
+        activity.get().onBackPressedDispatcher.onBackPressed()
+        compose.waitForIdle()
+        send(shortcut(MainActivity.SHORTCUT_ADD_ITEM))
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText("Discard changes").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(SHOPPING_EMPTY).assertExists()
+        compose.onNodeWithText(QUESTION).assertDoesNotExist()
+        assertEquals(emptyList<SavedRecipe>(), recipes.rows.value)
+    }
+
+    @Test
+    fun anEditedOwnRecipeAsksOnlyOnceChanged() {
+        recipes.rows.value = listOf(SavedRecipe.of("r", ownRecipe, 1L))
+        openRecipe()
+        compose.onNodeWithContentDescription("Edit").performClick()
+        compose.waitForIdle()
+        type("Big ")
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText("Discard changes").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(SHOPPING_EMPTY).assertExists()
+        assertEquals("Pancakes", recipes.rows.value.single().title)
+
+        openRecipe()
+        compose.onNodeWithContentDescription("Edit").performClick()
+        compose.waitForIdle()
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText(QUESTION).assertDoesNotExist()
+        compose.onNodeWithText(SHOPPING_EMPTY).assertExists()
+    }
+
+    @Test
+    fun aHalfWrittenNoteAsksAndDiscardFollowsTheLink() {
+        recipes.rows.value = listOf(SavedRecipe.of("r", ownRecipe, 1L))
+        openRecipe()
+        compose.onNodeWithText("Add a note").performScrollTo().performClick()
+        compose.waitForIdle()
+        type("Less salt")
+        send(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_SHOPPING_LIST, true))
+        compose.onNodeWithText(QUESTION).assertIsDisplayed()
+        compose.onNodeWithText("Keep editing").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Less salt").assertExists()
+
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText("Discard changes").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(SHOPPING_EMPTY).assertExists()
+        assertEquals(null, recipes.rows.value.single().recipe!!.note)
+    }
+
+    @Test
+    fun aSavedNoteLetsTheLinkGoOn() {
+        recipes.rows.value = listOf(SavedRecipe.of("r", ownRecipe, 1L))
+        openRecipe()
+        compose.onNodeWithText("Add a note").performScrollTo().performClick()
+        compose.waitForIdle()
+        type("Less salt")
+        compose.onNodeWithText("Save note").performScrollTo().performClick()
+        compose.waitForIdle()
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText(QUESTION).assertDoesNotExist()
+        compose.onNodeWithText(SHOPPING_EMPTY).assertExists()
+        assertEquals("Less salt", recipes.rows.value.single().recipe!!.note)
+    }
+
+    @Test
+    fun aHalfWrittenNoteUnderTheUnchangedEditorAsks() {
+        openEditorOverANote()
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText(QUESTION).assertIsDisplayed()
+        compose.onNodeWithText("Keep editing").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Less salt").assertExists()
+
+        compose.onNodeWithContentDescription("Edit").performClick()
+        compose.waitForIdle()
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText("Discard changes").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(SHOPPING_EMPTY).assertExists()
+        // Both gone: the next link just opens.
+        send(shortcut(MainActivity.SHORTCUT_ADD_ITEM))
+        compose.onNodeWithText(QUESTION).assertDoesNotExist()
+        compose.onNodeWithText(SAVE, substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aChangedEditorOverAHalfWrittenNoteAsksForEach() {
+        openEditorOverANote()
+        type("Big ")
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText("Discard changes").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Less salt").assertExists()
+        compose.onNodeWithText(QUESTION).assertIsDisplayed()
+        compose.onNodeWithText("Discard changes").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(SHOPPING_EMPTY).assertExists()
+        send(shortcut(MainActivity.SHORTCUT_ADD_ITEM))
+        compose.onNodeWithText(SAVE, substring = true).assertIsDisplayed()
+    }
+
+    /** Left by Back instead, the note holds up no link later on. */
+    @Test
+    fun aNoteDiscardedWithBackNoLongerHoldsLinksUp() {
+        openEditorOverANote()
+        repeat(2) {
+            activity.get().onBackPressedDispatcher.onBackPressed()
+            compose.waitForIdle()
+        }
+        compose.onNodeWithText("Discard changes").performClick()
+        compose.waitForIdle()
+        send(shortcut(MainActivity.SHORTCUT_SHOPPING_LIST))
+        compose.onNodeWithText(SHOPPING_EMPTY).assertExists()
+    }
+
+    private fun openEditorOverANote() {
+        recipes.rows.value = listOf(SavedRecipe.of("r", ownRecipe, 1L))
+        openRecipe()
+        compose.onNodeWithText("Add a note").performScrollTo().performClick()
+        compose.waitForIdle()
+        type("Less salt")
+        compose.onNodeWithContentDescription("Edit").performClick()
+        compose.waitForIdle()
+    }
+
+    private val ownRecipe = ownRecipeOf("Pancakes", null, "Flour and milk", OwnIngredientEdits(), null)
+
+    /** The Recipes tab, past its introduction, from wherever the app is. */
+    private fun openRecipes() {
+        send(Intent(context, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_DASHBOARD, true))
+        compose.onNodeWithText("Recipes").performClick()
+        compose.waitForIdle()
+        if (compose.onAllNodesWithText("Got it").fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithText("Got it").performClick()
+            compose.waitForIdle()
+        }
+    }
+
+    private fun openOwnRecipe() {
+        openRecipes()
+        compose.onNodeWithText("Write down my own").performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun openRecipe() {
+        openRecipes()
+        compose.onNodeWithText("Pancakes").performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
     private fun type(name: String) {
         compose.onAllNodes(hasSetTextAction())[0].performTextInput(name) // The name is the first field.
         compose.waitForIdle()
@@ -245,9 +433,12 @@ class LinkOverFormTest {
         override suspend fun generate(prompt: String): String = error("no model")
     }
 
-    private object NothingSaved : SavedRecipeRepository {
-        override fun getAllFlow() = flowOf(emptyList<SavedRecipe>())
-        override suspend fun save(recipe: SavedRecipe) = Unit
+    private class Saved : SavedRecipeRepository {
+        val rows = MutableStateFlow(emptyList<SavedRecipe>())
+        override fun getAllFlow() = rows
+        override suspend fun save(recipe: SavedRecipe) {
+            rows.value = rows.value.filterNot { it.id == recipe.id } + recipe
+        }
         override suspend fun delete(id: String) = Unit
         override suspend fun setFavorite(id: String, favorite: Boolean) = Unit
         override suspend fun clearAll() = Unit

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Checks what a link into the app does while the add/edit form is open (waits for its "Discard
-# changes?" when it holds unsaved changes, opens at once otherwise):
+# Checks what a link into the app does while a form is open (waits for its "Discard changes?" when
+# it holds unsaved changes, opens at once otherwise):
 #   iosApp/HeldLinkCheck/check.sh
 # Copies `HeldLink` out of AppRouter.swift (which needs UIKit as a whole), compiles it with
 # main.swift outside the Xcode project and runs it. Needs only the Xcode toolchain; not run by CI,

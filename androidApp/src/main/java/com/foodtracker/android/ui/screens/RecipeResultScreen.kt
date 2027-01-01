@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,7 @@ import com.foodtracker.android.ui.design.LarderIcons
 import com.foodtracker.android.ui.design.LarderTopBar
 import com.foodtracker.android.ui.design.LarderFavouriteButton
 import com.foodtracker.android.ui.design.SectionHeader
+import com.foodtracker.android.ui.navigation.HeldLink
 import com.foodtracker.android.ui.theme.LarderRadius
 import com.foodtracker.android.ui.theme.LarderSpace
 import com.foodtracker.android.ui.theme.LarderTheme
@@ -212,7 +214,9 @@ fun RecipeResultScreen(
      *  list, a suggestion, after a relaunch), the past-date warning is worked out live from the
      *  pantry ([withLivePastDate]); so is an own or imported recipe's at once, having had no ticked
      *  items to store one from. */
-    justWritten: Boolean = false
+    justWritten: Boolean = false,
+    /** Where a link from outside waits while a note is being written, for the question below. */
+    heldLink: HeldLink = remember { HeldLink() }
 ) {
     val state by stateHolder.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -250,10 +254,17 @@ fun RecipeResultScreen(
         pictures = CastPictures(dish = documentPictures.dish ?: importPhoto ?: ownPhoto, dishMadeByAi = documentPictures.dish != null, steps = documentPictures.steps),
         facts = recipe?.let { castFacts(context.resources, it) } ?: emptyList()
     )
-    // A note typed and not saved: Back, the system's or the bar's, asks before dropping it.
-    var noteUnsaved by remember(savedId) { mutableStateOf(false) }
+    // A note typed and not saved: Back, the system's or the bar's, or a link asks before dropping it.
+    // Null until the note has said, which it does just after the page is back on screen.
+    var noteReport by remember(savedId) { mutableStateOf<Boolean?>(null) }
+    val noteUnsaved = noteReport == true
     var confirmDiscard by remember { mutableStateOf(false) }
     BackHandler(enabled = noteUnsaved) { confirmDiscard = true }
+    // That the page has gone is FoodTrackerRoot's to say: the note is kept under its recipe's editor.
+    SideEffect {
+        val unsaved = if (photosOf == null) false else noteReport
+        if (unsaved != null) heldLink.formShown(HeldLink.Form.RecipeNote, unsaved)
+    }
     Scaffold(
         bottomBar = { cast.page?.let { CastControlBar(it, cast.lastPage, cast.previous, cast.next, cast.stop, deviceName = cast.deviceName) } },
         topBar = {
@@ -321,7 +332,7 @@ fun RecipeResultScreen(
                         },
                         // Every saved single recipe takes a note (RecipeNotes.kt).
                         note = if (photosOf != null) {
-                            { RecipeNoteHost(stateHolder, state, savedId, photosOf, onUnsavedChange = { noteUnsaved = it }) }
+                            { RecipeNoteHost(stateHolder, state, savedId, photosOf, onUnsavedChange = { noteReport = it }) }
                         } else {
                             null
                         }
@@ -334,7 +345,7 @@ fun RecipeResultScreen(
         }
     }
     ReportHost(stateHolder, state, savedId)
-    if (confirmDiscard) {
+    if (confirmDiscard || (heldLink.isWaiting && noteUnsaved)) {
         LarderDialog(
             title = stringResource(R.string.discard_changes_title),
             confirmLabel = stringResource(R.string.discard_changes_confirm),
@@ -342,7 +353,10 @@ fun RecipeResultScreen(
                 confirmDiscard = false
                 onBack()
             },
-            onDismissRequest = { confirmDiscard = false },
+            onDismissRequest = {
+                confirmDiscard = false
+                heldLink.keepEditing()
+            },
             dismissLabel = stringResource(R.string.discard_changes_keep),
             destructive = true
         )

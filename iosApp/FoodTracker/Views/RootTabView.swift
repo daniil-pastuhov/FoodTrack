@@ -221,6 +221,8 @@ struct RootTabView: View {
             // A form with unsaved changes asks about them before a link takes it away.
             if showOnboarding {
                 holdUntilOnboarded(route)
+            } else if route == .tab(.recipe), selectedTab == .recipe, addEditRequest == nil {
+                // Already there: the page open in the tab stays, so there is nothing to ask about.
             } else if let route = router.heldLink.open(route) {
                 apply(route)
             }

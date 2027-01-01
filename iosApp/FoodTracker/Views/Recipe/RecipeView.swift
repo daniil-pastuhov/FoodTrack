@@ -15,6 +15,7 @@ struct RecipeView: View {
     var onOpenShopping: () -> Void = {}
 
     @ObservedObject private var settingsStore = SettingsStore.shared
+    @ObservedObject private var router = AppRouter.shared
     @Environment(\.isExpanded) private var isExpanded
     @Environment(\.showSnackbar) private var showSnackbar
     @Environment(\.scenePhase) private var scenePhase
@@ -103,7 +104,11 @@ struct RecipeView: View {
         }
         // Prices from the store, and the count for an install that already has a user. Neither
         // creates a user nor calls our server for anyone who never bought.
-        .onDisappear { model.setTabOnScreen(false) }
+        .onDisappear {
+            model.setTabOnScreen(false)
+            // The pages' drafts go with the tab; nothing of them is left to ask about.
+            formsClosed(model.path)
+        }
         // The free recipes' offer is asked too (at most every 15 minutes, only where buying can
         // be offered): App Check only, nothing about the person, no account made.
         .task {
@@ -116,7 +121,8 @@ struct RecipeView: View {
         .onChange(of: pantry.items) { _, items in model.syncSelection(with: items) }
         // Leaving a recipe that was just written (for anything but its own dishes) is one of the
         // rating prompt's moments: asked then, never over the recipe as it appears.
-        .onChange(of: model.path) { _, path in
+        .onChange(of: model.path) { old, path in
+            formsClosed(old.filter { !path.contains($0) })
             let showsRecipe = path.contains { destination in
                 switch destination {
                 case .result, .dish: return true
@@ -125,6 +131,7 @@ struct RecipeView: View {
             }
             if !showsRecipe { ReviewPrompter.shared.recipeLeft { requestReview() } }
         }
+        .onChange(of: router.heldLink.waiting) { uncoverForm() }
         // The model can finish downloading, or Apple Intelligence be switched on, meanwhile; a
         // purchase waiting for the server is tried again.
         .onChange(of: scenePhase) { _, phase in
@@ -460,6 +467,20 @@ struct RecipeView: View {
         .padding(.horizontal, LarderSpace.s6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain)
+    }
+
+    /// Pages of the stack have gone: a link that waited for one of them goes on (`HeldLink`).
+    private func formsClosed(_ pages: [RecipeDestination]) {
+        for page in pages { router.formClosed(.recipe(page)) }
+    }
+
+    /// A link is waiting for a page with something unsaved: what is pushed over that page closes
+    /// first, since the page can't ask from underneath ("Check the result" over the own editor).
+    private func uncoverForm() {
+        guard router.heldLink.waiting != nil,
+              let index = model.path.lastIndex(where: { router.heldLink.unsaved.contains(.recipe($0)) }),
+              index + 1 < model.path.count else { return }
+        model.path.removeSubrange((index + 1)...)
     }
 
     private func show(_ failure: RecipeFailure) {
