@@ -1,0 +1,5 @@
+• Los productos, recetas y notas a medio escribir están más seguros: la app pregunta antes de salir.
+• Si se corta la conexión mientras se escribe una receta, al reintentarlo verás esa receta en vez de pagar otra.
+• Una copia de seguridad se restaura completa o no cambia nada, y los productos recuperan sus recordatorios.
+• Los recordatorios ya no se repiten al cambiar una configuración o deshacer.
+• La cantidad de la lista de compras pasa a la despensa, y muchas correcciones menores.

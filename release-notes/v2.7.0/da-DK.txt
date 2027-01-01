@@ -1,0 +1,5 @@
+• Halvskrevne varer, opskrifter og noter er mere sikre: appen spørger, før du forlader dem.
+• Hvis forbindelsen ryger, mens en opskrift skrives, viser et nyt forsøg den opskrift i stedet for at betale for en til.
+• En sikkerhedskopi gendannes nu helt eller slet ikke, og varerne får deres påmindelser.
+• Påmindelser gentages ikke længere, når du ændrer en indstilling eller fortryder.
+• Antallet på indkøbslisten følger med over i forrådet, og mange mindre rettelser.

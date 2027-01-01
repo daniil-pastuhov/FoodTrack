@@ -1,0 +1,5 @@
+• Halvskrevne varer, oppskrifter og notater er tryggere: appen spør før du forlater dem.
+• Hvis forbindelsen brytes mens en oppskrift skrives, viser et nytt forsøk den oppskriften i stedet for å betale for en til.
+• En sikkerhetskopi gjenopprettes nå helt eller ikke i det hele tatt, og varene får påminnelsene sine.
+• Påminnelser gjentas ikke lenger når du endrer en innstilling eller angrer.
+• Antallet på handlelisten blir med inn i matskapet, og mange mindre rettelser.

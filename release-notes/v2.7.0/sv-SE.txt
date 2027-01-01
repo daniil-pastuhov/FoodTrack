@@ -1,0 +1,5 @@
+• Halvskrivna varor, recept och anteckningar är tryggare: appen frågar innan du lämnar dem.
+• Om anslutningen bryts medan ett recept skrivs visar ett nytt försök det receptet i stället för att betala för ett till.
+• En säkerhetskopia återställs nu helt eller inte alls, och varorna får sina påminnelser.
+• Påminnelser upprepas inte längre när du ändrar en inställning eller ångrar.
+• Antalet på inköpslistan följer med in i skafferiet, och många mindre rättningar.
