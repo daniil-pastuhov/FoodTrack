@@ -1,0 +1,5 @@
+• Half-written items, recipes and notes are safer: the app asks before you leave them.
+• If the connection drops while a recipe is being written, trying again shows that recipe instead of paying for a second one.
+• Restoring a backup is now all or nothing, and the restored items get their reminders.
+• Reminders no longer repeat when you change a setting or undo.
+• Quantities on your shopping list come along into the pantry, and many smaller fixes.

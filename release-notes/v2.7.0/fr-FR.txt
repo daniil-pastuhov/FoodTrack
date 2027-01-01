@@ -1,0 +1,5 @@
+• Produits, recettes et notes inachevés sont mieux protégés : l'appli demande avant de les quitter.
+• Si la connexion coupe pendant l'écriture d'une recette, réessayer affiche cette recette au lieu d'en payer une autre.
+• Une sauvegarde est restaurée en entier ou pas du tout, avec les rappels des produits.
+• Les rappels ne se répètent plus après un changement de réglage ou une annulation.
+• Les quantités de la liste de courses suivent dans le garde-manger, et de nombreuses petites corrections.

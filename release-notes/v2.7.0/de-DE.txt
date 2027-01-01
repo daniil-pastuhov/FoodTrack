@@ -1,0 +1,5 @@
+• Halb fertige Artikel, Rezepte und Notizen sind sicherer: Die App fragt, bevor du sie verlässt.
+• Bricht die Verbindung ab, während ein Rezept entsteht, zeigt ein neuer Versuch dieses Rezept, statt ein zweites zu bezahlen.
+• Eine Sicherung wird ganz oder gar nicht wiederhergestellt, samt Erinnerungen.
+• Erinnerungen wiederholen sich nicht mehr, wenn du eine Einstellung änderst oder etwas rückgängig machst.
+• Mengen von der Einkaufsliste kommen mit in den Vorrat; dazu viele kleinere Korrekturen.
